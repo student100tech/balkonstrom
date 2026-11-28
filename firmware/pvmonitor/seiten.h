@@ -616,7 +616,7 @@ struct Oberflaeche {
       L.text(x + 10, 416, T(bil[i].t), R105, C_MUTED);
       char t[24], z[16];
       if (bil[i].wh < 0) snprintf(t, sizeof t, "–");
-      else { fmtKomma(z, sizeof z, bil[i].wh / 1000, 1); snprintf(t, sizeof t, "%s %s", z, T(T_KWH)); }
+      else { fmtKomma(z, sizeof z, bil[i].wh / 1000, bil[i].wh < 10000 ? 2 : 1); snprintf(t, sizeof t, "%s %s", z, T(T_KWH)); }   // unter 10 kWh zwei Stellen
       L.text(x + 10, 442, t, S160, bil[i].wh < 0 ? C_MUTED : bil[i].c, 0, true);
     }
     reiter(L);
