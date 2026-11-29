@@ -93,6 +93,8 @@ int main(int argc, char **argv) {
   sichern(ziel + "_fluss_reiter.ppm"); o.tabs = false;
   g.updBuild = 11; g.updGeprueft = true; g.updZeit = 1795000000; o.seite = S_EINST; o.zeichne(L, g); sichern(ziel + "_einst_upd.ppm");
   o.seite = S_UPDATE; o.zeichne(L, g); sichern(ziel + "_update.ppm");
+  o.seite = S_RESET; o.resetScharf = 0; o.zeichne(L, g); sichern(ziel + "_reset.ppm");
+  o.resetScharf = 2; o.zeichne(L, g); sichern(ziel + "_reset2.ppm");
   g.updStatus = 2; g.updProzent = 45; o.zeichne(L, g); sichern(ziel + "_update_laedt.ppm");
   g.updStatus = 0;
   o.zeigeMeldung("Verbindung fehlgeschlagen. Bitte das Passwort prüfen.", true); o.zeichne(L, g); sichern(ziel + "_meldung.ppm");

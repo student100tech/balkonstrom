@@ -107,6 +107,7 @@
   .node-label{font-size:calc(12px * min(var(--zoom,1), 1.2));fill:var(--muted);font-family:Manrope,system-ui,sans-serif}
   .node-sub{font-size:calc(12.5px * min(var(--zoom,1), 1.2));fill:var(--muted2);font-family:Manrope,system-ui,sans-serif}
   .node-val{font-size:calc(19px * var(--zoom,1));font-weight:600;fill:var(--text);font-family:var(--num);font-variant-numeric:tabular-nums}
+  #tSolar{fill:var(--solar)} #tGrid{fill:var(--grid)} #tBat{fill:var(--batText)}   /* Zahl in Knotenfarbe */
   .node-val.small{font-size:calc(17px * min(var(--zoom,1), 1.25))}
   /* Vierstellige Werte am linken und rechten Rand eine Stufe schmaler … */
   .node-val.small.lang{font-size:calc(14.5px * min(var(--zoom,1), 1.25))}
@@ -247,9 +248,10 @@
   .pvgrid label{display:block}
   .pvgrid span{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
   .pvgrid input{margin-bottom:0}
-  #demoSel .btn{width:100%;padding:9px 6px;font-size:13px}
+  #demoSel{grid-template-columns:1fr 1fr 1fr} #demoSel .btn{width:100%;padding:9px 6px;font-size:13px}
   #demoSel .btn.on{background:var(--bat);border-color:var(--bat);color:#052219;font-weight:600}
   #demoSel .btn.jetzt:not(.on){border-color:var(--bat);color:var(--bat)}
+  .devhead{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:14px 6px 4px}
   .dtitle{font-size:13.5px;font-weight:600;color:var(--text);margin-bottom:2px}
   /* Der Rohbericht ist Werkzeug, nicht Alltag – zugeklappt steht nur die Zeile da.
      Die allgemeine details-Regel weiter oben setzt einen gestrichelten Kasten; hier
@@ -425,6 +427,7 @@
           <path id="bOff" class="wbase" d="M144 248 H66"/>
           <path id="wOff" class="wire" d="M144 248 H66"/>
           <circle cx="40" cy="248" r="22" fill="var(--homeBg)" stroke="var(--homeLn)" stroke-width="5"/>
+          <circle id="offRing" cx="40" cy="248" r="22" fill="none" stroke="var(--home)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 139" transform="rotate(-90 40 248)"/>
           <g transform="translate(29 237)" fill="none" stroke="var(--home)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5"/><path d="M15 2v5"/><path d="M5 7h14v4.5a7 7 0 0 1-14 0z"/><path d="M12 18.5V22"/></g>
           <text class="node-label" x="70" y="234" data-i18n="offgrid">Off-Grid</text>
           <text class="node-val small" x="70" y="270" id="tOff" data-i18n="z_off">aus</text>
@@ -634,6 +637,8 @@
     <button class="linkbtn" id="btnLock" data-i18n="m_lock">Bereich wieder verbergen</button>
   </div>
 
+  <!-- Kapitel Entwicklung: Demo, Netz prüfen, Rohbericht – für alle sichtbar -->
+  <div class="devhead" data-i18n="d_dev">Entwicklung</div>
   <details class="card setgrp" id="secDemo">
     <summary><span data-i18n="d_demo">Demo-Ansicht</span></summary>
     <div class="hint" style="margin-top:8px" data-i18n="d_demo_hint">Zeigt eine erfundene Anlage mit allem,
@@ -643,11 +648,6 @@
       <button class="btn" data-dz="-1" data-i18n="dz_off">Aus</button>
       <button class="btn" data-dz="-2" data-i18n="dz_auto">Durchlauf</button>
       <button class="btn" data-dz="0" data-i18n="dz_0">Alles zugleich</button>
-      <button class="btn" data-dz="1" data-i18n="dz_1">Mittag, Einspeisung</button>
-      <button class="btn" data-dz="2" data-i18n="dz_2">Abend, Akku stützt</button>
-      <button class="btn" data-dz="3" data-i18n="dz_3">Nacht, nur Netz</button>
-      <button class="btn" data-dz="4" data-i18n="dz_4">Laden aus dem Netz</button>
-      <button class="btn" data-dz="5" data-i18n="dz_5">Störung</button>
     </div>
   </details>
 
@@ -937,7 +937,7 @@
       d_peak_max:(m, e) => `Der Eingang selbst verträgt ${m} W; Zendure empfiehlt Module bis ${e} Wp je Eingang, weil sie ihre Nennleistung selten erreichen.`, d_int:'Aktualisierung alle … Sekunden (min. 3)',
       d_acct:'Zendure-Konto (für Statistik)', d_logout:'Abmelden', d_mail:'E-Mail', d_pw:'Passwort',
       d_pw_hint:'Wird nur auf diesem Handy gespeichert und nur an Zendure gesendet.',
-      m_code:'Code', m_title:'Monitor', m_flash:'Monitor flashen',
+      m_code:'Code', m_title:'PV-Monitor', m_flash:'Monitor flashen',
       m_lock:'Bereich wieder verbergen',
       m_hint:'Spielt die Firmware auf das ESP32-Wandbild. Board mit einem USB-C-Kabel ans Handy stecken, dann flashen. Danach holt sich der Monitor seine Updates selbst über WLAN.',
       m_open:'Monitor-Bereich freigeschaltet', m_shut:'Monitor-Bereich verborgen',
@@ -954,7 +954,7 @@
       m_log_done:'Das hat das Board gemeldet:', m_log_boot:'Startmeldungen direkt nach dem Flashen:',
       m_failed:'Flashen fehlgeschlagen: ', m_apponly:'Geht nur in der App, nicht im Browser.',
       m_noplug:'Diese Fassung der App kann noch nicht flashen.',
-      d_demo:'Demo-Ansicht', dz_auto:'Durchlauf',
+      d_dev:'Entwicklung', d_demo:'Demo-Ansicht', dz_auto:'Durchlauf',
       d_demo_hint:'Zeigt eine erfundene Anlage mit allem, was es gibt: vier Solareingänge, Smart Meter, Off-Grid-Dose, Lüfter und zwei Akkupacks. Das eigene Gerät wird solange nicht abgefragt.',
       dz_off:'Aus', dz_0:'Alles zugleich', dz_1:'Mittag, Einspeisung',
       dz_2:'Abend, Akku stützt', dz_3:'Nacht, nur Netz', dz_4:'Laden aus dem Netz', dz_5:'Störung',
@@ -1095,7 +1095,7 @@
       d_peak_max:(m, e) => `Сам вход рассчитан на ${m} Вт; Zendure рекомендует модули до ${e} Вт·п на вход — номинал достигается редко.`, d_int:'Обновление каждые … секунд (мин. 3)',
       d_acct:'Учётная запись Zendure (для статистики)', d_logout:'Выйти', d_mail:'Эл. почта', d_pw:'Пароль',
       d_pw_hint:'Сохраняется только на этом телефоне и передаётся только в Zendure.',
-      m_code:'Код', m_title:'Монитор', m_flash:'Прошить монитор',
+      m_code:'Код', m_title:'PV-Monitor', m_flash:'Прошить монитор',
       m_lock:'Снова скрыть раздел',
       m_hint:'Записывает прошивку на настенный экран ESP32. Подключите плату к телефону кабелем USB-C и запустите прошивку. Дальше монитор обновляется сам по Wi-Fi.',
       m_open:'Раздел «Монитор» открыт', m_shut:'Раздел «Монитор» скрыт',
@@ -1112,7 +1112,7 @@
       m_log_done:'Вот что сообщила плата:', m_log_boot:'Сообщения при запуске сразу после прошивки:',
       m_failed:'Не удалось прошить: ', m_apponly:'Работает только в приложении, не в браузере.',
       m_noplug:'Эта версия приложения ещё не умеет прошивать.',
-      d_demo:'Демо-режим', dz_auto:'По кругу',
+      d_dev:'Разработка', d_demo:'Демо-режим', dz_auto:'По кругу',
       d_demo_hint:'Показывает вымышленную установку со всем сразу: четыре солнечных входа, умный счётчик, автономная розетка, вентилятор и два аккумуляторных блока. Своё устройство при этом не опрашивается.',
       dz_off:'Выкл.', dz_0:'Всё сразу', dz_1:'Полдень, отдача',
       dz_2:'Вечер, помогает АКБ', dz_3:'Ночь, только сеть', dz_4:'Заряд из сети', dz_5:'Неисправность',
@@ -1616,6 +1616,7 @@
     $('kopfReihe').setAttribute('transform', acOhnePv ? 'translate(0 146)' : '');
     if (hatOff) {
       $('tOff').textContent = offW > 0 ? fmtW(offW) : (p.gridOffMode ? t('z_ready') : t('z_off'));
+      ring('offRing', offW, 1000, 138.2);   // echte Grenze: 1000 W Dauerleistung der Dose
       $('tOff').style.fill = offW > 0 ? '' : 'var(--muted)';
       setWire(['wOff'], offW, false, 'var(--bat)');
     }
@@ -2354,7 +2355,7 @@
 
   function zeigeMonitor(){
     const frei = store.get('monitor', '') === '1';
-    $('secMonitor').style.display = frei ? '' : 'none';
+    $('secMonitor').style.display = frei ? '' : 'none';   // nur der Monitor-Bereich ist versteckt
     if (frei) pruefeBoard();
   }
 
@@ -2379,7 +2380,7 @@
     } else { $('inCode').value = ''; toast(t('m_wrong')); }
   };
   $('btnLock').onclick = () => {
-    store.del('monitor'); $('secMonitor').style.display = 'none'; toast(t('m_shut'));
+    store.del('monitor'); zeigeMonitor(); toast(t('m_shut'));
   };
 
   // Board und Firmware pruefen – beides darf fehlen, ohne dass etwas kaputtgeht.

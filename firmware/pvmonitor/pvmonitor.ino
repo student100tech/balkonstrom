@@ -822,7 +822,12 @@ static void lichtStellen() {
   if (!ui.hauptseite()) p = 100;
   if (p == lichtJetzt) return;
   lichtJetzt = p;
-  ledcWrite(0, p * 255 / 100);
+  // Das Auge empfindet Helligkeit nicht linear: 20 % Tastgrad wirken wie rund
+  // 45 %. Mit Quadrat entspricht der eingestellte Wert dem Eindruck
+  // (20 % -> 4 % Tastgrad), 100 % bleibt voll.
+  float q = p / 100.0f;
+  uint32_t d = (uint32_t)lroundf(q * q * 4095);
+  ledcWrite(0, p > 0 && d < 2 ? 2 : d);
 }
 
 // =====================================================================
@@ -973,7 +978,7 @@ void setup() {
   startPruefen();
   sperre = xSemaphoreCreateMutex();
 
-  ledcSetup(0, 5000, 8); ledcAttachPin(PIN_LICHT, 0); ledcWrite(0, 0);
+  ledcSetup(0, 5000, 12); ledcAttachPin(PIN_LICHT, 0); ledcWrite(0, 0);   // 12 Bit: feine Stufen auch ganz unten
   // 12 statt 16 MHz Pixeltakt (rund 42 statt 56 Bilder je Sekunde), wie in der
   // ESPHome-Beschreibung dieses Boards. Das Panel liest sein Bild ununterbrochen
   // aus dem PSRAM; schreibt die Firmware gleichzeitig eine ganze Seite dorthin,
@@ -1014,7 +1019,7 @@ void setup() {
   } else ui.gehe(S_FLUSS);
 
   seiteZeichnen();
-  ledcWrite(0, 255); lichtJetzt = 100;
+  ledcWrite(0, 4095); lichtJetzt = 100;
   xTaskCreatePinnedToCore(netzTask, "netz", 12288, nullptr, 1, nullptr, 0);
   // Striche: eigener Task auf Kern 1, Vorrang vor der Hauptschleife (Priorität 1),
   // damit er sie auch mitten im Zeichnen einer Seite unterbricht.
@@ -1099,6 +1104,28 @@ void loop() {
     if (w & W_HELL) lichtJetzt = -1;
     if (w & W_UPD_PRUEFEN) anfrage(A_UPD_PRUEFEN);
     if (w & W_UPD_LADEN) anfrage(A_UPD_LADEN);
+    if (w & W_RESET_VERLAUF) {
+      // Woche löschen, heute neu beginnen; gelernte Sonnenzeiten gehören zum alten Ort
+      Serial.println("Zurücksetzen: Verlauf");
+      uint32_t t[32]; int n = tageListe(t, 32); char p[24];
+      for (int i = 0; i < n; i++) { tagPfad(p, sizeof p, t[i]); LittleFS.remove(p); }
+      sperren(); uint32_t tag = verl.tag; verl.leeren(tag); freigeben();
+      verlAltTag = 0; slotAkt = -1;
+      { Preferences pr; pr.begin("sonne", false); pr.clear(); pr.end(); }
+      sonneAuf = sonneUnter = -1;
+      ui.neu = true;
+    }
+    if (w & W_RESET_ALLES) {
+      // Wie ab Werk: Dateibereich formatieren, alle eigenen NVS-Bereiche und das
+      // vom WLAN-Treiber gemerkte Netz löschen, neu starten
+      Serial.println("Zurücksetzen: alles");
+      if (fsOk) LittleFS.format();
+      const char *ns[] = {"pvm", "sonne", "verlauf"};
+      for (const char *n : ns) { Preferences pr; pr.begin(n, false); pr.clear(); pr.end(); }
+      WiFi.disconnect(true, true);
+      delay(300);
+      ESP.restart();
+    }
     if (w & W_LOGO) {
       // dreimal innerhalb von 2 s: Demomodus umschalten
       static uint32_t erstes = 0; static int zahl = 0;

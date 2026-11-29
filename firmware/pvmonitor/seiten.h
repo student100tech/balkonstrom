@@ -83,15 +83,16 @@ struct Lage {
 enum KnopfId {
   K_PILLE = 1, K_PUNKT, K_NETZ, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_ZONE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET
 };
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
 
-enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE };
+enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET };
 
 // Wünsche an die Hardware
 enum { W_SCAN = 1, W_VERBINDEN = 2, W_SUCHE = 4, W_SICHERN = 8, W_GERAET = 16, W_HELL = 32, W_ZONE = 64,
-       W_UPD_PRUEFEN = 128, W_UPD_LADEN = 256, W_LOGO = 512, W_VERL_TAG = 1024 };
+       W_UPD_PRUEFEN = 128, W_UPD_LADEN = 256, W_LOGO = 512, W_VERL_TAG = 1024,
+       W_RESET_VERLAUF = 2048, W_RESET_ALLES = 4096 };
 
 // Eine Leitung im Flussdiagramm mit ihren laufenden Strichen
 struct Draht { float x0, y0, x1, y1; uint16_t farbe[3]; int anz; bool rueck; bool an; float dicke; };
@@ -126,6 +127,7 @@ static void ikone(Leinwand &L, const float *ik, float dx, float dy, float s, flo
 struct Oberflaeche {
   Seite seite = S_FLUSS;
   int verlTag = 0;                       // Verlauf: 0 = heute, 1 = gestern … 6
+  int resetScharf = 0;                   // Zurücksetzen: 1/2 = erster Tipp erfolgt, zweiter löst aus
   Knopf kn[96]; int knAnz = 0;
   uint32_t wuensche = 0;
   Einst *e = nullptr;
@@ -269,7 +271,7 @@ struct Oberflaeche {
     // Solar
     if (!f.ohnePv) {
       L.text(AX(175), AY(-37), T(T_SOLAR), R165, C_MUTED, 1);
-      fmtW(b, sizeof b, f.solar); L.text(AX(175), AY(-12), b, S261, C_TEXT, 1, true);
+      fmtW(b, sizeof b, f.solar); L.text(AX(175), AY(-12), b, S261, f.solar > 2 ? C_SOLAR : C_MUTED, 1, true);   // Zahl in Knotenfarbe
       L.scheibe(AX(175), AY(42), 30.5f * K, C_SOLARBG);
       int n = f.pvAnz; float gap = n == 2 ? 12 : 10;
       for (int i = 0; i < n; i++) {
@@ -325,7 +327,7 @@ struct Oberflaeche {
     ikone(L, IK_MAST, 0, 60 * K, K, 2 * K, C_GRID);
     L.text(AX(46), AY(102), T(zl ? (einsp > 2 ? T_EINSPEISUNG : bezug > 2 ? T_NETZBEZUG : T_NETZ) : f.grid > 2 ? T_NETZ_AKKU : T_NETZ), R165, C_MUTED, 1);
     fmtW(b, sizeof b, netzW);
-    L.text(AX(46), AY(192), b, ziffern(b) > 3 ? S199 : S233, netzW > 2 ? C_TEXT : C_MUTED, 1, true);
+    L.text(AX(46), AY(192), b, ziffern(b) > 3 ? S199 : S233, netzW > 2 ? C_GRID : C_MUTED, 1, true);
 
     knoten(304, 142, 26, C_HOMEBG, C_HOMELN, C_HOME, 0);   // kein Füllstand: das Haus hat keine Obergrenze (27.11.)
     ikone(L, IK_HAUS, AX(289), AY(127), 1.25f * K, 1.6f * 1.25f * K, C_HOME);
@@ -357,7 +359,7 @@ struct Oberflaeche {
     // Heizung an: drei Wellen links oben am Akkukreis
     if (w.n(F_HEAT)) ikone(L, IK_HEIZ, AX(136), AY(209), 0.7f * K, 1.8f * K, C_HEAT);
     L.text(AX(216), AY(224), T(f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT), R165, C_MUTED);
-    fmtW(b, sizeof b, f.batW); L.text(AX(216), AY(248), b, S261, C_TEXT, 0, true);
+    fmtW(b, sizeof b, f.batW); L.text(AX(216), AY(248), b, S261, f.batW > 2 ? C_BAT : C_MUTED, 0, true);
     // Unter der Akkuleistung: wie lange noch
     int cap = kapazitaet(w);
     char unten[64], kw[16];
@@ -661,9 +663,17 @@ struct Oberflaeche {
     L.text(34, y + 22, T(T_MODULLEISTUNG), R120, C_MUTED);
     // Firmware-Stand rechts in derselben Zeile; mit neuem Build grün
     if (g.updBuild > g.build) snprintf(b, sizeof b, T(T_UPD_PILLE), g.updBuild); else snprintf(b, sizeof b, "Build %d", g.build);
-    // grün = aktuell, gelb = neues Build da
-    L.text(446, y + 22, b, g.updBuild > g.build ? S150 : R120, g.updBuild > g.build ? C_SOLAR : C_BAT, 2);
-    knopf(300, y, 160, 34, K_UPDATE);
+    // als Knopf: Pille, grün = aktuell, gelb = neues Build da
+    {
+      bool neu = g.updBuild > g.build;
+      const Schrift &sf = neu ? S150 : R120;
+      uint16_t c = neu ? C_SOLAR : C_BAT;
+      float bw = Leinwand::breite(b, sf) + 26, bx = 446 - bw + 6;
+      L.rund(bx, y + 6, bw, 26, 13, C_CARD2);
+      L.hauch(bx, y + 6, bw, 26, 13, c, 40);           // Hauch in Statusfarbe
+      L.text(bx + bw / 2, y + 24, b, sf, c, 1);
+      knopf(bx - 10, y, bw + 20, 38, K_UPDATE);
+    }
     Fluss f = rechneFluss(g.w);
     int n = g.w.da && f.pvAnz ? (f.pvAnz > 4 ? 4 : f.pvAnz) : 4;
     float fw = (412 - (n - 1) * 8.0f) / n;
@@ -956,9 +966,25 @@ struct Oberflaeche {
       snprintf(b, sizeof b, "%s", T(T_UPD_FEHLER)); L.text(240, 318, b, S160, C_WARN, 1);
       L.text(240, 344, g.updFehler, R130, C_MUTED, 1);
     }
+    // Zurücksetzen: selten gebraucht, darum hier und klein (Monitor weitergeben)
+    L.text(240, 378, T(T_ZURUECKSETZEN), R140, C_MUTED, 1);
+    knopf(140, 352, 200, 40, K_RESET_SEITE);
     bool neuer = g.updBuild > g.build && g.updStatus != 1;
     taste(L, 20, 400, neuer ? 215 : 440, 56, T(T_JETZT_PRUEFEN), R150, C_CARD, C_MUTED2, K_UPD_PRUEFEN, 0);
     if (neuer) taste(L, 245, 400, 215, 56, T(T_INSTALLIEREN), S160, C_SOLAR, C_ONBAT, K_UPD_INSTALL, 0);
+  }
+  // Zurücksetzen: zwei Möglichkeiten, jede braucht zwei Tipps
+  void zuruecksetzen(Leinwand &L, const Lage &g) {
+    ikone(L, IK_ZURUECK, 12, 14, 1.1f, 2.2f, C_MUTED2); knopf(0, 0, 230, 56, K_ZURUECK);
+    L.text(46, 37, T(T_ZURUECKSETZEN), S200, C_TEXT);
+    for (int i = 0; i < 2; i++) {
+      float y = 70 + i * 170;
+      L.karte(20, y, 440, 156, 16, C_CARD, C_LINE2);
+      zeilen(L, T(i ? T_RS_ALLES_TXT : T_RS_VERLAUF_TXT), 34, y + 34, 412, R140, C_MUTED);
+      bool scharf = resetScharf == i + 1;
+      taste(L, 34, y + 86, 412, 54, T(scharf ? T_RS_SICHER : i ? T_RS_ALLES : T_RS_VERLAUF), S160,
+            scharf ? C_WARN : C_CARD2, scharf ? C_ONBAT : (i ? C_WARN : C_TEXT), K_RESET, i + 1);
+    }
   }
   // Text an Leerzeichen umbrechen; gibt die Höhe zurück
   float zeilen(Leinwand &L, const char *t, float x, float y, float breit, const Schrift &f, uint16_t c) {
@@ -996,6 +1022,7 @@ struct Oberflaeche {
       case S_ZAHL: zahl(L, g); break;
       case S_MELDUNG: meldungSeite(L, g); break;
       case S_UPDATE: update(L, g); break;
+      case S_RESET: zuruecksetzen(L, g); break;
     }
     if (seite != S_FLUSS) drahtAnz = 0;
     neu = false;
@@ -1028,6 +1055,11 @@ struct Oberflaeche {
         case K_UPD_PRUEFEN: wuensche |= W_UPD_PRUEFEN; neu = true; break;
         case K_UPD_INSTALL: wuensche |= W_UPD_LADEN; neu = true; break;
         case K_LOGO: wuensche |= W_LOGO; break;
+        case K_RESET_SEITE: resetScharf = 0; gehe(S_RESET); break;
+        case K_RESET:
+          if (resetScharf != k.arg) resetScharf = k.arg;               // erster Tipp: scharf machen
+          else { wuensche |= k.arg == 1 ? W_RESET_VERLAUF : W_RESET_ALLES; resetScharf = 0; if (k.arg == 1) gehe(S_VERLAUF); }
+          neu = true; break;
         case K_VERL_TAG: verlTag += k.arg; if (verlTag < 0) verlTag = 0; if (verlTag > 6) verlTag = 6; wuensche |= W_VERL_TAG; neu = true; break;
         case K_NETZ:
           snprintf(zielSsid, sizeof zielSsid, "%s", g.netze[k.arg].ssid);
@@ -1044,6 +1076,7 @@ struct Oberflaeche {
         case K_ZURUECK:
           if (seite == S_EINST) gehe(S_FLUSS);
           else if (seite == S_UPDATE) gehe(S_EINST);
+          else if (seite == S_RESET) gehe(S_UPDATE);
           else if (seite == S_TASTATUR) gehe(S_NETZE);
           else if (seite == S_ZAHL) gehe(zahlFeld == 5 ? S_SPEICHER : S_EINST);   // PLZ (6) zurück in die Einstellungen
           else gehe(einrichtung ? S_NETZE : S_EINST);
