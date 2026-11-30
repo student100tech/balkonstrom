@@ -270,8 +270,9 @@ struct Oberflaeche {
 
     // Solar
     if (!f.ohnePv) {
-      L.text(AX(175), AY(-37), T(T_SOLAR), R165, C_MUTED, 1);
-      fmtW(b, sizeof b, f.solar); L.text(AX(175), AY(-12), b, S261, f.solar > 2 ? C_SOLAR : C_MUTED, 1, true);   // Zahl in Knotenfarbe
+      // 8 tiefer als die Kopfreihe: Abstand zum Kreis wie bei Netz und Haus (30.11.)
+      L.text(AX(175), AY(-29), T(T_SOLAR), R165, C_MUTED, 1);
+      fmtW(b, sizeof b, f.solar); L.text(AX(175), AY(-4), b, S261, f.solar > 2 ? C_SOLAR : C_MUTED, 1, true);   // Zahl in Knotenfarbe
       L.scheibe(AX(175), AY(42), 30.5f * K, C_SOLARBG);
       int n = f.pvAnz; float gap = n == 2 ? 12 : 10;
       for (int i = 0; i < n; i++) {

@@ -393,8 +393,8 @@
         <text class="flowlbl stand" x="328.8" y="-37" text-anchor="end" id="status" data-i18n="connecting">Verbinde…</text>
         <g id="hdrWlan" class="hdrwlan" opacity="0"><rect width="2.9" height="4.4" rx="1"/><rect width="2.9" height="7.3" rx="1"/><rect width="2.9" height="10.2" rx="1"/><rect width="2.9" height="13.1" rx="1"/></g>
         </g>
-        <text class="node-label" x="175" y="-37" text-anchor="middle" data-i18n="solar">Solar</text>
-        <text class="node-val" x="175" y="-12" text-anchor="middle" id="tSolar" data-i18n="dash_w">– W</text>
+        <text class="node-label" x="175" y="-29" text-anchor="middle" data-i18n="solar">Solar</text>
+        <text class="node-val" x="175" y="-4" text-anchor="middle" id="tSolar" data-i18n="dash_w">– W</text>
         <g id="pvLabs"></g>
 
         <!-- Mitte: der Speicher selbst als Karte mit Modellname und WLAN-Balken
@@ -637,6 +637,13 @@
     <button class="linkbtn" id="btnLock" data-i18n="m_lock">Bereich wieder verbergen</button>
   </div>
 
+  <!-- Hinweis aufs Tischgerät mit Affiliate-Link (muss als Werbung gekennzeichnet sein) -->
+  <div class="card setgrp" id="secTisch">
+    <div class="dtitle" data-i18n="tm_title">PV-Monitor als Tischgerät</div>
+    <div class="hint" data-i18n="tm_hint">Dieselbe Anzeige auf einem 4-Zoll-Touchdisplay mit eigener Firmware – im Ständer aus dem 3D-Drucker. Läuft rund um die Uhr, ganz ohne Handy.</div>
+    <a class="btn wide-btn" id="lnkBoard" href="https://s.click.aliexpress.com/e/_EzYTxuK" rel="noopener sponsored" style="margin-top:10px;display:flex;align-items:center;justify-content:center;text-decoration:none" data-i18n="tm_link">Passendes Board bei AliExpress</a>
+    <div class="hint" style="margin-top:6px;font-size:11.5px" data-i18n="tm_ad">*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.</div>
+  </div>
   <!-- Kapitel Entwicklung: Demo, Netz prüfen, Rohbericht – für alle sichtbar -->
   <div class="devhead" data-i18n="d_dev">Entwicklung</div>
   <details class="card setgrp" id="secDemo">
@@ -954,7 +961,9 @@
       m_log_done:'Das hat das Board gemeldet:', m_log_boot:'Startmeldungen direkt nach dem Flashen:',
       m_failed:'Flashen fehlgeschlagen: ', m_apponly:'Geht nur in der App, nicht im Browser.',
       m_noplug:'Diese Fassung der App kann noch nicht flashen.',
-      d_dev:'Entwicklung', d_demo:'Demo-Ansicht', dz_auto:'Durchlauf',
+      d_dev:'Entwicklung', d_demo:'Demo-Ansicht',
+      tm_title:'PV-Monitor als Tischgerät', tm_hint:'Dieselbe Anzeige auf einem 4-Zoll-Touchdisplay mit eigener Firmware – im Ständer aus dem 3D-Drucker. Läuft rund um die Uhr, ganz ohne Handy.',
+      tm_link:'Passendes Board bei AliExpress', tm_ad:'*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.', dz_auto:'Durchlauf',
       d_demo_hint:'Zeigt eine erfundene Anlage mit allem, was es gibt: vier Solareingänge, Smart Meter, Off-Grid-Dose, Lüfter und zwei Akkupacks. Das eigene Gerät wird solange nicht abgefragt.',
       dz_off:'Aus', dz_0:'Alles zugleich', dz_1:'Mittag, Einspeisung',
       dz_2:'Abend, Akku stützt', dz_3:'Nacht, nur Netz', dz_4:'Laden aus dem Netz', dz_5:'Störung',
@@ -1112,7 +1121,9 @@
       m_log_done:'Вот что сообщила плата:', m_log_boot:'Сообщения при запуске сразу после прошивки:',
       m_failed:'Не удалось прошить: ', m_apponly:'Работает только в приложении, не в браузере.',
       m_noplug:'Эта версия приложения ещё не умеет прошивать.',
-      d_dev:'Разработка', d_demo:'Демо-режим', dz_auto:'По кругу',
+      d_dev:'Разработка', d_demo:'Демо-режим',
+      tm_title:'PV-Monitor как настольный дисплей', tm_hint:'То же изображение на 4-дюймовом сенсорном дисплее со своей прошивкой – в подставке с 3D-принтера. Работает круглосуточно, без телефона.',
+      tm_link:'Подходящая плата на AliExpress', tm_ad:'*Партнёрская ссылка (реклама): с покупки я получаю небольшую комиссию, цена для вас не меняется.', dz_auto:'По кругу',
       d_demo_hint:'Показывает вымышленную установку со всем сразу: четыре солнечных входа, умный счётчик, автономная розетка, вентилятор и два аккумуляторных блока. Своё устройство при этом не опрашивается.',
       dz_off:'Выкл.', dz_0:'Всё сразу', dz_1:'Полдень, отдача',
       dz_2:'Вечер, помогает АКБ', dz_3:'Ночь, только сеть', dz_4:'Заряд из сети', dz_5:'Неисправность',
