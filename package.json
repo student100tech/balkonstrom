@@ -4,11 +4,11 @@
   "private": true,
   "description": "Live-Anzeige und Steuerung für den Zendure SolarFlow 800 Plus",
   "dependencies": {
-    "@capacitor/android": "latest",
-    "@capacitor/core": "latest"
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0"
   },
   "devDependencies": {
     "@capacitor/assets": "latest",
-    "@capacitor/cli": "latest"
+    "@capacitor/cli": "^8.0.0"
   }
 }
