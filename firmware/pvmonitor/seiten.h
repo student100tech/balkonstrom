@@ -85,7 +85,7 @@ struct Lage {
 enum KnopfId {
   K_PILLE = 1, K_PUNKT, K_NETZ, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_ZONE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND
 };
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
 
@@ -235,6 +235,12 @@ struct Oberflaeche {
     }
     L.text(x, 44, t, S220, C_TEXT);
     if (unter) L.text(20, 66, unter, R130, C_MUTED);
+    // Beim ersten Einrichten: Schritt überspringen (z. B. kein 2,4-GHz-WLAN oder
+    // Speicher noch nicht da). Fehlendes zeigen die Einstellungen grün an.
+    if (einrichtung) {
+      L.text(456, 42, T(T_SPAETER), R150, C_MUTED2, 2);
+      knopf(360, 0, 120, 60, K_SPAETER);
+    }
   }
   void taste(Leinwand &L, float x, float y, float w, float h, const char *t, const Schrift &f,
              uint16_t grund, uint16_t farbe, uint8_t id, int arg) {
@@ -678,7 +684,7 @@ struct Oberflaeche {
     pille(28, y + 87, e->ssid, T(T_KEIN_WLAN), e->ssid[0], g.wlanOk, K_WLAN_AENDERN);
     // Modulleistung und Kapazität
     y = 176;
-    L.karte(20, y, 440, 142, 16, C_CARD, C_LINE2);
+    L.karte(20, y, 440, 100, 16, C_CARD, C_LINE2);
     L.text(34, y + 22, T(T_MODULLEISTUNG), R120, C_MUTED);
     // Firmware-Stand rechts in derselben Zeile; mit neuem Build grün
     if (g.updBuild > g.build) snprintf(b, sizeof b, T(T_UPD_PILLE), g.updBuild); else snprintf(b, sizeof b, "Build %d", g.build);
@@ -695,42 +701,43 @@ struct Oberflaeche {
     }
     Fluss f = rechneFluss(g.w);
     int n = g.w.da && f.pvAnz ? (f.pvAnz > 4 ? 4 : f.pvAnz) : 4;
-    float fw = (412 - (n - 1) * 8.0f) / n;
-    for (int i = 0; i < n; i++) {
+    // PV-Eingänge und Akku-Kapazität in einer Reihe (die PLZ wohnt jetzt beim Land)
+    float fw = (412 - n * 8.0f) / (n + 1);
+    for (int i = 0; i <= n; i++) {
       float x = 34 + i * (fw + 8);
-      snprintf(b, sizeof b, "PV%d", i + 1); L.text(x, y + 46, b, R120, C_MUTED);
-      snprintf(b, sizeof b, "%d", e->peaks[i]);
-      feld(L, x, y + 52, fw, b, K_FELD, i, false);
+      if (i < n) { snprintf(b, sizeof b, "PV%d", i + 1); L.text(x, y + 46, b, R120, C_MUTED); snprintf(b, sizeof b, "%d", e->peaks[i]); }
+      else { L.text(x, y + 46, T(T_AKKU_WH), R120, C_MUTED); snprintf(b, sizeof b, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w)); }
+      feld(L, x, y + 52, fw, b, K_FELD, i < n ? i : 4, false);
     }
-    // Unten links die Postleitzahl (Sonnenauf- und -untergang), rechts die Kapazität
-    L.text(34, y + 123, T(T_PLZ_KURZ), R120, C_MUTED);
-    feld(L, 74, y + 98, 110, e->plz[0] ? e->plz : "–", K_FELD, 6, false);
-    L.text(310, y + 123, T(T_AKKU_WH), R120, C_MUTED, 2);
-    snprintf(b, sizeof b, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w));
-    feld(L, 318, y + 98, 128, b, K_FELD, 4, true);
-    // Sprache, Zeitzone, Helligkeit
-    y = 326;
-    L.karte(20, y, 440, 146, 16, C_CARD, C_LINE2);
+    // Sprache, Land mit PLZ, Helligkeit – erst das Land, dann die PLZ (wie in der App)
+    y = 284;
+    L.karte(20, y, 440, 176, 16, C_CARD, C_LINE2);
     L.text(34, y + 31, T(T_SPRACHE), R130, C_MUTED);
     static const char *SPR[2] = {"Deutsch", "Русский"};
-    for (int i = 0; i < 2; i++) {
-      bool an = sprache == i; float x = 196 + i * 128;
-      L.rund(x, y + 10, 122, 34, 11, an ? C_BAT : C_LINE);
-      L.rund(x + 1, y + 11, 120, 32, 10, an ? C_BAT : C_CARD2);
-      L.text(x + 61, y + 32, SPR[i], an ? S150 : R140, an ? C_ONBAT : C_MUTED, 1);
-      knopf(x, y + 4, 122, 46, K_SPRACHE, i);
-    }
-    L.text(34, y + 73, T(T_ZEITZONE), R130, C_MUTED);
-    L.rund(196, y + 52, 250, 34, 11, C_LINE); L.rund(197, y + 53, 248, 32, 10, C_CARD2);
-    ikone(L, IK_ZURUECK, 204, y + 59, 0.85f, 2, C_MUTED2);
-    { float p[6] = {426, y + 63, 432, y + 69, 426, y + 75}; L.polylinie(p, 3, 2, C_MUTED2, false); }
-    L.text(321, y + 74, sprache ? ZONEN[e->zone].ru : ZONEN[e->zone].de, R140, C_TEXT, 1);
-    knopf(190, y + 48, 90, 42, K_ZONE, -1); knopf(370, y + 48, 90, 42, K_ZONE, 1);
-    L.text(34, y + 113, T(T_HELL_NACHT), R130, C_MUTED);
-    snprintf(b, sizeof b, T(T_HELL_FMT), e->nachtHell); L.text(446, y + 113, b, R140, C_MUTED2, 2);
-    L.rund(34, y + 126, 412, 6, 3, C_CARD2);
-    L.rund(34, y + 126, fmaxf(6, 412 * e->nachtHell / 100.0f), 6, 3, C_BAT);
-    knopf(24, y + 98, 432, 48, K_REGLER);
+    // Sprache und Land als gleich gebaute Knopfreihen, wie in der App
+    auto reihe = [&](float ry, int anz, int aktiv, const char *const *namen, int knopfArt) {
+      float bw = (296 - (anz - 1) * 6.0f) / anz;
+      for (int i = 0; i < anz; i++) {
+        bool an = aktiv == i; float x = 150 + i * (bw + 6);
+        L.rund(x, ry, bw, 34, 11, an ? C_BAT : C_LINE);
+        L.rund(x + 1, ry + 1, bw - 2, 32, 10, an ? C_BAT : C_CARD2);
+        L.text(x + bw / 2, ry + 22, namen[i], an ? S150 : R140, an ? C_ONBAT : C_MUTED, 1);
+        knopf(x, ry - 6, bw, 46, knopfArt, i);
+      }
+    };
+    reihe(y + 10, 2, sprache, SPR, K_SPRACHE);
+    L.text(34, y + 71, T(T_ZEITZONE), R130, C_MUTED);
+    { const char *LAND[3]; for (int i = 0; i < 3; i++) LAND[i] = sprache ? ZONEN[i].ru : ZONEN[i].de;
+      reihe(y + 50, 3, e->zone, LAND, K_LAND); }
+    // PLZ direkt unter dem Land; rechts daneben, wie viele Stellen das Land hat
+    L.text(34, y + 113, T(T_PLZ_KURZ), R130, C_MUTED);
+    feld(L, 150, y + 90, 145, e->plz[0] ? e->plz : "–", K_FELD, 6, false);
+    L.text(446, y + 113, T(e->zone ? T_PLZ_4 : T_PLZ_5), R120, C_DIM, 2);
+    L.text(34, y + 151, T(T_HELL_NACHT), R130, C_MUTED);
+    snprintf(b, sizeof b, T(T_HELL_FMT), e->nachtHell); L.text(446, y + 151, b, R140, C_MUTED2, 2);
+    L.rund(34, y + 162, 412, 6, 3, C_CARD2);
+    L.rund(34, y + 162, fmaxf(6, 412 * e->nachtHell / 100.0f), 6, 3, C_BAT);
+    knopf(24, y + 136, 432, 40, K_REGLER);
     reiter(L);
   }
   void feld(Leinwand &L, float x, float y, float w, const char *t, uint8_t id, int arg, bool rechts) {
@@ -1081,6 +1088,11 @@ struct Oberflaeche {
         case K_UPD_PRUEFEN: wuensche |= W_UPD_PRUEFEN; neu = true; break;
         case K_UPD_INSTALL: wuensche |= W_UPD_LADEN; neu = true; break;
         case K_LOGO: wuensche |= W_LOGO; break;
+        case K_SPAETER: einrichtung = false; gehe(S_FLUSS); break;
+        case K_LAND:
+          // passt die PLZ nicht zum neuen Land (5 bzw. 4 Stellen), wird sie geleert
+          if (k.arg != e->zone && (int)strlen(e->plz) != (k.arg ? 4 : 5)) e->plz[0] = 0;
+          e->zone = k.arg; wuensche |= W_SICHERN | W_ZONE; neu = true; break;
         case K_RESET_SEITE: resetScharf = 0; gehe(S_RESET); break;
         case K_RESET:
           if (resetScharf != k.arg) resetScharf = k.arg;               // erster Tipp: scharf machen
@@ -1127,7 +1139,7 @@ struct Oberflaeche {
         case K_ZAHL: {
           int n = (int)strlen(eingabe);
           if (k.arg == 8) { if (n) eingabe[n - 1] = 0; }
-          else if (n < (zahlFeld == 5 ? 15 : 5)) { eingabe[n] = (char)k.arg; eingabe[n + 1] = 0; }
+          else if (n < (zahlFeld == 5 ? 15 : zahlFeld == 6 ? (e->zone ? 4 : 5) : 5)) { eingabe[n] = (char)k.arg; eingabe[n + 1] = 0; }
           neu = true; break;
         }
         case K_OK:

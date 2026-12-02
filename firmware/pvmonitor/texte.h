@@ -26,7 +26,7 @@ enum Txt {
   T_PLZ, T_PLZ_KURZ, T_AKKU_WH, T_GRENZEN, T_LADEN_BIS, T_MAX_LADEN, T_MAX_ABGABE,
   T_HAUS, T_AKKU_KURZ, T_PV_ERTRAG, T_EIGENVERBRAUCH, T_EINSPEISUNG,
   T_GEPRUEFT, T_NETZBEZUG, T_GESTERN, T_WT_MO, T_WT_DI, T_WT_MI, T_WT_DO, T_WT_FR, T_WT_SA, T_WT_SO,
-  T_ZAEHLER, T_SUCHEN_KN, T_KEIN_SPEICHER, T_KEIN_WLAN, T_KEIN_ZAEHLER, T_ZAEHLER_NAME, T_ZAEHLER_SUCHEN, T_ZAEHLER_GEFUNDEN, T_KEIN_ZAEHLER_GEF, T_ZURUECKSETZEN, T_RS_VERLAUF, T_RS_VERLAUF_TXT, T_RS_ALLES, T_RS_ALLES_TXT, T_RS_SICHER,
+  T_ZAEHLER, T_SUCHEN_KN, T_KEIN_SPEICHER, T_KEIN_WLAN, T_KEIN_ZAEHLER, T_ZAEHLER_NAME, T_ZAEHLER_SUCHEN, T_ZAEHLER_GEFUNDEN, T_KEIN_ZAEHLER_GEF, T_SPAETER, T_PLZ_4, T_PLZ_5, T_ZURUECKSETZEN, T_RS_VERLAUF, T_RS_VERLAUF_TXT, T_RS_ALLES, T_RS_ALLES_TXT, T_RS_SICHER,
   T_ANZ
 };
 
@@ -44,7 +44,7 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Der Verlauf beginnt, sobald Daten und Uhrzeit da sind.",
     "Einstellungen", "Speicher", "gefunden unter", "ändern", "Modulleistung je Eingang (Wp)",
     "Akku-Kapazität (Wh)",
-    "Sprache", "Helligkeit nachts", "%d %% ab 22:30", "Zeitzone",
+    "Sprache", "Helligkeit nachts", "%d %% ab 22:30", "Land",
     "WLAN wählen", "Schritt %d von 3", "%d Netze gefunden", "Suche Netze …", "Weitere anzeigen",
     "Name eintippen",
     "Nur 2,4 GHz — der Monitor kann kein 5 GHz", "Neu suchen", "offen",
@@ -63,7 +63,7 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Postleitzahl", "PLZ", "Akku (Wh)", "Grenzen", "Laden bis", "Max. Laden", "Max. Abgabe",
     "Haus", "Akku", "PV-Ertrag", "Eigenverbrauch", "Einspeisung",
     "Geprüft %02d:%02d:%02d", "Netzbezug", "Gestern", "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So",
-    "Zähler", "suchen", "Noch kein Speicher", "Noch kein WLAN", "keiner gefunden", "Smart Meter", "Zähler suchen", "Smart Meter gefunden", "Kein Smart Meter gefunden", "Zurücksetzen", "Verlauf löschen", "Die gespeicherte Woche wird gelöscht. WLAN und Einstellungen bleiben.",
+    "Zähler", "suchen", "Noch kein Speicher", "Noch kein WLAN", "keiner gefunden", "Smart Meter", "Zähler suchen", "Smart Meter gefunden", "Kein Smart Meter gefunden", "Später", "4-stellig", "5-stellig", "Zurücksetzen", "Verlauf löschen", "Die gespeicherte Woche wird gelöscht. WLAN und Einstellungen bleiben.",
     "Alles zurücksetzen", "WLAN, Speicher, Einstellungen und Verlauf werden gelöscht, danach Neustart wie beim ersten Einschalten.",
     "Nochmal tippen zum Bestätigen"
   },
@@ -81,7 +81,7 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Журнал начнётся, когда будут данные и время.",
     "Настройки", "Накопитель", "адрес", "изменить", "Мощность модулей на вход (Вт)",
     "Ёмкость АКБ (Вт·ч)",
-    "Язык", "Яркость ночью", "%d %% с 22:30", "Часовой пояс",
+    "Язык", "Яркость ночью", "%d %% с 22:30", "Страна",
     "Выбор Wi-Fi", "Шаг %d из 3", "Найдено сетей: %d", "Поиск сетей …", "Показать ещё",
     "Ввести имя",
     "Только 2,4 ГГц — монитор не работает с 5 ГГц", "Искать снова", "открытая",
@@ -100,7 +100,7 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Почтовый индекс", "Индекс", "АКБ (Вт·ч)", "Пределы", "Заряжать до", "Макс. заряд", "Макс. выдача",
     "Дом", "АКБ", "Выработка", "Потребление", "В сеть",
     "Проверено %02d:%02d:%02d", "Из сети", "Вчера", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс",
-    "Счётчик", "поиск", "Накопитель не выбран", "WLAN не выбран", "не найден", "Smart Meter", "Найти счётчик", "Smart Meter найден", "Smart Meter не найден", "Сброс", "Удалить историю", "Сохранённая неделя будет удалена. WLAN и настройки останутся.",
+    "Счётчик", "поиск", "Накопитель не выбран", "WLAN не выбран", "не найден", "Smart Meter", "Найти счётчик", "Smart Meter найден", "Smart Meter не найден", "Позже", "4 цифры", "5 цифр", "Сброс", "Удалить историю", "Сохранённая неделя будет удалена. WLAN и настройки останутся.",
     "Сбросить всё", "WLAN, накопитель, настройки и история будут удалены, затем перезапуск как при первом включении.",
     "Нажмите ещё раз для подтверждения"
   }
@@ -117,16 +117,13 @@ static const char *ruZahl(int n, const char *eins, const char *wenige, const cha
 }
 
 struct Zone { const char *de, *ru, *tz; };
+// Land statt Zeitzone (Eugen, 2.12.): DE, AT und CH haben dieselbe Zeit
+// (MEZ mit Sommerzeit); das Land bestimmt, wie die PLZ gelesen wird.
+// Index 0 war früher „Deutschland“ – alte Einstellungen bleiben gültig,
+// alles über 2 wird beim Laden zu Deutschland.
 static const Zone ZONEN[] = {
   {"Deutschland", "Германия", "CET-1CEST,M3.5.0,M10.5.0/3"},
-  {"Kaliningrad", "Калининград", "EET-2"},
-  {"Moskau", "Москва", "MSK-3"},
-  {"Samara", "Самара", "<+04>-4"},
-  {"Jekaterinburg", "Екатеринбург", "<+05>-5"},
-  {"Kasachstan", "Казахстан", "<+05>-5"},
-  {"Omsk", "Омск", "<+06>-6"},
-  {"Nowosibirsk", "Новосибирск", "<+07>-7"},
-  {"Irkutsk", "Иркутск", "<+08>-8"},
-  {"Ukraine", "Украина", "EET-2EEST,M3.5.0/3,M10.5.0/4"},
+  {"Österreich", "Австрия", "CET-1CEST,M3.5.0,M10.5.0/3"},
+  {"Schweiz", "Швейцария", "CET-1CEST,M3.5.0,M10.5.0/3"},
 };
 static const int ZONEN_ANZ = sizeof(ZONEN) / sizeof(ZONEN[0]);

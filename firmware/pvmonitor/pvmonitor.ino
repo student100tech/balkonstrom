@@ -968,7 +968,7 @@ static void lageHolen() {
                       : (ein.zaehler[0] && zaehlerZeit && millis() - zaehlerZeit < 15000) ? zaehlerW : NAN;
   zeichenLage.sonneF = -1;
   float lat, lon;
-  if (zeichenLage.uhr && plzOrt(ein.plz, lat, lon)) {
+  if (zeichenLage.uhr && plzOrt(ein.plz, ein.zone, lat, lon)) {
     // Mit Postleitzahl: Auf- und Untergang gerechnet, dieselbe Formel wie
     // sunTimes() in der App (NOAA, Refraktion 90,833 Grad), in UTC-Sekunden.
     int y = t.tm_year + 1900, mo = t.tm_mon + 1, d = t.tm_mday;

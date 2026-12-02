@@ -29,8 +29,28 @@ static const PlzOrt PLZ_ORTE[] = {
   {93, 49.02f, 12.10f}, {94, 48.57f, 13.44f}, {95, 49.95f, 11.58f}, {96, 49.89f, 10.89f},
   {97, 49.79f, 9.95f}, {98, 50.61f, 10.69f}, {99, 50.98f, 11.03f}
 };
-static bool plzOrt(const char *plz, float &lat, float &lon) {
-  if (!plz || plz[0] < '0' || plz[0] > '9' || plz[1] < '0' || plz[1] > '9') return false;
+// Österreich und Schweiz: vierstellige PLZ, die erste Ziffer ist die Region.
+// Je Region die Hauptstadt – für die Sonnenzeiten genau genug.
+struct PlzRegion { float lat, lon; };
+static const PlzRegion PLZ_AT[10] = {
+  {0, 0}, {48.21f, 16.37f} /*1 Wien*/, {48.00f, 16.23f} /*2 NÖ Süd*/, {48.20f, 15.62f} /*3 St. Pölten*/,
+  {48.31f, 14.29f} /*4 Linz*/, {47.80f, 13.04f} /*5 Salzburg*/, {47.27f, 11.39f} /*6 Innsbruck*/,
+  {47.85f, 16.52f} /*7 Eisenstadt*/, {47.07f, 15.44f} /*8 Graz*/, {46.62f, 14.31f} /*9 Klagenfurt*/};
+static const PlzRegion PLZ_CH[10] = {
+  {0, 0}, {46.40f, 6.50f} /*1 Genf, Lausanne*/, {46.99f, 6.93f} /*2 Neuenburg*/, {46.95f, 7.45f} /*3 Bern*/,
+  {47.56f, 7.59f} /*4 Basel*/, {47.39f, 8.04f} /*5 Aarau*/, {47.05f, 8.31f} /*6 Luzern*/,
+  {46.85f, 9.53f} /*7 Chur*/, {47.37f, 8.54f} /*8 Zürich*/, {47.42f, 9.37f} /*9 St. Gallen*/};
+// land: 0 Deutschland, 1 Österreich, 2 Schweiz (Index der Länderliste)
+static bool plzOrt(const char *plz, int land, float &lat, float &lon) {
+  if (!plz || plz[0] < '0' || plz[0] > '9') return false;
+  if (land == 1 || land == 2) {
+    int d = plz[0] - '0'; if (!d) return false;
+    const PlzRegion &o = (land == 1 ? PLZ_AT : PLZ_CH)[d];
+    lat = o.lat; lon = o.lon;
+    if (land == 2 && d == 6 && plz[1] >= '5' && plz[1] <= '9') { lat = 46.19f; lon = 9.02f; }   // 65xx–69xx Tessin
+    return true;
+  }
+  if (plz[1] < '0' || plz[1] > '9') return false;
   int r = (plz[0] - '0') * 10 + (plz[1] - '0');
   for (const PlzOrt &o : PLZ_ORTE) if (o.region == r) { lat = o.lat; lon = o.lon; return true; }
   return false;
