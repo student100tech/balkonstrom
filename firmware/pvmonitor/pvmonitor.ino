@@ -223,6 +223,7 @@ static void einstLaden() {
   prefs.getString("host", ein.host, sizeof ein.host);
   prefs.getString("prod", ein.produkt, sizeof ein.produkt);
   prefs.getString("plz", ein.plz, sizeof ein.plz);
+  prefs.getString("zip", ein.zaehler, sizeof ein.zaehler);
   if (prefs.getBytesLength("peaks") == sizeof ein.peaks) prefs.getBytes("peaks", ein.peaks, sizeof ein.peaks);
   ein.cap = prefs.getInt("cap", 0);
   ein.nachtHell = prefs.getInt("hell", 20);
@@ -236,7 +237,7 @@ static void einstSichern() {
   Preferences prefs;   // je Aufruf eigenes Objekt - beide Kerne sichern
   prefs.begin("pvm", false);
   prefs.putString("ssid", ein.ssid); prefs.putString("pass", ein.pass);
-  prefs.putString("ip", ein.ip); prefs.putString("host", ein.host); prefs.putString("prod", ein.produkt); prefs.putString("plz", ein.plz);
+  prefs.putString("ip", ein.ip); prefs.putString("host", ein.host); prefs.putString("prod", ein.produkt); prefs.putString("plz", ein.plz); prefs.putString("zip", ein.zaehler);
   prefs.putBytes("peaks", ein.peaks, sizeof ein.peaks);
   prefs.putInt("cap", ein.cap); prefs.putInt("hell", ein.nachtHell);
   prefs.putInt("zone", ein.zone); prefs.putInt("spr", ein.sprache);
@@ -359,7 +360,7 @@ static void verlaufSichern() {
 }
 static Verlauf verlAlt;                  // ein Vortag für die Anzeige
 static uint32_t verlAltTag = 0;
-static void verlaufBuchen(const Werte &w) {
+static void verlaufBuchen(const Werte &w, float z) {
   time_t jetzt = time(nullptr); struct tm t; localtime_r(&jetzt, &t);
   if (t.tm_year < 124) return;                       // Uhr noch nicht gestellt
   uint32_t tag = (t.tm_year + 1900) * 10000 + (t.tm_mon + 1) * 100 + t.tm_mday;
@@ -371,7 +372,10 @@ static void verlaufBuchen(const Werte &w) {
   }
   int slot = (t.tm_hour * 60 + t.tm_min) / 5;
   if (slot != slotAkt) { slotAkt = slot; sumS = sumH = sumL = sumN2 = 0; sumN = 0; }
-  float solar = w.n(F_SOLAR), haus = w.n(F_HOME), laden = w.n(F_LADEN), netz = w.n(F_GRID);
+  float solar = w.n(F_SOLAR), haus = w.n(F_HOME), laden = w.n(F_LADEN), netz = w.n(F_GRID), einsp = 0;
+  // Mit Smart Meter wie in der App: Haus = Abgabe + Zähler − Netzladen,
+  // Netz = Bezug, dazu Einspeisung
+  if (!isnan(z)) { haus = fmaxf(0, haus + z - netz); netz = fmaxf(0, z); einsp = fmaxf(0, -z); if (verl.whEinsp < 0) verl.whEinsp = 0; }
   sumS += solar; sumH += haus; sumL += laden; sumN2 += netz; sumN++;
   verl.solar[slot] = (int16_t)lroundf(sumS / sumN);
   verl.haus[slot] = (int16_t)lroundf(sumH / sumN);
@@ -381,6 +385,7 @@ static void verlaufBuchen(const Werte &w) {
     uint32_t d = ms - letzteBuchung; if (d > 30000) d = 30000;   // Lücken nicht hochrechnen
     float h = d / 3600000.0f;
     verl.whSolar += solar * h; verl.whHaus += haus * h; verl.whNetz += netz * h;
+    if (!isnan(z)) verl.whEinsp += einsp * h;
   }
   letzteBuchung = ms;
   bool sichern = ms - letzteSicherung > 15UL * 60 * 1000;
@@ -447,6 +452,44 @@ static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
   return ok;
 }
 
+// Smart Meter (Zendure 3CT): gleicher Pfad, aber flacher Bericht ohne
+// "properties", dafür "total_power" (+ Bezug, − Einspeisung; belegt 21.11.).
+static bool zaehlerText(const String &b, float &tp) {
+  if (b.indexOf("\"properties\"") >= 0) return false;
+  int i = b.indexOf("\"total_power\"");
+  if (i < 0) return false;
+  i = b.indexOf(':', i); if (i < 0) return false;
+  const char *s = b.c_str() + i + 1; char *ende;
+  float v = strtof(s, &ende);
+  if (ende == s || !(fabsf(v) <= 100000)) return false;   // fängt auch NaN und unendlich ab
+  tp = v; return true;
+}
+static bool holeZaehler(const char *ip, float &tp, int timeoutMs) {
+  HTTPClient http;
+  char url[64]; snprintf(url, sizeof url, "http://%s%s", ip, ZENDURE_PFAD);
+  http.setConnectTimeout(timeoutMs); http.setTimeout(timeoutMs);
+  if (!http.begin(url)) return false;
+  bool ok = http.GET() == 200 && zaehlerText(http.getString(), tp);
+  http.end();
+  return ok;
+}
+// Was antwortet unter dieser Adresse? 1 = Speicher, 2 = Zähler, 0 = nichts davon
+static int frage(const char *ip, Werte &w, int timeoutMs) {
+  HTTPClient http;
+  char url[64]; snprintf(url, sizeof url, "http://%s%s", ip, ZENDURE_PFAD);
+  http.setConnectTimeout(timeoutMs); http.setTimeout(timeoutMs);
+  if (!http.begin(url)) return 0;
+  int art = 0;
+  if (http.GET() == 200) {
+    String b = http.getString(); float tp;
+    if (leseBericht(b.c_str(), w)) art = 1;
+    else if (zaehlerText(b, tp)) art = 2;
+  }
+  http.end();
+  return art;
+}
+static float zaehlerW = NAN; static uint32_t zaehlerZeit = 0;   // letzter Zählerwert
+
 // Alle Adressen des eigenen /24-Netzes auf Port 80 abklopfen, je 8 zugleich.
 // Gibt die letzte Stelle jeder Adresse zurück, die eine Verbindung annimmt.
 static int klopfeNetz(uint8_t *offen, int max) {
@@ -496,12 +539,14 @@ static void sucheSpeicher() {
   // Bis zu dreimal fragen, mit Geduld: Kleine Webserver wie der im SolarFlow
   // brauchen nach einer kurz geöffneten und gleich wieder geschlossenen
   // Verbindung (dem Anklopfen) einen Moment, bevor sie wieder antworten.
+  char zfund[16] = "";                             // gefundener Smart Meter
   auto aufnehmen = [&](const char *host, const char *ip) {
     for (int k = 0; k < anz; k++) if (!strcmp(tmp[k].ip, ip)) return;
     if (anz >= 6) return;
-    bool ok = false;
-    for (int v = 0; v < 3 && !ok; v++) { if (v) delay(600); ok = holeBericht(ip, probe, 3500); }
-    if (!ok) return;
+    int art = 0;
+    for (int v = 0; v < 3 && !art; v++) { if (v) delay(600); art = frage(ip, probe, 3500); }
+    if (art == 2) { if (!zfund[0]) snprintf(zfund, sizeof zfund, "%s", ip); Serial.println("Suche: Smart Meter gefunden"); return; }
+    if (art != 1) return;
     antworten++;
     Fund &f = tmp[anz++];
     snprintf(f.host, sizeof f.host, "%s", host);
@@ -527,6 +572,9 @@ static void sucheSpeicher() {
   memcpy(lage.funde, tmp, sizeof(Fund) * anz); lage.fundAnz = anz; lage.sucheLaeuft = false;
   lage.sucheMdns = n; lage.suchePort = k; lage.sucheAntwort = antworten;
   freigeben();
+  // Smart Meter gleich übernehmen (es gibt höchstens einen je Haushalt);
+  // ohne Fund bleibt ein früher eingetragener stehen
+  if (zfund[0]) { sperren(); snprintf(ein.zaehler, sizeof ein.zaehler, "%s", zfund); freigeben(); einstSichern(); }
   sucheFertig = true; listeNeu = true;
   Serial.printf("Suche: %d Speicher gefunden\n", anz);
 }
@@ -751,9 +799,13 @@ static void netzTask(void *) {
       if (holeBericht(ip, w, 2500)) {
         if (ersteAntwort || fehler >= 5) Serial.printf("Speicher: Antwort ok nach %lu ms\n", (unsigned long)millis());
         ersteAntwort = false; fehler = 0;
+        // Smart Meter direkt danach abfragen, damit beide Werte zusammenpassen
+        char zip[16]; sperren(); snprintf(zip, sizeof zip, "%s", ein.zaehler); freigeben();
+        if (zip[0]) { float tp; if (holeZaehler(zip, tp, 1500)) { zaehlerW = tp; zaehlerZeit = millis(); } }
+        bool zOk = zip[0] && zaehlerZeit && millis() - zaehlerZeit < 15000;
         sperren(); lage.w = w; freigeben();
         letzteOk = millis(); datenNeu = true;
-        verlaufBuchen(w);
+        verlaufBuchen(w, zOk ? zaehlerW : NAN);
       } else if (++fehler == 5 || fehler % 20 == 0) {
         Serial.printf("Speicher: keine Antwort (%d)\n", fehler);
         // Neue Adresse vom Router? Über den mDNS-Namen nachschlagen.
@@ -910,7 +962,9 @@ static void lageHolen() {
   }
   zeichenLage.build = FW_BUILD;
   zeichenLage.demo = demoAn;
-  zeichenLage.zaehler = demoAn ? 340 + 25 * sinf(millis() / 6000.0f) : NAN;   // Smart Meter am Monitor: noch nicht, nur Demo
+  // Smart Meter: nur ein frischer Wert zählt (höchstens 15 s alt), sonst wie ohne Zähler
+  zeichenLage.zaehler = demoAn ? 340 + 25 * sinf(millis() / 6000.0f)
+                      : (ein.zaehler[0] && zaehlerZeit && millis() - zaehlerZeit < 15000) ? zaehlerW : NAN;
   zeichenLage.sonneF = -1;
   float lat, lon;
   if (zeichenLage.uhr && plzOrt(ein.plz, lat, lon)) {

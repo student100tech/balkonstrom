@@ -48,6 +48,7 @@ struct Verlauf {
 struct Einst {
   char ssid[33] = "", pass[65] = "", ip[16] = "", host[48] = "", produkt[32] = "";
   char plz[6] = "";                      // Postleitzahl für Sonnenauf- und -untergang
+  char zaehler[16] = "";                 // IP des Smart Meters (3CT), leer = keiner
   int peaks[4] = {200, 200, 200, 200};
   int cap = 0;                           // Wh, 0 = aus der Zahl der Packs
   int nachtHell = 20;                    // Prozent
@@ -650,7 +651,9 @@ struct Oberflaeche {
     float y = 50;
     L.karte(20, y, 440, 118, 16, C_CARD, C_LINE2);
     char name[40]; produktName(e->produkt[0] ? e->produkt : g.w.produkt, name, sizeof name);
-    snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–");
+    // mit Smart Meter: "Speicher · 192.168.0.51 + Zähler"
+    if (e->zaehler[0]) snprintf(b, sizeof b, "%s · %s + %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–", T(T_ZAEHLER));
+    else snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–");
     L.text(34, y + 23, b, R120, C_MUTED);
     L.text(34, y + 46, e->ip[0] ? name : "–", S160, C_TEXT);
     taste(L, 340, y + 11, 106, 38, T(T_AENDERN), R140, C_CARD2, C_MUTED2, K_SP_AENDERN, 0);
