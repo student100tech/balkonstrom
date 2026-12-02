@@ -65,6 +65,7 @@ struct Lage {
   float sonneF = -1;                     // Tageslauf 0..1 zwischen Auf- und Untergang, <0 = nachts/unbekannt
   Netz netze[24]; int netzAnz = 0; bool scanLaeuft = false;
   Fund funde[6]; int fundAnz = 0; bool sucheLaeuft = false;
+  char zaehlerFund[16] = "";             // bei der letzten Suche gefundener Smart Meter
   int verbinden = 0;                     // 0 nichts, 1 läuft, 2 ok, 3 Fehler
   int build = 0;
   bool demo = false;                     // Demomodus: feste Werte mit allem gleichzeitig
@@ -647,20 +648,34 @@ struct Oberflaeche {
     // Kopf wie auf den anderen Hauptseiten (Eugen, 25.11.); kein Zurück-Knopf
     kopf(L, g);
     char b[64];
-    // Speicher und WLAN
+    // Zwei Zeilen: oben Speicher (Knopf) und Zähler, unten WLAN (Knopf).
+    // Speicher- und WLAN-Name sind selbst Knöpfe, wie die Buildnummer:
+    // grün = verbunden, rot = keine Antwort; fehlt die Angabe, grün gefüllt.
     float y = 50;
     L.karte(20, y, 440, 118, 16, C_CARD, C_LINE2);
+    // pflicht = false: fehlende Angabe grau statt grün gefüllt (Zähler ist freiwillig)
+    auto pille = [&](float bx, float py, const char *wert, const char *leer, bool da, bool ok, int knopfArt, bool pflicht = true) {
+      char t[40]; snprintf(t, sizeof t, "%s", da ? wert : leer);
+      while (Leinwand::breite(t, R140) > 190 && strlen(t) > 4) { size_t n = strlen(t); t[n - 4] = 0; strcat(t, "…"); }
+      uint16_t c = ok ? C_BAT : C_WARN;
+      float bw = Leinwand::breite(t, R140) + 26;
+      if (!da && pflicht) { L.rund(bx, py, bw, 26, 13, C_BAT); L.text(bx + bw / 2, py + 18, t, R140, C_ONBAT, 1); }
+      else if (!da) { L.rund(bx, py, bw, 26, 13, C_CARD2); L.text(bx + bw / 2, py + 18, t, R140, C_MUTED2, 1); }
+      else { L.rund(bx, py, bw, 26, 13, C_CARD2); L.hauch(bx, py, bw, 26, 13, c, 40); L.text(bx + bw / 2, py + 18, t, R140, c, 1); }
+      knopf(bx - 8, py - 25, bw + 16, 56, knopfArt);
+    };
     char name[40]; produktName(e->produkt[0] ? e->produkt : g.w.produkt, name, sizeof name);
-    // mit Smart Meter: "Speicher · 192.168.0.51 + Zähler"
-    if (e->zaehler[0]) snprintf(b, sizeof b, "%s · %s + %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–", T(T_ZAEHLER));
-    else snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–");
-    L.text(34, y + 23, b, R120, C_MUTED);
-    L.text(34, y + 46, e->ip[0] ? name : "–", S160, C_TEXT);
-    taste(L, 340, y + 11, 106, 38, T(T_AENDERN), R140, C_CARD2, C_MUTED2, K_SP_AENDERN, 0);
+    snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–");
+    L.text(34, y + 21, b, R120, C_MUTED);
+    // Antippen sucht Speicher und Zähler zugleich
+    pille(28, y + 28, name, T(T_KEIN_SPEICHER), e->ip[0], g.alterS >= 0 && g.alterS <= 10, K_SP_AENDERN);
+    // Zähler rechts daneben, ebenfalls als Knopf: startet dieselbe Suche
+    // (z. B. wenn später ein Zähler nachgerüstet wird)
+    L.text(270, y + 21, T(T_ZAEHLER), R120, C_MUTED);
+    pille(264, y + 28, T(T_ZAEHLER_NAME), T(T_ZAEHLER_SUCHEN), e->zaehler[0], !isnan(g.zaehler), K_SP_AENDERN, false);
     L.flaeche(34, (int)y + 59, 412, 1, C_LINE);
-    L.text(34, y + 82, T(T_WLAN), R120, C_MUTED);
-    L.text(34, y + 105, e->ssid[0] ? e->ssid : "–", S160, C_TEXT);
-    taste(L, 340, y + 70, 106, 38, T(T_AENDERN), R140, C_CARD2, C_MUTED2, K_WLAN_AENDERN, 0);
+    L.text(34, y + 80, T(T_WLAN), R120, C_MUTED);
+    pille(28, y + 87, e->ssid, T(T_KEIN_WLAN), e->ssid[0], g.wlanOk, K_WLAN_AENDERN);
     // Modulleistung und Kapazität
     y = 176;
     L.karte(20, y, 440, 142, 16, C_CARD, C_LINE2);
@@ -860,7 +875,7 @@ struct Oberflaeche {
     if (g.sucheLaeuft) snprintf(unter, sizeof unter, "%s · %s", s1, T(T_SUCHE_GERAETE));
     else { snprintf(s2, sizeof s2, T(T_N_GEFUNDEN), g.fundAnz); snprintf(unter, sizeof unter, "%s · %s", s1, s2); }
     titel(L, T(T_SPEICHER_SUCHEN), unter, !einrichtung);
-    for (int i = 0; i < g.fundAnz && i < 4; i++) {
+    for (int i = 0; i < g.fundAnz && i < 3; i++) {     // drei Plätze, darunter die Zählerzeile
       const Fund &fd = g.funde[i];
       float y = 88 + i * 66;
       L.karte(20, y, 440, 56, 16, C_CARD, C_LINE2);
@@ -869,7 +884,14 @@ struct Oberflaeche {
       L.text(444, y + 34, fd.ip, R140, C_MUTED2, 2);
       knopf(20, y, 440, 56, K_GERAET, i);
     }
-    if (!g.sucheLaeuft && g.fundAnz == 0) L.text(240, 220, T(T_KEIN_GERAET), R150, C_MUTED, 1);
+    if (!g.sucheLaeuft && g.fundAnz == 0) L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
+    // Smart Meter: wird bei derselben Suche gefunden und gleich übernommen
+    if (!g.sucheLaeuft && g.sucheMdns >= 0) {
+      char z[64];
+      if (g.zaehlerFund[0]) snprintf(z, sizeof z, "%s · %s", T(T_ZAEHLER_GEFUNDEN), g.zaehlerFund);
+      else snprintf(z, sizeof z, "%s", T(T_KEIN_ZAEHLER_GEF));
+      L.text(240, 322, z, R150, g.zaehlerFund[0] ? C_BAT : C_MUTED, 1);
+    }
     // Zählerzeile: zeigt am Bildschirm, an welcher Stelle eine Suche hängen bleibt
     if (!g.sucheLaeuft && g.sucheMdns >= 0) {
       char z[64]; snprintf(z, sizeof z, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort);

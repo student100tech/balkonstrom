@@ -26,7 +26,7 @@ enum Txt {
   T_PLZ, T_PLZ_KURZ, T_AKKU_WH, T_GRENZEN, T_LADEN_BIS, T_MAX_LADEN, T_MAX_ABGABE,
   T_HAUS, T_AKKU_KURZ, T_PV_ERTRAG, T_EIGENVERBRAUCH, T_EINSPEISUNG,
   T_GEPRUEFT, T_NETZBEZUG, T_GESTERN, T_WT_MO, T_WT_DI, T_WT_MI, T_WT_DO, T_WT_FR, T_WT_SA, T_WT_SO,
-  T_ZAEHLER, T_ZURUECKSETZEN, T_RS_VERLAUF, T_RS_VERLAUF_TXT, T_RS_ALLES, T_RS_ALLES_TXT, T_RS_SICHER,
+  T_ZAEHLER, T_SUCHEN_KN, T_KEIN_SPEICHER, T_KEIN_WLAN, T_KEIN_ZAEHLER, T_ZAEHLER_NAME, T_ZAEHLER_SUCHEN, T_ZAEHLER_GEFUNDEN, T_KEIN_ZAEHLER_GEF, T_ZURUECKSETZEN, T_RS_VERLAUF, T_RS_VERLAUF_TXT, T_RS_ALLES, T_RS_ALLES_TXT, T_RS_SICHER,
   T_ANZ
 };
 
@@ -51,7 +51,7 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Passwort", "Netzname", "Zeichen zeigen", "%d Zeichen", "Verbinden", "Weiter", "Deutsch",
     "Übernehmen", "Verbinde mit %s …", "Verbindung fehlgeschlagen. Bitte das Passwort prüfen.",
     "Zurück", "Nochmal",
-    "Speicher suchen", "Suche im WLAN …", "%d gefunden",
+    "Geräte suchen", "Suche im WLAN …", "%d gefunden",
     "Kein Speicher gefunden. Ist er im selben WLAN?", "IP eintippen", "IP-Adresse",
     "keine Daten", "Warte auf Daten …", "PV%d (Wp)", "antippen zum Wählen",
     "Firmware", "Installiert", "Verfügbar", "Kein neueres Build", "Prüfe GitHub …", "Jetzt prüfen",
@@ -63,7 +63,7 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Postleitzahl", "PLZ", "Akku (Wh)", "Grenzen", "Laden bis", "Max. Laden", "Max. Abgabe",
     "Haus", "Akku", "PV-Ertrag", "Eigenverbrauch", "Einspeisung",
     "Geprüft %02d:%02d:%02d", "Netzbezug", "Gestern", "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So",
-    "Zähler", "Zurücksetzen", "Verlauf löschen", "Die gespeicherte Woche wird gelöscht. WLAN und Einstellungen bleiben.",
+    "Zähler", "suchen", "Noch kein Speicher", "Noch kein WLAN", "keiner gefunden", "Smart Meter", "Zähler suchen", "Smart Meter gefunden", "Kein Smart Meter gefunden", "Zurücksetzen", "Verlauf löschen", "Die gespeicherte Woche wird gelöscht. WLAN und Einstellungen bleiben.",
     "Alles zurücksetzen", "WLAN, Speicher, Einstellungen und Verlauf werden gelöscht, danach Neustart wie beim ersten Einschalten.",
     "Nochmal tippen zum Bestätigen"
   },
@@ -88,7 +88,7 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Пароль", "Имя сети", "Показать символы", "Символов: %d", "Подключить", "Далее", "Пробел",
     "Применить", "Подключение к %s …", "Не удалось подключиться. Проверьте пароль.",
     "Назад", "Ещё раз",
-    "Поиск накопителя", "Поиск в сети …", "Найдено: %d",
+    "Поиск устройств", "Поиск в сети …", "Найдено: %d",
     "Накопитель не найден. Он в той же сети?", "Ввести IP", "IP-адрес",
     "нет данных", "Ожидание данных …", "PV%d (Вт)", "нажмите, чтобы выбрать",
     "Прошивка", "Установлена", "Доступна", "Новее нет", "Проверка GitHub …", "Проверить",
@@ -100,7 +100,7 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Почтовый индекс", "Индекс", "АКБ (Вт·ч)", "Пределы", "Заряжать до", "Макс. заряд", "Макс. выдача",
     "Дом", "АКБ", "Выработка", "Потребление", "В сеть",
     "Проверено %02d:%02d:%02d", "Из сети", "Вчера", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс",
-    "Счётчик", "Сброс", "Удалить историю", "Сохранённая неделя будет удалена. WLAN и настройки останутся.",
+    "Счётчик", "поиск", "Накопитель не выбран", "WLAN не выбран", "не найден", "Smart Meter", "Найти счётчик", "Smart Meter найден", "Smart Meter не найден", "Сброс", "Удалить историю", "Сохранённая неделя будет удалена. WLAN и настройки останутся.",
     "Сбросить всё", "WLAN, накопитель, настройки и история будут удалены, затем перезапуск как при первом включении.",
     "Нажмите ещё раз для подтверждения"
   }

@@ -570,6 +570,7 @@ static void sucheSpeicher() {
   }
   sperren();
   memcpy(lage.funde, tmp, sizeof(Fund) * anz); lage.fundAnz = anz; lage.sucheLaeuft = false;
+  snprintf(lage.zaehlerFund, sizeof lage.zaehlerFund, "%s", zfund);
   lage.sucheMdns = n; lage.suchePort = k; lage.sucheAntwort = antworten;
   freigeben();
   // Smart Meter gleich übernehmen (es gibt höchstens einen je Haushalt);
