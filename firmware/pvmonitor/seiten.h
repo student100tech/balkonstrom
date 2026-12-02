@@ -222,6 +222,8 @@ struct Oberflaeche {
       bool an = (int)seite == i || (i == 3 && seite == S_EINST);
       if (an) L.rund(bx, Y + 6, bw, H - 12, 18, C_TABON);
       ikone(L, IK[i], bx + bw / 2 - 11, Y + 13, 22 / 24.0f, 2 * 22 / 24.0f, an ? C_BAT : C_MUTED);
+      // wie in der App: Punkt oben rechts am Zahnrad, solange ein Update bereitliegt
+      if (i == 3 && updDa) { L.scheibe(bx + bw / 2 + 13, Y + 13, 5.5f, C_NAV); L.scheibe(bx + bw / 2 + 13, Y + 13, 4.5f, C_SOLAR); }
       L.text(bx + bw / 2, Y + 54, T(TX[i]), an ? M125 : R120, an ? C_TEXT : C_MUTED, 1);
       knopf(bx, Y, bw + 6, H, K_TAB, i);
     }
@@ -682,23 +684,22 @@ struct Oberflaeche {
     L.flaeche(34, (int)y + 59, 412, 1, C_LINE);
     L.text(34, y + 80, T(T_WLAN), R120, C_MUTED);
     pille(28, y + 87, e->ssid, T(T_KEIN_WLAN), e->ssid[0], g.wlanOk, K_WLAN_AENDERN);
+    // Rechts daneben die Firmware als Knopf: grün = aktuell, gelb = neues Build da
+    L.text(270, y + 80, T(T_FIRMWARE), R120, C_MUTED);
+    {
+      bool neu = g.updBuild > g.build;
+      if (neu) snprintf(b, sizeof b, T(T_UPD_PILLE), g.updBuild); else snprintf(b, sizeof b, "Build %d", g.build);
+      uint16_t c = neu ? C_SOLAR : C_BAT;
+      float bw = Leinwand::breite(b, R140) + 26, bx = 264;
+      L.rund(bx, y + 87, bw, 26, 13, C_CARD2);
+      L.hauch(bx, y + 87, bw, 26, 13, c, 40);
+      L.text(bx + bw / 2, y + 105, b, R140, c, 1);
+      knopf(bx - 8, y + 62, bw + 16, 56, K_UPDATE);
+    }
     // Modulleistung und Kapazität
     y = 176;
     L.karte(20, y, 440, 100, 16, C_CARD, C_LINE2);
     L.text(34, y + 22, T(T_MODULLEISTUNG), R120, C_MUTED);
-    // Firmware-Stand rechts in derselben Zeile; mit neuem Build grün
-    if (g.updBuild > g.build) snprintf(b, sizeof b, T(T_UPD_PILLE), g.updBuild); else snprintf(b, sizeof b, "Build %d", g.build);
-    // als Knopf: Pille, grün = aktuell, gelb = neues Build da
-    {
-      bool neu = g.updBuild > g.build;
-      const Schrift &sf = neu ? S150 : R120;
-      uint16_t c = neu ? C_SOLAR : C_BAT;
-      float bw = Leinwand::breite(b, sf) + 26, bx = 446 - bw + 6;
-      L.rund(bx, y + 6, bw, 26, 13, C_CARD2);
-      L.hauch(bx, y + 6, bw, 26, 13, c, 40);           // Hauch in Statusfarbe
-      L.text(bx + bw / 2, y + 24, b, sf, c, 1);
-      knopf(bx - 10, y, bw + 20, 38, K_UPDATE);
-    }
     Fluss f = rechneFluss(g.w);
     int n = g.w.da && f.pvAnz ? (f.pvAnz > 4 ? 4 : f.pvAnz) : 4;
     // PV-Eingänge und Akku-Kapazität in einer Reihe (die PLZ wohnt jetzt beim Land)
@@ -1041,8 +1042,10 @@ struct Oberflaeche {
   }
 
   // ===================== Zeichnen und Tippen =====================
+  bool updDa = false;                    // neues Build gefunden: Punkt am Reiter Einstellungen
   void zeichne(Leinwand &L, const Lage &g) {
     knAnz = 0;
+    updDa = g.updBuild > g.build;
     L.fuellen(C_BG);
     switch (seite) {
       case S_FLUSS: fluss(L, g); break;

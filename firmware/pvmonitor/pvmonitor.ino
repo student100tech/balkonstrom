@@ -399,7 +399,13 @@ static void verlaufBuchen(const Werte &w, float z) {
 static bool zeitGestellt() { time_t j = time(nullptr); struct tm t; localtime_r(&j, &t); return t.tm_year >= 124; }
 
 static void scanNetze() {
+  // Ist das gespeicherte Netz nicht da (z. B. Hotel), versucht der ESP32 dauernd
+  // neu zu verbinden und der Scan liefert nichts. Darum: Verbindungsversuch
+  // anhalten, scannen (bei Fehler einmal wiederholen), danach weiter versuchen.
+  bool getrennt = WiFi.status() != WL_CONNECTED;
+  if (getrennt) { WiFi.setAutoReconnect(false); WiFi.disconnect(false, false); delay(200); }
   int n = WiFi.scanNetworks(false, false);
+  if (n < 0) { WiFi.scanDelete(); delay(300); n = WiFi.scanNetworks(false, false); }
   Netz tmp[24]; int anz = 0;
   for (int i = 0; i < n && anz < 24; i++) {
     String s = WiFi.SSID(i);
@@ -413,6 +419,12 @@ static void scanNetze() {
     anz++;
   }
   WiFi.scanDelete();
+  if (getrennt) {
+    WiFi.setAutoReconnect(true);
+    char s0[33], p0[65];
+    sperren(); snprintf(s0, sizeof s0, "%s", ein.ssid); snprintf(p0, sizeof p0, "%s", ein.pass); freigeben();
+    if (s0[0]) WiFi.begin(s0, p0);
+  }
   for (int i = 0; i < anz; i++) for (int k = i + 1; k < anz; k++)
     if (tmp[k].rssi > tmp[i].rssi) { Netz x = tmp[i]; tmp[i] = tmp[k]; tmp[k] = x; }
   sperren();
@@ -618,7 +630,11 @@ static void updatePruefen() {
         int n = atoi(t.c_str() + i);
         if (n > neuestes) neuestes = n;
       }
-      ok = true;
+      // Leere oder abgeschnittene Antwort (kommt vor) ergab früher 0 = "kein
+      // Update" - die gelbe Pille sprang kurz auf grün. Ohne Fund: Fehlschlag,
+      // der alte Stand bleibt.
+      ok = neuestes > 0;
+      if (!ok) Serial.printf("Update: Antwort ohne Firmware (%u Byte)\n", (unsigned)t.length());
     } else Serial.printf("Update: GitHub antwortet %d\n", code);
     http.end();
   }
