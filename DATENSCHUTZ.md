@@ -1,0 +1,88 @@
+# Datenschutzerklärung – PV-Monitor
+
+Stand: 3. Dezember 2026
+
+Diese Erklärung gilt für die Android-App **PV-Monitor** (Google Play, Paket
+`de.elektroautonews.pvmonitor`, sowie die Fassung aus den GitHub-Freigaben)
+und für die Firmware des PV-Monitor-Tischgeräts.
+
+## 1. Verantwortlicher
+
+E-Auto Maßstab – PV-Monitor
+E-Mail: [eauto.massstab@gmail.com](mailto:eauto.massstab@gmail.com)
+
+## 2. Grundsatz
+
+PV-Monitor ist ein kostenloses Hobbyprojekt. Die App **erhebt keine
+personenbezogenen Daten** und übermittelt nichts an uns. Es gibt kein
+Benutzerkonto, keine Anmeldung, keine Werbung, keine Analyse- oder
+Tracking-Dienste und keine Absturzberichte an Dritte.
+
+## 3. Verbindung zu Ihrem Speicher im eigenen WLAN
+
+Die App liest die Messwerte Ihres Stromspeichers (z. B. Zendure SolarFlow)
+und gegebenenfalls Ihres Smart Meters direkt im eigenen WLAN über dessen
+lokale Schnittstelle (HTTP). Zum Finden der Geräte sucht die App im lokalen
+Netz (mDNS und Abfrage der Adressen im eigenen Netz). Diese Werte bleiben
+auf Ihrem Handy und werden nirgendwohin gesendet. Die App liest nur, sie
+verändert keine Einstellungen am Speicher.
+
+## 4. Auf dem Gerät gespeicherte Einstellungen
+
+Die App speichert ausschließlich lokal auf Ihrem Handy: die Adresse des
+Speichers und des Smart Meters im WLAN, Modulleistung, Akkukapazität,
+Sprache, Land und Postleitzahl. Die Postleitzahl dient nur dazu, Sonnenauf-
+und -untergang auf dem Handy zu berechnen; sie wird nicht übertragen. Beim
+Deinstallieren der App werden diese Daten gelöscht.
+
+## 5. Verbindungen ins Internet
+
+Die App ruft nur öffentliche Informationen von **GitHub** ab
+(`api.github.com`, `github.com`): die Liste der verfügbaren Firmware für das
+Tischgerät und, beim Aufspielen, die Firmware-Datei selbst. Die Fassung aus
+den GitHub-Freigaben prüft dort außerdem, ob eine neue App-Version vorliegt.
+Dabei verarbeitet GitHub, Inc. technisch bedingt Ihre IP-Adresse; es werden
+keine weiteren Daten mitgeschickt. Datenschutzhinweise von GitHub:
+<https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement>
+
+## 6. USB-Zugriff
+
+Zum Aufspielen der Firmware greift die App auf ein per USB angeschlossenes
+Board zu – nur nach Ihrer Zustimmung im Android-Dialog und nur für diesen
+Vorgang.
+
+## 7. Teilen von Berichten
+
+Diagnose- und Rohberichte verlassen das Handy nur, wenn Sie selbst auf
+„Teilen“ oder „Kopieren“ tippen. Geräte-Nummern und Adressen sind darin
+gekürzt.
+
+## 8. Externe Links
+
+Die App enthält einen gekennzeichneten Affiliate-Link zu einem passenden
+Display-Board bei AliExpress. Er öffnet sich in Ihrem Browser; dort gelten
+die Datenschutzbestimmungen von AliExpress. Bei einem Kauf erhalten wir unter
+Umständen eine Provision. Die App selbst übermittelt dabei keine Daten.
+
+## 9. PV-Monitor-Tischgerät (Firmware)
+
+Das Tischgerät speichert WLAN-Zugang, Einstellungen und den Verlauf der
+letzten sieben Tage nur in seinem eigenen Speicher. Es verbindet sich mit
+Ihrem Speicher im WLAN, mit einem Zeitserver zum Stellen der Uhr und mit
+GitHub, um Firmware-Updates zu finden und zu laden. Mit „Alles
+zurücksetzen“ werden alle gespeicherten Daten gelöscht.
+
+## 10. Ihre Rechte
+
+Da wir keine personenbezogenen Daten von Ihnen erhalten oder speichern, gibt
+es bei uns in der Regel nichts zu beauskunften oder zu löschen. Sie haben
+dennoch die Rechte nach der DSGVO (Auskunft, Berichtigung, Löschung,
+Einschränkung, Widerspruch, Datenübertragbarkeit) und das Recht, sich bei
+einer Datenschutz-Aufsichtsbehörde zu beschweren. Fragen gern per E-Mail an
+die oben genannte Adresse.
+
+## 11. Änderungen
+
+Ändert sich die App so, dass dies die Verarbeitung von Daten betrifft, wird
+diese Erklärung angepasst. Es gilt die jeweils aktuelle Fassung unter dieser
+Adresse.
