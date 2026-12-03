@@ -251,7 +251,7 @@
   #demoSel{grid-template-columns:1fr 1fr 1fr} #demoSel .btn,#landSel .btn{width:100%;padding:9px 6px;font-size:13px}
   #demoSel .btn.on,#landSel .btn.on{background:var(--bat);border-color:var(--bat);color:#052219;font-weight:600}
   #demoSel .btn.jetzt:not(.on){border-color:var(--bat);color:var(--bat)}
-  .devhead{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:14px 6px 4px}
+  .devhead{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--batText);padding:14px 6px 0}
   .dtitle{font-size:13.5px;font-weight:600;color:var(--text);margin-bottom:2px}
   /* Der Rohbericht ist Werkzeug, nicht Alltag – zugeklappt steht nur die Zeile da.
      Die allgemeine details-Regel weiter oben setzt einen gestrichelten Kasten; hier
@@ -269,6 +269,11 @@
     transform:rotate(45deg) translate(-2px,-2px);transition:transform .18s}
   details.setgrp[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
   .drow{font-size:12.5px;margin:4px 0 10px}
+  .legrow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;margin:0;background:none;border:0;color:var(--text);text-decoration:none;font:inherit;font-size:14px;text-align:left;min-height:48px;cursor:pointer}
+  .legcard .legrow + .legrow{border-top:1px solid var(--line)}
+  .legrow.update{color:var(--solar);font-weight:600} .legrow.update svg{color:var(--solar)}
+  .legrow svg{flex:none;color:var(--bat)}
+  .legrow .chev{margin-left:auto;color:var(--muted)}
   .f{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 6px}
   .dtitle + .f{margin-top:10px}
   input:not([type]),input[type=text],input[type=email],input[type=password]{width:100%;height:46px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:15px;font-family:inherit}
@@ -560,8 +565,8 @@
   <!-- ================= EINSTELLUNGEN ================= -->
   <section class="view" id="vSet">
     <div class="pagehead"><div><h2 data-i18n="d_title">Einstellungen</h2></div></div>
+  <div class="devhead" data-i18n="d_grp_look">Anzeige</div>
   <div class="card setgrp">
-    <div class="dtitle" data-i18n="d_grp_look">Anzeige</div>
     <div class="f" data-i18n="d_lang">Sprache</div>
     <div class="langsel"><button data-l="de">Deutsch</button><button data-l="ru">Русский</button></div>
     <div class="f" data-i18n="d_theme">Darstellung</div>
@@ -570,8 +575,8 @@
     <div class="selrow" id="sizeSel"><button data-z="1" data-i18n="sz_normal">Normal</button><button data-z="1.15" data-i18n="sz_big">Groß</button><button data-z="1.3" data-i18n="sz_xl">Sehr groß</button></div>
   </div>
 
+  <div class="devhead" data-i18n="d_grp_conn">Verbindung</div>
   <div class="card setgrp">
-    <div class="dtitle" data-i18n="d_grp_conn">Verbindung</div>
     <label class="f" for="inIp" data-i18n="d_ip">IP-Adresse des SolarFlow</label>
     <div class="iprow"><input id="inIp" inputmode="decimal" data-i18n-ph="ph_ip" placeholder="z. B. 192.168.178.xx"><button class="btn" id="btnFindDlg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-i18n="d_search">Suchen</span></button></div>
     <div class="found" id="findResultDlg" aria-live="polite" style="margin-top:8px"></div>
@@ -583,8 +588,8 @@
     <input id="inInt" inputmode="numeric" placeholder="5">
   </div>
 
+  <div class="devhead" data-i18n="d_grp_plant">Meine Anlage</div>
   <div class="card setgrp">
-    <div class="dtitle" data-i18n="d_grp_plant">Meine Anlage</div>
     <div class="f" data-i18n="d_peak">Modulleistung je Eingang (Wp)</div>
     <div class="pvgrid" id="peakGrid">
       <label><span>PV1</span><input id="inPeak0" inputmode="numeric" placeholder="200"></label>
@@ -607,10 +612,23 @@
     <div class="hint" id="locHint"></div>
   </div>
 
+ </section>
+
+  <!-- ================= INFO ================= -->
+  <!-- Aufbau wie E-Auto Massstab: Gruppenkopf, darunter Karte mit Zeilen (Symbol, Text, ›) -->
+  <section class="view" id="vInfo">
+    <div class="pagehead"><div><h2 data-i18n="tab_info">Info</h2></div></div>
+  <div class="devhead" data-i18n="g_info">Info</div>
   <div class="card setgrp">
-    <div class="dtitle" data-i18n="d_app">App</div>
-    <div class="drow" id="verRow"><span class="muted" data-i18n="d_version">Version __APPVERSION__</span></div>
-    <button class="btn wide-btn" id="btnUpdate" data-i18n="check_update">Nach Update suchen</button>
+    <div class="hint" style="margin:0" data-i18n="inf_text">PV-Monitor zeigt den Energiefluss deines Stromspeichers live – direkt aus dem WLAN, ohne Konto und ohne Cloud. Es wird nur gelesen, nichts gesteuert.</div>
+    <div class="hint" style="font-style:italic" data-i18n="inf_ng">(Alle Angaben ohne Gewähr.)</div>
+    <div class="hint" data-i18n="d_indep">PV-Monitor ist ein unabhängiges Projekt. Es besteht keine Verbindung zu Zendure oder anderen Herstellern.</div>
+  </div>
+
+  <div class="devhead" data-i18n="d_app">App</div>
+  <div class="card setgrp legcard">
+    <div class="legrow" id="verRow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span data-i18n="d_version">Version __APPVERSION__</span></div>
+    <button class="legrow" id="btnUpdate"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span id="updLbl" data-i18n="check_update">Nach Update suchen</span><span class="chev" aria-hidden="true">›</span></button>
     <div id="updInfo" class="hint" style="display:none"></div>
     <div id="codeRow" style="display:none">
       <label class="f" for="inCode" data-i18n="m_code">Code</label>
@@ -618,6 +636,13 @@
     </div>
   </div>
 
+  <div class="devhead" data-i18n="tm_title">PV-Monitor als Tischgerät</div>
+  <div class="card setgrp legcard" id="secTisch">
+    <div class="hint" style="margin:4px 0 0" data-i18n="tm_hint">Dieselbe Anzeige auf einem 4-Zoll-Touchdisplay mit eigener Firmware – im Ständer aus dem 3D-Drucker. Läuft rund um die Uhr, ganz ohne Handy.</div>
+    <a class="legrow" id="lnkBoard" href="https://s.click.aliexpress.com/e/_EzYTxuK" rel="noopener sponsored"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h3l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2"/></svg><span data-i18n="tm_link">Passendes Board bei AliExpress</span><span class="chev" aria-hidden="true">›</span></a>
+    <div class="hint" style="margin:0 0 4px;font-size:11.5px" data-i18n="tm_ad">*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.</div>
+    <a class="legrow" id="lnkStand" href="https://makerworld.com/de/models/3551081-guition-4-esp32-s3-4848s040-stand-usb-c-out-back" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7"/><path d="M12 11.5v10"/></svg><span data-i18n="tm_stand">Ständer zum 3D-Drucken – von zervez (MakerWorld)</span><span class="chev" aria-hidden="true">›</span></a>
+  </div>
   <!-- Monitor: nur nach Eingabe des Codes sichtbar, damit niemand versehentlich
        ein Board beschreibt. Freischalten: fuenfmal auf die Versionszeile. -->
   <div class="card setgrp" id="secMonitor" style="display:none">
@@ -643,14 +668,15 @@
     <button class="linkbtn" id="btnLock" data-i18n="m_lock">Bereich wieder verbergen</button>
   </div>
 
-  <!-- Hinweis aufs Tischgerät mit Affiliate-Link (muss als Werbung gekennzeichnet sein) -->
-  <div class="card setgrp" id="secTisch">
-    <div class="dtitle" data-i18n="tm_title">PV-Monitor als Tischgerät</div>
-    <div class="hint" data-i18n="tm_hint">Dieselbe Anzeige auf einem 4-Zoll-Touchdisplay mit eigener Firmware – im Ständer aus dem 3D-Drucker. Läuft rund um die Uhr, ganz ohne Handy.</div>
-    <a class="btn wide-btn" id="lnkBoard" href="https://s.click.aliexpress.com/e/_EzYTxuK" rel="noopener sponsored" style="margin-top:10px;display:flex;align-items:center;justify-content:center;text-decoration:none" data-i18n="tm_link">Passendes Board bei AliExpress</a>
-    <div class="hint" style="margin-top:6px;font-size:11.5px" data-i18n="tm_ad">*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.</div>
+
+  <!-- Rechtliches: Datenschutzerklaerung (liegt im Repo, eine Quelle fuer App und Play Console) -->
+  <div class="devhead" data-i18n="d_legal">Rechtliches</div>
+  <div class="card setgrp legcard" id="secLegal">
+    <a class="legrow" id="lnkPrivacy" href="https://github.com/student100tech/balkonstrom/blob/main/DATENSCHUTZ.md" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span data-i18n="d_privacy">Datenschutz</span><span class="chev" aria-hidden="true">›</span></a>
   </div>
   <!-- Kapitel Entwicklung: Demo, Netz prüfen, Rohbericht – für alle sichtbar -->
+  <!-- Entwicklung: in der GitHub-APK fuer alle, in der Play-Fassung erst nach Code 9669 -->
+  <div id="secDev">
   <div class="devhead" data-i18n="d_dev">Entwicklung</div>
   <details class="card setgrp" id="secDemo">
     <summary><span data-i18n="d_demo">Demo-Ansicht</span></summary>
@@ -696,6 +722,7 @@
       </div>
     </div>
   </details>
+  </div>
  </section>
 
   <div class="foot" id="foot" data-i18n="foot_src">Daten direkt vom Gerät im WLAN (zenSDK)</div>
@@ -705,6 +732,7 @@
   <button class="on" data-v="vLive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2.5"/><path d="m10.2 6.3-3.9 3.9"/><circle cx="4.5" cy="12" r="2.5"/><path d="M7 12h10"/><circle cx="19.5" cy="12" r="2.5"/><path d="m13.8 17.7 3.9-3.9"/><circle cx="12" cy="19.5" r="2.5"/></svg><span data-i18n="tab_live">Fluss</span></button>
   <button data-v="vStats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span data-i18n="state">Zustand</span></button>
   <button id="btnSettings" data-v="vSet" data-i18n-al="al_settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="d_title">Einstellungen</span></button>
+  <button id="btnInfo" data-v="vInfo" aria-label="Info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/></svg><span data-i18n="tab_info">Info</span></button>
 </nav>
 
 <div class="toast" id="toast"></div>
@@ -948,7 +976,7 @@
       e_notconn:'Gerät noch nicht verbunden', e_nologin:'Kein Zendure-Login eingetragen',
       e_nodev:'Kein Gerät im Zendure-Konto gefunden',
       foot_src:'Daten direkt vom Gerät im WLAN (zenSDK)',
-      tab_live:'Fluss', stand:'Stand', dev_err:'Störung', dev_cold:'Akku kalt', dev_heat:'Akku heizt', dev_derate:'gedrosselt',
+      tab_live:'Fluss', tab_info:'Info', g_info:'Info', inf_text:'PV-Monitor zeigt den Energiefluss deines Stromspeichers live – direkt aus dem WLAN, ohne Konto und ohne Cloud. Es wird nur gelesen, nichts gesteuert.', inf_ng:'(Alle Angaben ohne Gewähr.)', stand:'Stand', dev_err:'Störung', dev_cold:'Akku kalt', dev_heat:'Akku heizt', dev_derate:'gedrosselt',
       d_title:'Einstellungen', d_grp_look:'Anzeige', d_grp_conn:'Verbindung',
       d_grp_plant:'Meine Anlage', d_lang:'Sprache', d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Nach Update suchen', update_to:n=>`Jetzt updaten auf Build ${n}`,
@@ -962,6 +990,7 @@
       m_lock:'Bereich wieder verbergen',
       m_hint:'Spielt die Firmware auf das ESP32-Wandbild. Board mit einem USB-C-Kabel ans Handy stecken, dann flashen. Danach holt sich der Monitor seine Updates selbst über WLAN.',
       m_open:'Monitor-Bereich freigeschaltet', m_shut:'Monitor-Bereich verborgen',
+      d_legal:'Rechtliches', d_privacy:'Datenschutz', d_indep:'PV-Monitor ist ein unabhängiges Projekt. Es besteht keine Verbindung zu Zendure oder anderen Herstellern.', dev_open:'Entwicklung freigeschaltet', dev_shut:'Entwicklung verborgen',
       m_wrong:'Falscher Code',
       m_none:'Kein Board gefunden – Board einstecken und Nachfrage von Android bestätigen.',
       m_found:n=>`Board erkannt: ${n}`,
@@ -977,7 +1006,7 @@
       m_noplug:'Diese Fassung der App kann noch nicht flashen.',
       d_dev:'Entwicklung', d_demo:'Demo-Ansicht', land_de:'Deutschland', land_at:'Österreich', land_ch:'Schweiz',
       tm_title:'PV-Monitor als Tischgerät', tm_hint:'Dieselbe Anzeige auf einem 4-Zoll-Touchdisplay mit eigener Firmware – im Ständer aus dem 3D-Drucker. Läuft rund um die Uhr, ganz ohne Handy.',
-      tm_link:'Passendes Board bei AliExpress', tm_ad:'*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.', dz_auto:'Durchlauf',
+      tm_link:'Passendes Board bei AliExpress', tm_stand:'Ständer zum 3D-Drucken – von zervez (MakerWorld)', tm_ad:'*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.', dz_auto:'Durchlauf',
       d_demo_hint:'Zeigt eine erfundene Anlage mit allem, was es gibt: vier Solareingänge, Smart Meter, Off-Grid-Dose, Lüfter und zwei Akkupacks. Das eigene Gerät wird solange nicht abgefragt.',
       dz_off:'Aus', dz_0:'Alles zugleich', dz_1:'Mittag, Einspeisung',
       dz_2:'Abend, Akku stützt', dz_3:'Nacht, nur Netz', dz_4:'Laden aus dem Netz', dz_5:'Störung',
@@ -1108,7 +1137,7 @@
       e_notconn:'Устройство ещё не подключено', e_nologin:'Данные Zendure не введены',
       e_nodev:'В учётной записи Zendure устройств не найдено',
       foot_src:'Данные напрямую с устройства в сети Wi-Fi (zenSDK)',
-      tab_live:'Поток', stand:'Обновлено', dev_err:'Неисправность', dev_cold:'АКБ холодный', dev_heat:'Подогрев АКБ', dev_derate:'Мощность снижена',
+      tab_live:'Поток', tab_info:'Инфо', g_info:'Инфо', inf_text:'PV-Monitor показывает поток энергии вашего накопителя в реальном времени – напрямую по WLAN, без аккаунта и облака. Только чтение, ничего не изменяется.', inf_ng:'(Все данные без гарантии.)', stand:'Обновлено', dev_err:'Неисправность', dev_cold:'АКБ холодный', dev_heat:'Подогрев АКБ', dev_derate:'Мощность снижена',
       d_title:'Настройки', d_grp_look:'Отображение', d_grp_conn:'Подключение',
       d_grp_plant:'Моя установка', d_lang:'Язык', d_app:'Приложение', d_version:'Версия __APPVERSION__',
       check_update:'Проверить обновление', update_to:n=>`Обновить до сборки ${n}`,
@@ -1122,6 +1151,7 @@
       m_lock:'Снова скрыть раздел',
       m_hint:'Записывает прошивку на настенный экран ESP32. Подключите плату к телефону кабелем USB-C и запустите прошивку. Дальше монитор обновляется сам по Wi-Fi.',
       m_open:'Раздел «Монитор» открыт', m_shut:'Раздел «Монитор» скрыт',
+      d_legal:'Правовая информация', d_privacy:'Конфиденциальность (нем.)', d_indep:'PV-Monitor – независимый проект, не связанный с Zendure или другими производителями.', dev_open:'Раздел «Разработка» открыт', dev_shut:'Раздел «Разработка» скрыт',
       m_wrong:'Неверный код',
       m_none:'Плата не найдена — подключите её и подтвердите запрос Android.',
       m_found:n=>`Плата найдена: ${n}`,
@@ -1137,7 +1167,7 @@
       m_noplug:'Эта версия приложения ещё не умеет прошивать.',
       d_dev:'Разработка', d_demo:'Демо-режим', land_de:'Германия', land_at:'Австрия', land_ch:'Швейцария',
       tm_title:'PV-Monitor как настольный дисплей', tm_hint:'То же изображение на 4-дюймовом сенсорном дисплее со своей прошивкой – в подставке с 3D-принтера. Работает круглосуточно, без телефона.',
-      tm_link:'Подходящая плата на AliExpress', tm_ad:'*Партнёрская ссылка (реклама): с покупки я получаю небольшую комиссию, цена для вас не меняется.', dz_auto:'По кругу',
+      tm_link:'Подходящая плата на AliExpress', tm_stand:'Подставка для 3D-печати – от zervez (MakerWorld)', tm_ad:'*Партнёрская ссылка (реклама): с покупки я получаю небольшую комиссию, цена для вас не меняется.', dz_auto:'По кругу',
       d_demo_hint:'Показывает вымышленную установку со всем сразу: четыре солнечных входа, умный счётчик, автономная розетка, вентилятор и два аккумуляторных блока. Своё устройство при этом не опрашивается.',
       dz_off:'Выкл.', dz_0:'Всё сразу', dz_1:'Полдень, отдача',
       dz_2:'Вечер, помогает АКБ', dz_3:'Ночь, только сеть', dz_4:'Заряд из сети', dz_5:'Неисправность',
@@ -1212,6 +1242,7 @@
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === b.dataset.v));
     if (b.dataset.v === 'vStats') zeigeZustand();
     if (b.dataset.v === 'vSet') ladeEinstellungen();
+    if (b.dataset.v === 'vInfo') zeigeMonitor();
     window.scrollTo(0, 0);
   });
 
@@ -2007,7 +2038,6 @@
   const zuReiter = id => document.querySelector(`nav.tabs button[data-v="${id}"]`).click();
   // Felder beim Öffnen des Reiters mit den gespeicherten Werten füllen
   function ladeEinstellungen(){
-    zeigeMonitor();
     $('inIp').value = cfg.ip; $('inMeterIp').value = cfg.meterIp; $('inCap').value = cfg.cap; $('inInt').value = cfg.interval;
     fuellePeaks();
     zeigeGeraeteliste();
@@ -2333,7 +2363,7 @@
   $('btnNetzCopy').onclick = () => kopiere('netzOut');
   $('btnNetzShare').onclick = () => teile('netzOut', 'PV-Monitor-Netzprüfung');
   $('btnNetzSetup').onclick = () => {
-    zuReiter('vSet');
+    zuReiter('vInfo');
     $('secNetz').open = true;
     $('secNetz').scrollIntoView({block: 'start'});
     runNetz();
@@ -2344,7 +2374,11 @@
   // Play-Fassung: build-play.yml setzt hier 1. Selbst-Update ist in Play
   // verboten, Updates kommen dann vom Store; der Flash-Bereich ist offen.
   const PLAY = '__PLAY__' === '1';
-  if (PLAY) $('btnUpdate').style.display = 'none';
+  if (PLAY) {
+    $('btnUpdate').style.display = 'none';
+    // Entwicklung bis zur Code-Eingabe verborgen (siehe zeigeMonitor)
+    if (store.get('monitor', '') !== '1') { $('secDev').style.display = 'none'; $('btnNetzSetup').style.display = 'none'; }
+  }
   let upd = null;   // {nr, url}
   async function checkUpdate(){
     if (PLAY) return null;
@@ -2359,9 +2393,9 @@
   }
   function showUpdate(){
     const btn = $('btnUpdate');
-    $('btnSettings').classList.toggle('has-update', !!upd);
+    $('btnInfo').classList.toggle('has-update', !!upd);
     btn.classList.toggle('update', !!upd);
-    btn.textContent = upd ? t('update_to', upd.nr) : t('check_update');
+    $('updLbl').textContent = upd ? t('update_to', upd.nr) : t('check_update');
   }
   async function installUpdate(){
     const info = $('updInfo');
@@ -2399,8 +2433,14 @@
   const espPlug = () => window.Capacitor?.Plugins?.EspFlash;
 
   function zeigeMonitor(){
-    const frei = PLAY || store.get('monitor', '') === '1';
-    if (PLAY) $('btnLock').style.display = 'none';
+    const code = store.get('monitor', '') === '1';
+    // Play: Flashen offen, der Code schaltet stattdessen "Entwicklung" frei
+    const frei = PLAY || code;
+    if (PLAY) {
+      $('secDev').style.display = code ? '' : 'none';
+      $('btnNetzSetup').style.display = code ? '' : 'none';
+      $('btnLock').style.display = code ? '' : 'none';
+    }
     $('secMonitor').style.display = frei ? '' : 'none';   // nur der Monitor-Bereich ist versteckt
     if (frei) pruefeBoard();
   }
@@ -2410,7 +2450,7 @@
     const jetzt = Date.now();
     tippZahl = (jetzt - tippZeit < 1500) ? tippZahl + 1 : 1;
     tippZeit = jetzt;
-    if (!PLAY && tippZahl >= 5 && store.get('monitor', '') !== '1') {
+    if (tippZahl >= 5 && store.get('monitor', '') !== '1') {
       tippZahl = 0;
       $('codeRow').style.display = 'block';
       $('inCode').value = ''; $('inCode').focus();
@@ -2422,11 +2462,11 @@
     if (v.length < 4) return;
     if (v === MON_CODE) {
       store.set('monitor', '1'); $('codeRow').style.display = 'none';
-      zeigeMonitor(); toast(t('m_open'));
+      zeigeMonitor(); toast(t(PLAY ? 'dev_open' : 'm_open'));
     } else { $('inCode').value = ''; toast(t('m_wrong')); }
   };
   $('btnLock').onclick = () => {
-    store.del('monitor'); zeigeMonitor(); toast(t('m_shut'));
+    store.del('monitor'); zeigeMonitor(); toast(t(PLAY ? 'dev_shut' : 'm_shut'));
   };
 
   // Board und Firmware pruefen – beides darf fehlen, ohne dass etwas kaputtgeht.
