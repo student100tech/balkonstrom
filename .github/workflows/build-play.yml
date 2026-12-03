@@ -7,11 +7,12 @@ name: Play-Fassung bauen (AAB)
 #  - ohne Selbst-Update: kein downloadAndInstall, kein REQUEST_INSTALL_PACKAGES
 #  - Flash-Bereich fuer alle offen (kein Code 9669)
 #  - Paketkennung de.elektroautonews.pvmonitor (GitHub-APK: ...balkonstrom)
-# Ausloesen: Tag play-N pushen (N = laufende Nummer) oder von Hand.
+# Ausloesen: Push auf den Branch play (Claude darf keine Tags pushen) oder
+# von Hand unter Actions. N = laufende Nummer dieses Ablaufs.
 
 on:
   push:
-    tags: ['play-*']
+    branches: [play]
   workflow_dispatch:
 
 permissions:
