@@ -2341,8 +2341,13 @@
 
   // ---------- Updates (GitHub-Releases, öffentlich) ----------
   const BUILD = Number('__BUILDNR__') || 0;
+  // Play-Fassung: build-play.yml setzt hier 1. Selbst-Update ist in Play
+  // verboten, Updates kommen dann vom Store; der Flash-Bereich ist offen.
+  const PLAY = '__PLAY__' === '1';
+  if (PLAY) $('btnUpdate').style.display = 'none';
   let upd = null;   // {nr, url}
   async function checkUpdate(){
+    if (PLAY) return null;
     const r = await http('https://api.github.com/repos/student100tech/balkonstrom/releases/latest', {headers: {'Accept': 'application/vnd.github+json'}}, 10000);
     if (!r.ok) throw new Error(t('gh_down', r.status));
     const j = await r.json();
@@ -2394,7 +2399,8 @@
   const espPlug = () => window.Capacitor?.Plugins?.EspFlash;
 
   function zeigeMonitor(){
-    const frei = store.get('monitor', '') === '1';
+    const frei = PLAY || store.get('monitor', '') === '1';
+    if (PLAY) $('btnLock').style.display = 'none';
     $('secMonitor').style.display = frei ? '' : 'none';   // nur der Monitor-Bereich ist versteckt
     if (frei) pruefeBoard();
   }
@@ -2404,7 +2410,7 @@
     const jetzt = Date.now();
     tippZahl = (jetzt - tippZeit < 1500) ? tippZahl + 1 : 1;
     tippZeit = jetzt;
-    if (tippZahl >= 5 && store.get('monitor', '') !== '1') {
+    if (!PLAY && tippZahl >= 5 && store.get('monitor', '') !== '1') {
       tippZahl = 0;
       $('codeRow').style.display = 'block';
       $('inCode').value = ''; $('inCode').focus();

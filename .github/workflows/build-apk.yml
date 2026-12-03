@@ -12,6 +12,8 @@ on:
       - 'tools/schriften.py'
       - 'tools/ikonen.py'
       - 'tools/zertifikate.py'
+      - '.github/workflows/build-play.yml'
+      - 'android-src/play/**'
   workflow_dispatch:
 
 permissions:

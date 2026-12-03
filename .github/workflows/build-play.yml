@@ -1,0 +1,164 @@
+name: Play-Fassung bauen (AAB)
+
+# Eigene Fassung fuer Google Play. Unterschiede zur GitHub-APK:
+#  - App Bundle (AAB), Release-Build, nicht debuggable
+#  - signiert mit dem Upload-Schluessel aus den Secrets
+#    PLAY_KEYSTORE (Base64 der upload.jks) und PLAY_KEY_PASSWORD
+#  - ohne Selbst-Update: kein downloadAndInstall, kein REQUEST_INSTALL_PACKAGES
+#  - Flash-Bereich fuer alle offen (kein Code 9669)
+#  - Paketkennung de.elektroautonews.pvmonitor (GitHub-APK: ...balkonstrom)
+# Ausloesen: Tag play-N pushen (N = laufende Nummer) oder von Hand.
+
+on:
+  push:
+    tags: ['play-*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Schluessel pruefen
+        env:
+          KS: ${{ secrets.PLAY_KEYSTORE }}
+          PW: ${{ secrets.PLAY_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then
+            echo "::error::Secrets PLAY_KEYSTORE und PLAY_KEY_PASSWORD fehlen (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          echo "$KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/upload.jks"
+          keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass "$PW" -alias upload > /dev/null \
+            || { echo "::error::Schluessel oder Passwort passen nicht (Alias upload)."; exit 1; }
+
+      - name: Version festlegen
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then N=$(echo "$GITHUB_REF_NAME" | tr -cd '0-9'); else N=${{ github.run_number }}; fi
+          [ -n "$N" ] || N=${{ github.run_number }}
+          DATUM=$(TZ=Europe/Berlin date +%F)
+          echo "N=$N" >> $GITHUB_ENV
+          echo "DATUM=$DATUM" >> $GITHUB_ENV
+          echo "AABNAME=PV-Monitor_Play-${N}_${DATUM}.aab" >> $GITHUB_ENV
+          # versionCode muss in Play stetig steigen; 1000 + N haelt Abstand zu den GitHub-Builds
+          echo "VCODE=$((1000 + N))" >> $GITHUB_ENV
+          sed -i "s/__APPVERSION__/Play ${N} · ${DATUM}/g" www/index.html
+          sed -i "s/__BUILDNR__/0/g" www/index.html
+          sed -i "s/__PLAY__/1/g" www/index.html
+          grep -q "'1' === '1'" www/index.html
+
+      - name: Android-Projekt erzeugen
+        run: |
+          npm install
+          npx cap add android
+          M=android/app/src/main/AndroidManifest.xml
+          # Der Speicher spricht nur HTTP im eigenen WLAN
+          sed -i 's/<application/<application android:usesCleartextTraffic="true"/' $M
+          # Geraetesuche im WLAN
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />\n    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />#' $M
+          grep -q CHANGE_WIFI_MULTICAST_STATE $M
+          # Monitor flashen: USB-Gastgeber, nicht erzwungen
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-feature android:name="android.hardware.usb.host" android:required="false" />#' $M
+          grep -q 'usb.host' $M
+          ! grep -q REQUEST_INSTALL_PACKAGES $M
+          python3 - <<'PY'
+          import io
+          sg = 'android/settings.gradle'
+          s = io.open(sg).read()
+          zeile = '        maven { url "https://jitpack.io" }\n'
+          if 'dependencyResolutionManagement' in s:
+              i = s.index('dependencyResolutionManagement')
+              j = s.index('repositories', i)
+              k = s.index('{', j) + 1
+              io.open(sg, 'w').write(s[:k] + '\n' + zeile + s[k:])
+          else:
+              io.open('android/build.gradle', 'a').write(
+                  '\nallprojects {\n    repositories {\n'
+                  '        maven { url "https://jitpack.io" }\n    }\n}\n')
+          PY
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          dependencies {
+              implementation 'com.github.mik3y:usb-serial-for-android:3.7.0'
+          }
+          GRADLE
+          D=android/app/src/main/java/de/elektroautonews/balkonstrom/
+          cp android-src/MainActivity.java android-src/DiscoveryPlugin.java android-src/EspFlashPlugin.java $D
+          cp android-src/play/UpdaterPlugin.java $D
+          ! grep -q downloadAndInstall $D/UpdaterPlugin.java
+          cp android-src/file_paths.xml android/app/src/main/res/xml/file_paths.xml
+          sed -i "s/versionCode 1\$/versionCode $VCODE/; s/versionName \"1.0\"/versionName \"3.$N\"/" android/app/build.gradle
+          grep -q "versionCode $VCODE" android/app/build.gradle
+          # targetSdk 36 ist Pflicht fuer neue Apps (seit 31.08.2026)
+          V=android/variables.gradle
+          for k in compileSdkVersion targetSdkVersion; do
+            alt=$(grep -oP "$k = \K[0-9]+" $V)
+            if [ "$alt" -lt 36 ]; then sed -i "s/$k = $alt/$k = 36/" $V; fi
+          done
+          grep -E 'compileSdkVersion|targetSdkVersion|minSdkVersion' $V
+          npx @capacitor/assets generate --android --iconBackgroundColor '#0f1420' --iconBackgroundColorDark '#0f1420' --splashBackgroundColor '#0f1420' --splashBackgroundColorDark '#0f1420'
+          npx cap sync android
+          # Eigene Paketkennung fuer Play: de.elektroautonews.pvmonitor.
+          # Nur die applicationId aendert sich; der Java-Namensraum bleibt
+          # de.elektroautonews.balkonstrom, damit die Plugins unveraendert passen.
+          # Die GitHub-APK behaelt balkonstrom, sonst bricht deren Selbst-Update.
+          sed -i 's/applicationId "de.elektroautonews.balkonstrom"/applicationId "de.elektroautonews.pvmonitor"/' android/app/build.gradle
+          grep -q 'applicationId "de.elektroautonews.pvmonitor"' android/app/build.gradle
+          cat >> android/app/build.gradle <<GRADLE
+
+          android {
+              signingConfigs {
+                  upload {
+                      storeFile file("$RUNNER_TEMP/upload.jks")
+                      storePassword System.getenv("PLAY_KEY_PASSWORD")
+                      keyAlias 'upload'
+                      keyPassword System.getenv("PLAY_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.upload
+                      debuggable false
+                  }
+              }
+          }
+          GRADLE
+
+      - name: AAB bauen
+        working-directory: android
+        env:
+          PLAY_KEY_PASSWORD: ${{ secrets.PLAY_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab "../$AABNAME"
+          # Signatur muss der Upload-Schluessel sein, nicht der Debug-Schluessel
+          jarsigner -verify -verbose:summary "../$AABNAME" | tail -3
+          keytool -printcert -jarfile "../$AABNAME" | grep -i "Owner" | head -1
+          ! keytool -printcert -jarfile "../$AABNAME" | grep -q "CN=Android Debug"
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - name: Als Vorab-Freigabe ablegen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: play-${{ env.N }}
+          name: PV-Monitor – Play ${{ env.N }} (${{ env.DATUM }})
+          body: |
+            App Bundle fuer Google Play (Play Console > Release > App Bundle hochladen).
+            Nicht zum direkten Installieren – dafuer gibt es die APK der normalen Builds.
+          files: ${{ env.AABNAME }}
+          prerelease: true
+          make_latest: false
