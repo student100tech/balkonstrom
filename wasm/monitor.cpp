@@ -100,7 +100,11 @@ EXPORT uint32_t *mon_bild(uint32_t ms) {
   if (basisNeu || o.neu) {
     o.zeichne(L, g); memcpy(basis, bild, sizeof bild); basisNeu = false; o.neu = false;
   } else memcpy(bild, basis, sizeof bild);
-  if (o.seite == S_FLUSS) for (int i = 0; i < o.drahtAnz; i++) Oberflaeche::striche(L, o.draht[i], ms);
+  if (o.seite == S_FLUSS) {
+    if (o.tabs) L.beschnitt(0, 0, 480, 400);          // wie am Board: nicht über die Reiterleiste
+    for (int i = 0; i < o.drahtAnz; i++) Oberflaeche::striche(L, o.draht[i], ms);
+    L.beschnitt(0, 0, 480, 480);
+  }
   for (int y = 0; y < 480; y++) for (int x = 0; x < 480; x++) {
     uint16_t c = bild[(479 - x) * 480 + y];
     uint32_t r = (c >> 11) << 3, gg = ((c >> 5) & 63) << 2, b = (c & 31) << 3;

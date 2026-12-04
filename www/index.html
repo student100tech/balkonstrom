@@ -321,6 +321,8 @@
   .flow.mon{padding:0;overflow:hidden;background:#0B0D12;border:0;border-radius:0;margin:0 -16px}
   .monwrap{position:relative;line-height:0} .monwrap canvas{width:100%;height:auto;display:block;touch-action:manipulation}
   .monhint{text-align:center;padding:10px 20px 14px;margin:0}
+  /* Info: was der PV-Monitor selbst zeigt, steht nicht doppelt da */
+  #vInfo .dup{display:none!important}
   .muster{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-28deg);font:800 64px/1 Manrope,sans-serif;letter-spacing:.12em;color:rgba(232,180,76,.28);border:5px solid rgba(232,180,76,.28);border-radius:14px;padding:6px 18px;pointer-events:none}
   .zgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .zk{padding:12px 12px 6px;border-radius:20px} .zk .card-head .lbl{font-size:12.5px} .zk .card-head .info{font-size:11.5px}
@@ -635,7 +637,8 @@
   <div class="devhead" data-i18n="tm_title">PV-Monitor als Tischgerät</div>
   <div class="card setgrp legcard" id="secTisch">
     <div class="hint" style="margin:4px 0 0" data-i18n="tm_hint">Dieselbe Anzeige auf einem 4-Zoll-Touchdisplay mit eigener Firmware – im Ständer aus dem 3D-Drucker. Läuft rund um die Uhr, ganz ohne Handy.</div>
-    <a class="legrow" id="lnkBoard" href="https://s.click.aliexpress.com/e/_EzYTxuK" rel="noopener sponsored"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h3l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2"/></svg><span data-i18n="tm_link">Passendes Board bei AliExpress</span><span class="chev" aria-hidden="true">›</span></a>
+    <a class="legrow" id="lnkBoard" href="https://s.click.aliexpress.com/e/_ExI64jo" rel="noopener sponsored"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h3l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2"/></svg><span data-i18n="tm_link">Passendes Board bei AliExpress</span><span class="chev" aria-hidden="true">›</span></a>
+    <a class="legrow" id="lnkBoard2" href="https://s.click.aliexpress.com/e/_Eyn2VPG" rel="noopener sponsored"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h3l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2"/></svg><span data-i18n="tm_link2">Weiteres Angebot bei AliExpress</span><span class="chev" aria-hidden="true">›</span></a>
     <div class="hint" style="margin:0 0 4px;font-size:11.5px" data-i18n="tm_ad">*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.</div>
     <a class="legrow" id="lnkStand" href="https://makerworld.com/de/models/3551081-guition-4-esp32-s3-4848s040-stand-usb-c-out-back" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7"/><path d="M12 11.5v10"/></svg><span data-i18n="tm_stand">Ständer zum 3D-Drucken – von zervez (MakerWorld)</span><span class="chev" aria-hidden="true">›</span></a>
   </div>
@@ -669,7 +672,7 @@
   <!-- Geraetedaten: was der Monitor nicht im Zustand zeigt (aus dem frueheren Zustand) -->
   <div class="devhead" data-i18n="g_details">Gerätedaten</div>
     <div class="zsec"><b data-i18n="z_grp_bat">Speicher</b><span id="zGrpBatName"></span></div>
-    <div class="card" id="zCardSolar">
+    <div class="card dup" id="zCardSolar">
       <div class="card-head"><span class="lbl" data-i18n="solar">Solar</span><span class="info" id="zPvN"></span></div>
       <div class="zrow"><span data-i18n="z_pvtotal">Gesamt</span><b id="zPvAll">–</b></div>
       <div class="zrow" id="zRowPv1"><span>PV1</span><b id="zPv1">–</b></div>
@@ -680,25 +683,25 @@
     </div>
     <div class="card">
       <div class="card-head"><span class="lbl" data-i18n="z_op">Betrieb</span></div>
-      <div class="zrow"><span data-i18n="z_soc">Ladestand</span><b id="zSoc">–</b></div>
-      <div class="zrow"><span data-i18n="z_power">Akkuleistung</span><b id="zPower">–</b></div>
-      <div class="zrow"><span data-i18n="z_heat">Heizung</span><b id="zHeat">–</b></div>
+      <div class="zrow dup"><span data-i18n="z_soc">Ladestand</span><b id="zSoc">–</b></div>
+      <div class="zrow dup"><span data-i18n="z_power">Akkuleistung</span><b id="zPower">–</b></div>
+      <div class="zrow dup"><span data-i18n="z_heat">Heizung</span><b id="zHeat">–</b></div>
       <div class="zrow"><span data-i18n="z_inlimit">Ladeleistung aus dem Netz</span><b id="zInLimit">–</b></div>
       <div class="zrow"><span data-i18n="z_packstate">Akkupack</span><b id="zPackState">–</b></div>
       <div class="zrow" id="zRowAvChg"><span data-i18n="z_availchg">Frei zum Laden</span><b id="zAvailChg">–</b></div>
       <div class="zrow" id="zRowAvDis"><span data-i18n="z_availdis">Frei zum Entladen</span><b id="zAvailDis">–</b></div>
       <div class="zrow"><span data-i18n="z_derate">Gedrosselt</span><b id="zDerate">–</b></div>
       <div class="zrow"><span data-i18n="z_fault">Störung</span><b id="zFault">–</b></div>
-      <div class="zrow" id="zRowOff"><span data-i18n="z_offgrid">Off-Grid-Dose</span><b id="zOffGrid">–</b></div>
+      <div class="zrow dup" id="zRowOff"><span data-i18n="z_offgrid">Off-Grid-Dose</span><b id="zOffGrid">–</b></div>
     </div>
     <div class="card">
       <div class="card-head"><span class="lbl" data-i18n="z_device">Gerät</span></div>
-      <div class="zrow"><span data-i18n="z_prod">Modell</span><b id="zProd">–</b></div>
+      <div class="zrow dup"><span data-i18n="z_prod">Modell</span><b id="zProd">–</b></div>
       <div class="zrow"><span data-i18n="z_sn">Seriennummer</span><b id="zSn">–</b></div>
       <div class="zrow"><span data-i18n="z_sw">Software</span><b id="zSw">–</b></div>
-      <div class="zrow"><span data-i18n="wifi">WLAN</span><b id="zRssi">–</b></div>
+      <div class="zrow dup"><span data-i18n="wifi">WLAN</span><b id="zRssi">–</b></div>
       <div class="zrow"><span data-i18n="z_iot">Cloud-Verbindung</span><b id="zIot">–</b></div>
-      <div class="zrow"><span data-i18n="z_stamp">Daten vom Gerät</span><b id="zStamp">–</b></div>
+      <div class="zrow dup"><span data-i18n="z_stamp">Daten vom Gerät</span><b id="zStamp">–</b></div>
       <div class="zhint" data-i18n="z_local">Alle Werte kommen direkt aus dem Speicher im WLAN. Dafür ist kein Zendure-Konto nötig.</div>
     </div>
     <div id="zMeterBlock" style="display:none;flex-direction:column;gap:12px">
@@ -706,10 +709,10 @@
 
       <div class="card">
         <div class="card-head"><span class="lbl" data-i18n="z_device">Gerät</span></div>
-        <div class="zrow"><span data-i18n="z_prod">Modell</span><b id="mProd">–</b></div>
+        <div class="zrow dup"><span data-i18n="z_prod">Modell</span><b id="mProd">–</b></div>
         <div class="zrow"><span data-i18n="z_sn">Seriennummer</span><b id="mSn">–</b></div>
-        <div class="zrow"><span data-i18n="wifi">WLAN</span><b id="mRssi">–</b></div>
-        <div class="zrow"><span data-i18n="z_stamp">Daten vom Gerät</span><b id="mStamp">–</b></div>
+        <div class="zrow dup"><span data-i18n="wifi">WLAN</span><b id="mRssi">–</b></div>
+        <div class="zrow dup"><span data-i18n="z_stamp">Daten vom Gerät</span><b id="mStamp">–</b></div>
       </div>
 
       <div class="card">
@@ -1056,7 +1059,7 @@
       m_noplug:'Diese Fassung der App kann noch nicht flashen.',
       d_dev:'Entwicklung', d_demo:'Demo-Ansicht', land_de:'Deutschland', land_at:'Österreich', land_ch:'Schweiz',
       tm_title:'PV-Monitor als Tischgerät', tm_hint:'Dieselbe Anzeige auf einem 4-Zoll-Touchdisplay mit eigener Firmware – im Ständer aus dem 3D-Drucker. Läuft rund um die Uhr, ganz ohne Handy.',
-      tm_link:'Passendes Board bei AliExpress', tm_stand:'Ständer zum 3D-Drucken – von zervez (MakerWorld)', tm_ad:'*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.', dz_auto:'Durchlauf',
+      tm_link:'Passendes Board bei AliExpress', tm_link2:'Weiteres Angebot bei AliExpress', tm_stand:'Ständer zum 3D-Drucken – von zervez (MakerWorld)', tm_ad:'*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.', dz_auto:'Durchlauf',
       d_demo_hint:'Zeigt eine erfundene Anlage mit allem, was es gibt: vier Solareingänge, Smart Meter, Off-Grid-Dose, Lüfter und zwei Akkupacks. Das eigene Gerät wird solange nicht abgefragt.',
       dz_off:'Aus', dz_0:'Alles zugleich', dz_1:'Mittag, Einspeisung',
       dz_2:'Abend, Akku stützt', dz_3:'Nacht, nur Netz', dz_4:'Laden aus dem Netz', dz_5:'Störung',
@@ -1217,7 +1220,7 @@
       m_noplug:'Эта версия приложения ещё не умеет прошивать.',
       d_dev:'Разработка', d_demo:'Демо-режим', land_de:'Германия', land_at:'Австрия', land_ch:'Швейцария',
       tm_title:'PV-Monitor как настольный дисплей', tm_hint:'То же изображение на 4-дюймовом сенсорном дисплее со своей прошивкой – в подставке с 3D-принтера. Работает круглосуточно, без телефона.',
-      tm_link:'Подходящая плата на AliExpress', tm_stand:'Подставка для 3D-печати – от zervez (MakerWorld)', tm_ad:'*Партнёрская ссылка (реклама): с покупки я получаю небольшую комиссию, цена для вас не меняется.', dz_auto:'По кругу',
+      tm_link:'Подходящая плата на AliExpress', tm_link2:'Другое предложение на AliExpress', tm_stand:'Подставка для 3D-печати – от zervez (MakerWorld)', tm_ad:'*Партнёрская ссылка (реклама): с покупки я получаю небольшую комиссию, цена для вас не меняется.', dz_auto:'По кругу',
       d_demo_hint:'Показывает вымышленную установку со всем сразу: четыре солнечных входа, умный счётчик, автономная розетка, вентилятор и два аккумуляторных блока. Своё устройство при этом не опрашивается.',
       dz_off:'Выкл.', dz_0:'Всё сразу', dz_1:'Полдень, отдача',
       dz_2:'Вечер, помогает АКБ', dz_3:'Ночь, только сеть', dz_4:'Заряд из сети', dz_5:'Неисправность',
