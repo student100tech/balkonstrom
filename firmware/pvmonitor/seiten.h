@@ -87,6 +87,32 @@ enum KnopfId {
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_ZONE,
   K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND
 };
+// PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
+// und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
+static const float PVM_P[] = {
+    9.34f, 17.23f, 9.15f, 17.22f, 8.93f, 17.12f,
+    8.87f, 17.07f, 8.38f, 17.07f,
+    18.78f, 13.19f, 18.96f, 12.68f, 18.96f, 12.21f, 17.17f, 2.84f, 17.05f, 2.52f, 16.84f, 2.34f, 16.1f, 2.26f,
+    9.38f, 17.27f, 9.49f, 17.96f, 10.17f, 21.05f, 10.22f, 21.42f, 10.2f, 21.72f,
+    4.3f, 17.04f, 4.65f, 17.19f, 7.94f, 19.37f, 8.21f, 19.45f, 8.39f, 19.39f, 8.47f, 19.22f, 8.47f, 19.04f, 8.15f, 17.47f, 8.17f, 17.23f, 8.32f, 17.09f,
+    7.66f, 15.12f, 7.66f, 14.85f, 6.06f, 6.63f, 6.03f, 6.29f, 6.15f, 5.9f, 6.27f, 5.75f, 6.87f, 5.46f, 14.98f, 2.09f, 15.53f, 2.0f, 15.9f, 2.08f, 16.05f, 2.22f,
+    4.25f, 16.98f, 4.33f, 16.68f, 4.46f, 16.56f, 7.11f, 15.33f, 7.61f, 15.17f,
+    18.74f, 13.23f, 18.28f, 13.38f, 10.06f, 17.05f, 9.42f, 17.23f,
+    8.93f, 17.06f, 8.96f, 16.76f, 8.89f, 16.21f, 7.08f, 6.95f, 7.08f, 6.55f, 7.15f, 6.32f, 7.29f, 6.15f, 7.47f, 6.03f, 15.93f, 2.49f, 16.05f, 2.3f,
+    10.18f, 21.72f, 9.75f, 21.6f, 4.2f, 17.84f, 4.06f, 17.65f, 4.04f, 17.44f, 4.12f, 17.15f, 4.21f, 17.04f,
+    10.21f, 21.75f, 10.35f, 21.94f, 10.48f, 22.0f, 11.01f, 21.89f, 19.3f, 18.12f, 19.83f, 17.83f, 19.92f, 17.7f, 19.96f, 17.44f, 19.23f, 13.8f, 19.11f, 13.41f, 18.79f, 13.24f,
+    8.33f, 17.03f, 7.96f, 16.45f, 7.74f, 15.32f, 7.67f, 15.18f,
+    16.12f, 3.54f, 15.9f, 3.54f, 15.53f, 3.66f, 8.78f, 6.47f, 8.31f, 6.7f, 8.16f, 6.87f, 8.1f, 7.13f, 8.15f, 7.68f, 9.68f, 15.56f, 9.83f, 15.8f, 10.04f, 15.84f, 10.19f, 15.82f, 11.03f, 15.48f, 17.65f, 12.54f, 17.81f, 12.44f, 17.92f, 12.29f, 17.97f, 12.1f, 17.94f, 11.81f, 16.49f, 4.12f, 16.39f, 3.75f, 16.32f, 3.65f, 16.15f, 3.55f};
+static const uint8_t PVM_ANF[] = {0, 3, 5, 12, 17, 27, 38, 43, 47, 57, 64, 75, 79};
+static const uint8_t PVM_ANZ[] = {3, 2, 7, 5, 10, 11, 5, 4, 10, 7, 11, 4, 22};
+static void pvmZeichnung(Leinwand &L, float x, float y, float k, float strich, uint16_t c) {
+  float p[64];
+  for (unsigned j = 0; j < sizeof PVM_ANZ; j++) {
+    const float *q = PVM_P + 2 * PVM_ANF[j];
+    for (int i = 0; i < PVM_ANZ[j]; i++) { p[2 * i] = x + q[2 * i] * k; p[2 * i + 1] = y + q[2 * i + 1] * k; }
+    L.polylinie(p, PVM_ANZ[j], strich, c, false);
+  }
+}
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
 
 enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET };
@@ -164,19 +190,11 @@ struct Oberflaeche {
       L.rund(x + i * 7 * m, yu - h, 4 * m, h, 2 * m, aus ? C_WARN : i < stufe ? C_OK : C_LINE3);
     }
   }
-  // Logo der App, Kantenlänge s px
+  // Logo der App, Kantenlänge s px: der PV-Monitor (wie das App-Icon)
   void logo(Leinwand &L, float x, float y, float s) {
-    float k = s / 42;
-    L.rund(x, y, s, s, 13 * k, C_CARD2);
-    static const float STR[5][4] = {{21, 11.11f, 21, 13.38f}, {15.11f, 13.53f, 16.47f, 15.11f}, {26.89f, 13.53f, 25.53f, 15.11f},
-                                    {12.62f, 18.74f, 14.7f, 19.23f}, {29.38f, 18.74f, 27.3f, 19.23f}};
-    for (auto &st : STR) L.linie(x + st[0] * k, y + st[1] * k, x + st[2] * k, y + st[3] * k, 1.28f * k, C_SOLAR);
-    ikone(L, IK_LOGO_SONNE, x, y, k, 0, C_SOLAR, true);
-    L.rund(x + 13 * k, y + 21.83f * k, 16 * k, 0.9f * k, 0.42f * k, Oberflaeche::mische(C_SOLAR, C_CARD2, 140));
-    float rp[8] = {x + 14.96f * k, y + 23.94f * k, x + 26.28f * k, y + 23.94f * k, x + 26.28f * k, y + 29.6f * k, x + 14.96f * k, y + 29.6f * k};
-    L.polylinie(rp, 4, 1.13f * k, C_BAT, true);
-    L.rund(x + 26.74f * k, y + 25.6f * k, 1.2f * k, 2.34f * k, 0.38f * k, C_BAT);
-    ikone(L, IK_LOGO_BLITZ, x, y, k, 0, C_BAT, true);
+    L.rund(x, y, s, s, 13 * s / 42, C_CARD2);
+    float k = s * 0.92f / 24;
+    pvmZeichnung(L, x + s * 0.04f, y + s * 0.04f, k, fmaxf(1.0f, 0.9f * k), C_BAT);
   }
   // Kopfreihe wie im Flussdiagramm der App (dort y = -37): winziges Logo und
   // "PV-Monitor" links, WLAN des Monitors und "Stand" rechts. Darüber hat die
@@ -1160,3 +1178,15 @@ struct Oberflaeche {
     }
   }
 };
+
+// Intro nach dem Einschalten: der PV-Monitor (wie das App-Icon), darunter
+// Name und Firmware. Steht ein paar Sekunden.
+static void intro(Leinwand &L, int build) {
+  L.fuellen(C_BG);
+  const float k = 12;                       // 24er Kachel -> 288 px
+  pvmZeichnung(L, 240 - 12 * k, 186 - 12 * k, k, 6, C_BAT);
+  L.text(240, 392, "PV-Monitor", S261, C_TEXT, 1);
+  char t[32];
+  snprintf(t, sizeof t, "Firmware Build %d", build);
+  L.text(240, 432, t, M142, C_MUTED, 1);
+}

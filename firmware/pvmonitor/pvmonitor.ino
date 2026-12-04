@@ -1070,6 +1070,11 @@ void setup() {
   arbeit.init(arbeitBuf, 0, 0, 480, 480);
   bildSperre = xSemaphoreCreateMutex();
 
+  // Intro: ein paar Sekunden der PV-Monitor mit Name und Firmware, waehrend
+  // im Hintergrund Touch, Dateien und Einstellungen geladen werden.
+  uint32_t introAb = millis();
+  if (basisBuf && fb) { intro(basis, FW_BUILD); allesZeigen(nullptr); ledcWrite(0, 4095); }
+
   Wire.begin(PIN_SDA, PIN_SCL, 400000);
   touchAdr = sucheTouch();
   Serial.println(touchAdr ? "Touch: gefunden" : "Touch: nicht gefunden");
@@ -1089,6 +1094,7 @@ void setup() {
     lage.sucheLaeuft = true; anfrage(A_SUCHE);
   } else ui.gehe(S_FLUSS);
 
+  while (millis() - introAb < 3000) delay(20);   // Intro mindestens 3 s
   seiteZeichnen();
   ledcWrite(0, 4095); lichtJetzt = 100;
   xTaskCreatePinnedToCore(netzTask, "netz", 12288, nullptr, 1, nullptr, 0);
