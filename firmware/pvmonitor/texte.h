@@ -27,6 +27,7 @@ enum Txt {
   T_HAUS, T_AKKU_KURZ, T_PV_ERTRAG, T_EIGENVERBRAUCH, T_EINSPEISUNG,
   T_GEPRUEFT, T_NETZBEZUG, T_GESTERN, T_WT_MO, T_WT_DI, T_WT_MI, T_WT_DO, T_WT_FR, T_WT_SA, T_WT_SO,
   T_ZAEHLER, T_SUCHEN_KN, T_KEIN_SPEICHER, T_KEIN_WLAN, T_KEIN_ZAEHLER, T_ZAEHLER_NAME, T_ZAEHLER_SUCHEN, T_ZAEHLER_GEFUNDEN, T_KEIN_ZAEHLER_GEF, T_SPAETER, T_PLZ_4, T_PLZ_5, T_ZURUECKSETZEN, T_RS_VERLAUF, T_RS_VERLAUF_TXT, T_RS_ALLES, T_RS_ALLES_TXT, T_RS_SICHER,
+  T_KEINE, T_KEINE_STUFE1, T_JA,
   T_ANZ
 };
 
@@ -65,7 +66,8 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Geprüft %02d:%02d:%02d", "Netzbezug", "Gestern", "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So",
     "Zähler", "suchen", "Noch kein Speicher", "Noch kein WLAN", "keiner gefunden", "Smart Meter", "Zähler suchen", "Smart Meter gefunden", "Kein Smart Meter gefunden", "Später", "4-stellig", "5-stellig", "Zurücksetzen", "Verlauf löschen", "Die gespeicherte Woche wird gelöscht. WLAN und Einstellungen bleiben.",
     "Alles zurücksetzen", "WLAN, Speicher, Einstellungen und Verlauf werden gelöscht, danach Neustart wie beim ersten Einschalten.",
-    "Nochmal tippen zum Bestätigen"
+    "Nochmal tippen zum Bestätigen",
+    "keine", "keine (Stufe 1)", "ja"
   },
   { // Русский
     "Поток энергии", "Солнце", "Сеть", "Сеть \xE2\x86\x92 АКБ", "В дом", "Аккумулятор",
@@ -102,7 +104,8 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Проверено %02d:%02d:%02d", "Из сети", "Вчера", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс",
     "Счётчик", "поиск", "Накопитель не выбран", "WLAN не выбран", "не найден", "Smart Meter", "Найти счётчик", "Smart Meter найден", "Smart Meter не найден", "Позже", "4 цифры", "5 цифр", "Сброс", "Удалить историю", "Сохранённая неделя будет удалена. WLAN и настройки останутся.",
     "Сбросить всё", "WLAN, накопитель, настройки и история будут удалены, затем перезапуск как при первом включении.",
-    "Нажмите ещё раз для подтверждения"
+    "Нажмите ещё раз для подтверждения",
+    "нет", "нет (уровень 1)", "да"
   }
 };
 

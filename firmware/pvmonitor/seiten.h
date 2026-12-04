@@ -504,6 +504,15 @@ struct Oberflaeche {
       fmtKomma(t, sizeof t, roh / UM_STROMTEILER, 1); snprintf(z[n].v, 24, "%s A", t);
     }
     z[n++].c = C_TEXT;
+    // Störung (Eugen 4.12.): Stufe 1 ist bei vielen Geräten der Normalzustand
+    if (w.hat(F_FAULT) || w.hat(F_ISERR)) {
+      int stufe = (int)w.n(F_FAULT);
+      bool stoer = w.n(F_ISERR) > 0 || stufe >= SCHWELLE_FAULTLEVELSTOERUNGAB;
+      z[n].l = T(T_DEV_ERR);
+      if (stoer && stufe >= 2) snprintf(z[n].v, 24, T(T_STUFE), stufe);
+      else snprintf(z[n].v, 24, "%s", T(stoer ? T_JA : stufe == 1 ? T_KEINE_STUFE1 : T_KEINE));
+      z[n++].c = stoer ? C_WARN : C_OK;
+    }
     float h2 = zKarte(L, x0 + bw + 12, y, bw, kopf, z, n);
     y += fmaxf(h1, h2) + 12;
     // Zellen
