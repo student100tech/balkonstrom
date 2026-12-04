@@ -115,7 +115,7 @@ static void pvmZeichnung(Leinwand &L, float x, float y, float k, float strich, u
 }
 // Sprachen der Einstellungsseite: weitere hier anhängen (und in texte.h) –
 // geblättert wird mit ‹ ›, egal wie viele es sind.
-static const char *const SPRACHEN[] = {"Deutsch", "Русский"};
+static const char *const SPRACHEN[] = {"Deutsch", "Русский", "English"};   // Index wie TEXTE[]
 static const int SPRACHEN_ANZ = sizeof SPRACHEN / sizeof SPRACHEN[0];
 
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
@@ -142,7 +142,7 @@ static void fmtW(char *b, int n, float w) {
 // Zahl mit Komma, Minus als echtes Minuszeichen
 static void fmtKomma(char *b, int n, float v, int stellen) {
   char t[24]; snprintf(t, sizeof t, "%.*f", stellen, fabsf(v));
-  for (char *p = t; *p; p++) if (*p == '.') *p = ',';
+  if (sprache != 2) for (char *p = t; *p; p++) if (*p == '.') *p = ',';   // Englisch: Dezimalpunkt
   snprintf(b, n, "%s%s", v < 0 && lroundf(v * powf(10, stellen)) != 0 ? "\xE2\x88\x92" : "", t);
 }
 static void ikone(Leinwand &L, const float *ik, float dx, float dy, float s, float strich, uint16_t c, bool fuellen = false) {
@@ -493,7 +493,8 @@ struct Oberflaeche {
     float h1 = zKarte(L, x0, y, bw, T(T_GRENZEN), z, n);
     // Akku
     int packs = (int)w.n(F_PACKNUM), cap = kapazitaet(w);
-    if (sprache) snprintf(kopf, sizeof kopf, "АКБ · %d %s", packs, ruZahl(packs, "блок", "блока", "блоков"));
+    if (sprache == 1) snprintf(kopf, sizeof kopf, "АКБ · %d %s", packs, ruZahl(packs, "блок", "блока", "блоков"));
+    else if (sprache == 2) snprintf(kopf, sizeof kopf, "Battery · %d pack%s", packs, packs == 1 ? "" : "s");
     else snprintf(kopf, sizeof kopf, "Akku · %d Pack%s", packs, packs == 1 ? "" : "s");
     n = 0; char t[24];
     z[n].l = T(T_GESPEICHERT); fmtKomma(t, sizeof t, cap * f.soc / 100000.0f, 2);
@@ -529,7 +530,7 @@ struct Oberflaeche {
     if (isnan(mx) || isnan(mn) || mx <= 0) { snprintf(z[n].v, 24, "–"); z[n].c = C_TEXT; }
     else {
       int sp = (int)lroundf(mx - mn);
-      snprintf(z[n].v, 24, "%d %s", sp * 10, sprache ? "мВ" : "mV");
+      snprintf(z[n].v, 24, "%d %s", sp * 10, sprache == 1 ? "мВ" : "mV");
       z[n].c = sp <= 3 ? C_OK : sp <= 7 ? C_TEXT : C_WARN;
     }
     n++;
@@ -761,7 +762,7 @@ struct Oberflaeche {
     };
     blaettern(y + 10, SPRACHEN[sprache % SPRACHEN_ANZ], K_SPRACHE);
     L.text(34, y + 71, T(T_ZEITZONE), R130, C_MUTED);
-    blaettern(y + 50, sprache ? ZONEN[e->zone % ZONEN_ANZ].ru : ZONEN[e->zone % ZONEN_ANZ].de, K_LAND);
+    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaettern(y + 50, sprache == 1 ? z.ru : sprache == 2 ? z.en : z.de, K_LAND); }
     // PLZ direkt unter dem Land; rechts daneben, wie viele Stellen das Land hat
     L.text(34, y + 113, T(T_PLZ_KURZ), R130, C_MUTED);
     feld(L, 150, y + 90, 145, e->plz[0] ? e->plz : "–", K_FELD, 6, false);

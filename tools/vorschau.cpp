@@ -72,6 +72,7 @@ int main(int argc, char **argv) {
     {"fluss", S_FLUSS, 0}, {"zustand", S_ZUSTAND, 0}, {"verlauf", S_VERLAUF, 0}, {"einst", S_EINST, 0},
     {"netze", S_NETZE, 0}, {"tastatur", S_TASTATUR, 0}, {"speicher", S_SPEICHER, 0}, {"zahl", S_ZAHL, 0},
     {"fluss_ru", S_FLUSS, 1}, {"zustand_ru", S_ZUSTAND, 1}, {"verlauf_ru", S_VERLAUF, 1}, {"einst_ru", S_EINST, 1},
+    {"fluss_en", S_FLUSS, 2}, {"zustand_en", S_ZUSTAND, 2}, {"verlauf_en", S_VERLAUF, 2}, {"einst_en", S_EINST, 2},
   };
   for (auto &l : liste) {
     sprache = l.spr; o.seite = l.s;

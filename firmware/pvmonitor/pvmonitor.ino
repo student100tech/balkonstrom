@@ -231,7 +231,75 @@ static void einstLaden() {
   ein.sprache = prefs.getInt("spr", 0);
   prefs.end();
   if (ein.zone < 0 || ein.zone >= ZONEN_ANZ) ein.zone = 0;
-  sprache = ein.sprache ? 1 : 0;
+  if (ein.sprache < 0 || ein.sprache >= SPRACHEN_ANZ) ein.sprache = 0;
+  sprache = ein.sprache;
+}
+// ---------------------------------------------------------------------
+// Einstellungen aus der App übernehmen (Eugen 4.12.)
+// Direkt nach dem Flashen schickt die App über dasselbe USB-Kabel eine Zeile
+//   PVMCFG s=<WLAN>&p=<Passwort>&ip=<Speicher>&pr=<Modell>&z=<Zähler>&plz=..&zo=..&sp=..&p0..p3=..&cap=..
+// (Werte URL-kodiert, fehlende Schlüssel bleiben unverändert). Der Monitor
+// lauscht dafür kurz beim Start, speichert alles und antwortet "PVMCFG OK".
+// Das Passwort wird nie ausgegeben.
+// ---------------------------------------------------------------------
+static void urlDecode(const char *a, const char *e, char *ziel, size_t n) {
+  size_t k = 0;
+  auto hex = [](char c) { return c >= '0' && c <= '9' ? c - '0' : (c | 32) >= 'a' && (c | 32) <= 'f' ? (c | 32) - 'a' + 10 : -1; };
+  while (a < e && k + 1 < n) {
+    if (*a == '%' && a + 2 < e && hex(a[1]) >= 0 && hex(a[2]) >= 0) { ziel[k++] = (char)(hex(a[1]) * 16 + hex(a[2])); a += 3; }
+    else if (*a == '+') { ziel[k++] = ' '; a++; }
+    else ziel[k++] = *a++;
+  }
+  ziel[k] = 0;
+}
+static bool konfigAnwenden(const char *z) {
+  if (strncmp(z, "PVMCFG ", 7)) return false;
+  const char *p = z + 7;
+  bool etwas = false;
+  while (*p) {
+    const char *gl = strchr(p, '='), *amp = strchr(p, '&');
+    if (!amp) amp = p + strlen(p);
+    if (gl && gl < amp) {
+      char k[8] = ""; size_t kl = gl - p; if (kl < sizeof k) { memcpy(k, p, kl); k[kl] = 0; }
+      char v[80]; urlDecode(gl + 1, amp, v, sizeof v);
+      auto setz = [&](char *ziel, size_t n) { snprintf(ziel, n, "%s", v); etwas = true; };
+      if (!strcmp(k, "s")) setz(ein.ssid, sizeof ein.ssid);
+      else if (!strcmp(k, "p")) setz(ein.pass, sizeof ein.pass);
+      else if (!strcmp(k, "ip")) setz(ein.ip, sizeof ein.ip);
+      else if (!strcmp(k, "h")) setz(ein.host, sizeof ein.host);
+      else if (!strcmp(k, "pr")) setz(ein.produkt, sizeof ein.produkt);
+      else if (!strcmp(k, "z")) setz(ein.zaehler, sizeof ein.zaehler);
+      else if (!strcmp(k, "plz")) setz(ein.plz, sizeof ein.plz);
+      else if (!strcmp(k, "zo")) { int x = atoi(v); if (x >= 0 && x < ZONEN_ANZ) { ein.zone = x; etwas = true; } }
+      else if (!strcmp(k, "sp")) { int x = atoi(v); if (x >= 0 && x < SPRACHEN_ANZ) { ein.sprache = x; etwas = true; } }
+      else if (!strcmp(k, "cap")) { int x = atoi(v); if (x >= 0 && x <= 100000) { ein.cap = x; etwas = true; } }
+      else if (k[0] == 'p' && k[1] >= '0' && k[1] <= '3' && !k[2]) { int x = atoi(v); if (x > 0 && x <= 5000) { ein.peaks[k[1] - '0'] = x; etwas = true; } }
+    }
+    p = *amp ? amp + 1 : amp;
+  }
+  return etwas;
+}
+static void einstSichern();
+static void konfigEmpfangen(uint32_t ms) {
+  static char zeile[600]; size_t n = 0;
+  uint32_t ab = millis();
+  while (millis() - ab < ms) {
+    while (Serial.available()) {
+      int c = Serial.read();
+      if (c == '\r') continue;
+      if (c == '\n') {
+        zeile[n] = 0; n = 0;
+        if (konfigAnwenden(zeile)) {
+          if (ein.sprache < 0 || ein.sprache >= SPRACHEN_ANZ) ein.sprache = 0;
+          sprache = ein.sprache;
+          einstSichern();
+          Serial.printf("PVMCFG OK (WLAN %s, Speicher %s)\n", ein.ssid[0] ? "ja" : "nein", ein.ip[0] ? "ja" : "nein");
+          return;
+        }
+      } else if (n + 1 < sizeof zeile) zeile[n++] = (char)c;
+    }
+    delay(10);
+  }
 }
 static void einstSichern() {
   Preferences prefs;   // je Aufruf eigenes Objekt - beide Kerne sichern
@@ -1080,6 +1148,7 @@ void setup() {
   Serial.println(touchAdr ? "Touch: gefunden" : "Touch: nicht gefunden");
 
   einstLaden();
+  konfigEmpfangen(2500);   // App schickt nach dem Flashen ihre Einstellungen mit
   fsOk = LittleFS.begin(true, "/lfs", 10, "spiffs");   // beim allerersten Start wird formatiert
   Serial.printf("Dateibereich: %s\n", fsOk ? "ok" : "FEHLER");
   aufraeumen();

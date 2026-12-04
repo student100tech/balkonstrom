@@ -1,5 +1,5 @@
 #pragma once
-// Alle Texte des Monitors, Deutsch und Russisch. Wo die App denselben Begriff
+// Alle Texte des Monitors: Deutsch, Russisch, Englisch (Index = sprache). Wo die App denselben Begriff
 // hat, steht hier derselbe Wortlaut wie in www/index.html.
 
 enum Txt {
@@ -32,7 +32,7 @@ enum Txt {
   T_ANZ
 };
 
-static const char *const TEXTE[2][T_ANZ] = {
+static const char *const TEXTE[3][T_ANZ] = {
   { // Deutsch
     "Energiefluss", "Solar", "Netz", "Netz \xE2\x86\x92 Akku", "Ins Haus", "Akku",
     "Akku ruht", "Akku lädt", "Akku entlädt",
@@ -107,12 +107,50 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Счётчик", "поиск", "Накопитель не выбран", "WLAN не выбран", "не найден", "Smart Meter", "Найти счётчик", "Smart Meter найден", "Smart Meter не найден", "Позже", "4 цифры", "5 цифр", "Сброс", "Удалить историю", "Сохранённая неделя будет удалена. WLAN и настройки останутся.",
     "Сбросить всё", "WLAN, накопитель, настройки и история будут удалены, затем перезапуск как при первом включении.",
     "Нажмите ещё раз для подтверждения",
-    "нет", "нет (уровень 1)", "да",
+    "нет", "нет (ур. 1)", "да",
     "Нравится PV-Monitor?", "Отсканируйте камерой телефона –", "добровольная поддержка через Ko-fi.", "Закрыть"
+  },
+  { // English
+    "Energy flow", "Solar", "Grid", "Grid \xE2\x86\x92 battery", "To home", "Battery",
+    "Battery idle", "Battery charging", "Battery discharging",
+    "%d h %d min left", "%d min left", "full in %d h %d min", "full in %d min", "%s kWh stored",
+    "Off-grid", "off", "on", "ready", "kWh",
+    "Status", "Stored", "Pack voltage", "Battery current", "Discharge to",
+    "Cells", "%d in series", "Highest", "Lowest", "Spread",
+    "Temperature", "Inverter", "Fan", "Level %d", "Heating",
+    "Mode", "Charging from grid", "Output to home", "Output limit", "Wi-Fi", "Loss in device",
+    "Today", "Battery charging", "Solar today", "From grid",
+    "History starts as soon as data and time are available.",
+    "Settings", "Battery", "found at", "change", "Module power per input (Wp)",
+    "Battery capacity (Wh)",
+    "Language", "Brightness at night", "%d %% from 22:30", "Country",
+    "Choose Wi-Fi", "Step %d of 3", "%d networks found", "Searching networks …", "Show more",
+    "Type name",
+    "2.4 GHz only — the monitor cannot use 5 GHz", "Search again", "open",
+    "Password", "Network name", "Show characters", "%d characters", "Connect", "Next", "English",
+    "Apply", "Connecting to %s …", "Connection failed. Please check the password.",
+    "Back", "Try again",
+    "Find devices", "Searching Wi-Fi …", "%d found",
+    "No battery found. Is it on the same Wi-Fi?", "Enter IP", "IP address",
+    "no data", "Waiting for data …", "PV%d (Wp)", "tap to choose",
+    "Firmware", "Installed", "Available", "No newer build", "Checking GitHub …", "Check now",
+    "Install",
+    "Wi-Fi, battery and history are kept. The monitor restarts afterwards.",
+    "Loading build %d … %d %%", "Done – restarting …", "Update: build %d", "Update failed",
+    "not checked yet", "mDNS: %d · port 80: %d · reply: %d", "Offline",
+    "Updated", "waiting …", "Flow", "History", "Fault", "Battery cold", "Battery heating", "throttled",
+    "Postcode", "Postcode", "Battery (Wh)", "Limits", "Charge to", "Max. charge", "Max. output",
+    "Home", "Battery", "PV yield", "Self-consumption", "Feed-in",
+    "Checked %02d:%02d:%02d", "Grid import", "Yesterday", "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su",
+    "Meter", "search", "No battery yet", "No Wi-Fi yet", "none found", "Smart meter", "Find meter", "Smart meter found", "No smart meter found", "Later", "4 digits", "5 digits", "Reset", "Clear history", "The stored week is deleted. Wi-Fi and settings are kept.",
+    "Reset everything", "Wi-Fi, battery, settings and history are deleted, then restart as on first power-up.",
+    "Tap again to confirm",
+    "none", "none (level 1)", "yes",
+    "Enjoying your PV-Monitor?", "Scan with your phone camera –", "support it voluntarily via Ko-fi.", "Close"
   }
 };
 
-static int sprache = 0;   // 0 Deutsch, 1 Русский
+static int sprache = 0;   // 0 Deutsch, 1 Русский, 2 English
 static inline const char *T(int k) { return TEXTE[sprache][k]; }
 
 // Russische Mehrzahl: 1 вход, 2-4 входа, 5+ входов (wie z_inputs_n in der App)
@@ -122,16 +160,16 @@ static const char *ruZahl(int n, const char *eins, const char *wenige, const cha
   return e == 1 ? eins : (e >= 2 && e <= 4) ? wenige : viele;
 }
 
-struct Zone { const char *de, *ru, *tz; };
+struct Zone { const char *de, *ru, *en, *tz; };
 // Land statt Zeitzone (Eugen, 2.12.): DE, AT und CH haben dieselbe Zeit
 // (MEZ mit Sommerzeit); das Land bestimmt, wie die PLZ gelesen wird.
 // Index 0 war früher „Deutschland“ – alte Einstellungen bleiben gültig,
 // unbekannte Werte werden beim Laden zu Deutschland. Weitere Länder hier anhängen
 // (gleiche Zeitzone), geblättert wird auf der Einstellungsseite mit ‹ ›.
 static const Zone ZONEN[] = {
-  {"Deutschland", "Германия", "CET-1CEST,M3.5.0,M10.5.0/3"},
-  {"Österreich", "Австрия", "CET-1CEST,M3.5.0,M10.5.0/3"},
-  {"Schweiz", "Швейцария", "CET-1CEST,M3.5.0,M10.5.0/3"},
-  {"Niederlande", "Нидерланды", "CET-1CEST,M3.5.0,M10.5.0/3"},   // 4 Ziffern der Postcode, Buchstaben entfallen
+  {"Deutschland", "Германия", "Germany", "CET-1CEST,M3.5.0,M10.5.0/3"},
+  {"Österreich", "Австрия", "Austria", "CET-1CEST,M3.5.0,M10.5.0/3"},
+  {"Schweiz", "Швейцария", "Switzerland", "CET-1CEST,M3.5.0,M10.5.0/3"},
+  {"Niederlande", "Нидерланды", "Netherlands", "CET-1CEST,M3.5.0,M10.5.0/3"},   // 4 Ziffern der Postcode, Buchstaben entfallen
 };
 static const int ZONEN_ANZ = sizeof(ZONEN) / sizeof(ZONEN[0]);

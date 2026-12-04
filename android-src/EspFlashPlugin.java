@@ -123,6 +123,36 @@ public class EspFlashPlugin extends Plugin {
         }, "esp-ausgabe").start();
     }
 
+    /**
+     * Schickt die Einstellungen der App an die frisch gestartete Firmware: die
+     * Zeile wird alle 400 ms wiederholt, bis das Board "PVMCFG OK" meldet (es
+     * lauscht beim Start kurz auf der seriellen Schnittstelle). Gibt {ok, mitgelesen} zurück.
+     */
+    private String[] konfigSenden(UsbSerialPort port, String zeile, int ms) {
+        StringBuilder sb = new StringBuilder();
+        byte[] daten = (zeile + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] puffer = new byte[1024];
+        long ende = System.currentTimeMillis() + ms, naechste = 0;
+        try {
+            while (System.currentTimeMillis() < ende && sb.length() < 20000) {
+                if (System.currentTimeMillis() >= naechste) {
+                    try { port.write(daten, 500); } catch (Throwable ignored) {}
+                    naechste = System.currentTimeMillis() + 400;
+                }
+                int n = port.read(puffer, 100);
+                for (int i = 0; i < n; i++) {
+                    int c = puffer[i] & 0xFF;
+                    if (c == '\n' || c == '\t' || (c >= 0x20 && c < 0x7F)) sb.append((char) c);
+                    else if (c >= 0xA0) sb.append('?');
+                }
+                if (sb.indexOf("PVMCFG OK") >= 0) return new String[]{"1", sb.toString()};
+            }
+        } catch (Throwable e) {
+            sb.append("\n[Senden abgebrochen: ").append(e.getMessage()).append("]");
+        }
+        return new String[]{"0", sb.toString()};
+    }
+
     /** Liest eine Weile alles mit, was vom Board kommt, als Text. */
     private String mitlesen(UsbSerialPort port, int ms) {
         StringBuilder sb = new StringBuilder();
@@ -149,6 +179,8 @@ public class EspFlashPlugin extends Plugin {
     @PluginMethod
     public void flash(PluginCall call) {
         final String url = call.getString("url");
+        // Optional: Einstellungen aus der App, eine Zeile "PVMCFG ..." (URL-kodiert)
+        final String konfig = call.getString("konfig", "");
         if (url == null || !url.startsWith(ERLAUBT)) {
             call.reject("Unerlaubte Adresse");
             return;
@@ -197,10 +229,16 @@ public class EspFlashPlugin extends Plugin {
                 try { befehl(port, CMD_FLASH_END, zahl32(1), 0, 3000); } catch (Exception ignored) {}
                 neustart(port);
                 melde("boot", 99);
-                String log = mitlesen(port, 6000);
+                boolean konfigOk = false;
+                String log;
+                if (konfig != null && konfig.startsWith("PVMCFG ")) {
+                    String[] teil = konfigSenden(port, konfig, 12000);
+                    konfigOk = "1".equals(teil[0]);
+                    log = teil[1] + mitlesen(port, 3000);
+                } else log = mitlesen(port, 6000);
 
                 melde("done", 100);
-                call.resolve(new JSObject().put("ok", true).put("log", log));
+                call.resolve(new JSObject().put("ok", true).put("konfig", konfigOk).put("log", log));
             } catch (Throwable e) {
                 String text = String.valueOf(e.getMessage() == null ? e : e.getMessage());
                 // War das Board danach noch am USB? Wenn nicht, ist es nicht die
