@@ -25,6 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Monitor nach WebAssembly uebersetzen
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq clang lld
+          bash wasm/bauen.sh
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22

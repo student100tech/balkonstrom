@@ -24,6 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Monitor nach WebAssembly uebersetzen
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq clang lld
+          bash wasm/bauen.sh
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -53,10 +58,14 @@ jobs:
           DATUM=$(TZ=Europe/Berlin date +%F)
           echo "N=$N" >> $GITHUB_ENV
           echo "DATUM=$DATUM" >> $GITHUB_ENV
-          echo "AABNAME=PV-Monitor_Play-${N}_${DATUM}.aab" >> $GITHUB_ENV
-          # versionCode muss in Play stetig steigen; 1000 + N haelt Abstand zu den GitHub-Builds
-          echo "VCODE=$((1000 + N))" >> $GITHUB_ENV
-          sed -i "s/__APPVERSION__/Play ${N} · ${DATUM}/g" www/index.html
+          # versionCode muss in Play stetig steigen; 1000 + N haelt Abstand zu den GitHub-Builds.
+          # Dateiname und Freigabe tragen dieselben Kennzeichen wie die Play Console
+          # (Versionsname 3.N, Versionscode 1000+N), damit man sie dort wiederfindet.
+          VCODE=$((1000 + N))
+          echo "VCODE=$VCODE" >> $GITHUB_ENV
+          echo "VNAME=3.$N" >> $GITHUB_ENV
+          echo "AABNAME=PV-Monitor_Play_v3.${N}_Code-${VCODE}_${DATUM}.aab" >> $GITHUB_ENV
+          sed -i "s/__APPVERSION__/3.${N} (${VCODE}) · ${DATUM}/g" www/index.html
           sed -i "s/__BUILDNR__/0/g" www/index.html
           sed -i "s/__PLAY__/1/g" www/index.html
           grep -q "'1' === '1'" www/index.html
@@ -101,7 +110,7 @@ jobs:
           cp android-src/play/UpdaterPlugin.java $D
           ! grep -q downloadAndInstall $D/UpdaterPlugin.java
           cp android-src/file_paths.xml android/app/src/main/res/xml/file_paths.xml
-          sed -i "s/versionCode 1\$/versionCode $VCODE/; s/versionName \"1.0\"/versionName \"3.$N\"/" android/app/build.gradle
+          sed -i "s/versionCode 1\$/versionCode $VCODE/; s/versionName \"1.0\"/versionName \"$VNAME\"/" android/app/build.gradle
           grep -q "versionCode $VCODE" android/app/build.gradle
           # targetSdk 36 ist Pflicht fuer neue Apps (seit 31.08.2026)
           V=android/variables.gradle
@@ -155,10 +164,11 @@ jobs:
       - name: Als Vorab-Freigabe ablegen
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: play-${{ env.N }}
-          name: PV-Monitor – Play ${{ env.N }} (${{ env.DATUM }})
+          tag_name: play-v${{ env.VNAME }}
+          name: PV-Monitor ${{ env.VNAME }} (Code ${{ env.VCODE }}) – Play Store – ${{ env.DATUM }}
           body: |
             App Bundle fuer Google Play (Play Console > Release > App Bundle hochladen).
+            Versionsname ${{ env.VNAME }}, Versionscode ${{ env.VCODE }} – so zeigt es auch die Play Console.
             Nicht zum direkten Installieren – dafuer gibt es die APK der normalen Builds.
           files: ${{ env.AABNAME }}
           prerelease: true

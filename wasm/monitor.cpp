@@ -1,0 +1,111 @@
+// Der PV-Monitor im Browser: derselbe Zeichencode wie auf dem Board
+// (seiten.h, leinwand.h, daten.h), übersetzt nach WebAssembly.
+// Die App liefert Bericht, Uhrzeit und Einstellungen, holt sich das Bild
+// (480 × 480, RGBA) und gibt Berührungen weiter. Es gibt nur eine Quelle für
+// das Aussehen: Ändert sich eine Monitorseite, ändert sie sich hier mit.
+//
+//   bash wasm/bauen.sh   →   www/monitor.wasm
+#include "seiten.h"
+
+#define EXPORT extern "C" __attribute__((visibility("default")))
+
+static uint16_t bild[480 * 480];     // Panel-Lage wie auf dem Board
+static uint16_t basis[480 * 480];    // Seite ohne Striche
+static uint32_t rgba[480 * 480];     // fürs Canvas, normale Lage
+static char puffer[16384];           // Bericht bzw. Text von der App
+static Einst e; static Lage g; static Verlauf v; static Oberflaeche o; static Leinwand L;
+static bool basisNeu = true;
+
+// Beispieltag für den Verlauf – die App hat keine echten Wochendaten
+static void musterVerlauf() {
+  v.leeren(20261124);
+  for (int i = 0; i < 18 * 12 + 11; i++) {
+    float h = i / 12.0f, sonne = fmaxf(0, sinf((h - 8.2f) / 8.6f * (float)M_PI));
+    v.solar[i] = (int16_t)(820 * sonne);
+    v.haus[i] = (int16_t)(180 + 40 * sinf(i * 0.7f) + (h > 6.9f && h < 7.6f ? 520 : 0) + (h > 11.5f && h < 12.2f ? 1050 : 0) + (h > 17.8f ? 760 : 0));
+    v.laden[i] = (int16_t)fmaxf(0, v.solar[i] - v.haus[i]);
+    v.whSolar += v.solar[i] / 12.0f; v.whHaus += v.haus[i] / 12.0f;
+  }
+  v.whNetz = 380;
+  g.verlauf = &v; g.verlTage = 1;
+}
+
+EXPORT void mon_start() {
+  L.init(bild, 0, 0, 480, 480);
+  o.e = &e; o.einrichtung = false; o.seite = S_FLUSS;
+  musterVerlauf();
+  basisNeu = true;
+}
+EXPORT char *mon_puffer() { return puffer; }
+EXPORT int mon_bericht(int n) {                 // Bericht des Speichers (JSON) steht im Puffer
+  puffer[n < (int)sizeof puffer ? n : (int)sizeof puffer - 1] = 0;
+  bool ok = leseBericht(puffer, g.w);
+  if (ok && !e.produkt[0] && g.w.produkt[0]) snprintf(e.produkt, sizeof e.produkt, "%s", g.w.produkt);
+  basisNeu = true; return ok;
+}
+EXPORT void mon_leer() { g.w.leeren(); g.alterS = -1; basisNeu = true; }
+EXPORT void mon_zeit(int hh, int mm, int ss, int alterS, int okHH, int okMM, int okSS) {
+  if (g.mm != mm || g.alterS != alterS) basisNeu = true;
+  g.uhr = true; g.hh = hh; g.mm = mm; g.ss = ss; g.alterS = alterS; g.okHH = okHH; g.okMM = okMM; g.okSS = okSS;
+}
+EXPORT void mon_wlan(int ok, int rssi) { g.wlanOk = ok; g.wlanRssi = rssi; }
+EXPORT void mon_sonne(float f) { g.sonneF = f; }
+EXPORT void mon_zaehler(float w) { g.zaehler = w; basisNeu = true; }   // NAN = keiner
+EXPORT void mon_demo(int d) { g.demo = d; basisNeu = true; }
+EXPORT void mon_sprache(int s) { sprache = e.sprache = s; basisNeu = true; }
+EXPORT void mon_build(int b, int upd) { g.build = b; g.updBuild = upd; basisNeu = true; }
+EXPORT void mon_einst(int p0, int p1, int p2, int p3, int cap, int zone) {
+  e.peaks[0] = p0; e.peaks[1] = p1; e.peaks[2] = p2; e.peaks[3] = p3; e.cap = cap; e.zone = zone; basisNeu = true;
+}
+// Texte (WLAN-Name, IP, PLZ, Smart Meter): Wert steht im Puffer
+EXPORT void mon_text(int was) {
+  char *z = was == 0 ? e.ssid : was == 1 ? e.ip : was == 2 ? e.plz : e.zaehler;
+  int n = was == 0 ? sizeof e.ssid : was == 1 ? sizeof e.ip : was == 2 ? sizeof e.plz : sizeof e.zaehler;
+  snprintf(z, n, "%s", puffer); basisNeu = true;
+}
+// Einstellungen zurück an die App (nach W_SICHERN): 0-3 Module, 4 Akku, 5 Land, 6 Sprache
+EXPORT int mon_e(int i) { return i < 4 ? e.peaks[i] : i == 4 ? e.cap : i == 5 ? e.zone : e.sprache; }
+EXPORT char *mon_plz() { return e.plz; }
+// Speichersuche der App in die Suchseite des Monitors
+EXPORT void mon_suche(int laeuft) { g.sucheLaeuft = laeuft; if (laeuft) { g.fundAnz = 0; g.zaehlerFund[0] = 0; g.sucheMdns = -1; } basisNeu = true; }
+EXPORT void mon_fund(int i) {                    // Puffer: "host\tip\tprodukt"
+  if (i < 0 || i >= 6) return;
+  Fund &f = g.funde[i]; char *a = puffer, *b = strchr(a, '\t'); if (!b) return; *b++ = 0;
+  char *c = strchr(b, '\t'); if (!c) return; *c++ = 0;
+  snprintf(f.host, sizeof f.host, "%s", a); snprintf(f.ip, sizeof f.ip, "%s", b); snprintf(f.produkt, sizeof f.produkt, "%s", c);
+  if (g.fundAnz < i + 1) g.fundAnz = i + 1; basisNeu = true;
+}
+EXPORT void mon_suche_fertig(int geraete) { g.sucheLaeuft = false; g.sucheMdns = geraete; g.suchePort = 0; g.sucheAntwort = geraete;
+  snprintf(g.zaehlerFund, sizeof g.zaehlerFund, "%s", puffer); basisNeu = true; }
+EXPORT char *mon_ip() { return e.ip; }
+EXPORT int mon_seite() { return o.seite; }
+EXPORT void mon_gehe(int s) { o.gehe((Seite)s); basisNeu = true; }
+EXPORT int mon_tabs() { return o.tabs; }
+EXPORT void mon_tabs_aus() { if (o.tabs) { o.tabs = false; basisNeu = true; } }
+
+// Berührung wie in pvmonitor.ino: auf Hauptseiten blendet ein Tipp ins Leere
+// die Reiterleiste ein, ein Tipp auf einen Knopf wirkt sofort.
+// Rückgabe: Wünsche an die „Hardware“ (W_…), die die App ausführt oder übergeht.
+EXPORT int mon_tippe(int x, int y) {
+  bool direkt = !(o.hauptseite() && !o.tabs) || o.treffer(x, y) >= 0;
+  if (!direkt) { o.tabs = true; basisNeu = true; return 0; }
+  o.wuensche = 0; o.tippe(x, y, g);
+  basisNeu = true;
+  int w = (int)o.wuensche; o.wuensche = 0; return w;
+}
+EXPORT int mon_knopf(int x, int y) { return o.treffer(x, y) >= 0; }
+
+// Ein Bild: Seite (nur wenn nötig) neu, dann die laufenden Striche zur Zeit ms.
+EXPORT uint32_t *mon_bild(uint32_t ms) {
+  if (basisNeu || o.neu) {
+    o.zeichne(L, g); memcpy(basis, bild, sizeof bild); basisNeu = false; o.neu = false;
+  } else memcpy(bild, basis, sizeof bild);
+  if (o.seite == S_FLUSS) for (int i = 0; i < o.drahtAnz; i++) Oberflaeche::striche(L, o.draht[i], ms);
+  for (int y = 0; y < 480; y++) for (int x = 0; x < 480; x++) {
+    uint16_t c = bild[(479 - x) * 480 + y];
+    uint32_t r = (c >> 11) << 3, gg = ((c >> 5) & 63) << 2, b = (c & 31) << 3;
+    r |= r >> 5; gg |= gg >> 6; b |= b >> 5;
+    rgba[y * 480 + x] = 0xFF000000u | (b << 16) | (gg << 8) | r;
+  }
+  return rgba;
+}

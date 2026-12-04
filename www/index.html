@@ -245,6 +245,12 @@
   .dhead h2{font-family:var(--num);font-size:20px;font-weight:600}
   .xbtn{width:44px;height:44px;background:none;border:0;color:var(--muted);font-size:20px;border-radius:12px;cursor:pointer}
   .pvgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-bottom:4px}
+  .pillgrid{display:grid;grid-template-columns:1.4fr 1fr;gap:10px} .pillgrid .f{margin-top:0}
+  .pill{display:inline-flex;align-items:center;max-width:100%;height:36px;padding:0 14px;border-radius:18px;border:0;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--card2);color:var(--muted2)}
+  .pill.ok{background:color-mix(in srgb,var(--bat) 18%,var(--card2));color:var(--batText)}
+  .pill.warn{background:color-mix(in srgb,var(--warn) 18%,var(--card2));color:var(--warn)}
+  .pill.need{background:var(--bat);color:var(--onbat)}
+  details.manual{margin-top:10px;border:0;padding:0;background:none} details.manual summary{font-size:13px;color:var(--muted2);cursor:pointer;padding:6px 0}
   .pvgrid label{display:block}
   .pvgrid span{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
   .pvgrid input{margin-bottom:0}
@@ -271,6 +277,11 @@
   .drow{font-size:12.5px;margin:4px 0 10px}
   .legrow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;margin:0;background:none;border:0;color:var(--text);text-decoration:none;font:inherit;font-size:14px;text-align:left;min-height:48px;cursor:pointer}
   .legcard .legrow + .legrow{border-top:1px solid var(--line)}
+  .geraete .gstat{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-top:10px}
+  .geraete .gstat:first-child{margin-top:0}
+  .geraete .gdot{width:8px;height:8px;border-radius:50%;flex:none}
+  .geraete .ok .gdot{background:var(--bat)} .geraete .vm .gdot{background:var(--solar)} .geraete .no .gdot{background:var(--muted)}
+  .geraete .glist{font-size:13px;color:var(--muted2);line-height:1.5;margin:3px 0 0 16px}
   .legrow.update{color:var(--solar);font-weight:600} .legrow.update svg{color:var(--solar)}
   .legrow svg{flex:none;color:var(--bat)}
   .legrow .chev{margin-left:auto;color:var(--muted)}
@@ -306,6 +317,14 @@
   .zpaar>div>span{color:var(--muted);font-size:13px}
   .zpaar>div>b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
   .zhint{color:var(--muted);font-size:12px;line-height:1.45;margin-top:10px}
+  .flow.mon{padding:0;overflow:hidden;background:#0B0D12;border:0;border-radius:0;margin:0 -16px}
+  .monwrap{position:relative;line-height:0} .monwrap canvas{width:100%;height:auto;display:block;touch-action:manipulation}
+  .muster{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-28deg);font:800 64px/1 Manrope,sans-serif;letter-spacing:.12em;color:rgba(232,180,76,.28);border:5px solid rgba(232,180,76,.28);border-radius:14px;padding:6px 18px;pointer-events:none}
+  .zgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .zk{padding:12px 12px 6px;border-radius:20px} .zk .card-head .lbl{font-size:12.5px} .zk .card-head .info{font-size:11.5px}
+  .zk .zrow{font-size:12.5px;padding:6px 0;gap:6px} .zk .zrow b{font-size:13px;white-space:nowrap} .zk .zhint{font-size:11px;margin-top:4px}
+  .zbot{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;padding:12px 14px;border-radius:20px}
+  .zbot span{display:block;font-size:11.5px;color:var(--muted)} .zbot b{display:block;font-size:14px;margin-top:3px} .zbot div:nth-child(n+2){text-align:right}
   .zsec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 2px -4px}
   .zsec b{font-size:15px;font-weight:600}
   .zsec span{font-size:12px;color:var(--muted)}
@@ -367,6 +386,9 @@
     </div>
 
     <div class="card flow">
+      <!-- Der echte Monitor: Zeichencode der Firmware als WebAssembly (www/monitor.wasm).
+           Laedt er nicht, bleibt das SVG-Diagramm darunter sichtbar. -->
+      <div class="monwrap" id="monWrap" hidden><canvas id="monCanvas" width="480" height="480" aria-label="PV-Monitor"></canvas><div class="muster" id="monMuster" hidden>MUSTER</div></div>
       <svg id="svgFlow" viewBox="0 -60 350 350" role="img" data-i18n-al="al_flow" aria-label="Energiefluss">
         <g id="grpSolarW"><path id="bSolar" class="wbase" d="M175 70 V122"/><path id="wSolar" class="wire" d="M175 70 V122"/></g>
         <path id="bGrid" class="wbase" d="M72 142 H125"/><path id="wGrid" class="wire" d="M72 142 H125"/><path id="wGrid2" class="wire" d="M72 142 H125"/>
@@ -453,7 +475,7 @@
          weil dort Platz frei war, fuhr Fremdes mit: die Packspannung stand unter
          dem WLAN-Pegel und las sich wie ein Teil davon. Als Zeile traegt jeder
          Wert seine eigene Beschriftung. -->
-    <div class="card">
+    <div class="card" style="display:none">
       <div class="zrow"><span data-i18n="out_limit">Ausgangslimit</span><b id="cOutLimit" data-i18n="dash_w">– W</b></div>
       <div class="zrow"><span data-i18n="mode">Modus</span><b id="cMode">–</b></div>
       <div class="zrow ztemp"><span data-i18n="temp">Temperatur</span>
@@ -472,92 +494,40 @@
       <div><h2 data-i18n="state">Zustand</h2><div class="sub" id="stateInfo" data-i18n="no_data">noch keine Daten</div></div>
     </div>
 
-    <div class="zsec"><b data-i18n="z_grp_bat">Speicher</b><span id="zGrpBatName"></span></div>
-
-    <div class="card" id="zCardSolar">
-      <div class="card-head"><span class="lbl" data-i18n="solar">Solar</span><span class="info" id="zPvN"></span></div>
-      <div class="zrow"><span data-i18n="z_pvtotal">Gesamt</span><b id="zPvAll">–</b></div>
-      <div class="zrow" id="zRowPv1"><span>PV1</span><b id="zPv1">–</b></div>
-      <div class="zrow" id="zRowPv2"><span>PV2</span><b id="zPv2">–</b></div>
-      <div class="zrow" id="zRowPv3"><span>PV3</span><b id="zPv3">–</b></div>
-      <div class="zrow" id="zRowPv4"><span>PV4</span><b id="zPv4">–</b></div>
-      <div class="zhint" id="zPvNote"></div>
+    <!-- Aufbau wie am Monitor (Seite Zustand): vier Karten im Raster, darunter
+         Modus · Ausgangslimit · Verlust. Alles Weitere steht im Reiter Info. -->
+    <div class="zgrid">
+    <div class="card zk">
+      <div class="card-head"><span class="lbl" data-i18n="z_limits">Grenzen</span></div>
+      <div class="zrow"><span data-i18n="z_maxsoc">Laden bis</span><b id="zMaxSoc">–</b></div>
+      <div class="zrow"><span data-i18n="z_minsoc">Entladen bis</span><b id="zMinSoc">–</b></div>
+      <div class="zrow"><span data-i18n="z_chgmax_k">Max. Laden</span><b id="zChgMax">–</b></div>
+      <div class="zrow"><span data-i18n="z_invmax_k">Max. Abgabe</span><b id="zInvMax">–</b></div>
     </div>
-
-    <div class="card">
+    <div class="card zk">
       <div class="card-head"><span class="lbl" data-i18n="bat">Akku</span><span class="info" id="zPacks"></span></div>
-      <div class="zrow"><span data-i18n="z_soc">Ladestand</span><b id="zSoc">–</b></div>
       <div class="zrow"><span data-i18n="z_energy">Gespeichert</span><b id="zEnergy">–</b></div>
       <div class="zrow"><span data-i18n="z_packvolt">Packspannung</span><b id="zPackVolt">–</b></div>
       <div class="zrow"><span data-i18n="z_cur">Akkustrom</span><b id="zCur">–</b></div>
-      <div class="zrow"><span data-i18n="z_power">Akkuleistung</span><b id="zPower">–</b></div>
     </div>
-
-    <div class="card">
+    <div class="card zk">
       <div class="card-head"><span class="lbl" data-i18n="z_cells">Zellen</span><span class="info" id="zCellN"></span></div>
-      <div class="zrow"><span data-i18n="z_cmax">Höchste Zelle</span><b id="zCmax">–</b></div>
-      <div class="zrow"><span data-i18n="z_cmin">Niedrigste Zelle</span><b id="zCmin">–</b></div>
+      <div class="zrow"><span data-i18n="z_cmax_k">Höchste</span><b id="zCmax">–</b></div>
+      <div class="zrow"><span data-i18n="z_cmin_k">Niedrigste</span><b id="zCmin">–</b></div>
       <div class="zrow"><span data-i18n="z_spread">Spreizung</span><b id="zSpread">–</b></div>
-      <div class="zhint" id="zSpreadNote"></div>
+      <div class="zhint" id="zSpreadNote" style="display:none"></div>
     </div>
-
-    <div class="card">
+    <div class="card zk">
       <div class="card-head"><span class="lbl" data-i18n="temp">Temperatur</span></div>
-      <div class="zrow"><span data-i18n="bat">Akku</span><b id="zTempPack">–</b></div>
       <div class="zrow"><span data-i18n="electronics">Wechselrichter</span><b id="zTempEl">–</b></div>
-      <div class="zrow"><span data-i18n="z_heat">Heizung</span><b id="zHeat">–</b></div>
+      <div class="zrow"><span data-i18n="bat">Akku</span><b id="zTempPack">–</b></div>
       <div class="zrow" id="zRowFan"><span data-i18n="z_fan">Lüfter</span><b id="zFan">–</b></div>
     </div>
-
-    <div class="card">
-      <div class="card-head"><span class="lbl" data-i18n="z_limits">Grenzen</span></div>
-      <div class="zrow"><span data-i18n="z_minsoc">Entladen bis</span><b id="zMinSoc">–</b></div>
-      <div class="zrow"><span data-i18n="z_maxsoc">Laden bis</span><b id="zMaxSoc">–</b></div>
-      <div class="zrow"><span data-i18n="out_limit">Ausgangslimit</span><b id="zOutLimit">–</b></div>
-      <div class="zrow"><span data-i18n="z_inlimit">Ladeleistung aus dem Netz</span><b id="zInLimit">–</b></div>
-      <div class="zrow"><span data-i18n="z_chgmax">Maximale Ladeleistung</span><b id="zChgMax">–</b></div>
-      <div class="zrow"><span data-i18n="z_invmax">Wechselrichter maximal</span><b id="zInvMax">–</b></div>
     </div>
-
-    <div class="card">
-      <div class="card-head"><span class="lbl" data-i18n="z_op">Betrieb</span></div>
-      <div class="zrow"><span data-i18n="mode">Modus</span><b id="zMode">–</b></div>
-      <div class="zrow"><span data-i18n="z_packstate">Akkupack</span><b id="zPackState">–</b></div>
-      <div class="zrow"><span data-i18n="z_loss">Verlust im Gerät</span><b id="zLoss">–</b></div>
-      <div class="zrow" id="zRowAvChg"><span data-i18n="z_availchg">Frei zum Laden</span><b id="zAvailChg">–</b></div>
-      <div class="zrow" id="zRowAvDis"><span data-i18n="z_availdis">Frei zum Entladen</span><b id="zAvailDis">–</b></div>
-      <div class="zrow"><span data-i18n="z_derate">Gedrosselt</span><b id="zDerate">–</b></div>
-      <div class="zrow"><span data-i18n="z_fault">Störung</span><b id="zFault">–</b></div>
-      <div class="zrow" id="zRowOff"><span data-i18n="z_offgrid">Off-Grid-Dose</span><b id="zOffGrid">–</b></div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><span class="lbl" data-i18n="z_device">Gerät</span></div>
-      <div class="zrow"><span data-i18n="z_prod">Modell</span><b id="zProd">–</b></div>
-      <div class="zrow"><span data-i18n="z_sn">Seriennummer</span><b id="zSn">–</b></div>
-      <div class="zrow"><span data-i18n="z_sw">Software</span><b id="zSw">–</b></div>
-      <div class="zrow"><span data-i18n="wifi">WLAN</span><b id="zRssi">–</b></div>
-      <div class="zrow"><span data-i18n="z_iot">Cloud-Verbindung</span><b id="zIot">–</b></div>
-      <div class="zrow"><span data-i18n="z_stamp">Daten vom Gerät</span><b id="zStamp">–</b></div>
-      <div class="zhint" data-i18n="z_local">Alle Werte kommen direkt aus dem Speicher im WLAN. Dafür ist kein Zendure-Konto nötig.</div>
-    </div>
-
-    <div id="zMeterBlock" style="display:none;flex-direction:column;gap:12px">
-      <div class="zsec"><b data-i18n="z_grp_meter">Smart Meter</b><span id="zGrpMeterName"></span></div>
-
-      <div class="card">
-        <div class="card-head"><span class="lbl" data-i18n="z_device">Gerät</span></div>
-        <div class="zrow"><span data-i18n="z_prod">Modell</span><b id="mProd">–</b></div>
-        <div class="zrow"><span data-i18n="z_sn">Seriennummer</span><b id="mSn">–</b></div>
-        <div class="zrow"><span data-i18n="wifi">WLAN</span><b id="mRssi">–</b></div>
-        <div class="zrow"><span data-i18n="z_stamp">Daten vom Gerät</span><b id="mStamp">–</b></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><span class="lbl" data-i18n="z_values">Werte</span><span class="badge" data-i18n="prov">vorläufig</span></div>
-        <div id="mWerte"></div>
-        <div class="zhint" data-i18n="z_meter_hint">Die Bedeutung dieser Felder ist noch nicht zugeordnet – sie stehen hier mit den Namen, die das Gerät selbst verwendet.</div>
-      </div>
+    <div class="card zbot">
+      <div><span data-i18n="mode">Modus</span><b id="zMode">–</b></div>
+      <div><span data-i18n="out_limit">Ausgangslimit</span><b id="zOutLimit">–</b></div>
+      <div><span data-i18n="z_loss">Verlust im Gerät</span><b id="zLoss">–</b></div>
     </div>
   </section>
 
@@ -565,27 +535,27 @@
   <!-- ================= EINSTELLUNGEN ================= -->
   <section class="view" id="vSet">
     <div class="pagehead"><div><h2 data-i18n="d_title">Einstellungen</h2></div></div>
-  <div class="devhead" data-i18n="d_grp_look">Anzeige</div>
-  <div class="card setgrp">
-    <div class="f" data-i18n="d_lang">Sprache</div>
-    <div class="langsel"><button data-l="de">Deutsch</button><button data-l="ru">Русский</button></div>
-    <div class="f" data-i18n="d_theme">Darstellung</div>
-    <div class="selrow" id="themeSel"><button data-t="auto" data-i18n="th_auto">Automatisch</button><button data-t="light" data-i18n="th_light">Hell</button><button data-t="dark" data-i18n="th_dark">Dunkel</button></div>
-    <div class="f" data-i18n="d_size">Schriftgröße</div>
-    <div class="selrow" id="sizeSel"><button data-z="1" data-i18n="sz_normal">Normal</button><button data-z="1.15" data-i18n="sz_big">Groß</button><button data-z="1.3" data-i18n="sz_xl">Sehr groß</button></div>
-  </div>
-
+  <!-- Aufbau wie die Einstellungsseite am Monitor: Speicher/Zaehler als
+       Pillen-Knoepfe, darunter Modulleistung + Akku, dann Sprache, Land, PLZ.
+       Was es nur in der App gibt (IP von Hand, Takt, Darstellung), steht dazu. -->
   <div class="devhead" data-i18n="d_grp_conn">Verbindung</div>
   <div class="card setgrp">
-    <label class="f" for="inIp" data-i18n="d_ip">IP-Adresse des SolarFlow</label>
-    <div class="iprow"><input id="inIp" inputmode="decimal" data-i18n-ph="ph_ip" placeholder="z. B. 192.168.178.xx"><button class="btn" id="btnFindDlg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-i18n="d_search">Suchen</span></button></div>
+    <div class="pillgrid">
+      <div><div class="f" id="pSpLbl" data-i18n="p_sp">Speicher</div><button class="pill" id="pSpeicher"></button></div>
+      <div><div class="f" data-i18n="p_zl">Zähler</div><button class="pill" id="pZaehler"></button></div>
+    </div>
     <div class="found" id="findResultDlg" aria-live="polite" style="margin-top:8px"></div>
     <div id="devList"></div>
+    <details class="manual">
+      <summary data-i18n="p_manual">IP-Adressen und Takt selbst einstellen</summary>
+    <label class="f" for="inIp" data-i18n="d_ip">IP-Adresse des SolarFlow</label>
+    <div class="iprow"><input id="inIp" inputmode="decimal" data-i18n-ph="ph_ip" placeholder="z. B. 192.168.178.xx"><button class="btn" id="btnFindDlg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-i18n="d_search">Suchen</span></button></div>
     <label class="f" for="inMeterIp" data-i18n="d_meter">Smart Meter (optional)</label>
     <input id="inMeterIp" inputmode="decimal" data-i18n-ph="ph_meter" placeholder="wird bei der Suche gefunden">
     <div class="hint" data-i18n="d_meter_hint">Nur bei Anlagen mit Smart Meter 3CT. Die Suche trägt es selbst ein, wenn sie ein zweites Zendure-Gerät findet.</div>
     <label class="f" for="inInt" data-i18n="d_int">Aktualisierung alle … Sekunden (min. 3)</label>
     <input id="inInt" inputmode="numeric" placeholder="5">
+    </details>
   </div>
 
   <div class="devhead" data-i18n="d_grp_plant">Meine Anlage</div>
@@ -601,6 +571,12 @@
     <label class="f" for="inCap" data-i18n="d_cap">Akku-Kapazität (Wh)</label>
     <input id="inCap" inputmode="numeric" placeholder="1920">
     <div class="hint" id="capHint"></div>
+  </div>
+
+  <div class="devhead" data-i18n="d_grp_look">Anzeige</div>
+  <div class="card setgrp">
+    <div class="f" data-i18n="d_lang">Sprache</div>
+    <div class="langsel"><button data-l="de">Deutsch</button><button data-l="ru">Русский</button></div>
     <label class="f" for="inPlz" data-i18n="d_loc">Standort (für Sonnenauf- und -untergang)</label>
     <!-- Land bestimmt, wie die PLZ gelesen wird (DE 5-stellig, AT/CH 4-stellig) -->
     <div class="pvgrid" id="landSel" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:8px">
@@ -610,6 +586,10 @@
     </div>
     <input id="inPlz" inputmode="numeric" placeholder="40123">
     <div class="hint" id="locHint"></div>
+    <div class="f" data-i18n="d_theme">Darstellung</div>
+    <div class="selrow" id="themeSel"><button data-t="auto" data-i18n="th_auto">Automatisch</button><button data-t="light" data-i18n="th_light">Hell</button><button data-t="dark" data-i18n="th_dark">Dunkel</button></div>
+    <div class="f" data-i18n="d_size">Schriftgröße</div>
+    <div class="selrow" id="sizeSel"><button data-z="1" data-i18n="sz_normal">Normal</button><button data-z="1.15" data-i18n="sz_big">Groß</button><button data-z="1.3" data-i18n="sz_xl">Sehr groß</button></div>
   </div>
 
  </section>
@@ -623,6 +603,19 @@
     <div class="hint" style="margin:0" data-i18n="inf_text">PV-Monitor zeigt den Energiefluss deines Stromspeichers live – direkt aus dem WLAN, ohne Konto und ohne Cloud. Es wird nur gelesen, nichts gesteuert.</div>
     <div class="hint" style="font-style:italic" data-i18n="inf_ng">(Alle Angaben ohne Gewähr.)</div>
     <div class="hint" data-i18n="d_indep">PV-Monitor ist ein unabhängiges Projekt. Es besteht keine Verbindung zu Zendure oder anderen Herstellern.</div>
+  </div>
+
+  <!-- Unterstuetzte Geraete: bestaetigt = selbst getestet, vermutlich = lokale
+       Schnittstelle laut hassio-zendure-restapi bzw. zenSDK, aber ungetestet -->
+  <div class="devhead" data-i18n="g_geraete">Unterstützte Geräte</div>
+  <div class="card setgrp geraete">
+    <div class="gstat ok"><span class="gdot"></span><span data-i18n="g_ok">Bestätigt</span></div>
+    <div class="glist">SolarFlow&nbsp;800&nbsp;Plus · SolarFlow&nbsp;800&nbsp;Pro&nbsp;2 · Smart&nbsp;Meter&nbsp;3CT</div>
+    <div class="gstat vm"><span class="gdot"></span><span data-i18n="g_vm">Sollte laufen (ungetestet)</span></div>
+    <div class="glist">SolarFlow&nbsp;800 · 800&nbsp;Pro · 1600&nbsp;AC+ · 2400&nbsp;AC · 2400&nbsp;AC+ · 2400&nbsp;Pro · 3000&nbsp;Mix&nbsp;AC+ · 4000&nbsp;Mix&nbsp;AC+ · 4000&nbsp;Mix&nbsp;Pro · Smart&nbsp;Meter&nbsp;D0</div>
+    <div class="gstat no"><span class="gdot"></span><span data-i18n="g_no">Nicht möglich (keine lokale Schnittstelle)</span></div>
+    <div class="glist">Hyper&nbsp;2000 · Hub&nbsp;1200 · Hub&nbsp;2000 · AIO&nbsp;2400 · Ace&nbsp;1500</div>
+    <div class="hint" style="margin-top:10px" data-i18n="g_hint">Voraussetzung: Die lokale Schnittstelle (HTTP) des Speichers ist freigeschaltet. Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.</div>
   </div>
 
   <div class="devhead" data-i18n="d_app">App</div>
@@ -668,6 +661,60 @@
     <button class="linkbtn" id="btnLock" data-i18n="m_lock">Bereich wieder verbergen</button>
   </div>
 
+
+
+  <!-- Geraetedaten: was der Monitor nicht im Zustand zeigt (aus dem frueheren Zustand) -->
+  <div class="devhead" data-i18n="g_details">Gerätedaten</div>
+    <div class="zsec"><b data-i18n="z_grp_bat">Speicher</b><span id="zGrpBatName"></span></div>
+    <div class="card" id="zCardSolar">
+      <div class="card-head"><span class="lbl" data-i18n="solar">Solar</span><span class="info" id="zPvN"></span></div>
+      <div class="zrow"><span data-i18n="z_pvtotal">Gesamt</span><b id="zPvAll">–</b></div>
+      <div class="zrow" id="zRowPv1"><span>PV1</span><b id="zPv1">–</b></div>
+      <div class="zrow" id="zRowPv2"><span>PV2</span><b id="zPv2">–</b></div>
+      <div class="zrow" id="zRowPv3"><span>PV3</span><b id="zPv3">–</b></div>
+      <div class="zrow" id="zRowPv4"><span>PV4</span><b id="zPv4">–</b></div>
+      <div class="zhint" id="zPvNote"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="lbl" data-i18n="z_op">Betrieb</span></div>
+      <div class="zrow"><span data-i18n="z_soc">Ladestand</span><b id="zSoc">–</b></div>
+      <div class="zrow"><span data-i18n="z_power">Akkuleistung</span><b id="zPower">–</b></div>
+      <div class="zrow"><span data-i18n="z_heat">Heizung</span><b id="zHeat">–</b></div>
+      <div class="zrow"><span data-i18n="z_inlimit">Ladeleistung aus dem Netz</span><b id="zInLimit">–</b></div>
+      <div class="zrow"><span data-i18n="z_packstate">Akkupack</span><b id="zPackState">–</b></div>
+      <div class="zrow" id="zRowAvChg"><span data-i18n="z_availchg">Frei zum Laden</span><b id="zAvailChg">–</b></div>
+      <div class="zrow" id="zRowAvDis"><span data-i18n="z_availdis">Frei zum Entladen</span><b id="zAvailDis">–</b></div>
+      <div class="zrow"><span data-i18n="z_derate">Gedrosselt</span><b id="zDerate">–</b></div>
+      <div class="zrow"><span data-i18n="z_fault">Störung</span><b id="zFault">–</b></div>
+      <div class="zrow" id="zRowOff"><span data-i18n="z_offgrid">Off-Grid-Dose</span><b id="zOffGrid">–</b></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="lbl" data-i18n="z_device">Gerät</span></div>
+      <div class="zrow"><span data-i18n="z_prod">Modell</span><b id="zProd">–</b></div>
+      <div class="zrow"><span data-i18n="z_sn">Seriennummer</span><b id="zSn">–</b></div>
+      <div class="zrow"><span data-i18n="z_sw">Software</span><b id="zSw">–</b></div>
+      <div class="zrow"><span data-i18n="wifi">WLAN</span><b id="zRssi">–</b></div>
+      <div class="zrow"><span data-i18n="z_iot">Cloud-Verbindung</span><b id="zIot">–</b></div>
+      <div class="zrow"><span data-i18n="z_stamp">Daten vom Gerät</span><b id="zStamp">–</b></div>
+      <div class="zhint" data-i18n="z_local">Alle Werte kommen direkt aus dem Speicher im WLAN. Dafür ist kein Zendure-Konto nötig.</div>
+    </div>
+    <div id="zMeterBlock" style="display:none;flex-direction:column;gap:12px">
+      <div class="zsec"><b data-i18n="z_grp_meter">Smart Meter</b><span id="zGrpMeterName"></span></div>
+
+      <div class="card">
+        <div class="card-head"><span class="lbl" data-i18n="z_device">Gerät</span></div>
+        <div class="zrow"><span data-i18n="z_prod">Modell</span><b id="mProd">–</b></div>
+        <div class="zrow"><span data-i18n="z_sn">Seriennummer</span><b id="mSn">–</b></div>
+        <div class="zrow"><span data-i18n="wifi">WLAN</span><b id="mRssi">–</b></div>
+        <div class="zrow"><span data-i18n="z_stamp">Daten vom Gerät</span><b id="mStamp">–</b></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="lbl" data-i18n="z_values">Werte</span><span class="badge" data-i18n="prov">vorläufig</span></div>
+        <div id="mWerte"></div>
+        <div class="zhint" data-i18n="z_meter_hint">Die Bedeutung dieser Felder ist noch nicht zugeordnet – sie stehen hier mit den Namen, die das Gerät selbst verwendet.</div>
+      </div>
+    </div>
 
   <!-- Rechtliches: Datenschutzerklaerung (liegt im Repo, eine Quelle fuer App und Play Console) -->
   <div class="devhead" data-i18n="d_legal">Rechtliches</div>
@@ -729,7 +776,7 @@
 </div>
 
 <nav class="tabs" data-i18n-al="al_areas" aria-label="Bereiche">
-  <button class="on" data-v="vLive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2.5"/><path d="m10.2 6.3-3.9 3.9"/><circle cx="4.5" cy="12" r="2.5"/><path d="M7 12h10"/><circle cx="19.5" cy="12" r="2.5"/><path d="m13.8 17.7 3.9-3.9"/><circle cx="12" cy="19.5" r="2.5"/></svg><span data-i18n="tab_live">Fluss</span></button>
+  <button class="on" data-v="vLive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2.5"/><path d="m10.2 6.3-3.9 3.9"/><circle cx="4.5" cy="12" r="2.5"/><path d="M7 12h10"/><circle cx="19.5" cy="12" r="2.5"/><path d="m13.8 17.7 3.9-3.9"/><circle cx="12" cy="19.5" r="2.5"/></svg><span data-i18n="tab_mon">Fluss</span></button>
   <button data-v="vStats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span data-i18n="state">Zustand</span></button>
   <button id="btnSettings" data-v="vSet" data-i18n-al="al_settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="d_title">Einstellungen</span></button>
   <button id="btnInfo" data-v="vInfo" aria-label="Info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/></svg><span data-i18n="tab_info">Info</span></button>
@@ -952,7 +999,7 @@
       z_sp_bad:'Auffällig – eine Zelle fällt ab.',
       z_sp_base:'Die Spreizung ist der Abstand zwischen höchster und niedrigster Zelle. Das Gerät liefert nur diese beiden Werte, in Schritten von 10 mV. Aussagekräftig wird sie erst im Verlauf über Wochen.',
       z_heat:'Heizung', z_on:'an', z_off:'aus',
-      z_limits:'Grenzen', z_minsoc:'Entladen bis', z_maxsoc:'Laden bis',
+      z_limits:'Grenzen', z_chgmax_k:'Max. Laden', z_invmax_k:'Max. Abgabe', z_cmax_k:'Höchste', z_cmin_k:'Niedrigste', g_details:'Gerätedaten', z_minsoc:'Entladen bis', z_maxsoc:'Laden bis',
       z_inlimit:'Ladeleistung aus dem Netz', z_chgmax:'Maximale Ladeleistung', z_invmax:'Wechselrichter maximal',
       z_op:'Betrieb', z_packstate:'Akkupack', z_active:'aktiv', z_standby:'Bereitschaft',
       z_availchg:'Frei zum Laden', z_availdis:'Frei zum Entladen',
@@ -976,8 +1023,8 @@
       e_notconn:'Gerät noch nicht verbunden', e_nologin:'Kein Zendure-Login eingetragen',
       e_nodev:'Kein Gerät im Zendure-Konto gefunden',
       foot_src:'Daten direkt vom Gerät im WLAN (zenSDK)',
-      tab_live:'Fluss', tab_info:'Info', g_info:'Info', inf_text:'PV-Monitor zeigt den Energiefluss deines Stromspeichers live – direkt aus dem WLAN, ohne Konto und ohne Cloud. Es wird nur gelesen, nichts gesteuert.', inf_ng:'(Alle Angaben ohne Gewähr.)', stand:'Stand', dev_err:'Störung', dev_cold:'Akku kalt', dev_heat:'Akku heizt', dev_derate:'gedrosselt',
-      d_title:'Einstellungen', d_grp_look:'Anzeige', d_grp_conn:'Verbindung',
+      tab_live:'Fluss', tab_mon:'Monitor', tab_info:'Info', mon_handywlan:'WLAN des Handys', mon_wlan_handy:'Das WLAN wählst du in den Einstellungen des Handys.', g_geraete:'Unterstützte Geräte', g_ok:'Bestätigt', g_vm:'Sollte laufen (ungetestet)', g_no:'Nicht möglich (keine lokale Schnittstelle)', g_hint:'Voraussetzung: Die lokale Schnittstelle (HTTP) des Speichers ist freigeschaltet. Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.', g_info:'Info', inf_text:'PV-Monitor zeigt den Energiefluss deines Stromspeichers live – direkt aus dem WLAN, ohne Konto und ohne Cloud. Es wird nur gelesen, nichts gesteuert.', inf_ng:'(Alle Angaben ohne Gewähr.)', stand:'Stand', dev_err:'Störung', dev_cold:'Akku kalt', dev_heat:'Akku heizt', dev_derate:'gedrosselt',
+      d_title:'Einstellungen', p_sp:'Speicher', p_zl:'Zähler', p_sp_none:'Noch kein Speicher', p_zl_find:'Zähler suchen', p_manual:'IP-Adressen und Takt selbst einstellen', d_grp_look:'Anzeige', d_grp_conn:'Verbindung',
       d_grp_plant:'Meine Anlage', d_lang:'Sprache', d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Nach Update suchen', update_to:n=>`Jetzt updaten auf Build ${n}`,
       d_dev:'Gerät im WLAN', d_ip:'IP-Adresse des SolarFlow', d_search:'Suchen',
@@ -1113,7 +1160,7 @@
       z_sp_bad:'Заметный разброс — одна ячейка отстаёт.',
       z_sp_base:'Разброс — это разница между самой высокой и самой низкой ячейкой. Устройство отдаёт только эти два значения, с шагом 10 мВ. Показателен он только в динамике за недели.',
       z_heat:'Подогрев', z_on:'вкл.', z_off:'выкл.',
-      z_limits:'Пределы', z_minsoc:'Разряжать до', z_maxsoc:'Заряжать до',
+      z_limits:'Пределы', z_chgmax_k:'Макс. заряд', z_invmax_k:'Макс. отдача', z_cmax_k:'Макс.', z_cmin_k:'Мин.', g_details:'Данные устройства', z_minsoc:'Разряжать до', z_maxsoc:'Заряжать до',
       z_inlimit:'Мощность заряда из сети', z_chgmax:'Максимальная мощность заряда', z_invmax:'Инвертор, максимум',
       z_op:'Работа', z_packstate:'Батарейный блок', z_active:'активен', z_standby:'ожидание',
       z_availchg:'Доступно для заряда', z_availdis:'Доступно для разряда',
@@ -1137,8 +1184,8 @@
       e_notconn:'Устройство ещё не подключено', e_nologin:'Данные Zendure не введены',
       e_nodev:'В учётной записи Zendure устройств не найдено',
       foot_src:'Данные напрямую с устройства в сети Wi-Fi (zenSDK)',
-      tab_live:'Поток', tab_info:'Инфо', g_info:'Инфо', inf_text:'PV-Monitor показывает поток энергии вашего накопителя в реальном времени – напрямую по WLAN, без аккаунта и облака. Только чтение, ничего не изменяется.', inf_ng:'(Все данные без гарантии.)', stand:'Обновлено', dev_err:'Неисправность', dev_cold:'АКБ холодный', dev_heat:'Подогрев АКБ', dev_derate:'Мощность снижена',
-      d_title:'Настройки', d_grp_look:'Отображение', d_grp_conn:'Подключение',
+      tab_live:'Поток', tab_mon:'Монитор', tab_info:'Инфо', mon_handywlan:'WLAN телефона', mon_wlan_handy:'WLAN выбирается в настройках телефона.', g_geraete:'Поддерживаемые устройства', g_ok:'Проверено', g_vm:'Должно работать (не проверено)', g_no:'Невозможно (нет локального интерфейса)', g_hint:'Условие: локальный интерфейс (HTTP) накопителя включён. Ваше устройство работает, но его нет в списке? Напишите нам – мы его добавим.', g_info:'Инфо', inf_text:'PV-Monitor показывает поток энергии вашего накопителя в реальном времени – напрямую по WLAN, без аккаунта и облака. Только чтение, ничего не изменяется.', inf_ng:'(Все данные без гарантии.)', stand:'Обновлено', dev_err:'Неисправность', dev_cold:'АКБ холодный', dev_heat:'Подогрев АКБ', dev_derate:'Мощность снижена',
+      d_title:'Настройки', p_sp:'Накопитель', p_zl:'Счётчик', p_sp_none:'Накопитель не выбран', p_zl_find:'Найти счётчик', p_manual:'Задать IP-адреса и интервал вручную', d_grp_look:'Отображение', d_grp_conn:'Подключение',
       d_grp_plant:'Моя установка', d_lang:'Язык', d_app:'Приложение', d_version:'Версия __APPVERSION__',
       check_update:'Проверить обновление', update_to:n=>`Обновить до сборки ${n}`,
       d_dev:'Устройство в сети Wi-Fi', d_ip:'IP-адрес SolarFlow', d_search:'Найти',
@@ -1228,6 +1275,7 @@
     if (last) render(last);
     ['zMail','zPw','zToken','zNode','zDev','zStats'].forEach(store.del);  // Konto wird nicht mehr gebraucht
   zeigeZustand(); showUpdate(); drawSun();
+    monEinst();
   }
   const fmtW = w => (w == null || isNaN(w)) ? ('– ' + t('u_w')) : `${Math.round(w)} ${t('u_w')}`;
   const kwh = (wh, dig = 2) => (wh/1000).toLocaleString(LOC(), {minimumFractionDigits:dig, maximumFractionDigits:dig});
@@ -1242,7 +1290,7 @@
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === b.dataset.v));
     if (b.dataset.v === 'vStats') zeigeZustand();
     if (b.dataset.v === 'vSet') ladeEinstellungen();
-    if (b.dataset.v === 'vInfo') zeigeMonitor();
+    if (b.dataset.v === 'vInfo') { zeigeMonitor(); zeigeZustand(); }
     window.scrollTo(0, 0);
   });
 
@@ -1537,6 +1585,7 @@
 
   function render(d){
     last = d;
+    monBericht(d);
     const p = d.properties || {};
     // Der Bericht nennt keine Kapazitaet, aber die Zahl der Packs. Beim ersten Mal
     // daraus einen Vorschlag machen (1,92 kWh je Pack); eigene Eingabe bleibt unberuehrt.
@@ -1778,6 +1827,7 @@
   function showMsg(html){ const m = $('msg'); if (!html) { m.style.display = 'none'; m.innerHTML = ''; return; } m.innerHTML = html; m.style.display = 'block'; }
 
   // WLAN des Handys, wie oben rechts am Monitor: rot ohne WLAN, sonst die Stufe.
+  let handyW = { ok: true, rssi: -60 };
   async function handyWlan(){
     const el = $('hdrWlan'), cap = window.Capacitor;
     if (!isApp || !el) return;
@@ -1786,6 +1836,7 @@
       const r = plug?.wlan ? await plug.wlan() : await cap.nativePromise('Discovery', 'wlan', {});
       el.setAttribute('opacity', 1);
       el.classList.toggle('aus', !r.wlan);
+      handyW = { ok: !!r.wlan, rssi: r.rssi || -60 };
       const st = r.wlan ? Math.max(1, rssiStufe(r.rssi)) : 4;
       el.querySelectorAll('rect').forEach((b, i) => b.classList.toggle('on', r.wlan && i < st));
     } catch { el.setAttribute('opacity', 0); }
@@ -1797,6 +1848,7 @@
       render(await fetchReport());
       fails = 0; showMsg('');
       lastOk = new Date();
+      if (document.getElementById('vSet').classList.contains('active')) zeigePills();
       setStatus(demo ? 'demo' : 'ok', (demo ? t('demo_pfx') : t('stand') + ' ') + lastOk.toLocaleTimeString(LOC(), {hour:'2-digit', minute:'2-digit', second:'2-digit'}));
       $('foot').textContent = demo ? t('foot_demo') + ' · ' + t('dz_' + demoNr)
                                    : t('foot_live', cfg.ip, cfg.interval);
@@ -2036,8 +2088,122 @@
 
   // ---------- Einstellungen ----------
   const zuReiter = id => document.querySelector(`nav.tabs button[data-v="${id}"]`).click();
+
+  // ---------- Der Monitor in der App (WebAssembly) ----------
+  // Dieselben Seiten wie am Tischgeraet, aus demselben C++-Code (firmware/pvmonitor/seiten.h).
+  // Die App liefert Bericht, Zeit und Einstellungen; Beruehrungen gehen an den Monitor.
+  // Verlauf zeigt einen Beispieltag mit „MUSTER“ – echte Wochendaten hat nur der Monitor.
+  let MON = null, monTabsBis = 0;
+  const monTxt = new TextEncoder();
+  function monSchreib(str){ const b = monTxt.encode(str + '\0'); new Uint8Array(MON.memory.buffer).set(b, MON.mon_puffer()); return b.length - 1; }
+  function monEinst(){
+    if (!MON) return;
+    const pk = cfg.peaks.concat([200, 200, 200, 200]);
+    MON.mon_einst(pk[0], pk[1], pk[2], pk[3], cfg.cap || 0, cfg.land || 0);
+    monSchreib(cfg.plz || ''); MON.mon_text(2);
+    monSchreib(cfg.ip || ''); MON.mon_text(1);
+    monSchreib(t('mon_handywlan')); MON.mon_text(0);
+    monSchreib(cfg.meterIp || ''); MON.mon_text(3);
+    MON.mon_sprache(lang === 'ru' ? 1 : 0);
+    MON.mon_build(BUILD, upd?.nr || 0);
+  }
+  function monBericht(d){
+    if (!MON) return;
+    const n = monSchreib(JSON.stringify(d)); MON.mon_bericht(n);
+    const zw = lastMeter && Number.isFinite(Number(lastMeter.total_power)) ? Number(lastMeter.total_power) : NaN;
+    MON.mon_zaehler(zw); MON.mon_demo(demo ? 1 : 0);
+  }
+  function monZeit(){
+    const j = new Date(), a = lastOk ? Math.round((j - lastOk) / 1000) : -1, o = lastOk || j;
+    MON.mon_zeit(j.getHours(), j.getMinutes(), j.getSeconds(), a, o.getHours(), o.getMinutes(), o.getSeconds());
+    MON.mon_wlan(handyW.ok ? 1 : 0, handyW.rssi);
+    const { rise, set } = sunTimes(j), f = (j - rise) / (set - rise);
+    MON.mon_sonne(f >= 0 && f <= 1 ? f : -1);
+  }
+  function monUebernehmen(){
+    // Am Monitor geaenderte Werte (Module, Akku, Land, PLZ, Sprache) in die App holen
+    for (let i = 0; i < 4; i++) { const el = $('inPeak' + i); if (el) el.value = MON.mon_e(i); }
+    if (MON.mon_e(4) > 0) $('inCap').value = MON.mon_e(4);
+    const land = MON.mon_e(5); if (land !== cfg.land) { cfg.land = land; landGeaendert = true; zeigeLand(); }
+    const p = MON.mon_plz(), m = new Uint8Array(MON.memory.buffer); let s = ''; for (let i = p; m[i]; i++) s += String.fromCharCode(m[i]);
+    $('inPlz').value = s;
+    uebernehmen();
+    const sp = MON.mon_e(6) ? 'ru' : 'de'; if (sp !== lang) setLang(sp);
+  }
+  function monTippe(ev){
+    const c = $('monCanvas'), r = c.getBoundingClientRect();
+    const x = Math.round((ev.clientX - r.left) / r.width * 480), y = Math.round((ev.clientY - r.top) / r.height * 480);
+    const w = MON.mon_tippe(x, y), s = MON.mon_seite();
+    if (MON.mon_tabs()) monTabsBis = Date.now() + 3000;
+    if (w & 16) monGeraet();                                        // W_GERAET: Speicher gewaehlt oder IP eingetippt
+    else if (w & 8) monUebernehmen();                               // W_SICHERN
+    // Was nur die Hardware kann, uebernimmt die App
+    if (w & 4) monSuche();                                          // W_SUCHE: Suche der App, Ergebnis auf der Monitorseite
+    else if (s === 4) { MON.mon_gehe(3); toast(t('mon_wlan_handy'), 3500); }                       // WLAN waehlt das Handy
+    else if (s === 9 || s === 10) { MON.mon_gehe(3); zuReiter('vInfo'); }                          // Update/Zuruecksetzen
+  }
+  // Suche der App (mDNS + Netz abklopfen), Treffer erscheinen auf der Suchseite des Monitors
+  async function monSuche(){
+    MON.mon_suche(1);
+    let devs = [];
+    try { devs = await discover(); if (devs.length) merkeListe(devs); }
+    catch (e) { toast(esc(e?.message || e), 3500); }
+    const sp = devs.filter(istSpeicher), m = devs.find(d => !istSpeicher(d) && !istModbus(d));
+    sp.slice(0, 6).forEach((d, i) => { monSchreib(`${d.host || d.ip}\t${d.ip}\t${d.product || ''}`); MON.mon_fund(i); });
+    if (m) { cfg.meterIp = m.ip; store.set('meterIp', cfg.meterIp); monSchreib(cfg.meterIp); MON.mon_text(3); }
+    monSchreib(m ? m.ip : ''); MON.mon_suche_fertig(devs.length);
+  }
+  function monGeraet(){
+    const p = MON.mon_ip(), mm = new Uint8Array(MON.memory.buffer); let ip = ''; for (let i = p; mm[i]; i++) ip += String.fromCharCode(mm[i]);
+    if (!ip) return;
+    cfg.ip = ip; store.set('ip', cfg.ip); demo = false; fails = 0;
+    $('setup').style.display = 'none'; showMsg('');
+    toast(t('found_at', 'SolarFlow', ip), 2200);
+    start();
+  }
+  function monFrame(ms){
+    if (MON && !document.hidden && $('vLive').classList.contains('active')) {
+      if (MON.mon_tabs() && Date.now() > monTabsBis) MON.mon_tabs_aus();
+      monZeit();
+      const p = MON.mon_bild(Math.round(ms) >>> 0);
+      const px = new Uint8ClampedArray(MON.memory.buffer, p, 480 * 480 * 4);
+      monCtx.putImageData(new ImageData(px, 480, 480), 0, 0);
+      $('monMuster').hidden = MON.mon_seite() !== 2;
+    }
+    requestAnimationFrame(monFrame);
+  }
+  let monCtx = null;
+  (async () => {
+    try {
+      const r = await fetch('monitor.wasm');
+      const { instance } = await WebAssembly.instantiate(await r.arrayBuffer(), {});
+      MON = instance.exports; MON.__wasm_call_ctors(); MON.mon_start();
+      monCtx = $('monCanvas').getContext('2d');
+      monEinst(); if (last) monBericht(last);
+      $('monCanvas').addEventListener('click', monTippe);
+      $('monWrap').hidden = false; $('svgFlow').style.display = 'none';
+      document.querySelector('.card.flow').classList.add('mon');
+      // Zustand und Einstellungen stecken jetzt im Monitor – die App-Reiter entfallen
+      document.querySelectorAll('nav.tabs button[data-v="vStats"], nav.tabs button[data-v="vSet"]').forEach(b => b.style.display = 'none');
+      requestAnimationFrame(monFrame);
+    } catch (e) { console.log('Monitor (wasm) nicht geladen:', e); }
+  })();
   // Felder beim Öffnen des Reiters mit den gespeicherten Werten füllen
+  // Pillen wie am Monitor: gruen = liefert Daten (<= 10 s), rot = keine Antwort,
+  // gruen gefuellt = fehlt noch (Pflicht), grau = Zaehler frei waehlbar.
+  function zeigePills(){
+    const jetzt = Date.now(), frisch = t0 => t0 && (jetzt - t0) <= 10000;
+    const sp = $('pSpeicher'), zl = $('pZaehler');
+    $('pSpLbl').textContent = t('p_sp') + (cfg.ip ? ' · ' + cfg.ip : '');
+    if (!cfg.ip && !demo) { sp.textContent = t('p_sp_none'); sp.className = 'pill need'; }
+    else { sp.textContent = last?.product ? prodName(last.product, last) : (cfg.ip || 'Demo');
+           sp.className = 'pill ' + (frisch(lastOk) ? 'ok' : 'warn'); }
+    if (cfg.meterIp || (demo && lastMeter)) { zl.textContent = 'Smart Meter'; zl.className = 'pill ' + (frisch(meterOk) || (demo && lastMeter) ? 'ok' : 'warn'); }
+    else { zl.textContent = t('p_zl_find'); zl.className = 'pill'; }
+  }
+  $('pSpeicher').onclick = $('pZaehler').onclick = () => $('btnFindDlg').click();
   function ladeEinstellungen(){
+    zeigePills();
     $('inIp').value = cfg.ip; $('inMeterIp').value = cfg.meterIp; $('inCap').value = cfg.cap; $('inInt').value = cfg.interval;
     fuellePeaks();
     zeigeGeraeteliste();
@@ -2074,6 +2240,7 @@
     store.set('peaks', cfg.peaks.join(',')); store.set('interval', cfg.interval);
     store.set('plz', cfg.plz); store.set('lat', cfg.lat); store.set('lon', cfg.lon); store.set('land', String(cfg.land));
     drawSun();
+    monEinst();
     if (last) render(last);
     // Nur neu verbinden, wenn sich wirklich etwas daran geaendert hat
     if (cfg.ip !== alteIp || cfg.interval !== altesIntervall) { demo = false; start(); }
@@ -2633,7 +2800,7 @@
     start();
   }
   $('btnFind').onclick = () => runFind($('btnFind'), $('findResult'), useIp);
-  $('btnManual').onclick = () => $('btnSettings').click();
+  $('btnManual').onclick = () => { if (MON) { MON.mon_gehe(6); window.scrollTo(0, 0); } else $('btnSettings').click(); };
   $('btnFindDlg').onclick = () => runFind($('btnFindDlg'), $('findResultDlg'), (d, devs) => {
     $('inIp').value = d.ip;
     const m = devs ? (devs.filter(x => x !== d && !istSpeicher(x))[0] || null) : null;
