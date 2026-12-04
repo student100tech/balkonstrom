@@ -85,7 +85,7 @@ struct Lage {
 enum KnopfId {
   K_PILLE = 1, K_PUNKT, K_NETZ, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_ZONE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -113,9 +113,14 @@ static void pvmZeichnung(Leinwand &L, float x, float y, float k, float strich, u
     L.polylinie(p, PVM_ANZ[j], strich, c, false);
   }
 }
+// Sprachen der Einstellungsseite: weitere hier anhängen (und in texte.h) –
+// geblättert wird mit ‹ ›, egal wie viele es sind.
+static const char *const SPRACHEN[] = {"Deutsch", "Русский"};
+static const int SPRACHEN_ANZ = sizeof SPRACHEN / sizeof SPRACHEN[0];
+
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
 
-enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET };
+enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET, S_DANKE };
 
 // Wünsche an die Hardware
 enum { W_SCAN = 1, W_VERBINDEN = 2, W_SUCHE = 4, W_SICHERN = 8, W_GERAET = 16, W_HELL = 32, W_ZONE = 64,
@@ -741,22 +746,22 @@ struct Oberflaeche {
     y = 284;
     L.karte(20, y, 440, 176, 16, C_CARD, C_LINE2);
     L.text(34, y + 31, T(T_SPRACHE), R130, C_MUTED);
-    static const char *SPR[2] = {"Deutsch", "Русский"};
-    // Sprache und Land als gleich gebaute Knopfreihen, wie in der App
-    auto reihe = [&](float ry, int anz, int aktiv, const char *const *namen, int knopfArt) {
-      float bw = (296 - (anz - 1) * 6.0f) / anz;
-      for (int i = 0; i < anz; i++) {
-        bool an = aktiv == i; float x = 150 + i * (bw + 6);
-        L.rund(x, ry, bw, 34, 11, an ? C_BAT : C_LINE);
-        L.rund(x + 1, ry + 1, bw - 2, 32, 10, an ? C_BAT : C_CARD2);
-        L.text(x + bw / 2, ry + 22, namen[i], an ? S150 : R140, an ? C_ONBAT : C_MUTED, 1);
-        knopf(x, ry - 6, bw, 46, knopfArt, i);
+    // Blätterknopf „‹ Name ›“ für Sprache und Land – beliebig viele Einträge
+    auto blaettern = [&](float ry, const char *name, int knopfArt) {
+      float bx = 150, bw = 296;
+      L.rund(bx, ry, bw, 34, 11, C_LINE);
+      L.rund(bx + 1, ry + 1, bw - 2, 32, 10, C_CARD2);
+      L.text(bx + bw / 2, ry + 22, name, S150, C_TEXT, 1);
+      for (int s = -1; s <= 1; s += 2) {
+        float cx = s < 0 ? bx + 22 : bx + bw - 22;
+        float p[6] = {cx - 4 * s, ry + 10, cx + 4 * s, ry + 17, cx - 4 * s, ry + 24};
+        L.polylinie(p, 3, 2.4f, C_MUTED2, false);
+        knopf(s < 0 ? bx - 6 : bx + bw - 66, ry - 6, 72, 46, knopfArt, s < 0 ? 0 : 1);
       }
     };
-    reihe(y + 10, 2, sprache, SPR, K_SPRACHE);
+    blaettern(y + 10, SPRACHEN[sprache % SPRACHEN_ANZ], K_SPRACHE);
     L.text(34, y + 71, T(T_ZEITZONE), R130, C_MUTED);
-    { const char *LAND[3]; for (int i = 0; i < 3; i++) LAND[i] = sprache ? ZONEN[i].ru : ZONEN[i].de;
-      reihe(y + 50, 3, e->zone, LAND, K_LAND); }
+    blaettern(y + 50, sprache ? ZONEN[e->zone % ZONEN_ANZ].ru : ZONEN[e->zone % ZONEN_ANZ].de, K_LAND);
     // PLZ direkt unter dem Land; rechts daneben, wie viele Stellen das Land hat
     L.text(34, y + 113, T(T_PLZ_KURZ), R130, C_MUTED);
     feld(L, 150, y + 90, 145, e->plz[0] ? e->plz : "–", K_FELD, 6, false);
@@ -964,6 +969,27 @@ struct Oberflaeche {
 
   // ===================== Meldung =====================
   void zeigeMeldung(const char *t, bool fehler) { snprintf(meldung, sizeof meldung, "%s", t); meldungFehler = fehler; gehe(S_MELDUNG); }
+  // Einmalig ein paar Minuten nach dem ersten Start: QR-Code zu Ko-fi (Eugen 4.12.)
+  // – wer gerade geflasht hat, schaut aufs Board, nicht aufs Handy.
+  void danke(Leinwand &L) {
+    static const uint32_t QR[29] = {0x1FC5E37F, 0x1054F141, 0x1741A65D, 0x175D6A5D, 0x1748335D, 0x105B0D41, 0x1FD5557F, 0x000E5500, 0x1F7A08AA, 0x0535EFF1, 0x19F4F8C0, 0x1791813A, 0x02CD7A8C, 0x0E1017F1, 0x1843357C, 0x063251E2, 0x01F6380C, 0x1515D3D5, 0x14E8F1A4, 0x1299B362, 0x1D416BF7, 0x001C111F, 0x1FD7235C, 0x10425513, 0x175209F6, 0x175DDE0F, 0x1758FBFE, 0x1055916A, 0x1FD15244};
+    const int n = 29, m = 7, rand = 14, w = n * m + 2 * rand;
+    float x0 = 240 - w / 2.0f, y0 = 96;
+    L.text(240, 70, T(T_DANKE_T), S200, C_TEXT, 1);
+    L.rund(x0, y0, w, w, 16, rgb(0xFFFFFF));
+    // je Zeile zusammenhängende Läufe, leicht überlappend – keine hellen Fugen
+    for (int r = 0; r < n; r++)
+      for (int c = 0; c < n; ) {
+        if (!(QR[r] >> (n - 1 - c) & 1)) { c++; continue; }
+        int e = c; while (e < n && (QR[r] >> (n - 1 - e) & 1)) e++;
+        L.rund(x0 + rand + c * m, y0 + rand + r * m, (e - c) * m + 0.5f, m + 0.6f, 0, rgb(0x000000));
+        c = e;
+      }
+    L.text(240, y0 + w + 30, T(T_DANKE_1), R150, C_MUTED2, 1);
+    L.text(240, y0 + w + 54, T(T_DANKE_2), R150, C_MUTED2, 1);
+    taste(L, 140, 408, 200, 50, T(T_SCHLIESSEN), S150, C_CARD, C_TEXT, K_DANKE_ZU, 0);
+    knopf(0, 0, 480, 480, K_DANKE_ZU);   // überall wegtippen
+  }
   void meldungSeite(Leinwand &L, const Lage &g) {
     // Zeilenumbruch an Leerzeichen, höchstens 420 px breit
     char zeile[96]; const char *p = meldung; float y = meldungFehler ? 200 : 236;
@@ -1086,6 +1112,7 @@ struct Oberflaeche {
       case S_MELDUNG: meldungSeite(L, g); break;
       case S_UPDATE: update(L, g); break;
       case S_RESET: zuruecksetzen(L, g); break;
+      case S_DANKE: danke(L); break;
     }
     if (seite != S_FLUSS) drahtAnz = 0;
     neu = false;
@@ -1119,10 +1146,13 @@ struct Oberflaeche {
         case K_UPD_INSTALL: wuensche |= W_UPD_LADEN; neu = true; break;
         case K_LOGO: wuensche |= W_LOGO; break;
         case K_SPAETER: einrichtung = false; gehe(S_FLUSS); break;
-        case K_LAND:
+        case K_DANKE_ZU: gehe(S_FLUSS); break;
+        case K_LAND: {      // blättern: arg 0 = zurück, 1 = vor
+          int neuL = (e->zone + (k.arg ? 1 : ZONEN_ANZ - 1)) % ZONEN_ANZ;
           // passt die PLZ nicht zum neuen Land (5 bzw. 4 Stellen), wird sie geleert
-          if (k.arg != e->zone && (int)strlen(e->plz) != (k.arg ? 4 : 5)) e->plz[0] = 0;
-          e->zone = k.arg; wuensche |= W_SICHERN | W_ZONE; neu = true; break;
+          if ((int)strlen(e->plz) != (neuL ? 4 : 5)) e->plz[0] = 0;
+          e->zone = neuL; wuensche |= W_SICHERN | W_ZONE; neu = true; break;
+        }
         case K_RESET_SEITE: resetScharf = 0; gehe(S_RESET); break;
         case K_RESET:
           if (resetScharf != k.arg) resetScharf = k.arg;               // erster Tipp: scharf machen
@@ -1159,7 +1189,10 @@ struct Oberflaeche {
         case K_SP_AENDERN: wuensche |= W_SUCHE; gehe(S_SPEICHER); break;
         case K_WLAN_AENDERN: netzSeite = 0; wuensche |= W_SCAN; gehe(S_NETZE); break;
         case K_FELD: zahlStart(k.arg, g); break;
-        case K_SPRACHE: sprache = e->sprache = k.arg; wuensche |= W_SICHERN; neu = true; break;
+        case K_SPRACHE: {   // blättern: arg 0 = zurück, 1 = vor
+          sprache = e->sprache = (sprache + (k.arg ? 1 : SPRACHEN_ANZ - 1)) % SPRACHEN_ANZ;
+          wuensche |= W_SICHERN; neu = true; break;
+        }
         case K_ZONE: e->zone = (e->zone + k.arg + ZONEN_ANZ) % ZONEN_ANZ; wuensche |= W_SICHERN | W_ZONE; neu = true; break;
         case K_REGLER: {
           int p = (int)lroundf((x - 34) / 412.0f * 20) * 5;

@@ -1240,6 +1240,16 @@ void loop() {
   if (listeNeu) { listeNeu = false; if (ui.seite == S_NETZE || ui.seite == S_SPEICHER || ui.seite == S_UPDATE || ui.seite == S_EINST) ui.neu = true; }
   if (datenNeu) { datenNeu = false; if (ui.hauptseite() || ui.seite == S_EINST) ui.neu = true; }
 
+  // ---- Einmalig: Dank mit QR-Code zu Ko-fi, 5 Minuten nach dem Start ----
+  // Nur auf dem Fluss und wenn niemand gerade tippt; einmal weggetippt, kommt er nie wieder.
+  static int8_t kofiOffen = -1;                       // -1 = noch nicht gelesen
+  if (kofiOffen < 0) { Preferences pr; pr.begin("pvm", true); kofiOffen = pr.getBool("kofi", false) ? 0 : 1; pr.end(); }
+  if (kofiOffen == 1 && jetzt > 5UL * 60 * 1000 && ui.seite == S_FLUSS && !ui.tabs) {
+    kofiOffen = 0;
+    Preferences pr; pr.begin("pvm", false); pr.putBool("kofi", true); pr.end();
+    ui.gehe(S_DANKE);
+  }
+
   // ---- Zeichnen ----
   time_t tj = time(nullptr); struct tm tt; localtime_r(&tj, &tt);
   if (ui.neu) {

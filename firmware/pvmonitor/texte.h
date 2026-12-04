@@ -28,6 +28,7 @@ enum Txt {
   T_GEPRUEFT, T_NETZBEZUG, T_GESTERN, T_WT_MO, T_WT_DI, T_WT_MI, T_WT_DO, T_WT_FR, T_WT_SA, T_WT_SO,
   T_ZAEHLER, T_SUCHEN_KN, T_KEIN_SPEICHER, T_KEIN_WLAN, T_KEIN_ZAEHLER, T_ZAEHLER_NAME, T_ZAEHLER_SUCHEN, T_ZAEHLER_GEFUNDEN, T_KEIN_ZAEHLER_GEF, T_SPAETER, T_PLZ_4, T_PLZ_5, T_ZURUECKSETZEN, T_RS_VERLAUF, T_RS_VERLAUF_TXT, T_RS_ALLES, T_RS_ALLES_TXT, T_RS_SICHER,
   T_KEINE, T_KEINE_STUFE1, T_JA,
+  T_DANKE_T, T_DANKE_1, T_DANKE_2, T_SCHLIESSEN,
   T_ANZ
 };
 
@@ -67,7 +68,8 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Zähler", "suchen", "Noch kein Speicher", "Noch kein WLAN", "keiner gefunden", "Smart Meter", "Zähler suchen", "Smart Meter gefunden", "Kein Smart Meter gefunden", "Später", "4-stellig", "5-stellig", "Zurücksetzen", "Verlauf löschen", "Die gespeicherte Woche wird gelöscht. WLAN und Einstellungen bleiben.",
     "Alles zurücksetzen", "WLAN, Speicher, Einstellungen und Verlauf werden gelöscht, danach Neustart wie beim ersten Einschalten.",
     "Nochmal tippen zum Bestätigen",
-    "keine", "keine (Stufe 1)", "ja"
+    "keine", "keine (Stufe 1)", "ja",
+    "Gefällt dir der PV-Monitor?", "Mit der Handykamera scannen –", "freiwillig unterstützen über Ko-fi.", "Schließen"
   },
   { // Русский
     "Поток энергии", "Солнце", "Сеть", "Сеть \xE2\x86\x92 АКБ", "В дом", "Аккумулятор",
@@ -105,7 +107,8 @@ static const char *const TEXTE[2][T_ANZ] = {
     "Счётчик", "поиск", "Накопитель не выбран", "WLAN не выбран", "не найден", "Smart Meter", "Найти счётчик", "Smart Meter найден", "Smart Meter не найден", "Позже", "4 цифры", "5 цифр", "Сброс", "Удалить историю", "Сохранённая неделя будет удалена. WLAN и настройки останутся.",
     "Сбросить всё", "WLAN, накопитель, настройки и история будут удалены, затем перезапуск как при первом включении.",
     "Нажмите ещё раз для подтверждения",
-    "нет", "нет (уровень 1)", "да"
+    "нет", "нет (уровень 1)", "да",
+    "Нравится PV-Monitor?", "Отсканируйте камерой телефона –", "добровольная поддержка через Ko-fi.", "Закрыть"
   }
 };
 
@@ -123,10 +126,12 @@ struct Zone { const char *de, *ru, *tz; };
 // Land statt Zeitzone (Eugen, 2.12.): DE, AT und CH haben dieselbe Zeit
 // (MEZ mit Sommerzeit); das Land bestimmt, wie die PLZ gelesen wird.
 // Index 0 war früher „Deutschland“ – alte Einstellungen bleiben gültig,
-// alles über 2 wird beim Laden zu Deutschland.
+// unbekannte Werte werden beim Laden zu Deutschland. Weitere Länder hier anhängen
+// (gleiche Zeitzone), geblättert wird auf der Einstellungsseite mit ‹ ›.
 static const Zone ZONEN[] = {
   {"Deutschland", "Германия", "CET-1CEST,M3.5.0,M10.5.0/3"},
   {"Österreich", "Австрия", "CET-1CEST,M3.5.0,M10.5.0/3"},
   {"Schweiz", "Швейцария", "CET-1CEST,M3.5.0,M10.5.0/3"},
+  {"Niederlande", "Нидерланды", "CET-1CEST,M3.5.0,M10.5.0/3"},   // 4 Ziffern der Postcode, Buchstaben entfallen
 };
 static const int ZONEN_ANZ = sizeof(ZONEN) / sizeof(ZONEN[0]);

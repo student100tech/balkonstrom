@@ -87,6 +87,7 @@ int main(int argc, char **argv) {
   for (int i = 0; i < o.drahtAnz; i++) Oberflaeche::striche(L, o.draht[i], 400);
   sichern(ziel + "_fluss_plus.ppm");
   intro(L, 30); sichern(ziel + "_intro.ppm");
+  { Oberflaeche d; d.gehe(S_DANKE); d.zeichne(L, g); sichern(ziel + "_danke.ppm"); sprache = 1; d.zeichne(L, g); sichern(ziel + "_danke_ru.ppm"); sprache = 0; }
   o.seite = S_ZUSTAND; o.zeichne(L, g); sichern(ziel + "_zustand_plus.ppm");
   o.seite = S_FLUSS; g.w.leeren(); g.alterS = -1; o.zeichne(L, g); sichern(ziel + "_fluss_leer.ppm");
   sprache = 0; o.seite = S_FLUSS; o.tabs = true; leseBericht(PRO2, g.w); o.zeichne(L, g);

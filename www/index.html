@@ -323,6 +323,15 @@
   .monhint{text-align:center;padding:10px 20px 14px;margin:0}
   /* Info: was der PV-Monitor selbst zeigt, steht nicht doppelt da */
   #vInfo .dup{display:none!important}
+  /* Dank nach dem Flashen (einmalig) */
+  .danke{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px}
+  .danke[hidden]{display:none}
+  .danke .box{background:var(--card);border-radius:22px;padding:24px 22px 18px;max-width:340px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+  .danke svg{width:84px;height:84px;color:var(--bat)}
+  .danke h3{margin:10px 0 6px;font-size:19px}
+  .danke p{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.45}
+  .danke a.btn{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;text-decoration:none;background:var(--bat);border-color:var(--bat);color:#052219;font-weight:600;margin-bottom:8px}
+  .danke button{width:100%}
   .muster{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-28deg);font:800 64px/1 Manrope,sans-serif;letter-spacing:.12em;color:rgba(232,180,76,.28);border:5px solid rgba(232,180,76,.28);border-radius:14px;padding:6px 18px;pointer-events:none}
   .zgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .zk{padding:12px 12px 6px;border-radius:20px} .zk .card-head .lbl{font-size:12.5px} .zk .card-head .info{font-size:11.5px}
@@ -678,6 +687,8 @@
 
 
   <!-- Geraetedaten: was der Monitor nicht im Zustand zeigt (aus dem frueheren Zustand) -->
+  <!-- Gerätedaten entfernt (Eugen 4.12.): bleibt nur verborgen im DOM, weil zeigeZustand() die IDs nutzt -->
+  <div id="secDetails" hidden style="display:none">
   <div class="devhead" data-i18n="g_details">Gerätedaten</div>
     <div class="zsec"><b data-i18n="z_grp_bat">Speicher</b><span id="zGrpBatName"></span></div>
     <div class="card dup" id="zCardSolar">
@@ -731,6 +742,8 @@
     </div>
 
   <!-- Rechtliches: Datenschutzerklaerung (liegt im Repo, eine Quelle fuer App und Play Console) -->
+  </div>
+
   <div class="devhead" data-i18n="d_legal">Rechtliches</div>
   <div class="card setgrp legcard" id="secLegal">
     <a class="legrow" id="lnkPrivacy" href="https://github.com/student100tech/balkonstrom/blob/main/DATENSCHUTZ.md" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span data-i18n="d_privacy">Datenschutz</span><span class="chev" aria-hidden="true">›</span></a>
@@ -739,7 +752,7 @@
   <!-- Entwicklung: in der GitHub-APK fuer alle, in der Play-Fassung erst nach Code 9669 -->
   <div id="secDev">
   <div class="devhead" data-i18n="d_dev">Entwicklung</div>
-  <details class="card setgrp" id="secDemo">
+  <details class="card setgrp" id="secDemo" hidden style="display:none">
     <summary><span data-i18n="d_demo">Demo-Ansicht</span></summary>
     <div class="hint" style="margin-top:8px" data-i18n="d_demo_hint">Zeigt eine erfundene Anlage mit allem,
       was es gibt: vier Solareingänge, Smart Meter, Off-Grid-Dose, Lüfter und zwei Akkupacks.
@@ -789,6 +802,15 @@
   <div class="foot" id="foot" data-i18n="foot_src">Daten direkt vom Gerät im WLAN (zenSDK)</div>
 </div>
 
+<div class="danke" id="dankeBox" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="dankeT">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.34 17.23 9.15 17.22 8.93 17.12M8.87 17.07 8.38 17.07M18.78 13.19 18.96 12.68 18.96 12.21 17.17 2.84 17.05 2.52 16.84 2.34 16.1 2.26M9.38 17.27 9.49 17.96 10.17 21.05 10.22 21.42 10.2 21.72M4.3 17.04 4.65 17.19 7.94 19.37 8.21 19.45 8.39 19.39 8.47 19.22 8.47 19.04 8.15 17.47 8.17 17.23 8.32 17.09M7.66 15.12 7.66 14.85 6.06 6.63 6.03 6.29 6.15 5.9 6.27 5.75 6.87 5.46 14.98 2.09 15.53 2.0 15.9 2.08 16.05 2.22M4.25 16.98 4.33 16.68 4.46 16.56 7.11 15.33 7.61 15.17M18.74 13.23 18.28 13.38 10.06 17.05 9.42 17.23M8.93 17.06 8.96 16.76 8.89 16.21 7.08 6.95 7.08 6.55 7.15 6.32 7.29 6.15 7.47 6.03 15.93 2.49 16.05 2.3M10.18 21.72 9.75 21.6 4.2 17.84 4.06 17.65 4.04 17.44 4.12 17.15 4.21 17.04M10.21 21.75 10.35 21.94 10.48 22.0 11.01 21.89 19.3 18.12 19.83 17.83 19.92 17.7 19.96 17.44 19.23 13.8 19.11 13.41 18.79 13.24M8.33 17.03 7.96 16.45 7.74 15.32 7.67 15.18M16.12 3.54 15.9 3.54 15.53 3.66 8.78 6.47 8.31 6.7 8.16 6.87 8.1 7.13 8.15 7.68 9.68 15.56 9.83 15.8 10.04 15.84 10.19 15.82 11.03 15.48 17.65 12.54 17.81 12.44 17.92 12.29 17.97 12.1 17.94 11.81 16.49 4.12 16.39 3.75 16.32 3.65 16.15 3.55"/></svg>
+    <h3 id="dankeT" data-i18n="dk_title">Dein PV-Monitor läuft!</h3>
+    <p data-i18n="dk_text">Gefällt er dir? Mit einem Kaffee unterstützt du die Weiterentwicklung – freiwillig, die App bleibt kostenlos.</p>
+    <a class="btn" id="dankeKofi" href="https://ko-fi.com/elektroauto_news" rel="noopener" data-i18n="dk_ja">Unterstützen</a>
+    <button class="btn" id="dankeZu" data-i18n="dk_spaeter">Später</button>
+  </div>
+</div>
 <nav class="tabs" data-i18n-al="al_areas" aria-label="Bereiche">
   <button class="on" data-v="vLive"><svg class="ticon-pvm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.34 17.23 9.15 17.22 8.93 17.12M8.87 17.07 8.38 17.07M18.78 13.19 18.96 12.68 18.96 12.21 17.17 2.84 17.05 2.52 16.84 2.34 16.1 2.26M9.38 17.27 9.49 17.96 10.17 21.05 10.22 21.42 10.2 21.72M4.3 17.04 4.65 17.19 7.94 19.37 8.21 19.45 8.39 19.39 8.47 19.22 8.47 19.04 8.15 17.47 8.17 17.23 8.32 17.09M7.66 15.12 7.66 14.85 6.06 6.63 6.03 6.29 6.15 5.9 6.27 5.75 6.87 5.46 14.98 2.09 15.53 2.0 15.9 2.08 16.05 2.22M4.25 16.98 4.33 16.68 4.46 16.56 7.11 15.33 7.61 15.17M18.74 13.23 18.28 13.38 10.06 17.05 9.42 17.23M8.93 17.06 8.96 16.76 8.89 16.21 7.08 6.95 7.08 6.55 7.15 6.32 7.29 6.15 7.47 6.03 15.93 2.49 16.05 2.3M10.18 21.72 9.75 21.6 4.2 17.84 4.06 17.65 4.04 17.44 4.12 17.15 4.21 17.04M10.21 21.75 10.35 21.94 10.48 22.0 11.01 21.89 19.3 18.12 19.83 17.83 19.92 17.7 19.96 17.44 19.23 13.8 19.11 13.41 18.79 13.24M8.33 17.03 7.96 16.45 7.74 15.32 7.67 15.18M16.12 3.54 15.9 3.54 15.53 3.66 8.78 6.47 8.31 6.7 8.16 6.87 8.1 7.13 8.15 7.68 9.68 15.56 9.83 15.8 10.04 15.84 10.19 15.82 11.03 15.48 17.65 12.54 17.81 12.44 17.92 12.29 17.97 12.1 17.94 11.81 16.49 4.12 16.39 3.75 16.32 3.65 16.15 3.55"/></svg><span data-i18n="tab_mon">PV-Monitor</span></button>
   <button data-v="vStats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span data-i18n="state">Zustand</span></button>
@@ -862,12 +884,15 @@
   // Österreich und Schweiz: vierstellig, erste Ziffer = Region (Hauptstadt je Region)
   const PLZ_AT = [null,[48.21,16.37],[48.00,16.23],[48.20,15.62],[48.31,14.29],[47.80,13.04],[47.27,11.39],[47.85,16.52],[47.07,15.44],[46.62,14.31]];
   const PLZ_CH = [null,[46.40,6.50],[46.99,6.93],[46.95,7.45],[47.56,7.59],[47.39,8.04],[47.05,8.31],[46.85,9.53],[47.37,8.54],[47.42,9.37]];
+  // Niederlande: erste Ziffer der Postcode (1234 AB) = Region
+  const PLZ_NL = [null,[52.37,4.90],[52.08,4.30],[51.95,4.75],[51.55,4.30],[51.44,5.47],[51.00,5.85],[52.25,6.50],[52.85,5.90],[53.22,6.57]];
   function plzOrt(plz, land){
     const p = String(plz || '').replace(/\D/g, '');
-    if (land === 1 || land === 2) {
+    if (land >= 1 && land <= 3) {
       if (!p) return null;
       if (land === 2 && p[0] === '6' && p[1] >= '5') return [46.19, 9.02];   // Tessin
-      return (land === 1 ? PLZ_AT : PLZ_CH)[Number(p[0])] || null;
+      if (land === 3 && p[0] === '6' && p[1] >= '5') return [51.90, 5.90];   // Arnhem, Nijmegen
+      return (land === 1 ? PLZ_AT : land === 2 ? PLZ_CH : PLZ_NL)[Number(p[0])] || null;
     }
     return p.length >= 2 ? PLZ[p.slice(0, 2)] || null : null;
   }
@@ -1067,7 +1092,7 @@
       m_noplug:'Diese Fassung der App kann noch nicht flashen.',
       d_dev:'Entwicklung', d_demo:'Demo-Ansicht', land_de:'Deutschland', land_at:'Österreich', land_ch:'Schweiz',
       tm_title:'PV-Monitor als Tischgerät', tm_hint:'Dieselbe Anzeige auf einem 4-Zoll-Touchdisplay mit eigener Firmware – im Ständer aus dem 3D-Drucker. Läuft rund um die Uhr, ganz ohne Handy.',
-      g_support:'Unterstützung', sup_mail:'Frage oder Problem melden', sup_rate:'App im Play Store bewerten', sup_donate:'Unterstützen', tm_adapter:'90°-Winkeladapter (USB-C) bei Amazon', mail_body:'Beschreibe hier deine Frage oder das Problem:', tm_link:'Passendes Board bei AliExpress', tm_link2:'Weiteres Angebot bei AliExpress', tm_stand:'Ständer zum 3D-Drucken – von zervez (MakerWorld)', tm_ad:'*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.', dz_auto:'Durchlauf',
+      g_support:'Unterstützung', sup_mail:'Frage oder Problem melden', sup_rate:'App im Play Store bewerten', sup_donate:'Unterstützen', tm_adapter:'90°-Winkeladapter (USB-C) bei Amazon', dk_title:'Dein PV-Monitor läuft!', dk_text:'Gefällt er dir? Mit einem Kaffee unterstützt du die Weiterentwicklung – freiwillig, die App bleibt kostenlos.', dk_ja:'Unterstützen', dk_spaeter:'Später', mail_body:'Beschreibe hier deine Frage oder das Problem:', tm_link:'Passendes Board bei AliExpress', tm_link2:'Weiteres Angebot bei AliExpress', tm_stand:'Ständer zum 3D-Drucken – von zervez (MakerWorld)', tm_ad:'*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.', dz_auto:'Durchlauf',
       d_demo_hint:'Zeigt eine erfundene Anlage mit allem, was es gibt: vier Solareingänge, Smart Meter, Off-Grid-Dose, Lüfter und zwei Akkupacks. Das eigene Gerät wird solange nicht abgefragt.',
       dz_off:'Aus', dz_0:'Alles zugleich', dz_1:'Mittag, Einspeisung',
       dz_2:'Abend, Akku stützt', dz_3:'Nacht, nur Netz', dz_4:'Laden aus dem Netz', dz_5:'Störung',
@@ -1228,7 +1253,7 @@
       m_noplug:'Эта версия приложения ещё не умеет прошивать.',
       d_dev:'Разработка', d_demo:'Демо-режим', land_de:'Германия', land_at:'Австрия', land_ch:'Швейцария',
       tm_title:'PV-Monitor как настольный дисплей', tm_hint:'То же изображение на 4-дюймовом сенсорном дисплее со своей прошивкой – в подставке с 3D-принтера. Работает круглосуточно, без телефона.',
-      g_support:'Поддержка', sup_mail:'Задать вопрос или сообщить о проблеме', sup_rate:'Оценить приложение в Play Store', sup_donate:'Поддержать', tm_adapter:'Угловой адаптер 90° (USB-C) на Amazon', mail_body:'Опишите здесь ваш вопрос или проблему:', tm_link:'Подходящая плата на AliExpress', tm_link2:'Другое предложение на AliExpress', tm_stand:'Подставка для 3D-печати – от zervez (MakerWorld)', tm_ad:'*Партнёрская ссылка (реклама): с покупки я получаю небольшую комиссию, цена для вас не меняется.', dz_auto:'По кругу',
+      g_support:'Поддержка', sup_mail:'Задать вопрос или сообщить о проблеме', sup_rate:'Оценить приложение в Play Store', sup_donate:'Поддержать', tm_adapter:'Угловой адаптер 90° (USB-C) на Amazon', dk_title:'Ваш PV-Monitor работает!', dk_text:'Нравится? Чашкой кофе вы поддержите дальнейшую разработку – добровольно, приложение остаётся бесплатным.', dk_ja:'Поддержать', dk_spaeter:'Позже', mail_body:'Опишите здесь ваш вопрос или проблему:', tm_link:'Подходящая плата на AliExpress', tm_link2:'Другое предложение на AliExpress', tm_stand:'Подставка для 3D-печати – от zervez (MakerWorld)', tm_ad:'*Партнёрская ссылка (реклама): с покупки я получаю небольшую комиссию, цена для вас не меняется.', dz_auto:'По кругу',
       d_demo_hint:'Показывает вымышленную установку со всем сразу: четыре солнечных входа, умный счётчик, автономная розетка, вентилятор и два аккумуляторных блока. Своё устройство при этом не опрашивается.',
       dz_off:'Выкл.', dz_0:'Всё сразу', dz_1:'Полдень, отдача',
       dz_2:'Вечер, помогает АКБ', dz_3:'Ночь, только сеть', dz_4:'Заряд из сети', dz_5:'Неисправность',
@@ -2141,8 +2166,9 @@
     const land = MON.mon_e(5); if (land !== cfg.land) { cfg.land = land; landGeaendert = true; zeigeLand(); }
     const p = MON.mon_plz(), m = new Uint8Array(MON.memory.buffer); let s = ''; for (let i = p; m[i]; i++) s += String.fromCharCode(m[i]);
     $('inPlz').value = s;
+    const sp = MON.mon_e(6) ? 'ru' : 'de';   // vor uebernehmen() lesen – das schreibt die App-Sprache zurück
+    if (sp !== lang) setLang(sp);
     uebernehmen();
-    const sp = MON.mon_e(6) ? 'ru' : 'de'; if (sp !== lang) setLang(sp);
   }
   const monLogo = { t: 0, n: 0 };
   function monTippe(ev){
@@ -2569,11 +2595,9 @@
   // Play-Fassung: build-play.yml setzt hier 1. Selbst-Update ist in Play
   // verboten, Updates kommen dann vom Store; der Flash-Bereich ist offen.
   const PLAY = '__PLAY__' === '1';
-  if (PLAY) {
-    $('btnUpdate').style.display = 'none';
-    // Entwicklung bis zur Code-Eingabe verborgen (siehe zeigeMonitor)
-    if (store.get('monitor', '') !== '1') { $('secDev').style.display = 'none'; $('btnNetzSetup').style.display = 'none'; }
-  }
+  if (PLAY) $('btnUpdate').style.display = 'none';
+  // Entwicklung bis zur Code-Eingabe verborgen – in Play und GitHub gleich (siehe zeigeMonitor)
+  if (store.get('monitor', '') !== '1') { $('secDev').style.display = 'none'; $('btnNetzSetup').style.display = 'none'; }
   // Unterstuetzung: Mail mit App-Version und Modell (keine IP, keine Seriennummer),
   // Bewerten nur in der Play-Fassung.
   // Ko-fi wie in der E-Auto-Maßstab-App (dort im Play Store so freigegeben)
@@ -2640,12 +2664,11 @@
   function zeigeMonitor(){
     const code = store.get('monitor', '') === '1';
     // Play: Flashen offen, der Code schaltet stattdessen "Entwicklung" frei
-    const frei = PLAY || code;
-    if (PLAY) {
-      $('secDev').style.display = code ? '' : 'none';
-      $('btnNetzSetup').style.display = code ? '' : 'none';
-      $('btnLock').style.display = code ? '' : 'none';
-    }
+    // Beide Fassungen gleich (Eugen 4.12.): Flashen offen, der Code schaltet "Entwicklung" frei
+    const frei = true;
+    $('secDev').style.display = code ? '' : 'none';
+    $('btnNetzSetup').style.display = code ? '' : 'none';
+    $('btnLock').style.display = code ? '' : 'none';
     $('secMonitor').style.display = frei ? '' : 'none';   // nur der Monitor-Bereich ist versteckt
     if (frei) pruefeBoard();
   }
@@ -2667,11 +2690,11 @@
     if (v.length < 4) return;
     if (v === MON_CODE) {
       store.set('monitor', '1'); $('codeRow').style.display = 'none';
-      zeigeMonitor(); toast(t(PLAY ? 'dev_open' : 'm_open'));
+      zeigeMonitor(); toast(t('dev_open'));
     } else { $('inCode').value = ''; toast(t('m_wrong')); }
   };
   $('btnLock').onclick = () => {
-    store.del('monitor'); zeigeMonitor(); toast(t(PLAY ? 'dev_shut' : 'm_shut'));
+    store.del('monitor'); zeigeMonitor(); toast(t('dev_shut'));
   };
 
   // Board und Firmware pruefen – beides darf fehlen, ohne dass etwas kaputtgeht.
@@ -2719,6 +2742,8 @@
       fuell.style.width = '100%';
       info.textContent = t('m_s_done');
       if (r?.log) zeigeLog(r.log, t('m_log_boot'));
+      // Dank und Hinweis auf Ko-fi
+      setTimeout(() => $('dankeBox').hidden = false, 1200);   // nach jedem Flashen (Eugen 4.12.)
     } catch (e) {
       info.style.color = 'var(--warn)';
       info.textContent = t('m_failed') + (e?.message || e);
@@ -2728,6 +2753,8 @@
     }
   };
 
+  $('dankeZu').onclick = () => $('dankeBox').hidden = true;
+  $('dankeKofi').addEventListener('click', () => setTimeout(() => $('dankeBox').hidden = true, 300));
   function zeigeLog(text, note){
     $('logBox').style.display = 'block';
     $('logNote').textContent = note || '';

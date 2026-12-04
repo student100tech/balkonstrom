@@ -40,14 +40,21 @@ static const PlzRegion PLZ_CH[10] = {
   {0, 0}, {46.40f, 6.50f} /*1 Genf, Lausanne*/, {46.99f, 6.93f} /*2 Neuenburg*/, {46.95f, 7.45f} /*3 Bern*/,
   {47.56f, 7.59f} /*4 Basel*/, {47.39f, 8.04f} /*5 Aarau*/, {47.05f, 8.31f} /*6 Luzern*/,
   {46.85f, 9.53f} /*7 Chur*/, {47.37f, 8.54f} /*8 Zürich*/, {47.42f, 9.37f} /*9 St. Gallen*/};
-// land: 0 Deutschland, 1 Österreich, 2 Schweiz (Index der Länderliste)
+// Niederlande: Postcode 1234 AB, die erste Ziffer ist die Region (die Buchstaben
+// werden nicht gebraucht). Je Region eine größere Stadt – für die Sonnenzeiten genug.
+static const PlzRegion PLZ_NL[10] = {
+  {0, 0}, {52.37f, 4.90f} /*1 Amsterdam*/, {52.08f, 4.30f} /*2 Den Haag*/, {51.95f, 4.75f} /*3 Rotterdam, Utrecht*/,
+  {51.55f, 4.30f} /*4 Zeeland, Breda*/, {51.44f, 5.47f} /*5 Eindhoven*/, {51.00f, 5.85f} /*6 Limburg*/,
+  {52.25f, 6.50f} /*7 Overijssel*/, {52.85f, 5.90f} /*8 Zwolle, Friesland*/, {53.22f, 6.57f} /*9 Groningen*/};
+// land: 0 Deutschland, 1 Österreich, 2 Schweiz, 3 Niederlande (Index der Länderliste)
 static bool plzOrt(const char *plz, int land, float &lat, float &lon) {
   if (!plz || plz[0] < '0' || plz[0] > '9') return false;
-  if (land == 1 || land == 2) {
+  if (land >= 1 && land <= 3) {
     int d = plz[0] - '0'; if (!d) return false;
-    const PlzRegion &o = (land == 1 ? PLZ_AT : PLZ_CH)[d];
+    const PlzRegion &o = (land == 1 ? PLZ_AT : land == 2 ? PLZ_CH : PLZ_NL)[d];
     lat = o.lat; lon = o.lon;
     if (land == 2 && d == 6 && plz[1] >= '5' && plz[1] <= '9') { lat = 46.19f; lon = 9.02f; }   // 65xx–69xx Tessin
+    if (land == 3 && d == 6 && plz[1] >= '5' && plz[1] <= '9') { lat = 51.90f; lon = 5.90f; }   // 65xx–69xx Arnhem, Nijmegen
     return true;
   }
   if (plz[1] < '0' || plz[1] > '9') return false;
