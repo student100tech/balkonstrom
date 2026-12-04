@@ -54,6 +54,7 @@ struct Einst {
   int nachtHell = 20;                    // Prozent
   int zone = 0;
   int sprache = 0;
+  int lage = 0;                          // 0 = 3D-Ständer (Board 90° gedreht), 1 = Halterung (Board gerade)
 };
 
 struct Lage {
@@ -85,7 +86,7 @@ struct Lage {
 enum KnopfId {
   K_PILLE = 1, K_PUNKT, K_NETZ, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_ZONE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -125,7 +126,7 @@ enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEI
 // Wünsche an die Hardware
 enum { W_SCAN = 1, W_VERBINDEN = 2, W_SUCHE = 4, W_SICHERN = 8, W_GERAET = 16, W_HELL = 32, W_ZONE = 64,
        W_UPD_PRUEFEN = 128, W_UPD_LADEN = 256, W_LOGO = 512, W_VERL_TAG = 1024,
-       W_RESET_VERLAUF = 2048, W_RESET_ALLES = 4096 };
+       W_RESET_VERLAUF = 2048, W_RESET_ALLES = 4096, W_LAGE = 8192 };
 
 // Eine Leitung im Flussdiagramm mit ihren laufenden Strichen
 struct Draht { float x0, y0, x1, y1; uint16_t farbe[3]; int anz; bool rueck; bool an; float dicke; };
@@ -1073,6 +1074,8 @@ struct Oberflaeche {
       taste(L, 34, y + 86, 412, 54, T(scharf ? T_RS_SICHER : i ? T_RS_ALLES : T_RS_VERLAUF), S160,
             scharf ? C_WARN : C_CARD2, scharf ? C_ONBAT : (i ? C_WARN : C_TEXT), K_RESET, i + 1);
     }
+    // Bildlage: 3D-Ständer (Board gedreht) oder fertige Halterung (Board gerade)
+    taste(L, 20, 412, 440, 54, T(T_DREHEN), S160, C_CARD, C_TEXT, K_DREHEN, 0);
   }
   // Text an Leerzeichen umbrechen; gibt die Höhe zurück
   float zeilen(Leinwand &L, const char *t, float x, float y, float breit, const Schrift &f, uint16_t c) {
@@ -1148,6 +1151,7 @@ struct Oberflaeche {
         case K_LOGO: wuensche |= W_LOGO; break;
         case K_SPAETER: einrichtung = false; gehe(S_FLUSS); break;
         case K_DANKE_ZU: gehe(S_FLUSS); break;
+        case K_DREHEN: e->lage = !e->lage; wuensche |= W_SICHERN | W_LAGE; neu = true; break;
         case K_LAND: {      // blättern: arg 0 = zurück, 1 = vor
           int neuL = (e->zone + (k.arg ? 1 : ZONEN_ANZ - 1)) % ZONEN_ANZ;
           // passt die PLZ nicht zum neuen Land (5 bzw. 4 Stellen), wird sie geleert

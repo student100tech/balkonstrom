@@ -29,6 +29,7 @@ enum Txt {
   T_ZAEHLER, T_SUCHEN_KN, T_KEIN_SPEICHER, T_KEIN_WLAN, T_KEIN_ZAEHLER, T_ZAEHLER_NAME, T_ZAEHLER_SUCHEN, T_ZAEHLER_GEFUNDEN, T_KEIN_ZAEHLER_GEF, T_SPAETER, T_PLZ_4, T_PLZ_5, T_ZURUECKSETZEN, T_RS_VERLAUF, T_RS_VERLAUF_TXT, T_RS_ALLES, T_RS_ALLES_TXT, T_RS_SICHER,
   T_KEINE, T_KEINE_STUFE1, T_JA,
   T_DANKE_T, T_DANKE_1, T_DANKE_2, T_SCHLIESSEN,
+  T_DREHEN,
   T_ANZ
 };
 
@@ -69,7 +70,8 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Alles zurücksetzen", "WLAN, Speicher, Einstellungen und Verlauf werden gelöscht, danach Neustart wie beim ersten Einschalten.",
     "Nochmal tippen zum Bestätigen",
     "keine", "keine (Stufe 1)", "ja",
-    "Gefällt dir der PV-Monitor?", "Mit der Handykamera scannen –", "freiwillig unterstützen über Ko-fi.", "Schließen"
+    "Gefällt dir der PV-Monitor?", "Mit der Handykamera scannen –", "freiwillig unterstützen über Ko-fi.", "Schließen",
+    "Bild um 90° drehen (Ständer / Halterung)"
   },
   { // Русский
     "Поток энергии", "Солнце", "Сеть", "Сеть \xE2\x86\x92 АКБ", "В дом", "Аккумулятор",
@@ -108,7 +110,8 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Сбросить всё", "WLAN, накопитель, настройки и история будут удалены, затем перезапуск как при первом включении.",
     "Нажмите ещё раз для подтверждения",
     "нет", "нет (ур. 1)", "да",
-    "Нравится PV-Monitor?", "Отсканируйте камерой телефона –", "добровольная поддержка через Ko-fi.", "Закрыть"
+    "Нравится PV-Monitor?", "Отсканируйте камерой телефона –", "добровольная поддержка через Ko-fi.", "Закрыть",
+    "Повернуть на 90° (подставка / держатель)"
   },
   { // English
     "Energy flow", "Solar", "Grid", "Grid \xE2\x86\x92 battery", "To home", "Battery",
@@ -146,7 +149,8 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Reset everything", "Wi-Fi, battery, settings and history are deleted, then restart as on first power-up.",
     "Tap again to confirm",
     "none", "none (level 1)", "yes",
-    "Enjoying your PV-Monitor?", "Scan with your phone camera –", "support it voluntarily via Ko-fi.", "Close"
+    "Enjoying your PV-Monitor?", "Scan with your phone camera –", "support it voluntarily via Ko-fi.", "Close",
+    "Rotate 90° (stand / holder)"
   }
 };
 

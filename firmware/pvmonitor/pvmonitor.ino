@@ -205,6 +205,7 @@ static uint16_t *fb = nullptr, *basisBuf = nullptr, *arbeitBuf = nullptr, *teilB
 // Bericht (alle 3 s) für die Dauer des Neuzeichnens.
 static Leinwand basis, arbeit;
 static SemaphoreHandle_t bildSperre;
+static bool lageGerade = false;      // Board gerade in fertiger Halterung (sonst 3D-Ständer, 90° gedreht)
 static bool ersterAufbau = true;      // beim ersten Bild alles kopieren   // fb und basis: Striche-Task gegen Seitenwechsel
 static const int TEIL_PX = 8192;
 
@@ -229,6 +230,7 @@ static void einstLaden() {
   ein.nachtHell = prefs.getInt("hell", 20);
   ein.zone = prefs.getInt("zone", 0);
   ein.sprache = prefs.getInt("spr", 0);
+  ein.lage = prefs.getInt("lage", 0) ? 1 : 0;
   prefs.end();
   if (ein.zone < 0 || ein.zone >= ZONEN_ANZ) ein.zone = 0;
   if (ein.sprache < 0 || ein.sprache >= SPRACHEN_ANZ) ein.sprache = 0;
@@ -237,10 +239,10 @@ static void einstLaden() {
 // ---------------------------------------------------------------------
 // Einstellungen aus der App übernehmen (Eugen 4.12.)
 // Direkt nach dem Flashen schickt die App über dasselbe USB-Kabel eine Zeile
-//   PVMCFG s=<WLAN>&p=<Passwort>&ip=<Speicher>&pr=<Modell>&z=<Zähler>&plz=..&zo=..&sp=..&p0..p3=..&cap=..
+//   PVMCFG ip=<Speicher>&pr=<Modell>&z=<Zähler>&plz=..&zo=..&sp=..&p0..p3=..&cap=..
 // (Werte URL-kodiert, fehlende Schlüssel bleiben unverändert). Der Monitor
 // lauscht dafür kurz beim Start, speichert alles und antwortet "PVMCFG OK".
-// Das Passwort wird nie ausgegeben.
+// Das WLAN wird nicht übertragen – das wählt man wie gewohnt am PV-Monitor.
 // ---------------------------------------------------------------------
 static void urlDecode(const char *a, const char *e, char *ziel, size_t n) {
   size_t k = 0;
@@ -263,15 +265,14 @@ static bool konfigAnwenden(const char *z) {
       char k[8] = ""; size_t kl = gl - p; if (kl < sizeof k) { memcpy(k, p, kl); k[kl] = 0; }
       char v[80]; urlDecode(gl + 1, amp, v, sizeof v);
       auto setz = [&](char *ziel, size_t n) { snprintf(ziel, n, "%s", v); etwas = true; };
-      if (!strcmp(k, "s")) setz(ein.ssid, sizeof ein.ssid);
-      else if (!strcmp(k, "p")) setz(ein.pass, sizeof ein.pass);
-      else if (!strcmp(k, "ip")) setz(ein.ip, sizeof ein.ip);
+      if (!strcmp(k, "ip")) setz(ein.ip, sizeof ein.ip);
       else if (!strcmp(k, "h")) setz(ein.host, sizeof ein.host);
       else if (!strcmp(k, "pr")) setz(ein.produkt, sizeof ein.produkt);
       else if (!strcmp(k, "z")) setz(ein.zaehler, sizeof ein.zaehler);
       else if (!strcmp(k, "plz")) setz(ein.plz, sizeof ein.plz);
       else if (!strcmp(k, "zo")) { int x = atoi(v); if (x >= 0 && x < ZONEN_ANZ) { ein.zone = x; etwas = true; } }
       else if (!strcmp(k, "sp")) { int x = atoi(v); if (x >= 0 && x < SPRACHEN_ANZ) { ein.sprache = x; etwas = true; } }
+      else if (!strcmp(k, "ro")) { ein.lage = atoi(v) ? 1 : 0; etwas = true; }
       else if (!strcmp(k, "cap")) { int x = atoi(v); if (x >= 0 && x <= 100000) { ein.cap = x; etwas = true; } }
       else if (k[0] == 'p' && k[1] >= '0' && k[1] <= '3' && !k[2]) { int x = atoi(v); if (x > 0 && x <= 5000) { ein.peaks[k[1] - '0'] = x; etwas = true; } }
     }
@@ -293,7 +294,7 @@ static void konfigEmpfangen(uint32_t ms) {
           if (ein.sprache < 0 || ein.sprache >= SPRACHEN_ANZ) ein.sprache = 0;
           sprache = ein.sprache;
           einstSichern();
-          Serial.printf("PVMCFG OK (WLAN %s, Speicher %s)\n", ein.ssid[0] ? "ja" : "nein", ein.ip[0] ? "ja" : "nein");
+          Serial.printf("PVMCFG OK (Speicher %s)\n", ein.ip[0] ? "ja" : "nein");
           return;
         }
       } else if (n + 1 < sizeof zeile) zeile[n++] = (char)c;
@@ -308,7 +309,7 @@ static void einstSichern() {
   prefs.putString("ip", ein.ip); prefs.putString("host", ein.host); prefs.putString("prod", ein.produkt); prefs.putString("plz", ein.plz); prefs.putString("zip", ein.zaehler);
   prefs.putBytes("peaks", ein.peaks, sizeof ein.peaks);
   prefs.putInt("cap", ein.cap); prefs.putInt("hell", ein.nachtHell);
-  prefs.putInt("zone", ein.zone); prefs.putInt("spr", ein.sprache);
+  prefs.putInt("zone", ein.zone); prefs.putInt("spr", ein.sprache); prefs.putInt("lage", ein.lage);
   prefs.end();
 }
 // Nur WLAN-Zugang zurückholen, z. B. nach einem misslungenen Wechsel
@@ -934,7 +935,11 @@ static int liesTouch(int &x, int &y) {
     if (Wire.endTransmission() == 0 && Wire.requestFrom((int)touchAdr, 4) == 4) {
       uint8_t xl = Wire.read(), xh = Wire.read(), yl = Wire.read(), yh = Wire.read();
       int px = xl | (xh << 8), py = yl | (yh << 8);
-      if (px < 480 && py < 480) { x = 479 - py; y = px; erg = 1; }   // Panel -> Bild (Build 7 bestätigt)
+      if (px < 480 && py < 480) {
+        if (lageGerade) { x = px; y = py; }         // Halterung: Board gerade
+        else { x = 479 - py; y = px; }              // 3D-Ständer: Panel -> Bild (Build 7 bestätigt)
+        erg = 1;
+      }
     }
   }
   Wire.beginTransmission(touchAdr);
@@ -978,7 +983,23 @@ static void lichtStellen() {
 // wurde jedes Mal der ganze Bildspeicher (460 KB) neu beschrieben. Das
 // Schreiben ins PSRAM konkurriert mit dem Panel, das von dort liest; zu viel
 // davon auf einmal und das Panel bekommt kurz keine Daten (schwarzes Blitzen).
+// Bildlage (Eugen 4.12.): Die Leinwand liegt immer für den 3D-Ständer im Speicher
+// (Board 90° gedreht, Zeilen = Bildspalten). Steckt das Board gerade in einer
+// fertigen Halterung, wird beim Kopieren gedreht: fb[y][x] = Bild(x, y).
+static void allesZeigenGerade(const uint16_t *alt) {
+  const int Z = 8;
+  for (int c = 0; c < 480; c += Z) {                 // c = Bildspalte (= Zeile der Leinwand)
+    const uint16_t *q = basis.buf + c * 480;
+    if (alt && memcmp(q, alt + c * 480, Z * 480 * 2) == 0) continue;
+    for (int k = 0; k < Z; k++) {
+      int x = 479 - (c + k); const uint16_t *s = q + k * 480;
+      for (int y = 0; y < 480; y++) fb[y * 480 + x] = s[y];
+    }
+  }
+  Cache_WriteBack_Addr((uint32_t)fb, 480 * 480 * 2);
+}
 static void allesZeigen(const uint16_t *alt) {
+  if (lageGerade) { allesZeigenGerade(alt); return; }
   const int Z = 8;
   for (int r = 0; r < 480; r += Z) {
     uint16_t *q = basis.buf + r * 480, *d = fb + r * 480;
@@ -989,6 +1010,11 @@ static void allesZeigen(const uint16_t *alt) {
   }
 }
 static void teilZeigen(Leinwand &q, int x, int y, int w, int h) {
+  if (lageGerade) {
+    for (int xx = x; xx < x + w; xx++) { const uint16_t *s = q.an(xx, y); for (int yy = 0; yy < h; yy++) fb[(y + yy) * 480 + xx] = s[yy]; }
+    Cache_WriteBack_Addr((uint32_t)(fb + y * 480), h * 480 * 2);
+    return;
+  }
   for (int xx = x; xx < x + w; xx++) memcpy(fb + (479 - xx) * 480 + y, q.an(xx, y), h * 2);
   Cache_WriteBack_Addr((uint32_t)(fb + (479 - (x + w - 1)) * 480), w * 480 * 2);
 }
@@ -1141,6 +1167,7 @@ void setup() {
   // Intro: ein paar Sekunden der PV-Monitor mit Name und Firmware, waehrend
   // im Hintergrund Touch, Dateien und Einstellungen geladen werden.
   uint32_t introAb = millis();
+  { Preferences p; p.begin("pvm", true); lageGerade = p.getInt("lage", 0) != 0; p.end(); }   // Bildlage schon fürs Intro
   if (basisBuf && fb) { intro(basis, FW_BUILD); allesZeigen(nullptr); ledcWrite(0, 4095); }
 
   Wire.begin(PIN_SDA, PIN_SCL, 400000);
@@ -1149,6 +1176,7 @@ void setup() {
 
   einstLaden();
   konfigEmpfangen(2500);   // App schickt nach dem Flashen ihre Einstellungen mit
+  lageGerade = ein.lage;
   fsOk = LittleFS.begin(true, "/lfs", 10, "spiffs");   // beim allerersten Start wird formatiert
   Serial.printf("Dateibereich: %s\n", fsOk ? "ok" : "FEHLER");
   aufraeumen();
@@ -1248,6 +1276,7 @@ void loop() {
     if (w & W_GERAET) { sperren(); lage.w.leeren(); freigeben(); letzteOk = 0; }
     if (w & W_ZONE) anfrage(A_ZEIT);
     if (w & W_HELL) lichtJetzt = -1;
+    if (w & W_LAGE) { lageGerade = ein.lage; ersterAufbau = true; }   // nächstes Bild ganz neu
     if (w & W_UPD_PRUEFEN) anfrage(A_UPD_PRUEFEN);
     if (w & W_UPD_LADEN) anfrage(A_UPD_LADEN);
     if (w & W_RESET_VERLAUF) {
@@ -1289,11 +1318,12 @@ void loop() {
   if (verbindErgebnis) {
     int e = verbindErgebnis; verbindErgebnis = 0;
     if (e == 2) {
-      if (ui.einrichtung || !ein.ip[0]) {
+      // Speicher schon bekannt (z. B. beim Flashen aus der App mitgegeben): gleich zum Fluss
+      if (!ein.ip[0]) {
         ui.einrichtung = true;
         sperren(); lage.sucheLaeuft = true; lage.fundAnz = 0; freigeben();
         anfrage(A_SUCHE); ui.gehe(S_SPEICHER);
-      } else ui.gehe(S_FLUSS);
+      } else { ui.einrichtung = false; ui.gehe(S_FLUSS); }
     } else ui.zeigeMeldung(T(T_VERB_FEHLER), true);
   }
   if (sucheFertig) {

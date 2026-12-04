@@ -256,6 +256,8 @@
   .pvgrid span{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
   .pvgrid input{margin-bottom:0}
   #demoSel{grid-template-columns:1fr 1fr 1fr} #demoSel .btn,#landSel .btn{width:100%;padding:9px 6px;font-size:13px}
+  #cfgHalter .btn{width:100%;padding:9px 6px;font-size:13px}
+  #cfgHalter .btn.on{background:var(--bat);border-color:var(--bat);color:#052219;font-weight:600}
   #demoSel .btn.on,#landSel .btn.on{background:var(--bat);border-color:var(--bat);color:#052219;font-weight:600}
   #demoSel .btn.jetzt:not(.on){border-color:var(--bat);color:var(--bat)}
   .devhead{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--batText);padding:14px 6px 0}
@@ -644,12 +646,18 @@
   <div class="card setgrp legcard" id="secTisch">
     <div class="hint" style="margin:4px 0 6px" data-i18n="tm_hint">Ein 4-Zoll-Touchdisplay zeigt den Energiefluss deines Speichers rund um die Uhr, ganz ohne Handy. Der Bau dauert etwa 15 Minuten – ohne Löten und ohne PC.</div>
     <div class="schritt"><span class="snr">1</span><b data-i18n="bau_1">Bauteile besorgen</b></div>
-    <a class="legrow" id="lnkBoard" href="https://s.click.aliexpress.com/e/_ExI64jo" rel="noopener sponsored"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h3l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2"/></svg><span data-i18n="tm_link">Passendes Board bei AliExpress</span><span class="chev" aria-hidden="true">›</span></a>
-    <a class="legrow" id="lnkBoard2" href="https://s.click.aliexpress.com/e/_Eyn2VPG" rel="noopener sponsored"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h3l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2"/></svg><span data-i18n="tm_link2">Weiteres Angebot bei AliExpress</span><span class="chev" aria-hidden="true">›</span></a>
-    <div class="hint" style="margin:0 0 4px;font-size:11.5px" data-i18n="tm_ad">*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.</div>
-    <a class="legrow" id="lnkAdapter" href="https://amzn.eu/d/0coYVpfM" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v9a4 4 0 0 0 4 4h9"/><rect x="3.5" y="2" width="5" height="4" rx="1"/><rect x="18" y="13.5" width="4" height="5" rx="1"/></svg><span data-i18n="tm_adapter">90°-Winkeladapter (USB-C) bei Amazon</span><span class="chev" aria-hidden="true">›</span></a>
+    <a class="legrow" id="lnkBoard" href="https://s.click.aliexpress.com/e/_ExI64jo" rel="noopener sponsored"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h3l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2"/></svg><span data-i18n="tm_link">Passendes Board bei AliExpress*</span><span class="chev" aria-hidden="true">›</span></a>
+    <a class="legrow" id="lnkBoard2" href="https://s.click.aliexpress.com/e/_Eyn2VPG" rel="noopener sponsored"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h3l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2"/></svg><span data-i18n="tm_link2">Weiteres Angebot bei AliExpress*</span><span class="chev" aria-hidden="true">›</span></a>
+    <a class="legrow" id="lnkAdapter" href="https://amzn.eu/d/0coYVpfM" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3h3l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span data-i18n="tm_adapter">90°-Winkeladapter (USB-C) bei Amazon</span><span class="chev" aria-hidden="true">›</span></a>
     <a class="legrow" id="lnkStand" href="https://makerworld.com/de/models/3551081-guition-4-esp32-s3-4848s040-stand-usb-c-out-back" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7"/><path d="M12 11.5v10"/></svg><span data-i18n="tm_stand">Ständer zum 3D-Drucken – von zervez (MakerWorld)</span><span class="chev" aria-hidden="true">›</span></a>
+    <a class="legrow" id="lnkHalter" href="https://s.click.aliexpress.com/e/_EGaIUo6" rel="noopener sponsored"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3h3l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span data-i18n="tm_halter">Ohne 3D-Drucker: fertige Halterung bei AliExpress*</span><span class="chev" aria-hidden="true">›</span></a>
+    <div class="hint" style="margin:0 0 4px;font-size:11.5px" data-i18n="tm_ad">*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.</div>
     <div class="hint" style="margin:2px 0 6px" data-i18n="bau_1_hint">Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.</div>
+    <div class="hint" id="cfgHalterT" data-i18n="cfg_halter" style="margin:10px 0 6px">Womit steht dein PV-Monitor?</div>
+    <div class="pvgrid" id="cfgHalter" style="grid-template-columns:1fr 1fr;margin-bottom:4px">
+      <button class="btn" data-h="0" data-i18n="cfg_h3d">3D-Ständer</button>
+      <button class="btn" data-h="1" data-i18n="cfg_hfertig">Fertige Halterung</button>
+    </div>
   </div>
   <div class="card setgrp" id="secMonitor" style="display:none">
     <div class="schritt"><span class="snr">2</span><b data-i18n="bau_2">Firmware aufspielen (flashen)</b></div>
@@ -661,13 +669,7 @@
     <div class="cfgbox" id="cfgBox" hidden>
       <label class="cfgchk"><input type="checkbox" id="cfgMit" checked> <span data-i18n="m_cfg_t">Meine Einstellungen mitgeben</span></label>
       <div class="hint" id="cfgListe"></div>
-      <div id="cfgWlan">
-        <label class="hint" for="cfgSsid" data-i18n="m_wlan_name">WLAN-Name für den PV-Monitor</label>
-        <input type="text" id="cfgSsid" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <label class="hint" for="cfgPw" data-i18n="m_wlan_pw" style="margin-top:6px;display:block">WLAN-Passwort</label>
-        <input type="password" id="cfgPw" autocomplete="off">
-        <div class="hint" data-i18n="m_wlan_note" style="margin-top:6px">Nur 2,4-GHz-WLAN. Das Passwort geht nur über das Kabel an den PV-Monitor und wird in der App nicht gespeichert. Leer lassen = am PV-Monitor eingeben.</div>
-      </div>
+      <div class="hint" id="cfgWlanHint" data-i18n="m_cfg_wlan" style="margin:0">Das WLAN wählst du danach am PV-Monitor.</div>
     </div>
     <button class="btn wide-btn" id="btnFlash" data-i18n="m_flash">PV-Monitor flashen</button>
     <button class="linkbtn" id="btnFlashAb" data-i18n="d_cancel" hidden>Abbrechen</button>
@@ -678,9 +680,9 @@
   </div>
   <div class="card setgrp">
     <div class="schritt"><span class="snr">3</span><b data-i18n="bau_3">Zusammenbauen</b></div>
-    <div class="hint" style="margin:4px 0 0" data-i18n="bau_3_hint">Display um 90° gedreht in den Rahmen des Ständers schieben, USB-C-Buchse nach unten. 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display auf den Sockel setzen – ohne Schrauben.</div>
+    <div class="hint" style="margin:4px 0 0" data-i18n="bau_3_hint">3D-Ständer: Display um 90° gedreht in den Rahmen schieben, USB-C-Buchse nach unten, 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display aufsetzen – ohne Schrauben. Fertige Halterung: Display in normaler Lage einsetzen. Hast du beim Flashen den falschen Halter gewählt: am PV-Monitor unter Zurücksetzen „Bild um 90° drehen“.</div>
     <div class="schritt"><span class="snr">4</span><b data-i18n="bau_4">Strom anschließen – fertig</b></div>
-    <div class="hint" style="margin:4px 0 0" data-i18n="bau_4_hint">Der PV-Monitor zeigt kurz das Intro und dann den Energiefluss. Hast du keine Einstellungen mitgegeben, führt er dich selbst durch WLAN und Speicher.</div>
+    <div class="hint" style="margin:4px 0 0" data-i18n="bau_4_hint">Der PV-Monitor zeigt kurz das Intro und fragt dann nach dem WLAN. Hast du die Einstellungen mitgegeben, kennt er deinen Speicher schon und zeigt gleich den Energiefluss – sonst sucht er ihn selbst.</div>
   </div>
 
   <div class="devhead" data-i18n="d_app">App</div>
@@ -1100,7 +1102,7 @@
       d_peak_max:(m, e) => `Der Eingang selbst verträgt ${m} W; Zendure empfiehlt Module bis ${e} Wp je Eingang, weil sie ihre Nennleistung selten erreichen.`, d_int:'Aktualisierung alle … Sekunden (min. 3)',
       d_acct:'Zendure-Konto (für Statistik)', d_logout:'Abmelden', d_mail:'E-Mail', d_pw:'Passwort',
       d_pw_hint:'Wird nur auf diesem Handy gespeichert und nur an Zendure gesendet.',
-      m_code:'Code', m_title:'PV-Monitor', m_cfg_t:'Meine Einstellungen mitgeben', m_wlan_name:'WLAN-Name für den PV-Monitor', m_wlan_pw:'WLAN-Passwort', m_wlan_note:'Nur 2,4-GHz-WLAN. Das Passwort geht nur über das Kabel an den PV-Monitor und wird in der App nicht gespeichert. Leer lassen = am PV-Monitor eingeben.', m_cfg_none:'Noch nichts eingerichtet – der PV-Monitor fragt alles selbst ab.', m_cfg_ok:'Einstellungen übertragen ✓', m_cfg_fail:'Einstellungen kamen nicht an – bitte am PV-Monitor einrichten.', cfg_sp:'Speicher', cfg_zl:'Smart Meter', cfg_ort:'Ort', cfg_spr:'Sprache', cfg_mod:'Module', cfg_akku:'Akku', bau_title:'So baust du deinen PV-Monitor', bau_1:'Bauteile besorgen', bau_1_hint:'Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.', bau_2:'Firmware aufspielen (flashen)', bau_3:'Zusammenbauen', bau_3_hint:'Display um 90° gedreht in den Rahmen des Ständers schieben, USB-C-Buchse nach unten. 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display auf den Sockel setzen – ohne Schrauben.', bau_4:'Strom anschließen – fertig', bau_4_hint:'Der PV-Monitor zeigt kurz das Intro und dann den Energiefluss. Hast du keine Einstellungen mitgegeben, führt er dich selbst durch WLAN und Speicher.', m_flash_go:'Jetzt flashen', m_flash:'PV-Monitor flashen',
+      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'Das WLAN wählst du danach am PV-Monitor.', m_cfg_t:'Meine Einstellungen mitgeben', m_cfg_none:'Noch nichts eingerichtet – der PV-Monitor fragt alles selbst ab.', m_cfg_ok:'Einstellungen übertragen ✓', m_cfg_fail:'Einstellungen kamen nicht an – bitte am PV-Monitor einrichten.', cfg_sp:'Speicher', cfg_zl:'Smart Meter', cfg_ort:'Ort', cfg_spr:'Sprache', cfg_mod:'Module', cfg_akku:'Akku', bau_title:'So baust du deinen PV-Monitor', bau_1:'Bauteile besorgen', bau_1_hint:'Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.', bau_2:'Firmware aufspielen (flashen)', bau_3:'Zusammenbauen', bau_3_hint:'3D-Ständer: Display um 90° gedreht in den Rahmen schieben, USB-C-Buchse nach unten, 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display aufsetzen – ohne Schrauben. Fertige Halterung: Display in normaler Lage einsetzen. Hast du beim Flashen den falschen Halter gewählt: am PV-Monitor unter Zurücksetzen „Bild um 90° drehen“.', bau_4:'Strom anschließen – fertig', bau_4_hint:'Der PV-Monitor zeigt kurz das Intro und fragt dann nach dem WLAN. Hast du die Einstellungen mitgegeben, kennt er deinen Speicher schon und zeigt gleich den Energiefluss – sonst sucht er ihn selbst.', m_flash_go:'Jetzt flashen', tm_halter:'Ohne 3D-Drucker: fertige Halterung bei AliExpress*', cfg_halter:'Womit steht dein PV-Monitor?', cfg_h3d:'3D-Ständer', cfg_hfertig:'Fertige Halterung', cfg_halter_k:'Halter', m_flash:'PV-Monitor flashen',
       m_lock:'Bereich wieder verbergen',
       m_hint:'Spielt die Firmware auf den PV-Monitor. Board mit einem USB-C-Kabel ans Handy stecken, dann flashen. Danach holt sich der PV-Monitor seine Updates selbst über WLAN.',
       m_open:'PV-Monitor-Bereich freigeschaltet', m_shut:'PV-Monitor-Bereich verborgen',
@@ -1120,7 +1122,7 @@
       m_noplug:'Diese Fassung der App kann noch nicht flashen.',
       d_dev:'Entwicklung', d_demo:'Demo-Ansicht', land_de:'Deutschland', land_at:'Österreich', land_ch:'Schweiz',
       tm_title:'PV-Monitor als Tischgerät', tm_hint:'Ein 4-Zoll-Touchdisplay zeigt den Energiefluss deines Speichers rund um die Uhr, ganz ohne Handy. Der Bau dauert etwa 15 Minuten – ohne Löten und ohne PC.',
-      g_support:'Unterstützung', sup_mail:'Frage oder Problem melden', sup_rate:'App im Play Store bewerten', sup_donate:'Unterstützen', tm_adapter:'90°-Winkeladapter (USB-C) bei Amazon', dk_title:'Dein PV-Monitor läuft!', dk_text:'Gefällt er dir? Mit einem Kaffee unterstützt du die Weiterentwicklung – freiwillig, die App bleibt kostenlos.', dk_ja:'Unterstützen', dk_spaeter:'Später', mail_body:'Beschreibe hier deine Frage oder das Problem:', tm_link:'Passendes Board bei AliExpress', tm_link2:'Weiteres Angebot bei AliExpress', tm_stand:'Ständer zum 3D-Drucken – von zervez (MakerWorld)', tm_ad:'*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.', dz_auto:'Durchlauf',
+      g_support:'Unterstützung', sup_mail:'Frage oder Problem melden', sup_rate:'App im Play Store bewerten', sup_donate:'Unterstützen', tm_adapter:'90°-Winkeladapter (USB-C) bei Amazon', dk_title:'Dein PV-Monitor läuft!', dk_text:'Gefällt er dir? Mit einem Kaffee unterstützt du die Weiterentwicklung – freiwillig, die App bleibt kostenlos.', dk_ja:'Unterstützen', dk_spaeter:'Später', mail_body:'Beschreibe hier deine Frage oder das Problem:', tm_link:'Passendes Board bei AliExpress*', tm_link2:'Weiteres Angebot bei AliExpress*', tm_stand:'Ständer zum 3D-Drucken – von zervez (MakerWorld)', tm_ad:'*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.', dz_auto:'Durchlauf',
       d_demo_hint:'Zeigt eine erfundene Anlage mit allem, was es gibt: vier Solareingänge, Smart Meter, Off-Grid-Dose, Lüfter und zwei Akkupacks. Das eigene Gerät wird solange nicht abgefragt.',
       dz_off:'Aus', dz_0:'Alles zugleich', dz_1:'Mittag, Einspeisung',
       dz_2:'Abend, Akku stützt', dz_3:'Nacht, nur Netz', dz_4:'Laden aus dem Netz', dz_5:'Störung',
@@ -1261,7 +1263,7 @@
       d_peak_max:(m, e) => `Сам вход рассчитан на ${m} Вт; Zendure рекомендует модули до ${e} Вт·п на вход — номинал достигается редко.`, d_int:'Обновление каждые … секунд (мин. 3)',
       d_acct:'Учётная запись Zendure (для статистики)', d_logout:'Выйти', d_mail:'Эл. почта', d_pw:'Пароль',
       d_pw_hint:'Сохраняется только на этом телефоне и передаётся только в Zendure.',
-      m_code:'Код', m_title:'PV-Monitor', m_cfg_t:'Передать мои настройки', m_wlan_name:'Имя Wi-Fi для PV-Monitor', m_wlan_pw:'Пароль Wi-Fi', m_wlan_note:'Только Wi-Fi 2,4 ГГц. Пароль передаётся только по кабелю на PV-Monitor и не сохраняется в приложении. Оставьте пустым – введёте на PV-Monitor.', m_cfg_none:'Пока ничего не настроено – PV-Monitor всё спросит сам.', m_cfg_ok:'Настройки переданы ✓', m_cfg_fail:'Настройки не дошли – настройте на PV-Monitor.', cfg_sp:'Накопитель', cfg_zl:'Счётчик', cfg_ort:'Место', cfg_spr:'Язык', cfg_mod:'Модули', cfg_akku:'АКБ', bau_title:'Как собрать PV-Monitor', bau_1:'Купить детали', bau_1_hint:'Плюс кабель USB-C и USB-блок питания (5 В), как для телефона.', bau_2:'Записать прошивку', bau_3:'Собрать', bau_3_hint:'Вставьте дисплей в рамку подставки, повернув на 90°, разъёмом USB-C вниз. Вставьте угловой адаптер 90°, проведите кабель через основание и поставьте дисплей на основание – без винтов.', bau_4:'Подключить питание – готово', bau_4_hint:'PV-Monitor коротко покажет заставку, затем поток энергии. Если настройки не переданы, он сам проведёт через Wi-Fi и накопитель.', m_flash_go:'Прошить сейчас', m_flash:'Прошить PV-Monitor',
+      m_code:'Код', m_title:'PV-Monitor', m_cfg_wlan:'Wi-Fi затем выберите на PV-Monitor.', m_cfg_t:'Передать мои настройки', m_cfg_none:'Пока ничего не настроено – PV-Monitor всё спросит сам.', m_cfg_ok:'Настройки переданы ✓', m_cfg_fail:'Настройки не дошли – настройте на PV-Monitor.', cfg_sp:'Накопитель', cfg_zl:'Счётчик', cfg_ort:'Место', cfg_spr:'Язык', cfg_mod:'Модули', cfg_akku:'АКБ', bau_title:'Как собрать PV-Monitor', bau_1:'Купить детали', bau_1_hint:'Плюс кабель USB-C и USB-блок питания (5 В), как для телефона.', bau_2:'Записать прошивку', bau_3:'Собрать', bau_3_hint:'3D-подставка: вставьте дисплей в рамку, повернув на 90°, разъёмом USB-C вниз, вставьте угловой адаптер 90°, проведите кабель через основание и поставьте дисплей – без винтов. Готовый держатель: вставьте дисплей в обычном положении. Если при прошивке выбран не тот держатель: на PV-Monitor в разделе «Сброс» – «Повернуть на 90°».', bau_4:'Подключить питание – готово', bau_4_hint:'PV-Monitor коротко покажет заставку и спросит Wi-Fi. Если вы передали настройки, он уже знает ваш накопитель и сразу покажет поток энергии – иначе найдёт его сам.', m_flash_go:'Прошить сейчас', tm_halter:'Без 3D-принтера: готовый держатель на AliExpress*', cfg_halter:'На чём стоит ваш PV-Monitor?', cfg_h3d:'3D-подставка', cfg_hfertig:'Готовый держатель', cfg_halter_k:'Подставка', m_flash:'Прошить PV-Monitor',
       m_lock:'Снова скрыть раздел',
       m_hint:'Записывает прошивку на PV-Monitor. Подключите плату к телефону кабелем USB-C и запустите прошивку. Дальше PV-Monitor обновляется сам по Wi-Fi.',
       m_open:'Раздел «PV-Monitor» открыт', m_shut:'Раздел «PV-Monitor» скрыт',
@@ -1281,7 +1283,7 @@
       m_noplug:'Эта версия приложения ещё не умеет прошивать.',
       d_dev:'Разработка', d_demo:'Демо-режим', land_de:'Германия', land_at:'Австрия', land_ch:'Швейцария',
       tm_title:'PV-Monitor как настольный дисплей', tm_hint:'4-дюймовый сенсорный дисплей круглосуточно показывает поток энергии вашего накопителя – без телефона. Сборка занимает около 15 минут, без пайки и без ПК.',
-      g_support:'Поддержка', sup_mail:'Задать вопрос или сообщить о проблеме', sup_rate:'Оценить приложение в Play Store', sup_donate:'Поддержать', tm_adapter:'Угловой адаптер 90° (USB-C) на Amazon', dk_title:'Ваш PV-Monitor работает!', dk_text:'Нравится? Чашкой кофе вы поддержите дальнейшую разработку – добровольно, приложение остаётся бесплатным.', dk_ja:'Поддержать', dk_spaeter:'Позже', mail_body:'Опишите здесь ваш вопрос или проблему:', tm_link:'Подходящая плата на AliExpress', tm_link2:'Другое предложение на AliExpress', tm_stand:'Подставка для 3D-печати – от zervez (MakerWorld)', tm_ad:'*Партнёрская ссылка (реклама): с покупки я получаю небольшую комиссию, цена для вас не меняется.', dz_auto:'По кругу',
+      g_support:'Поддержка', sup_mail:'Задать вопрос или сообщить о проблеме', sup_rate:'Оценить приложение в Play Store', sup_donate:'Поддержать', tm_adapter:'Угловой адаптер 90° (USB-C) на Amazon', dk_title:'Ваш PV-Monitor работает!', dk_text:'Нравится? Чашкой кофе вы поддержите дальнейшую разработку – добровольно, приложение остаётся бесплатным.', dk_ja:'Поддержать', dk_spaeter:'Позже', mail_body:'Опишите здесь ваш вопрос или проблему:', tm_link:'Подходящая плата на AliExpress*', tm_link2:'Другое предложение на AliExpress*', tm_stand:'Подставка для 3D-печати – от zervez (MakerWorld)', tm_ad:'*Партнёрская ссылка (реклама): с покупки я получаю небольшую комиссию, цена для вас не меняется.', dz_auto:'По кругу',
       d_demo_hint:'Показывает вымышленную установку со всем сразу: четыре солнечных входа, умный счётчик, автономная розетка, вентилятор и два аккумуляторных блока. Своё устройство при этом не опрашивается.',
       dz_off:'Выкл.', dz_0:'Всё сразу', dz_1:'Полдень, отдача',
       dz_2:'Вечер, помогает АКБ', dz_3:'Ночь, только сеть', dz_4:'Заряд из сети', dz_5:'Неисправность',
@@ -1421,7 +1423,7 @@
       d_peak_max:(m, e) => `The input itself handles ${m} W; Zendure recommends modules up to ${e} Wp per input, because they rarely reach their rated power.`, d_int:'Refresh every … seconds (min. 3)',
       d_acct:'Zendure account (for statistics)', d_logout:'Log out', d_mail:'Email', d_pw:'Password',
       d_pw_hint:'Stored only on this phone and sent only to Zendure.',
-      m_code:'Code', m_title:'PV-Monitor', m_cfg_t:'Send my settings along', m_wlan_name:'Wi-Fi name for the PV-Monitor', m_wlan_pw:'Wi-Fi password', m_wlan_note:'2.4 GHz Wi-Fi only. The password only goes through the cable to the PV-Monitor and is not stored in the app. Leave empty = enter it on the PV-Monitor.', m_cfg_none:'Nothing set up yet – the PV-Monitor will ask for everything itself.', m_cfg_ok:'Settings transferred ✓', m_cfg_fail:'Settings did not arrive – please set up on the PV-Monitor.', cfg_sp:'Battery', cfg_zl:'Smart meter', cfg_ort:'Location', cfg_spr:'Language', cfg_mod:'Modules', cfg_akku:'Battery', bau_title:'How to build your PV-Monitor', bau_1:'Get the parts', bau_1_hint:'Plus a USB-C cable and a USB power adapter (5 V), like for a phone.', bau_2:'Install the firmware (flash)', bau_3:'Assemble', bau_3_hint:'Slide the display into the frame of the stand rotated by 90°, USB-C socket facing down. Plug in the 90° adapter, route the cable through the base and set the display onto the base – no screws.', bau_4:'Connect power – done', bau_4_hint:'The PV-Monitor briefly shows the intro and then the energy flow. If you did not send settings along, it guides you through Wi-Fi and battery itself.', m_flash_go:'Flash now', m_flash:'Flash PV-Monitor',
+      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'You then choose the Wi-Fi on the PV-Monitor.', m_cfg_t:'Send my settings along', m_cfg_none:'Nothing set up yet – the PV-Monitor will ask for everything itself.', m_cfg_ok:'Settings transferred ✓', m_cfg_fail:'Settings did not arrive – please set up on the PV-Monitor.', cfg_sp:'Battery', cfg_zl:'Smart meter', cfg_ort:'Location', cfg_spr:'Language', cfg_mod:'Modules', cfg_akku:'Battery', bau_title:'How to build your PV-Monitor', bau_1:'Get the parts', bau_1_hint:'Plus a USB-C cable and a USB power adapter (5 V), like for a phone.', bau_2:'Install the firmware (flash)', bau_3:'Assemble', bau_3_hint:'3D-printed stand: slide the display into the frame rotated by 90°, USB-C socket facing down, plug in the 90° adapter, route the cable through the base and set the display on – no screws. Ready-made holder: insert the display in its normal orientation. Chose the wrong holder when flashing? On the PV-Monitor under Reset: “Rotate 90°”.', bau_4:'Connect power – done', bau_4_hint:'The PV-Monitor briefly shows the intro and then asks for the Wi-Fi. If you sent your settings along, it already knows your battery and shows the energy flow right away – otherwise it finds it itself.', m_flash_go:'Flash now', tm_halter:'No 3D printer: ready-made holder on AliExpress*', cfg_halter:'What does your PV-Monitor stand in?', cfg_h3d:'3D-printed stand', cfg_hfertig:'Ready-made holder', cfg_halter_k:'Holder', m_flash:'Flash PV-Monitor',
       m_lock:'Hide section again',
       m_hint:'Installs the firmware on the PV-Monitor. Connect the board to the phone with a USB-C cable, then flash. After that, the PV-Monitor fetches its updates over Wi-Fi by itself.',
       m_open:'PV-Monitor section unlocked', m_shut:'PV-Monitor section hidden',
@@ -1441,7 +1443,7 @@
       m_noplug:'This version of the app cannot flash yet.',
       d_dev:'Development', d_demo:'Demo view', land_de:'Germany', land_at:'Austria', land_ch:'Switzerland',
       tm_title:'PV-Monitor as a desk display', tm_hint:'A 4-inch touchscreen shows the energy flow of your battery around the clock, no phone needed. Building takes about 15 minutes – no soldering, no PC.',
-      g_support:'Support', sup_mail:'Ask a question or report a problem', sup_rate:'Rate the app on Play Store', sup_donate:'Support', tm_adapter:'90° angle adapter (USB-C) on Amazon', dk_title:'Your PV-Monitor is running!', dk_text:'Enjoying it? A coffee supports further development – voluntary, the app stays free.', dk_ja:'Support', dk_spaeter:'Later', mail_body:'Describe your question or the problem here:', tm_link:'Matching board on AliExpress', tm_link2:'Another offer on AliExpress', tm_stand:'Stand to 3D-print – by zervez (MakerWorld)', tm_ad:'*Affiliate link (advertising): if you buy, I receive a small commission; the price stays the same for you.', dz_auto:'Cycle',
+      g_support:'Support', sup_mail:'Ask a question or report a problem', sup_rate:'Rate the app on Play Store', sup_donate:'Support', tm_adapter:'90° angle adapter (USB-C) on Amazon', dk_title:'Your PV-Monitor is running!', dk_text:'Enjoying it? A coffee supports further development – voluntary, the app stays free.', dk_ja:'Support', dk_spaeter:'Later', mail_body:'Describe your question or the problem here:', tm_link:'Matching board on AliExpress*', tm_link2:'Another offer on AliExpress*', tm_stand:'Stand to 3D-print – by zervez (MakerWorld)', tm_ad:'*Affiliate link (advertising): if you buy, I receive a small commission; the price stays the same for you.', dz_auto:'Cycle',
       d_demo_hint:'Shows a made-up system with everything there is: four solar inputs, smart meter, off-grid socket, fan and two battery packs. Your own device is not queried meanwhile.',
       dz_off:'Off', dz_0:'Everything at once', dz_1:'Noon, feed-in',
       dz_2:'Evening, battery supports', dz_3:'Night, grid only', dz_4:'Charging from grid', dz_5:'Fault',
@@ -2916,12 +2918,10 @@
   // ---- Einstellungen fürs Board ----
   const SPRACHNAMEN = ['Deutsch', 'Русский', 'English'];
   const LAENDER = { de: ['Deutschland', 'Österreich', 'Schweiz', 'Niederlande'], ru: ['Германия', 'Австрия', 'Швейцария', 'Нидерланды'], en: ['Germany', 'Austria', 'Switzerland', 'Netherlands'] };
-  $('cfgSsid').value = store.get('monSsid', '');
+  store.del('monSsid');   // früher gemerkt, WLAN wird nicht mehr übertragen
   function boardKonfig(){
     const k = [], z = [];
     const add = (key, v) => { if (v !== '' && v != null) k.push(key + '=' + encodeURIComponent(String(v))); };
-    const ssid = $('cfgSsid').value.trim(), pw = $('cfgPw').value;
-    if (ssid) { add('s', ssid); if (pw) add('p', pw); }
     if (cfg.ip) { add('ip', cfg.ip); const pr = last?.product ? prodName(last.product, last) : ''; add('pr', pr); z.push(t('cfg_sp') + ': ' + (pr ? pr + ' · ' : '') + cfg.ip); }
     if (cfg.meterIp) { add('z', cfg.meterIp); z.push(t('cfg_zl') + ': ' + cfg.meterIp); }
     add('zo', cfg.land); if (cfg.plz) add('plz', cfg.plz);
@@ -2930,17 +2930,20 @@
     (cfg.peaks || []).slice(0, 4).forEach((v, i) => add('p' + i, v));
     if (cfg.peaks?.length) z.push(t('cfg_mod') + ': ' + cfg.peaks.slice(0, 4).join(' / ') + ' Wp');
     if (store.get('cap', '')) { add('cap', cfg.cap); z.push(t('cfg_akku') + ': ' + cfg.cap + ' Wh'); }
+    const fertig = store.get('halter', '0') === '1'; add('ro', fertig ? 1 : 0); z.push(t('cfg_halter_k') + ': ' + t(fertig ? 'cfg_hfertig' : 'cfg_h3d'));
     return { zeile: 'PVMCFG ' + k.join('&'), liste: z };
   }
   function zeigeKonfig(){
     const mit = $('cfgMit').checked;
-    $('cfgWlan').style.display = mit ? '' : 'none';
     $('cfgListe').style.display = mit ? '' : 'none';
+    $('cfgWlanHint').style.display = mit ? '' : 'none';
     const l = boardKonfig().liste;
     $('cfgListe').innerHTML = l.length ? l.map(x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('<br>') : t('m_cfg_none');
   }
   $('cfgMit').onchange = zeigeKonfig;
-  $('cfgSsid').oninput = () => store.set('monSsid', $('cfgSsid').value.trim());
+  function zeigeHalter(){ document.querySelectorAll('#cfgHalter .btn').forEach(b => b.classList.toggle('on', b.dataset.h === store.get('halter', '0'))); }
+  document.querySelectorAll('#cfgHalter .btn').forEach(b => b.onclick = () => { store.set('halter', b.dataset.h); zeigeHalter(); zeigeKonfig(); });
+  zeigeHalter();
   // Erst nach dem Tipp auf „flashen“ zeigen, was mitgeht (Eugen 4.12.) – zweiter Tipp flasht
   function flashSchritt(offen){
     $('cfgBox').hidden = !offen; $('btnFlashAb').hidden = !offen;
@@ -2967,7 +2970,6 @@
       });
       const konfig = $('cfgMit').checked ? boardKonfig().zeile : '';
       const r = await plug.flash({url: monFw.url, konfig});
-      $('cfgPw').value = '';   // Passwort nicht aufheben
       fuell.style.width = '100%';
       info.textContent = t('m_s_done') + (konfig ? ' · ' + t(r?.konfig ? 'm_cfg_ok' : 'm_cfg_fail') : '');
       if (r?.log) zeigeLog(r.log, t('m_log_boot'));
