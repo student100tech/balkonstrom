@@ -252,6 +252,18 @@ struct Oberflaeche {
       knopf(bx, Y, bw + 6, H, K_TAB, i);
     }
   }
+  // Knopf „Bild drehen“ (Pfeil + 90°) – 3D-Ständer / fertige Halterung. x, y = links oben
+  void drehKnopf(Leinwand &L, float x, float y) {
+    const float bw = 80, bh = 30;
+    L.rund(x, y, bw, bh, 15, C_CARD2);
+    const float cx = x + 21, cy = y + bh / 2, r = 7, a1 = 330 * (float)M_PI / 180;
+    L.bogen(cx, cy, r, 2, 50, 330, C_MUTED2);
+    float ex = cx + r * sinf(a1), ey = cy - r * cosf(a1), tx = cosf(a1), ty = sinf(a1), nx = -ty, ny = tx;
+    float p[6] = {ex - 4.5f * tx + 3.5f * nx, ey - 4.5f * ty + 3.5f * ny, ex + tx, ey + ty, ex - 4.5f * tx - 3.5f * nx, ey - 4.5f * ty - 3.5f * ny};
+    L.polylinie(p, 3, 2, C_MUTED2, false);
+    L.text(x + 54, y + 21, "90°", R140, C_TEXT, 1);
+    knopf(x - 6, y - 10, bw + 12, bh + 20, K_DREHEN);
+  }
   void titel(Leinwand &L, const char *t, const char *unter, bool zurueck) {
     float x = 20;
     if (zurueck) {
@@ -730,6 +742,7 @@ struct Oberflaeche {
       L.text(bx + bw / 2, y + 105, b, R140, c, 1);
       knopf(bx - 8, y + 62, bw + 16, 56, K_UPDATE);
     }
+    drehKnopf(L, 366, y + 87);                 // Bild drehen (Ständer / Halterung)
     // Modulleistung und Kapazität
     y = 176;
     L.karte(20, y, 440, 100, 16, C_CARD, C_LINE2);
@@ -792,6 +805,7 @@ struct Oberflaeche {
     if (g.scanLaeuft) snprintf(unter, sizeof unter, "%s · %s", s1, T(T_SUCHE_NETZE));
     else { snprintf(s2, sizeof s2, T(T_NETZE_GEFUNDEN), g.netzAnz); snprintf(unter, sizeof unter, "%s · %s", s1, s2); }
     titel(L, T(T_WLAN_WAEHLEN), unter, !einrichtung);
+    drehKnopf(L, einrichtung ? 300 : 380, 22);   // steht das Bild falsch herum? gleich hier drehen
     int start = netzSeite * 4;
     if (start >= g.netzAnz) { netzSeite = 0; start = 0; }
     for (int i = 0; i < 4 && start + i < g.netzAnz; i++) {
