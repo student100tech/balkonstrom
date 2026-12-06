@@ -30,6 +30,7 @@ enum Txt {
   T_KEINE, T_KEINE_STUFE1, T_JA,
   T_DANKE_T, T_DANKE_1, T_DANKE_2, T_SCHLIESSEN,
   T_DREHEN,
+  T_START_T, T_START_INFO, T_ANLAGE_T, T_ANLAGE_INFO, T_FERTIG,
   T_ANZ
 };
 
@@ -48,7 +49,7 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Einstellungen", "Speicher", "gefunden unter", "ändern", "Modulleistung je Eingang (Wp)",
     "Akku-Kapazität (Wh)",
     "Sprache", "Helligkeit nachts", "%d %% ab 22:30", "Land",
-    "WLAN wählen", "Schritt %d von 3", "%d Netze gefunden", "Suche Netze …", "Weitere anzeigen",
+    "WLAN wählen", "Schritt %d von 5", "%d Netze gefunden", "Suche Netze …", "Weitere anzeigen",
     "Name eintippen",
     "Nur 2,4 GHz — der Monitor kann kein 5 GHz", "Neu suchen", "offen",
     "Passwort", "Netzname", "Zeichen zeigen", "%d Zeichen", "Verbinden", "Weiter", "Deutsch",
@@ -60,7 +61,7 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Firmware", "Installiert", "Verfügbar", "Kein neueres Build", "Prüfe GitHub …", "Jetzt prüfen",
     "Installieren",
     "WLAN, Speicher und Verlauf bleiben erhalten. Der Monitor startet danach neu.",
-    "Lade Build %d … %d %%", "Fertig – Neustart …", "Update: Build %d", "Update fehlgeschlagen",
+    "Lade Build %d … %d %%", "Fertig – Neustart …", "Update Build %d", "Update fehlgeschlagen",
     "noch nicht geprüft", "mDNS: %d · Port 80: %d · Antwort: %d", "Offline",
     "Stand", "warte …", "Fluss", "Verlauf", "Störung", "Akku kalt", "Akku heizt", "gedrosselt",
     "Postleitzahl", "PLZ", "Akku (Wh)", "Grenzen", "Laden bis", "Max. Laden", "Max. Abgabe",
@@ -71,7 +72,9 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Nochmal tippen zum Bestätigen",
     "keine", "keine (Stufe 1)", "ja",
     "Gefällt dir der PV-Monitor?", "Mit der Handykamera scannen –", "freiwillig unterstützen über Ko-fi.", "Schließen",
-    "Bild um 90° drehen (Ständer / Halterung)"
+    "Bild um 90° drehen (Ständer / Halterung)",
+    "Sprache und Land", "Das Land bestimmt die PLZ – daraus folgen Sonnenauf- und -untergang.",
+    "Meine Anlage", "Leistung der Module je Eingang und Akku-Größe – für eine genaue Anzeige.", "Fertig"
   },
   { // Русский
     "Поток энергии", "Солнце", "Сеть", "Сеть \xE2\x86\x92 АКБ", "В дом", "Аккумулятор",
@@ -88,7 +91,7 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Настройки", "Накопитель", "адрес", "изменить", "Мощность модулей на вход (Вт)",
     "Ёмкость АКБ (Вт·ч)",
     "Язык", "Яркость ночью", "%d %% с 22:30", "Страна",
-    "Выбор Wi-Fi", "Шаг %d из 3", "Найдено сетей: %d", "Поиск сетей …", "Показать ещё",
+    "Выбор Wi-Fi", "Шаг %d из 5", "Найдено сетей: %d", "Поиск сетей …", "Показать ещё",
     "Ввести имя",
     "Только 2,4 ГГц — монитор не работает с 5 ГГц", "Искать снова", "открытая",
     "Пароль", "Имя сети", "Показать символы", "Символов: %d", "Подключить", "Далее", "Пробел",
@@ -100,7 +103,7 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Прошивка", "Установлена", "Доступна", "Новее нет", "Проверка GitHub …", "Проверить",
     "Установить",
     "Wi-Fi, накопитель и журнал сохранятся. Затем монитор перезапустится.",
-    "Загрузка сборки %d … %d %%", "Готово — перезапуск …", "Обновление: сборка %d", "Ошибка обновления",
+    "Загрузка сборки %d … %d %%", "Готово — перезапуск …", "Обновление %d", "Ошибка обновления",
     "ещё не проверено", "mDNS: %d · порт 80: %d · ответ: %d", "Не в сети",
     "Обновлено", "ожидание …", "Поток", "Журнал", "Неисправность", "АКБ холодный", "Подогрев АКБ", "Мощность снижена",
     "Почтовый индекс", "Индекс", "АКБ (Вт·ч)", "Пределы", "Заряжать до", "Макс. заряд", "Макс. выдача",
@@ -111,7 +114,9 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Нажмите ещё раз для подтверждения",
     "нет", "нет (ур. 1)", "да",
     "Нравится PV-Monitor?", "Отсканируйте камерой телефона –", "добровольная поддержка через Ko-fi.", "Закрыть",
-    "Повернуть на 90° (подставка / держатель)"
+    "Повернуть на 90° (подставка / держатель)",
+    "Язык и страна", "Страна задаёт индекс – по нему считаются восход и закат.",
+    "Моя установка", "Мощность панелей на каждый вход и ёмкость АКБ – для точной индикации.", "Готово"
   },
   { // English
     "Energy flow", "Solar", "Grid", "Grid \xE2\x86\x92 battery", "To home", "Battery",
@@ -127,7 +132,7 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Settings", "Battery", "found at", "change", "Module power per input (Wp)",
     "Battery capacity (Wh)",
     "Language", "Brightness at night", "%d %% from 22:30", "Country",
-    "Choose Wi-Fi", "Step %d of 3", "%d networks found", "Searching networks …", "Show more",
+    "Choose Wi-Fi", "Step %d of 5", "%d networks found", "Searching networks …", "Show more",
     "Type name",
     "2.4 GHz only — the monitor cannot use 5 GHz", "Search again", "open",
     "Password", "Network name", "Show characters", "%d characters", "Connect", "Next", "English",
@@ -139,7 +144,7 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Firmware", "Installed", "Available", "No newer build", "Checking GitHub …", "Check now",
     "Install",
     "Wi-Fi, battery and history are kept. The monitor restarts afterwards.",
-    "Loading build %d … %d %%", "Done – restarting …", "Update: build %d", "Update failed",
+    "Loading build %d … %d %%", "Done – restarting …", "Update build %d", "Update failed",
     "not checked yet", "mDNS: %d · port 80: %d · reply: %d", "Offline",
     "Updated", "waiting …", "Flow", "History", "Fault", "Battery cold", "Battery heating", "throttled",
     "Postcode", "Postcode", "Battery (Wh)", "Limits", "Charge to", "Max. charge", "Max. output",
@@ -150,7 +155,9 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Tap again to confirm",
     "none", "none (level 1)", "yes",
     "Enjoying your PV-Monitor?", "Scan with your phone camera –", "support it voluntarily via Ko-fi.", "Close",
-    "Rotate 90° (stand / holder)"
+    "Rotate 90° (stand / holder)",
+    "Language and country", "The country sets the postcode – used for sunrise and sunset.",
+    "My system", "Panel power per input and battery size – for an accurate display.", "Done"
   }
 };
 

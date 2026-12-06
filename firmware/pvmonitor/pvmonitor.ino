@@ -1052,6 +1052,7 @@ static Teil teile[8]; static int teilAnz = 0;
 // Abzug der Drähte zum Zeitpunkt des Seitenwechsels - der Striche-Task liest
 // nur diesen, nie ui direkt (ui gehört der Hauptschleife).
 static Draht strDraht[8]; static volatile int strAnz = 0; static bool strTabs = false;
+static volatile bool strPunkte = false;   // Suchpunkte laufen (Gerätesuche / WLAN-Suche)
 static void stricheRechnen(uint32_t ms) {
   teilAnz = 0; int belegt = 0;
   for (int i = 0; i < strAnz; i++) {
@@ -1064,6 +1065,14 @@ static void stricheRechnen(uint32_t ms) {
     if (strTabs) t.L.beschnitt(t.x, t.y, t.x + t.w, 400);   // nicht über die Reiterleiste
     Oberflaeche::striche(t.L, strDraht[i], ms);
     teilAnz++;
+  }
+  if (strPunkte && teilAnz < 8 && belegt + Oberflaeche::PKT_W * Oberflaeche::PKT_H <= TEIL_PX) {
+    Teil &t = teile[teilAnz++];
+    t.x = Oberflaeche::PKT_X; t.y = Oberflaeche::PKT_Y; t.w = Oberflaeche::PKT_W; t.h = Oberflaeche::PKT_H;
+    t.L.init(teilBuf + belegt, t.x, t.y, t.w, t.h);
+    for (int xx = t.x; xx < t.x + t.w; xx++) memcpy(t.L.an(xx, t.y), basis.an(xx, t.y), t.h * 2);
+    t.L.flaeche(t.x, t.y, t.w, t.h, C_BG);
+    Oberflaeche::suchPunkte(t.L, ms);
   }
 }
 static void stricheZeigen() { for (int i = 0; i < teilAnz; i++) teilZeigen(teile[i].L, teile[i].x, teile[i].y, teile[i].w, teile[i].h); }
@@ -1139,7 +1148,7 @@ static void seiteZeichnen() {
   Leinwand z = basis; basis = arbeit; arbeit = z;   // arbeit = bisher gezeigtes Bild
   int n = ui.seite == S_FLUSS ? ui.drahtAnz : 0;
   for (int i = 0; i < n; i++) strDraht[i] = ui.draht[i];
-  strAnz = n; strTabs = ui.tabs;
+  strAnz = n; strTabs = ui.tabs; strPunkte = ui.suchAnim;
   stricheRechnen(millis());
   allesZeigen(ersterAufbau ? nullptr : arbeit.buf);
   ersterAufbau = false;
@@ -1151,7 +1160,7 @@ static void stricheTask(void *) {
   TickType_t takt = xTaskGetTickCount();
   for (;;) {
     vTaskDelayUntil(&takt, pdMS_TO_TICKS(33));
-    if (!strAnz) continue;
+    if (!strAnz && !strPunkte) continue;
     xSemaphoreTake(bildSperre, portMAX_DELAY);
     stricheRechnen(millis());
     stricheZeigen();
@@ -1210,7 +1219,9 @@ void setup() {
   { Preferences p; p.begin("sonne", true); sonneAuf = p.getInt("auf", -1); sonneUnter = p.getInt("unter", -1); p.end(); }
   ui.e = &ein;
   if (!ein.ssid[0]) {
-    ui.einrichtung = true; ui.gehe(S_NETZE);
+    // Ohne PLZ (nichts aus der App mitgegeben) zuerst Sprache und Land; die
+    // WLAN-Liste wird derweil schon gesucht
+    ui.einrichtung = true; ui.gehe(ein.plz[0] ? S_NETZE : S_START);
     lage.scanLaeuft = true; anfrage(A_SCAN);
   } else if (!ein.ip[0]) {
     ui.einrichtung = true; ui.gehe(S_SPEICHER);
@@ -1359,11 +1370,12 @@ void loop() {
     if (ui.einrichtung && n == 1 && ui.seite == S_SPEICHER) {
       snprintf(ein.ip, sizeof ein.ip, "%s", f0.ip); snprintf(ein.host, sizeof ein.host, "%s", f0.host);
       snprintf(ein.produkt, sizeof ein.produkt, "%s", f0.produkt);
-      einstSichern(); ui.einrichtung = false; ui.gehe(S_FLUSS);
+      einstSichern(); ui.gehe(S_ANLAGE);              // Einrichten endet mit „Meine Anlage“
     }
   }
   if (listeNeu) { listeNeu = false; if (ui.seite == S_NETZE || ui.seite == S_SPEICHER || ui.seite == S_UPDATE || ui.seite == S_EINST) ui.neu = true; }
-  if (datenNeu) { datenNeu = false; if (ui.hauptseite() || ui.seite == S_EINST) ui.neu = true; }
+
+  if (datenNeu) { datenNeu = false; if (ui.hauptseite() || ui.seite == S_EINST || ui.seite == S_ANLAGE) ui.neu = true; }
 
   // ---- Einmalig: Dank mit QR-Code zu Ko-fi, 5 Minuten nach dem Start ----
   // Nur auf dem Fluss und wenn niemand gerade tippt; einmal weggetippt, kommt er nie wieder.

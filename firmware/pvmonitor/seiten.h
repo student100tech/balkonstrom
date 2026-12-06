@@ -86,7 +86,7 @@ struct Lage {
 enum KnopfId {
   K_PILLE = 1, K_PUNKT, K_NETZ, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_ZONE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -121,7 +121,7 @@ static const int SPRACHEN_ANZ = sizeof SPRACHEN / sizeof SPRACHEN[0];
 
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
 
-enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET, S_DANKE };
+enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET, S_DANKE, S_START, S_ANLAGE };
 
 // Wünsche an die Hardware
 enum { W_SCAN = 1, W_VERBINDEN = 2, W_SUCHE = 4, W_SICHERN = 8, W_GERAET = 16, W_HELL = 32, W_ZONE = 64,
@@ -175,6 +175,8 @@ struct Oberflaeche {
   int tastZweck = 0;                  // 0 Passwort, 1 Netzname
   char zielSsid[33] = "";
   int zahlFeld = 0;                   // 0..3 PV, 4 Kapazität, 5 IP
+  Seite zahlZurueck = S_EINST;        // wohin nach der Zahleneingabe
+  bool suchAnim = false;              // Suchpunkte laufen (zeichnet die Hardware als Teilbild)
   char meldung[96] = ""; bool meldungFehler = false;
   bool einrichtung = false;           // erster Start: Schritte 1-3
 
@@ -731,7 +733,9 @@ struct Oberflaeche {
     L.text(34, y + 80, T(T_WLAN), R120, C_MUTED);
     pille(28, y + 87, e->ssid, T(T_KEIN_WLAN), e->ssid[0], g.wlanOk, K_WLAN_AENDERN);
     // Rechts daneben die Firmware als Knopf: grün = aktuell, gelb = neues Build da
-    L.text(270, y + 80, T(T_FIRMWARE), R120, C_MUTED);
+    // Während der Prüfung (beim Öffnen der Einstellungen) sieht man es hier (Eugen 6.12.)
+    if (g.updStatus == 1) { snprintf(b, sizeof b, "%s · %s", T(T_FIRMWARE), T(T_PRUEFE)); L.text(270, y + 80, b, R120, C_MUTED); }
+    else L.text(270, y + 80, T(T_FIRMWARE), R120, C_MUTED);
     {
       bool neu = g.updBuild > g.build;
       if (neu) snprintf(b, sizeof b, T(T_UPD_PILLE), g.updBuild); else snprintf(b, sizeof b, "Build %d", g.build);
@@ -742,7 +746,6 @@ struct Oberflaeche {
       L.text(bx + bw / 2, y + 105, b, R140, c, 1);
       knopf(bx - 8, y + 62, bw + 16, 56, K_UPDATE);
     }
-    drehKnopf(L, 366, y + 87);                 // Bild drehen (Ständer / Halterung)
     // Modulleistung und Kapazität
     y = 176;
     L.karte(20, y, 440, 100, 16, C_CARD, C_LINE2);
@@ -761,22 +764,9 @@ struct Oberflaeche {
     y = 284;
     L.karte(20, y, 440, 176, 16, C_CARD, C_LINE2);
     L.text(34, y + 31, T(T_SPRACHE), R130, C_MUTED);
-    // Blätterknopf „‹ Name ›“ für Sprache und Land – beliebig viele Einträge
-    auto blaettern = [&](float ry, const char *name, int knopfArt) {
-      float bx = 150, bw = 296;
-      L.rund(bx, ry, bw, 34, 11, C_LINE);
-      L.rund(bx + 1, ry + 1, bw - 2, 32, 10, C_CARD2);
-      L.text(bx + bw / 2, ry + 22, name, S150, C_TEXT, 1);
-      for (int s = -1; s <= 1; s += 2) {
-        float cx = s < 0 ? bx + 22 : bx + bw - 22;
-        float p[6] = {cx - 4 * s, ry + 10, cx + 4 * s, ry + 17, cx - 4 * s, ry + 24};
-        L.polylinie(p, 3, 2.4f, C_MUTED2, false);
-        knopf(s < 0 ? bx - 6 : bx + bw - 66, ry - 6, 72, 46, knopfArt, s < 0 ? 0 : 1);
-      }
-    };
-    blaettern(y + 10, SPRACHEN[sprache % SPRACHEN_ANZ], K_SPRACHE);
+    blaetterKnopf(L, y + 10, SPRACHEN[sprache % SPRACHEN_ANZ], K_SPRACHE);
     L.text(34, y + 71, T(T_ZEITZONE), R130, C_MUTED);
-    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaettern(y + 50, sprache == 1 ? z.ru : sprache == 2 ? z.en : z.de, K_LAND); }
+    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, sprache == 1 ? z.ru : sprache == 2 ? z.en : z.de, K_LAND); }
     // PLZ direkt unter dem Land; rechts daneben, wie viele Stellen das Land hat
     L.text(34, y + 113, T(T_PLZ_KURZ), R130, C_MUTED);
     feld(L, 150, y + 90, 145, e->plz[0] ? e->plz : "–", K_FELD, 6, false);
@@ -788,10 +778,93 @@ struct Oberflaeche {
     knopf(24, y + 136, 432, 40, K_REGLER);
     reiter(L);
   }
+  // Blätterknopf „‹ Name ›“ für Sprache und Land – beliebig viele Einträge
+  void blaetterKnopf(Leinwand &L, float ry, const char *name, int knopfArt) {
+    float bx = 150, bw = 296;
+    L.rund(bx, ry, bw, 34, 11, C_LINE);
+    L.rund(bx + 1, ry + 1, bw - 2, 32, 10, C_CARD2);
+    L.text(bx + bw / 2, ry + 22, name, S150, C_TEXT, 1);
+    for (int s = -1; s <= 1; s += 2) {
+      float cx = s < 0 ? bx + 22 : bx + bw - 22;
+      float p[6] = {cx - 4 * s, ry + 10, cx + 4 * s, ry + 17, cx - 4 * s, ry + 24};
+      L.polylinie(p, 3, 2.4f, C_MUTED2, false);
+      knopf(s < 0 ? bx - 6 : bx + bw - 66, ry - 6, 72, 46, (uint8_t)knopfArt, s < 0 ? 0 : 1);
+    }
+  }
+  // Fließtext mit Zeilenumbruch an Wortgrenzen
+  void umbruch(Leinwand &L, float x, float y, float breit, const char *t, const Schrift &f, uint16_t c) {
+    char z[128]; int n = 0; const char *p = t;
+    while (*p) {
+      const char *w = p; while (*w && *w != ' ') w++;          // nächstes Wort
+      char probe[128]; snprintf(probe, sizeof probe, "%.*s%s%.*s", n, z, n ? " " : "", (int)(w - p), p);
+      if (n && Leinwand::breite(probe, f) > breit) { z[n] = 0; L.text(x, y, z, f, c); y += f.gross * 1.5f; n = 0; continue; }
+      n = snprintf(z, sizeof z, "%s", probe); if (n >= (int)sizeof z) n = sizeof z - 1;
+      p = *w ? w + 1 : w;
+    }
+    if (n) { z[n] = 0; L.text(x, y, z, f, c); }
+  }
   void feld(Leinwand &L, float x, float y, float w, const char *t, uint8_t id, int arg, bool rechts) {
     L.rund(x, y, w, 38, 12, C_LINE); L.rund(x + 1, y + 1, w - 2, 36, 11, C_BG);
     L.text(rechts ? x + w - 14 : x + 14, y + 25, t, R160, C_TEXT, rechts ? 2 : 0, true);
     knopf(x, y, w, 38, id, arg);
+  }
+
+  // Solange gesucht wird: ein Ring wie der Akku im Fluss, auf dem ein Bogen kreist –
+  // sonst wirkt der Monitor wie hängengeblieben (Eugen 6.12.). Die Seite steht still,
+  // nur das kleine Feld des Rings wird neu gezeichnet (wie die Striche im Fluss).
+  static const int PKT_X = 200, PKT_Y = 160, PKT_W = 80, PKT_H = 80;
+  static void suchPunkte(Leinwand &L, uint32_t ms) {
+    const float cx = PKT_X + PKT_W / 2, cy = PKT_Y + PKT_H / 2, r = 32, st = 7;
+    float a = (ms * 3 / 10) % 360;                    // eine Umdrehung in 1,2 s
+    L.scheibe(cx, cy, r, C_BATBG);
+    L.ring(cx, cy, r, st, C_BATLN);
+    L.bogen(cx, cy, r, st, a, a + 90, C_BAT);
+  }
+  void suchkreis(Leinwand &L, const char *text) {
+    suchAnim = true;
+    suchPunkte(L, 0);
+    L.text(240, 276, text, R150, C_MUTED, 1);
+  }
+
+  // ===================== Einrichten: Sprache und Land (Schritt 1) =====================
+  // Beim ersten Start vor dem WLAN – so ist alles Weitere gleich in der eigenen Sprache.
+  void start(Leinwand &L, const Lage &g) {
+    char s1[32]; snprintf(s1, sizeof s1, T(T_SCHRITT), 1);
+    titel(L, T(T_START_T), s1, false);
+    drehKnopf(L, 300, 22);
+    float y = 92;
+    L.karte(20, y, 440, 142, 16, C_CARD, C_LINE2);
+    L.text(34, y + 31, T(T_SPRACHE), R130, C_MUTED);
+    blaetterKnopf(L, y + 10, SPRACHEN[sprache % SPRACHEN_ANZ], K_SPRACHE);
+    L.text(34, y + 71, T(T_ZEITZONE), R130, C_MUTED);
+    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, sprache == 1 ? z.ru : sprache == 2 ? z.en : z.de, K_LAND); }
+    L.text(34, y + 113, T(T_PLZ_KURZ), R130, C_MUTED);
+    feld(L, 150, y + 90, 145, e->plz[0] ? e->plz : "–", K_FELD, 6, false);
+    L.text(446, y + 113, T(e->zone ? T_PLZ_4 : T_PLZ_5), R120, C_DIM, 2);
+    umbruch(L, 34, 268, 412, T(T_START_INFO), R130, C_MUTED);
+    taste(L, 20, 372, 440, 52, T(T_WEITER), S150, C_BAT, C_ONBAT, K_WEITER_START, 0);
+  }
+
+  // ===================== Einrichten: Meine Anlage (Schritt 5) =====================
+  // Nach der Speicherwahl: Modulleistung je Eingang und Akku. Die Zahl der Eingänge
+  // und die Akkugröße kommen, sobald der Speicher antwortet, aus seinem Bericht.
+  void anlage(Leinwand &L, const Lage &g) {
+    char s1[32], b[24]; snprintf(s1, sizeof s1, T(T_SCHRITT), 5);
+    titel(L, T(T_ANLAGE_T), s1, false);
+    float y = 92;
+    Fluss f = rechneFluss(g.w);
+    int n = g.w.da && f.pvAnz ? (f.pvAnz > 4 ? 4 : f.pvAnz) : 4;
+    L.karte(20, y, 440, 100, 16, C_CARD, C_LINE2);
+    L.text(34, y + 22, T(T_MODULLEISTUNG), R120, C_MUTED);
+    float fw = (412 - n * 8.0f) / (n + 1);
+    for (int i = 0; i <= n; i++) {
+      float x = 34 + i * (fw + 8);
+      if (i < n) { snprintf(b, sizeof b, "PV%d", i + 1); L.text(x, y + 46, b, R120, C_MUTED); snprintf(b, sizeof b, "%d", e->peaks[i]); }
+      else { L.text(x, y + 46, T(T_AKKU_WH), R120, C_MUTED); snprintf(b, sizeof b, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w)); }
+      feld(L, x, y + 52, fw, b, K_FELD, i < n ? i : 4, false);
+    }
+    umbruch(L, 34, 228, 412, T(T_ANLAGE_INFO), R130, C_MUTED);
+    taste(L, 20, 372, 440, 52, T(T_FERTIG), S150, C_BAT, C_ONBAT, K_FERTIG, 0);
   }
 
   // ===================== WLAN wählen =====================
@@ -801,11 +874,18 @@ struct Oberflaeche {
   }
   void netze(Leinwand &L, const Lage &g) {
     char unter[64], s1[32], s2[40];
-    snprintf(s1, sizeof s1, T(T_SCHRITT), 1);
+    snprintf(s1, sizeof s1, T(T_SCHRITT), 2);
     if (g.scanLaeuft) snprintf(unter, sizeof unter, "%s · %s", s1, T(T_SUCHE_NETZE));
     else { snprintf(s2, sizeof s2, T(T_NETZE_GEFUNDEN), g.netzAnz); snprintf(unter, sizeof unter, "%s · %s", s1, s2); }
     titel(L, T(T_WLAN_WAEHLEN), unter, !einrichtung);
     drehKnopf(L, einrichtung ? 300 : 380, 22);   // steht das Bild falsch herum? gleich hier drehen
+    if (g.scanLaeuft) {
+      suchkreis(L, T(T_SUCHE_NETZE));
+      taste(L, 20, 372, 215, 52, T(T_NEU_SUCHEN), R150, C_CARD, C_DIM, 0, 0);     // während der Suche ohne Wirkung
+      taste(L, 245, 372, 215, 52, T(T_NAME_EINTIPPEN), R150, C_CARD, C_MUTED2, K_NAME, 0);
+      L.text(240, 456, T(T_NUR24), R120, C_DIM, 1);
+      return;
+    }
     int start = netzSeite * 4;
     if (start >= g.netzAnz) { netzSeite = 0; start = 0; }
     for (int i = 0; i < 4 && start + i < g.netzAnz; i++) {
@@ -826,7 +906,7 @@ struct Oberflaeche {
   // ===================== Tastatur =====================
   void tastatur(Leinwand &L, const Lage &g) {
     char unter[80], s1[32];
-    snprintf(s1, sizeof s1, T(T_SCHRITT), tastZweck == 1 ? 1 : 2);
+    snprintf(s1, sizeof s1, T(T_SCHRITT), tastZweck == 1 ? 2 : 3);
     if (tastZweck == 0) snprintf(unter, sizeof unter, "%s · %s", s1, zielSsid); else snprintf(unter, sizeof unter, "%s", s1);
     ikone(L, IK_ZURUECK, 12, 14, 1.1f, 2.2f, C_MUTED2); knopf(0, 0, 70, 56, K_ZURUECK);
     L.text(46, 37, T(tastZweck == 0 ? T_PASSWORT : T_NETZNAME), S200, C_TEXT);
@@ -927,10 +1007,11 @@ struct Oberflaeche {
   // ===================== Speicher suchen =====================
   void speicher(Leinwand &L, const Lage &g) {
     char unter[64], s1[32], s2[32];
-    snprintf(s1, sizeof s1, T(T_SCHRITT), 3);
+    snprintf(s1, sizeof s1, T(T_SCHRITT), 4);
     if (g.sucheLaeuft) snprintf(unter, sizeof unter, "%s · %s", s1, T(T_SUCHE_GERAETE));
     else { snprintf(s2, sizeof s2, T(T_N_GEFUNDEN), g.fundAnz); snprintf(unter, sizeof unter, "%s · %s", s1, s2); }
     titel(L, T(T_SPEICHER_SUCHEN), unter, !einrichtung);
+    if (g.sucheLaeuft && g.fundAnz == 0) suchkreis(L, T(T_SUCHE_GERAETE));
     for (int i = 0; i < g.fundAnz && i < 3; i++) {     // drei Plätze, darunter die Zählerzeile
       const Fund &fd = g.funde[i];
       float y = 88 + i * 66;
@@ -953,7 +1034,7 @@ struct Oberflaeche {
       char z[64]; snprintf(z, sizeof z, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort);
       L.text(240, 352, z, R125, C_DIM, 1);
     }
-    taste(L, 20, 372, 215, 52, T(T_NEU_SUCHEN), R150, C_CARD, C_MUTED2, K_NEU_SUCHEN, 0);
+    taste(L, 20, 372, 215, 52, T(T_NEU_SUCHEN), R150, C_CARD, g.sucheLaeuft ? C_DIM : C_MUTED2, g.sucheLaeuft ? 0 : K_NEU_SUCHEN, 0);
     taste(L, 245, 372, 215, 52, T(T_IP_EINTIPPEN), R150, C_CARD, C_MUTED2, K_IP, 0);
   }
 
@@ -1038,6 +1119,7 @@ struct Oberflaeche {
     bool laeuft = g.updStatus == 2 || g.updStatus == 3;
     if (!laeuft) { ikone(L, IK_ZURUECK, 12, 14, 1.1f, 2.2f, C_MUTED2); knopf(0, 0, 230, 56, K_ZURUECK); }
     L.text(46, 37, T(T_FIRMWARE), S200, C_TEXT);
+    if (!laeuft) drehKnopf(L, 380, 18);         // Bild drehen – hier statt in den Einstellungen (Eugen 6.12.)
     char b[64];
     L.karte(20, 64, 440, 118, 16, C_CARD, C_LINE2);
     L.text(34, 96, T(T_INSTALLIERT), R140, C_MUTED);
@@ -1115,6 +1197,7 @@ struct Oberflaeche {
   // ===================== Zeichnen und Tippen =====================
   bool updDa = false;                    // neues Build gefunden: Punkt am Reiter Einstellungen
   void zeichne(Leinwand &L, const Lage &g) {
+    suchAnim = false;
     knAnz = 0;
     updDa = g.updBuild > g.build;
     L.fuellen(C_BG);
@@ -1122,6 +1205,8 @@ struct Oberflaeche {
       case S_FLUSS: fluss(L, g); break;
       case S_ZUSTAND: zustand(L, g); break;
       case S_VERLAUF: verlauf(L, g); break;
+      case S_START: start(L, g); break;
+      case S_ANLAGE: anlage(L, g); break;
       case S_EINST: einst(L, g); break;
       case S_NETZE: netze(L, g); break;
       case S_TASTATUR: tastatur(L, g); break;
@@ -1139,6 +1224,7 @@ struct Oberflaeche {
   bool hauptseite() const { return seite <= S_EINST; }
   void zahlStart(int feldNr, const Lage &g) {
     zahlFeld = feldNr;
+    zahlZurueck = seite == S_START || seite == S_ANLAGE ? seite : S_EINST;
     if (feldNr < 4) snprintf(eingabe, sizeof eingabe, "%d", e->peaks[feldNr]);
     else if (feldNr == 4) snprintf(eingabe, sizeof eingabe, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w));
     else if (feldNr == 6) snprintf(eingabe, sizeof eingabe, "%s", e->plz);
@@ -1163,7 +1249,7 @@ struct Oberflaeche {
         case K_UPD_PRUEFEN: wuensche |= W_UPD_PRUEFEN; neu = true; break;
         case K_UPD_INSTALL: wuensche |= W_UPD_LADEN; neu = true; break;
         case K_LOGO: wuensche |= W_LOGO; break;
-        case K_SPAETER: einrichtung = false; gehe(S_FLUSS); break;
+        case K_SPAETER: if (seite == S_START) { netzSeite = 0; gehe(S_NETZE); break; } einrichtung = false; gehe(S_FLUSS); break;
         case K_DANKE_ZU: gehe(S_FLUSS); break;
         case K_DREHEN: e->lage = !e->lage; wuensche |= W_SICHERN | W_LAGE; neu = true; break;
         case K_LAND: {      // blättern: arg 0 = zurück, 1 = vor
@@ -1195,14 +1281,14 @@ struct Oberflaeche {
           else if (seite == S_UPDATE) gehe(S_EINST);
           else if (seite == S_RESET) gehe(S_UPDATE);
           else if (seite == S_TASTATUR) gehe(S_NETZE);
-          else if (seite == S_ZAHL) gehe(zahlFeld == 5 ? S_SPEICHER : S_EINST);   // PLZ (6) zurück in die Einstellungen
+          else if (seite == S_ZAHL) gehe(zahlFeld == 5 ? S_SPEICHER : zahlZurueck);
           else gehe(einrichtung ? S_NETZE : S_EINST);
           break;
         case K_GERAET:
           snprintf(e->ip, sizeof e->ip, "%s", g.funde[k.arg].ip);
           snprintf(e->host, sizeof e->host, "%s", g.funde[k.arg].host);
           snprintf(e->produkt, sizeof e->produkt, "%s", g.funde[k.arg].produkt);
-          wuensche |= W_GERAET | W_SICHERN; einrichtung = false; gehe(S_FLUSS); break;
+          wuensche |= W_GERAET | W_SICHERN; if (einrichtung) gehe(S_ANLAGE); else gehe(S_FLUSS); break;
         case K_NEU_SUCHEN: wuensche |= W_SUCHE; neu = true; break;
         case K_IP: zahlStart(5, g); break;
         case K_SP_AENDERN: wuensche |= W_SUCHE; gehe(S_SPEICHER); break;
@@ -1230,10 +1316,12 @@ struct Oberflaeche {
           else if (zahlFeld == 6) { snprintf(e->plz, sizeof e->plz, "%s", eingabe); }
           else {
             snprintf(e->ip, sizeof e->ip, "%s", eingabe); e->host[0] = 0; e->produkt[0] = 0;
-            wuensche |= W_GERAET; einrichtung = false;
-            wuensche |= W_SICHERN; gehe(S_FLUSS); break;
+            wuensche |= W_GERAET | W_SICHERN;
+            if (einrichtung) gehe(S_ANLAGE); else gehe(S_FLUSS); break;
           }
-          wuensche |= W_SICHERN; gehe(S_EINST); break;
+          wuensche |= W_SICHERN; gehe(zahlZurueck); break;
+        case K_WEITER_START: netzSeite = 0; wuensche |= W_SCAN | W_SICHERN; gehe(S_NETZE); break;
+        case K_FERTIG: einrichtung = false; wuensche |= W_SICHERN; gehe(S_FLUSS); break;
       }
       return;
     }

@@ -100,6 +100,10 @@ EXPORT uint32_t *mon_bild(uint32_t ms) {
   if (basisNeu || o.neu) {
     o.zeichne(L, g); memcpy(basis, bild, sizeof bild); basisNeu = false; o.neu = false;
   } else memcpy(bild, basis, sizeof bild);
+  if (o.suchAnim) {                                   // Suchpunkte wie am Board
+    L.flaeche(Oberflaeche::PKT_X, Oberflaeche::PKT_Y, Oberflaeche::PKT_W, Oberflaeche::PKT_H, C_BG);
+    Oberflaeche::suchPunkte(L, ms);
+  }
   if (o.seite == S_FLUSS) {
     if (o.tabs) L.beschnitt(0, 0, 480, 400);          // wie am Board: nicht über die Reiterleiste
     for (int i = 0; i < o.drahtAnz; i++) Oberflaeche::striche(L, o.draht[i], ms);

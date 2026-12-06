@@ -101,6 +101,15 @@ int main(int argc, char **argv) {
   g.updStatus = 2; g.updProzent = 45; o.zeichne(L, g); sichern(ziel + "_update_laedt.ppm");
   g.updStatus = 0;
   o.zeigeMeldung("Verbindung fehlgeschlagen. Bitte das Passwort prüfen.", true); o.zeichne(L, g); sichern(ziel + "_meldung.ppm");
+  // Suchkreis (6.12.)
+  o.seite = S_SPEICHER; g.sucheLaeuft = true; g.fundAnz = 0; o.zeichne(L, g); sichern(ziel + "_speicher_suche.ppm"); g.sucheLaeuft = false;
+  o.seite = S_NETZE; g.scanLaeuft = true; o.zeichne(L, g); sichern(ziel + "_netze_suche.ppm"); g.scanLaeuft = false;
+  { Einst e2 = e; e2.plz[0] = 0; Oberflaeche s2; s2.e = &e2; s2.einrichtung = true; s2.gehe(S_START); s2.zeichne(L, g); sichern(ziel + "_start.ppm");
+    sprache = 1; s2.zeichne(L, g); sichern(ziel + "_start_ru.ppm"); sprache = 0;
+    leseBericht(PRO2, g.w); s2.gehe(S_ANLAGE); s2.zeichne(L, g); sichern(ziel + "_anlage.ppm"); }
+  g.updBuild = 99; g.build = 35; g.updStatus = 0; o.seite = S_EINST; o.zeichne(L, g); sichern(ziel + "_einst_upd2.ppm");
+  sprache = 1; o.zeichne(L, g); sichern(ziel + "_einst_upd2_ru.ppm"); sprache = 0;
+  g.updStatus = 1; o.zeichne(L, g); sichern(ziel + "_einst_pruefe.ppm"); g.updStatus = 0;
   printf("fertig\n");
   return 0;
 }
