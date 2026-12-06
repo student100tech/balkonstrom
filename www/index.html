@@ -677,17 +677,6 @@
     <div class="hint" style="margin:4px 0 0" data-i18n="bau_4_hint">Der PV-Monitor zeigt kurz das Intro und fragt dann nach dem WLAN. Hast du die Einstellungen mitgegeben, kennt er deinen Speicher schon und zeigt gleich den Energiefluss – sonst sucht er ihn selbst.</div>
   </div>
 
-  <div class="devhead" data-i18n="d_app">App</div>
-  <div class="card setgrp legcard">
-    <div class="legrow" id="verRow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span data-i18n="d_version">Version __APPVERSION__</span></div>
-    <button class="legrow" id="btnUpdate"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span id="updLbl" data-i18n="check_update">Nach Update suchen</span><span class="chev" aria-hidden="true">›</span></button>
-    <div id="updInfo" class="hint" style="display:none"></div>
-    <div id="codeRow" style="display:none">
-      <label class="f" for="inCode" data-i18n="m_code">Code</label>
-      <input id="inCode" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
-    </div>
-  </div>
-
   <div class="devhead" data-i18n="g_support">Unterstützung</div>
   <div class="card setgrp legcard" id="secSupport">
     <a class="legrow" id="lnkSpende" href="https://ko-fi.com/elektroauto_news" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c-.6.8-.6 1.7 0 2.5M12 3.5c-.6.8-.6 1.7 0 2.5"/></svg><span data-i18n="sup_donate">Unterstützen</span><span class="chev" aria-hidden="true">›</span></a>
@@ -754,6 +743,17 @@
     </div>
 
   <!-- Rechtliches: Datenschutzerklaerung (liegt im Repo, eine Quelle fuer App und Play Console) -->
+  </div>
+
+  <div class="devhead" data-i18n="d_app">App</div>
+  <div class="card setgrp legcard">
+    <div class="legrow" id="verRow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span data-i18n="d_version">Version __APPVERSION__</span></div>
+    <button class="legrow" id="btnUpdate"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span id="updLbl" data-i18n="check_update">Nach Update suchen</span><span class="chev" aria-hidden="true">›</span></button>
+    <div id="updInfo" class="hint" style="display:none"></div>
+    <div id="codeRow" style="display:none">
+      <label class="f" for="inCode" data-i18n="m_code">Code</label>
+      <input id="inCode" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+    </div>
   </div>
 
   <div class="devhead" data-i18n="d_legal">Rechtliches</div>
@@ -2099,7 +2099,7 @@
       fails++; setStatus('err', lastOk ? t('offline') + ' ' + hm(lastOk) : t('offline'));
       if (fails === 2) autoSuche('verloren');
       if (fails >= 2 && !$('msgFind')) {
-        showMsg(t('no_conn_html', cfg.ip));
+        showMsg(t('no_conn_html', String(cfg.ip).replace(/[<>&"']/g, '')));
         $('msgFind').onclick = () => { showMsg(''); $('setup').style.display = 'flex'; window.scrollTo(0, 0); runFind($('btnFind'), $('findResult'), useIp); };
       }
     }
@@ -2474,9 +2474,14 @@
   // Sprache, Darstellung und Schriftgroesse wirken ohnehin schon sofort.
   function uebernehmen(){
     const alteIp = cfg.ip, altesIntervall = cfg.interval;
-    cfg.ip = ($('inIp').value || '').trim() || cfg.ip;
+    // Nur Adresse oder Name zulassen (kein Pfad, keine Zeichen fuer HTML) – Pruefung 6.12.
+    const adr = v => /^[A-Za-z0-9.\-]{1,63}(:\d{1,5})?$/.test(v);
+    const neuIp = ($('inIp').value || '').trim();
+    cfg.ip = adr(neuIp) ? neuIp : cfg.ip;
     $('inIp').value = cfg.ip;
-    cfg.meterIp = ($('inMeterIp').value || '').trim();
+    const neuZ = ($('inMeterIp').value || '').trim();
+    cfg.meterIp = !neuZ || adr(neuZ) ? neuZ : cfg.meterIp;
+    $('inMeterIp').value = cfg.meterIp;
     cfg.cap = Math.max(100, Number($('inCap').value) || 1920);
     cfg.peaks = cfg.peaks.map((alt, i) => {
       const roh = Number($('inPeak' + i).value);
@@ -2846,7 +2851,8 @@
       // Rückfall: Download im Browser öffnen
       const m = String(e?.message || e);
       info.style.color = 'var(--warn)';
-      info.innerHTML = /zulassen/.test(m) ? m : t('upd_manual', m, upd.url);
+      const mS = m.replace(/[<>&"']/g, ''), uOk = /^https:\/\/github\.com\/student100tech\/balkonstrom\/releases\/download\/[\w.\-\/]+$/.test(upd.url);
+      if (/zulassen/.test(m) || !uOk) info.textContent = m; else info.innerHTML = t('upd_manual', mS, upd.url);
     }
   }
   $('btnUpdate').onclick = async () => {

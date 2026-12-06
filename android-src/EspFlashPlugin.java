@@ -271,7 +271,9 @@ public class EspFlashPlugin extends Plugin {
         c.setReadTimeout(60000);
         c.setInstanceFollowRedirects(true);
         if (c.getResponseCode() != 200) throw new Exception("Download: HTTP " + c.getResponseCode());
+        final int GRENZE = 16 * 1024 * 1024;           // Flash des Boards: 16 MB
         int gesamt = c.getContentLength();
+        if (gesamt > GRENZE) throw new Exception("Firmware ist zu gross");
         ByteArrayOutputStream aus = new ByteArrayOutputStream(Math.max(gesamt, 1 << 20));
         try (InputStream in = c.getInputStream()) {
             byte[] puffer = new byte[16384];
@@ -279,6 +281,7 @@ public class EspFlashPlugin extends Plugin {
             while ((n = in.read(puffer)) > 0) {
                 aus.write(puffer, 0, n);
                 summe += n;
+                if (summe > GRENZE) throw new Exception("Firmware ist zu gross");
                 if (gesamt > 0) {
                     int pz = summe * 10 / gesamt;
                     if (pz != zuletzt) { melde("open", pz); zuletzt = pz; }
@@ -287,6 +290,9 @@ public class EspFlashPlugin extends Plugin {
         }
         byte[] b = aus.toByteArray();
         if (b.length < 1024) throw new Exception("Firmware ist zu klein");
+        // Pruefung 6.12.: ESP-Abbild beginnt mit 0xE9 und passt in 16 MB Flash
+        if ((b[0] & 0xFF) != 0xE9) throw new Exception("Keine gueltige Firmware-Datei");
+        if (b.length > 16 * 1024 * 1024) throw new Exception("Firmware ist zu gross");
         return b;
     }
 

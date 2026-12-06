@@ -70,6 +70,8 @@ public class UpdaterPlugin extends Plugin {
                 while ((code == 301 || code == 302 || code == 303 || code == 307 || code == 308) && hops++ < 5) {
                     String loc = c.getHeaderField("Location");
                     c.disconnect();
+                    // Weiterleitung nur ueber HTTPS und nur zu GitHub (Pruefung 6.12.)
+                    if (!githubZiel(loc)) throw new IOException("Unsichere Weiterleitung");
                     c = open(loc);
                     code = c.getResponseCode();
                 }
@@ -93,9 +95,19 @@ public class UpdaterPlugin extends Plugin {
         }).start();
     }
 
+    /** github.com oder GitHubs Dateiserver (*.githubusercontent.com), nur HTTPS. */
+    private static boolean githubZiel(String u) {
+        try {
+            URL x = new URL(u);
+            String h = x.getHost().toLowerCase();
+            return "https".equals(x.getProtocol())
+                && (h.equals("github.com") || h.endsWith(".githubusercontent.com"));
+        } catch (Exception e) { return false; }
+    }
+
     private static HttpURLConnection open(String u) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
-        c.setInstanceFollowRedirects(true);
+        c.setInstanceFollowRedirects(false);   // Weiterleitungen selbst pruefen
         c.setConnectTimeout(15000);
         c.setReadTimeout(60000);
         return c;

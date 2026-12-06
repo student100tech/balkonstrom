@@ -51,7 +51,9 @@ struct Werte {
 // Liest nur, was gebraucht wird: product, sn, alle Zahlen unter "properties"
 // und unter dem ersten Eintrag von "packData". Alles andere wird überlesen.
 struct JsonLeser {
-  const char *s; Werte *w; bool fehler = false;
+  const char *s; Werte *w; bool fehler = false; int tiefe = 0;
+  // Schutz gegen tief verschachtelte Antworten fremder Geräte (Stapelüberlauf) – Prüfung 6.12.
+  struct Ebene { int &t; Ebene(int &x) : t(x) { t++; } ~Ebene() { t--; } };
   enum { OBEN, EIGENSCH, PACKLISTE, PACK0, SONST };
   void leer() { while (*s == ' ' || *s == '\n' || *s == '\r' || *s == '\t') s++; }
   bool zeichen(char c) { leer(); if (*s == c) { s++; return true; } return false; }
@@ -70,6 +72,7 @@ struct JsonLeser {
   void wert(int ort, const char *schluessel) {
     leer();
     if (*s == '{') {
+      Ebene e(tiefe); if (tiefe > 12) { fehler = true; return; }
       s++;
       int innen = SONST;
       if (ort == OBEN && schluessel && !strcmp(schluessel, "properties")) innen = EIGENSCH;
@@ -83,6 +86,7 @@ struct JsonLeser {
       } while (zeichen(','));
       if (!zeichen('}')) fehler = true;
     } else if (*s == '[') {
+      Ebene e(tiefe); if (tiefe > 12) { fehler = true; return; }
       s++;
       int innen = (ort == OBEN && schluessel && !strcmp(schluessel, "packData")) ? PACKLISTE : SONST;
       if (zeichen(']')) return;
@@ -99,6 +103,7 @@ struct JsonLeser {
       else if (!strncmp(s, "false", 5)) { v = 0; s += 5; }
       else if (!strncmp(s, "null", 4)) { s += 4; }
       else { char *e; v = strtof(s, &e); if (e == s) { fehler = true; return; } s = e; }
+      if (!isfinite(v) || fabsf(v) > 1e7f) v = NAN;   // unsinnige Werte nicht zeichnen
       if (ort == EIGENSCH) {
         for (int i = 0; i < F_ANZ; i++) if (!strcmp(schluessel, FELD_NAMEN[i])) { w->f[i] = v; break; }
       } else if (ort == PACK0) {

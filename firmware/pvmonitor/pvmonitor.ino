@@ -265,10 +265,12 @@ static bool konfigAnwenden(const char *z) {
       char k[8] = ""; size_t kl = gl - p; if (kl < sizeof k) { memcpy(k, p, kl); k[kl] = 0; }
       char v[80]; urlDecode(gl + 1, amp, v, sizeof v);
       auto setz = [&](char *ziel, size_t n) { snprintf(ziel, n, "%s", v); etwas = true; };
-      if (!strcmp(k, "ip")) setz(ein.ip, sizeof ein.ip);
+      // Adressen nur übernehmen, wenn es echte IPv4-Adressen sind (Prüfung 6.12.)
+      auto ipOk = [&]() { IPAddress a; return !v[0] || a.fromString(v); };
+      if (!strcmp(k, "ip")) { if (ipOk()) setz(ein.ip, sizeof ein.ip); }
       else if (!strcmp(k, "h")) setz(ein.host, sizeof ein.host);
       else if (!strcmp(k, "pr")) setz(ein.produkt, sizeof ein.produkt);
-      else if (!strcmp(k, "z")) setz(ein.zaehler, sizeof ein.zaehler);
+      else if (!strcmp(k, "z")) { if (ipOk()) setz(ein.zaehler, sizeof ein.zaehler); }
       else if (!strcmp(k, "plz")) setz(ein.plz, sizeof ein.plz);
       else if (!strcmp(k, "zo")) { int x = atoi(v); if (x >= 0 && x < ZONEN_ANZ) { ein.zone = x; etwas = true; } }
       else if (!strcmp(k, "sp")) { int x = atoi(v); if (x >= 0 && x < SPRACHEN_ANZ) { ein.sprache = x; etwas = true; } }
@@ -520,6 +522,27 @@ static void mdnsStart() {
   if (!mdnsLaeuft && MDNS.begin("pv-monitor")) mdnsLaeuft = true;
 }
 
+// Antwort höchstens 16 KB lesen. Beim Suchen antworten auch Router oder NAS
+// mit großen Webseiten – die sollen den Speicher nicht füllen (Prüfung 6.12.).
+struct Kappe : public Stream {
+  String &s; size_t max;
+  Kappe(String &z, size_t m) : s(z), max(m) {}
+  size_t write(uint8_t c) override { if (s.length() >= max) return 0; s += (char)c; return 1; }
+  size_t write(const uint8_t *b, size_t n) override {
+    if (s.length() + n > max) return 0;
+    for (size_t i = 0; i < n; i++) s += (char)b[i];
+    return n;
+  }
+  int available() override { return 0; } int read() override { return -1; } int peek() override { return -1; } void flush() override {}
+};
+static bool holeText(HTTPClient &http, String &b) {
+  int len = http.getSize();
+  if (len > 16384) return false;
+  b.reserve(len > 0 ? len + 1 : 4096);
+  Kappe k(b, 16384);
+  return http.writeToStream(&k) > 0;
+}
+
 // Ein Bericht vom Speicher. Gibt true zurück, wenn es einer war.
 static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
   HTTPClient http;
@@ -528,7 +551,8 @@ static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
   if (!http.begin(url)) return false;
   int code = http.GET();
   bool ok = false;
-  if (code == 200) { String b = http.getString(); ok = leseBericht(b.c_str(), w); }
+  String b;
+  if (code == 200 && holeText(http, b)) ok = leseBericht(b.c_str(), w);
   http.end();
   return ok;
 }
@@ -550,7 +574,8 @@ static bool holeZaehler(const char *ip, float &tp, int timeoutMs) {
   char url[64]; snprintf(url, sizeof url, "http://%s%s", ip, ZENDURE_PFAD);
   http.setConnectTimeout(timeoutMs); http.setTimeout(timeoutMs);
   if (!http.begin(url)) return false;
-  bool ok = http.GET() == 200 && zaehlerText(http.getString(), tp);
+  String b;
+  bool ok = http.GET() == 200 && holeText(http, b) && zaehlerText(b, tp);
   http.end();
   return ok;
 }
@@ -561,8 +586,9 @@ static int frage(const char *ip, Werte &w, int timeoutMs) {
   http.setConnectTimeout(timeoutMs); http.setTimeout(timeoutMs);
   if (!http.begin(url)) return 0;
   int art = 0;
-  if (http.GET() == 200) {
-    String b = http.getString(); float tp;
+  String b;
+  if (http.GET() == 200 && holeText(http, b)) {
+    float tp;
     if (leseBericht(b.c_str(), w)) art = 1;
     else if (zaehlerText(b, tp)) art = 2;
   }
