@@ -1283,7 +1283,7 @@ void loop() {
             if (kw > 0 && kh > 0) {
               xSemaphoreTake(bildSperre, portMAX_DELAY);
               basis.volleFlaeche();
-              basis.hauch(kx, ky, kw, kh, 11, C_TEXT, 70);
+              basis.hauch(kx, ky, kw, kh, 8, C_TEXT, 70);
               teilZeigen(basis, kx, ky, kw, kh);
               xSemaphoreGive(bildSperre);
               gedrueckt = true;

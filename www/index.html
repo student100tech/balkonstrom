@@ -57,9 +57,9 @@
   .brand{display:flex;align-items:center;gap:10px;min-width:0}
   .brand svg{width:38px;height:38px;flex:none}
   h1{font-family:var(--num);font-size:19px;font-weight:600;letter-spacing:-.2px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  h1 small{display:block;overflow:hidden;text-overflow:ellipsis;font-family:Manrope,system-ui,sans-serif;font-size:12.5px;font-weight:400;color:var(--muted);margin-top:2px;letter-spacing:0}
+  h1 small{display:block;overflow:hidden;text-overflow:ellipsis;font-family:Manrope,system-ui,sans-serif;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px;letter-spacing:0}
   .hdr-right{display:flex;gap:8px;align-items:center;flex:none}
-  .pill{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pill{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
   .dot.ok{background:var(--ok)} .dot.err{background:var(--warn)} .dot.demo{background:var(--solar)}
   /* Statt Live-Pille: "Stand 07:37", davor das WLAN des Handys wie am Monitor */
@@ -75,7 +75,7 @@
   .view{display:none;flex-direction:column;gap:12px} .view.active{display:flex}
   .pagehead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 4px 2px}
   .pagehead h2{font-family:var(--num);font-size:30px;font-weight:600;letter-spacing:-.6px}
-  .pagehead .sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .pagehead .sub{font-size:13px;color:var(--muted);margin-top:4px}
 
   /* ---------- Karten ---------- */
   .card{background:var(--card);border:1px solid var(--line2);border-radius:26px;padding:18px 20px}
@@ -129,30 +129,30 @@
   .today-card{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
   .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   .four.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .badge{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--onfeed);background:var(--feed);border-radius:99px;padding:3px 9px}
+  .badge{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--onfeed);background:var(--feed);border-radius:99px;padding:3px 9px}
   .fieldnote{margin-top:10px;font-size:11px;color:var(--dim);font-family:ui-monospace,monospace;word-break:break-all}
   .daychart{margin-top:4px}
   .daychart svg{display:block;width:100%;height:150px;overflow:visible}
   .daychart .gl{stroke:var(--line2);stroke-width:1}
   .daychart .hx{fill:var(--dim);font-size:9px}
   .daychart .soc{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:3 3;opacity:.75}
-  .dlegend{display:flex;gap:14px;margin-top:8px;font-size:11.5px;color:var(--muted)}
+  .dlegend{display:flex;gap:14px;margin-top:8px;font-size:12px;color:var(--muted)}
   .dlegend span{display:flex;align-items:center;gap:5px}
   .dlegend i{width:14px;height:2px;border-radius:2px;display:block}
   .four > div{display:flex;flex-direction:column;align-items:center;gap:3px}
-  .four .k{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .four .k{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);white-space:nowrap}
   .four .n{font-family:var(--num);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
   i.d{display:inline-block;width:6px;height:6px;border-radius:50%;flex:none}
 
   /* ---------- Hinweise ---------- */
-  .msg{background:var(--errBg);border:1px solid var(--errLn);color:var(--errTx);border-radius:16px;padding:12px 14px;font-size:13.5px;display:none;line-height:1.4}
-  .note{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:18px;background:var(--noteBg);border:1px solid var(--line2);font-size:12.5px;line-height:1.45;color:var(--noteTx)}
+  .msg{background:var(--errBg);border:1px solid var(--errLn);color:var(--errTx);border-radius:16px;padding:12px 14px;font-size:14px;display:none;line-height:1.4}
+  .note{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:18px;background:var(--noteBg);border:1px solid var(--line2);font-size:13px;line-height:1.45;color:var(--noteTx)}
   .note svg{flex:none;width:18px;height:18px;margin-top:1px}
   .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
   .foot{font-size:12px;color:var(--dim);text-align:center;padding-top:4px}
 
   /* ---------- Knöpfe ---------- */
-  .btn{height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:13.5px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .btn{height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
   .btn svg{width:17px;height:17px}
   .btn.primary{height:50px;border:0;border-radius:16px;background:var(--bat);color:var(--onbat);font-size:15px;font-weight:600}
   .btn.secondary{height:50px;border-radius:16px;border-color:var(--line3);background:var(--card2);font-size:15px;font-weight:600}
@@ -161,7 +161,7 @@
   .btn.apply.on{border-color:transparent;background:var(--bat);color:var(--onbat)}
   .btn:disabled{cursor:default}
   .resetable{color:var(--muted2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-  .btn.small{height:34px;padding:0 12px;font-size:12.5px;border-radius:10px}
+  .btn.small{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
   .btn:disabled{opacity:.5}
   .wide-btn{width:100%}
   .btn.update{background:var(--solar);border-color:var(--solar);color:#1d1400;font-weight:600}   /* Update da: gelb wie am Monitor */
@@ -182,24 +182,24 @@
   .bw{height:170px;width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
   .bw i{display:block;width:100%;border-radius:10px 10px 4px 4px;opacity:.4}
   .bw span{font-size:11px;color:var(--muted)}
-  .bc em{font-style:normal;font-size:11.5px;color:var(--muted)}
+  .bc em{font-style:normal;font-size:12px;color:var(--muted)}
   .bc.sel i{opacity:1} .bc.sel span,.bc.sel em{color:var(--text);font-weight:600}
-  table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-top:6px}
   td,th{padding:11px 4px;border-top:1px solid var(--line2);text-align:right}
-  th{border-top:0;padding:8px 4px;font-size:11.5px;color:var(--muted);font-weight:400;white-space:nowrap}
+  th{border-top:0;padding:8px 4px;font-size:12px;color:var(--muted);font-weight:400;white-space:nowrap}
   th i.d{margin-right:5px;vertical-align:1px}
   td:first-child,th:first-child{text-align:left;color:var(--muted2)}
   tr.cur td{font-weight:600;color:var(--text)}
   .life{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin-top:14px}
   .life > div{display:flex;flex-direction:column;gap:4px}
-  .life .k{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+  .life .k{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
   .life .k i{display:block;width:8px;height:8px;border-radius:3px}
   .life .n{font-family:var(--num);font-size:24px;font-weight:600}
   .life .n small{font-family:Manrope,sans-serif;font-size:13px;font-weight:400;color:var(--muted)}
   details{border:1px dashed var(--line3);border-radius:16px;padding:0 18px;font-size:13px;color:var(--muted)}
   details summary{height:48px;display:flex;align-items:center;cursor:pointer;list-style:none}
   details summary::-webkit-details-marker{display:none}
-  details pre{white-space:pre-wrap;word-break:break-all;background:var(--card2);padding:10px;border-radius:10px;margin-bottom:14px;max-height:260px;overflow:auto;font-size:11.5px}
+  details pre{white-space:pre-wrap;word-break:break-all;background:var(--card2);padding:10px;border-radius:10px;margin-bottom:14px;max-height:260px;overflow:auto;font-size:12px}
 
   /* ---------- Steuerung ---------- */
   .ctl{display:flex;flex-direction:column;gap:14px}
@@ -207,7 +207,7 @@
   .bigval .num{font-size:52px;letter-spacing:-1.5px;line-height:1}
   .bigval .u{font-family:var(--num);font-size:20px;color:var(--muted)}
   input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--bat)}
-  .range-lbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);margin-top:-8px}
+  .range-lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:-8px}
   .presets{display:flex;gap:8px}
   .presets button{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card3);color:var(--muted2);font-size:13px;font-weight:600;cursor:pointer}
   .presets button.on{border-color:var(--bat);background:rgba(61,219,176,.14);color:var(--batText)}
@@ -216,12 +216,12 @@
   .usable span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted2)}
   .lim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .lim label{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:18px;background:var(--card3)}
-  .lim .t{font-size:12.5px;color:var(--muted)}
+  .lim .t{font-size:13px;color:var(--muted)}
   .lim .v{font-family:var(--num);font-size:26px;font-weight:600}
   .lim .r{font-size:11px;color:var(--dim)}
   .ac-head{display:flex;justify-content:space-between;align-items:center;gap:16px}
   .ac-head .t{font-size:15px;font-weight:600}
-  .ac-head .s{font-size:12.5px;color:var(--muted);line-height:1.4;margin-top:4px}
+  .ac-head .s{font-size:13px;color:var(--muted);line-height:1.4;margin-top:4px}
   #acBox{border-top:1px solid var(--line2);padding-top:14px;flex-direction:column;gap:10px}
   .switch{position:relative;width:56px;height:34px;flex:none;display:block;margin:0}
   .switch input{opacity:0;width:0;height:0;position:absolute}
@@ -260,7 +260,7 @@
   #demoSel .btn.on,#landSel .btn.on{background:var(--bat);border-color:var(--bat);color:#052219;font-weight:600}
   #demoSel .btn.jetzt:not(.on){border-color:var(--bat);color:var(--bat)}
   .devhead{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--batText);padding:14px 6px 0}
-  .dtitle{font-size:13.5px;font-weight:600;color:var(--text);margin-bottom:2px}
+  .dtitle{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px}
   /* Der Rohbericht ist Werkzeug, nicht Alltag – zugeklappt steht nur die Zeile da.
      Die allgemeine details-Regel weiter oben setzt einen gestrichelten Kasten; hier
      soll der Abschnitt aber aussehen wie die anderen Einstellungsblöcke. */
@@ -269,14 +269,14 @@
   .setgrp>.f:first-of-type,.setgrp>.dtitle+.f{margin-top:10px}
   details.setgrp{font-size:inherit;color:inherit}
   details.setgrp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;
-    gap:8px;font-size:13.5px;font-weight:600;color:var(--text);height:auto;
+    gap:8px;font-size:14px;font-weight:600;color:var(--text);height:auto;
     padding:0;-webkit-tap-highlight-color:transparent}
   details.setgrp>summary::-webkit-details-marker{display:none}
   details.setgrp>summary::after{content:'';width:7px;height:7px;margin-left:auto;
     border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);
     transform:rotate(45deg) translate(-2px,-2px);transition:transform .18s}
   details.setgrp[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
-  .drow{font-size:12.5px;margin:4px 0 10px}
+  .drow{font-size:13px;margin:4px 0 10px}
   .legrow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;margin:0;background:none;border:0;color:var(--text);text-decoration:none;font:inherit;font-size:14px;text-align:left;min-height:48px;cursor:pointer}
   .legcard .legrow + .legrow{border-top:1px solid var(--line)}
   .geraete .gstat{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-top:10px}
@@ -287,7 +287,7 @@
   .legrow.update{color:var(--solar);font-weight:600} .legrow.update svg{color:var(--solar)}
   .legrow svg{flex:none;color:var(--bat)}
   .legrow .chev{margin-left:auto;color:var(--muted)}
-  .f{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 6px}
+  .f{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
   .dtitle + .f{margin-top:10px}
   input:not([type]),input[type=text],input[type=email],input[type=password]{width:100%;height:46px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:15px;font-family:inherit}
   input:focus{outline:2px solid var(--bat);outline-offset:1px}
@@ -301,7 +301,7 @@
   .steps i.on{background:var(--bat)}
   .steps i.run{background:var(--bat);opacity:.45;animation:pulse 1s ease-in-out infinite}
   @keyframes pulse{50%{opacity:.9}}
-  .stepnote{font-size:11.5px;color:var(--muted);margin-bottom:8px;min-height:15px}
+  .stepnote{font-size:12px;color:var(--muted);margin-bottom:8px;min-height:15px}
   .zrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
   .zrow:first-of-type{border-top:0}
   .zrow>span{color:var(--muted);font-size:13px}
@@ -348,13 +348,13 @@
   #cfgListe{margin:0 0 10px;line-height:1.5}
   .schritt{display:flex;align-items:center;gap:10px;margin:14px 0 6px}
   .snr{flex:0 0 26px;height:26px;border-radius:50%;background:var(--bat);color:#052219;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
-  .schritt b{font-size:15.5px}
+  .schritt b{font-size:16px}
   .muster{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-28deg);font:800 64px/1 Manrope,sans-serif;letter-spacing:.12em;color:rgba(232,180,76,.28);border:5px solid rgba(232,180,76,.28);border-radius:14px;padding:6px 18px;pointer-events:none}
   .zgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .zk{padding:12px 12px 6px;border-radius:20px} .zk .card-head .lbl{font-size:12.5px} .zk .card-head .info{font-size:11.5px}
-  .zk .zrow{font-size:12.5px;padding:6px 0;gap:6px} .zk .zrow b{font-size:13px;white-space:nowrap} .zk .zhint{font-size:11px;margin-top:4px}
+  .zk{padding:12px 12px 6px;border-radius:20px} .zk .card-head .lbl{font-size:13px} .zk .card-head .info{font-size:12px}
+  .zk .zrow{font-size:13px;padding:6px 0;gap:6px} .zk .zrow b{font-size:13px;white-space:nowrap} .zk .zhint{font-size:11px;margin-top:4px}
   .zbot{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;padding:12px 14px;border-radius:20px}
-  .zbot span{display:block;font-size:11.5px;color:var(--muted)} .zbot b{display:block;font-size:14px;margin-top:3px} .zbot div:nth-child(n+2){text-align:right}
+  .zbot span{display:block;font-size:12px;color:var(--muted)} .zbot b{display:block;font-size:14px;margin-top:3px} .zbot div:nth-child(n+2){text-align:right}
   .zsec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 2px -4px}
   .zsec b{font-size:15px;font-weight:600}
   .zsec span{font-size:12px;color:var(--muted)}
@@ -591,12 +591,12 @@
 
   <div class="devhead" data-i18n="d_grp_plant">Meine Anlage</div>
   <div class="card setgrp">
-    <div class="f" data-i18n="d_peak">Modulleistung je Eingang (Wp)</div>
+    <div class="f" data-i18n="d_peak">Modulleistung je Eingang</div>
     <div class="pvgrid" id="peakGrid">
-      <label><span>PV1</span><input id="inPeak0" inputmode="numeric" placeholder="200"></label>
-      <label><span>PV2</span><input id="inPeak1" inputmode="numeric" placeholder="200"></label>
-      <label id="peakCell2"><span>PV3</span><input id="inPeak2" inputmode="numeric" placeholder="200"></label>
-      <label id="peakCell3"><span>PV4</span><input id="inPeak3" inputmode="numeric" placeholder="200"></label>
+      <label><span>PV1 [Wp]</span><input id="inPeak0" inputmode="numeric" placeholder="200"></label>
+      <label><span>PV2 [Wp]</span><input id="inPeak1" inputmode="numeric" placeholder="200"></label>
+      <label id="peakCell2"><span>PV3 [Wp]</span><input id="inPeak2" inputmode="numeric" placeholder="200"></label>
+      <label id="peakCell3"><span>PV4 [Wp]</span><input id="inPeak3" inputmode="numeric" placeholder="200"></label>
     </div>
     <div class="hint" id="peakSum"></div>
     <label class="f" for="inCap" data-i18n="d_cap">Akku-Kapazität (Wh)</label>
@@ -658,7 +658,7 @@
     <a class="legrow" id="lnkAdapter" href="https://amzn.eu/d/0coYVpfM" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3h3l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span data-i18n="tm_adapter">90°-Winkeladapter (USB-C) bei Amazon</span><span class="chev" aria-hidden="true">›</span></a>
     <a class="legrow" id="lnkStand" href="https://makerworld.com/de/models/3551081-guition-4-esp32-s3-4848s040-stand-usb-c-out-back" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7"/><path d="M12 11.5v10"/></svg><span data-i18n="tm_stand">Ständer zum 3D-Drucken – von zervez (MakerWorld)</span><span class="chev" aria-hidden="true">›</span></a>
     <a class="legrow" id="lnkHalter" href="https://s.click.aliexpress.com/e/_EGaIUo6" rel="noopener sponsored"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3h3l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 7H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span data-i18n="tm_halter">Ohne 3D-Drucker: fertige Halterung bei AliExpress*</span><span class="chev" aria-hidden="true">›</span></a>
-    <div class="hint" style="margin:0 0 4px;font-size:11.5px" data-i18n="tm_ad">*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.</div>
+    <div class="hint" style="margin:0 0 4px;font-size:12px" data-i18n="tm_ad">*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.</div>
     <div class="hint" style="margin:2px 0 6px" data-i18n="bau_1_hint">Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.</div>
   </div>
   <div class="card setgrp" id="secMonitor" style="display:none">
@@ -834,7 +834,7 @@
       <button class="linkbtn" id="btnBoardNeu" data-i18n="fl_neu">Erneut prüfen</button>
       <div class="fstep"><span class="snr">2</span><span data-i18n="fl_2">Einstellungen prüfen</span></div>
       <div class="cfgbox" id="cfgBox">
-        <label class="cfgchk"><input type="checkbox" id="cfgMit" checked> <span data-i18n="m_cfg_t">Meine Einstellungen mitgeben</span></label>
+        <label class="cfgchk"><input type="checkbox" id="cfgMit" checked> <span data-i18n="m_cfg_t">Einstellungen aus dieser App mitflashen</span></label>
         <div class="hint" id="cfgListe"></div>
         <div class="hint" id="cfgWlanHint" data-i18n="m_cfg_wlan" style="margin:0">Das WLAN wählst du danach am PV-Monitor.</div>
       </div>
@@ -1117,12 +1117,12 @@
       d_grp_plant:'Meine Anlage', d_lang:'Sprache', d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Nach Update suchen', update_to:n=>`Jetzt updaten auf Build ${n}`,
       d_dev:'Gerät im WLAN', d_ip:'IP-Adresse des SolarFlow', d_search:'Suchen',
-      d_cap:'Akku-Kapazität (Wh)', d_peak:'Modulleistung je Eingang (Wp)',
+      d_cap:'Akku-Kapazität [Wh]', d_peak:'Modulleistung je Eingang',
       d_peak_sum:(w, n) => `Zusammen ${w} Wp an ${n} Eingängen. Daran füllt sich jeder Bogen im Solarkreis.`,
       d_peak_max:(m, e) => `Der Eingang selbst verträgt ${m} W; Zendure empfiehlt Module bis ${e} Wp je Eingang, weil sie ihre Nennleistung selten erreichen.`, d_int:'Aktualisierung alle … Sekunden (min. 3)',
       d_acct:'Zendure-Konto (für Statistik)', d_logout:'Abmelden', d_mail:'E-Mail', d_pw:'Passwort',
       d_pw_hint:'Wird nur auf diesem Handy gespeichert und nur an Zendure gesendet.',
-      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'Das WLAN wählst du danach am PV-Monitor.', m_cfg_t:'Meine Einstellungen mitgeben', m_cfg_none:'Noch nichts eingerichtet – der PV-Monitor fragt alles selbst ab.', m_cfg_ok:'Einstellungen übertragen ✓', m_cfg_fail:'Einstellungen kamen nicht an – bitte am PV-Monitor einrichten.', cfg_sp:'Speicher', cfg_zl:'Smart Meter', cfg_ort:'Ort', cfg_spr:'Sprache', cfg_mod:'Module', cfg_akku:'Akku', bau_title:'So baust du deinen PV-Monitor', bau_1:'Bauteile besorgen', bau_1_hint:'Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.', bau_2:'Firmware aufspielen (flashen)', bau_3:'Zusammenbauen', bau_3_hint:'3D-Ständer: Display um 90° gedreht in den Rahmen schieben, USB-C-Buchse nach unten, 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display aufsetzen – ohne Schrauben. Fertige Halterung: Display in normaler Lage einsetzen und am PV-Monitor beim Einrichten oder unter Einstellungen → Firmware auf „↻ 90°“ tippen.', bau_4:'Strom anschließen – fertig', bau_4_hint:'Der PV-Monitor zeigt kurz das Intro und fragt dann nach dem WLAN. Hast du die Einstellungen mitgegeben, kennt er deinen Speicher schon und zeigt gleich den Energiefluss – sonst sucht er ihn selbst.', m_flash_go:'Jetzt flashen', tm_halter:'Ohne 3D-Drucker: fertige Halterung bei AliExpress*', bau_video:'Video: Zusammenbau mit 3D-Ständer (1 Minute)', fl_1:'Board per USB-C-Kabel ans Handy stecken', fl_neu:'Erneut prüfen', fl_2:'Einstellungen prüfen', fl_3:'Flashen – etwa 1 Minute, Kabel nicht ziehen', mon_lbl:'Vorschau', m_flash:'PV-Monitor flashen',
+      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'Das WLAN wählst du danach am PV-Monitor.', m_cfg_t:'Einstellungen aus dieser App mitflashen', m_cfg_none:'Noch nichts eingerichtet – der PV-Monitor fragt alles selbst ab.', m_cfg_ok:'Einstellungen übertragen ✓', m_cfg_fail:'Einstellungen kamen nicht an – bitte am PV-Monitor einrichten.', cfg_sp:'Speicher', cfg_zl:'Smart Meter', cfg_ort:'Ort', cfg_spr:'Sprache', cfg_mod:'Module', cfg_akku:'Akku', bau_title:'So baust du deinen PV-Monitor', bau_1:'Bauteile besorgen', bau_1_hint:'Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.', bau_2:'Firmware aufspielen (flashen)', bau_3:'Zusammenbauen', bau_3_hint:'3D-Ständer: Display um 90° gedreht in den Rahmen schieben, USB-C-Buchse nach unten, 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display aufsetzen – ohne Schrauben. Fertige Halterung: Display in normaler Lage einsetzen und am PV-Monitor beim Einrichten oder unter Einstellungen → Firmware auf „↻ 90°“ tippen.', bau_4:'Strom anschließen – fertig', bau_4_hint:'Der PV-Monitor zeigt kurz das Intro und fragt dann nach dem WLAN. Hast du die Einstellungen mitgegeben, kennt er deinen Speicher schon und zeigt gleich den Energiefluss – sonst sucht er ihn selbst.', m_flash_go:'Jetzt flashen', tm_halter:'Ohne 3D-Drucker: fertige Halterung bei AliExpress*', bau_video:'Video: Zusammenbau mit 3D-Ständer (1 Minute)', fl_1:'Board per USB-C-Kabel ans Handy stecken', fl_neu:'Erneut prüfen', fl_2:'Einstellungen prüfen', fl_3:'Flashen – etwa 1 Minute, Kabel nicht ziehen', mon_lbl:'Vorschau', m_flash:'PV-Monitor flashen',
       m_lock:'Bereich wieder verbergen',
       m_hint:'Spielt die Firmware auf den PV-Monitor. Board mit einem USB-C-Kabel ans Handy stecken, dann flashen. Danach holt sich der PV-Monitor seine Updates selbst über WLAN.',
       m_open:'PV-Monitor-Bereich freigeschaltet', m_shut:'PV-Monitor-Bereich verborgen',
@@ -1278,12 +1278,12 @@
       d_grp_plant:'Моя установка', d_lang:'Язык', d_app:'Приложение', d_version:'Версия __APPVERSION__',
       check_update:'Проверить обновление', update_to:n=>`Обновить до сборки ${n}`,
       d_dev:'Устройство в сети Wi-Fi', d_ip:'IP-адрес SolarFlow', d_search:'Найти',
-      d_cap:'Ёмкость аккумулятора (Вт·ч)', d_peak:'Мощность модуля на каждом входе (Вт·п)',
+      d_cap:'Ёмкость аккумулятора [Вт·ч]', d_peak:'Мощность модуля на каждом входе',
       d_peak_sum:(w, n) => `Всего ${w} Вт·п на ${n} входах. По этим значениям заполняется каждая дуга.`,
       d_peak_max:(m, e) => `Сам вход рассчитан на ${m} Вт; Zendure рекомендует модули до ${e} Вт·п на вход — номинал достигается редко.`, d_int:'Обновление каждые … секунд (мин. 3)',
       d_acct:'Учётная запись Zendure (для статистики)', d_logout:'Выйти', d_mail:'Эл. почта', d_pw:'Пароль',
       d_pw_hint:'Сохраняется только на этом телефоне и передаётся только в Zendure.',
-      m_code:'Код', m_title:'PV-Monitor', m_cfg_wlan:'Wi-Fi затем выберите на PV-Monitor.', m_cfg_t:'Передать мои настройки', m_cfg_none:'Пока ничего не настроено – PV-Monitor всё спросит сам.', m_cfg_ok:'Настройки переданы ✓', m_cfg_fail:'Настройки не дошли – настройте на PV-Monitor.', cfg_sp:'Накопитель', cfg_zl:'Счётчик', cfg_ort:'Место', cfg_spr:'Язык', cfg_mod:'Модули', cfg_akku:'АКБ', bau_title:'Как собрать PV-Monitor', bau_1:'Купить детали', bau_1_hint:'Плюс кабель USB-C и USB-блок питания (5 В), как для телефона.', bau_2:'Записать прошивку', bau_3:'Собрать', bau_3_hint:'3D-подставка: вставьте дисплей в рамку, повернув на 90°, разъёмом USB-C вниз, вставьте угловой адаптер 90°, проведите кабель через основание и поставьте дисплей – без винтов. Готовый держатель: вставьте дисплей в обычном положении и на PV-Monitor при настройке или в «Настройки → Прошивка» нажмите «↻ 90°».', bau_4:'Подключить питание – готово', bau_4_hint:'PV-Monitor коротко покажет заставку и спросит Wi-Fi. Если вы передали настройки, он уже знает ваш накопитель и сразу покажет поток энергии – иначе найдёт его сам.', m_flash_go:'Прошить сейчас', tm_halter:'Без 3D-принтера: готовый держатель на AliExpress*', bau_video:'Видео: сборка с 3D-подставкой (1 минута)', fl_1:'Подключите плату к телефону кабелем USB-C', fl_neu:'Проверить снова', fl_2:'Проверьте настройки', fl_3:'Прошивка – около 1 минуты, не отключайте кабель', mon_lbl:'Предпросмотр', m_flash:'Прошить PV-Monitor',
+      m_code:'Код', m_title:'PV-Monitor', m_cfg_wlan:'Wi-Fi затем выберите на PV-Monitor.', m_cfg_t:'Прошить вместе с настройками из этого приложения', m_cfg_none:'Пока ничего не настроено – PV-Monitor всё спросит сам.', m_cfg_ok:'Настройки переданы ✓', m_cfg_fail:'Настройки не дошли – настройте на PV-Monitor.', cfg_sp:'Накопитель', cfg_zl:'Счётчик', cfg_ort:'Место', cfg_spr:'Язык', cfg_mod:'Модули', cfg_akku:'АКБ', bau_title:'Как собрать PV-Monitor', bau_1:'Купить детали', bau_1_hint:'Плюс кабель USB-C и USB-блок питания (5 В), как для телефона.', bau_2:'Записать прошивку', bau_3:'Собрать', bau_3_hint:'3D-подставка: вставьте дисплей в рамку, повернув на 90°, разъёмом USB-C вниз, вставьте угловой адаптер 90°, проведите кабель через основание и поставьте дисплей – без винтов. Готовый держатель: вставьте дисплей в обычном положении и на PV-Monitor при настройке или в «Настройки → Прошивка» нажмите «↻ 90°».', bau_4:'Подключить питание – готово', bau_4_hint:'PV-Monitor коротко покажет заставку и спросит Wi-Fi. Если вы передали настройки, он уже знает ваш накопитель и сразу покажет поток энергии – иначе найдёт его сам.', m_flash_go:'Прошить сейчас', tm_halter:'Без 3D-принтера: готовый держатель на AliExpress*', bau_video:'Видео: сборка с 3D-подставкой (1 минута)', fl_1:'Подключите плату к телефону кабелем USB-C', fl_neu:'Проверить снова', fl_2:'Проверьте настройки', fl_3:'Прошивка – около 1 минуты, не отключайте кабель', mon_lbl:'Предпросмотр', m_flash:'Прошить PV-Monitor',
       m_lock:'Снова скрыть раздел',
       m_hint:'Записывает прошивку на PV-Monitor. Подключите плату к телефону кабелем USB-C и запустите прошивку. Дальше PV-Monitor обновляется сам по Wi-Fi.',
       m_open:'Раздел «PV-Monitor» открыт', m_shut:'Раздел «PV-Monitor» скрыт',
@@ -1438,12 +1438,12 @@
       d_grp_plant:'My system', d_lang:'Language', d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Check for update', update_to:n=>`Update now to build ${n}`,
       d_dev:'Device on Wi-Fi', d_ip:'IP address of the SolarFlow', d_search:'Search',
-      d_cap:'Battery capacity (Wh)', d_peak:'Module power per input (Wp)',
+      d_cap:'Battery capacity [Wh]', d_peak:'Module power per input',
       d_peak_sum:(w, n) => `Together ${w} Wp on ${n} inputs. Each arc in the solar circle fills up to this.`,
       d_peak_max:(m, e) => `The input itself handles ${m} W; Zendure recommends modules up to ${e} Wp per input, because they rarely reach their rated power.`, d_int:'Refresh every … seconds (min. 3)',
       d_acct:'Zendure account (for statistics)', d_logout:'Log out', d_mail:'Email', d_pw:'Password',
       d_pw_hint:'Stored only on this phone and sent only to Zendure.',
-      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'You then choose the Wi-Fi on the PV-Monitor.', m_cfg_t:'Send my settings along', m_cfg_none:'Nothing set up yet – the PV-Monitor will ask for everything itself.', m_cfg_ok:'Settings transferred ✓', m_cfg_fail:'Settings did not arrive – please set up on the PV-Monitor.', cfg_sp:'Battery', cfg_zl:'Smart meter', cfg_ort:'Location', cfg_spr:'Language', cfg_mod:'Modules', cfg_akku:'Battery', bau_title:'How to build your PV-Monitor', bau_1:'Get the parts', bau_1_hint:'Plus a USB-C cable and a USB power adapter (5 V), like for a phone.', bau_2:'Install the firmware (flash)', bau_3:'Assemble', bau_3_hint:'3D-printed stand: slide the display into the frame rotated by 90°, USB-C socket facing down, plug in the 90° adapter, route the cable through the base and set the display on – no screws. Ready-made holder: insert the display in its normal orientation and tap “↻ 90°” on the PV-Monitor during setup or under Settings → Firmware.', bau_4:'Connect power – done', bau_4_hint:'The PV-Monitor briefly shows the intro and then asks for the Wi-Fi. If you sent your settings along, it already knows your battery and shows the energy flow right away – otherwise it finds it itself.', m_flash_go:'Flash now', tm_halter:'No 3D printer: ready-made holder on AliExpress*', bau_video:'Video: assembly with the 3D-printed stand (1 minute)', fl_1:'Connect the board to the phone with a USB-C cable', fl_neu:'Check again', fl_2:'Check the settings', fl_3:'Flash – about 1 minute, do not unplug the cable', mon_lbl:'Preview', m_flash:'Flash PV-Monitor',
+      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'You then choose the Wi-Fi on the PV-Monitor.', m_cfg_t:'Flash with the settings from this app', m_cfg_none:'Nothing set up yet – the PV-Monitor will ask for everything itself.', m_cfg_ok:'Settings transferred ✓', m_cfg_fail:'Settings did not arrive – please set up on the PV-Monitor.', cfg_sp:'Battery', cfg_zl:'Smart meter', cfg_ort:'Location', cfg_spr:'Language', cfg_mod:'Modules', cfg_akku:'Battery', bau_title:'How to build your PV-Monitor', bau_1:'Get the parts', bau_1_hint:'Plus a USB-C cable and a USB power adapter (5 V), like for a phone.', bau_2:'Install the firmware (flash)', bau_3:'Assemble', bau_3_hint:'3D-printed stand: slide the display into the frame rotated by 90°, USB-C socket facing down, plug in the 90° adapter, route the cable through the base and set the display on – no screws. Ready-made holder: insert the display in its normal orientation and tap “↻ 90°” on the PV-Monitor during setup or under Settings → Firmware.', bau_4:'Connect power – done', bau_4_hint:'The PV-Monitor briefly shows the intro and then asks for the Wi-Fi. If you sent your settings along, it already knows your battery and shows the energy flow right away – otherwise it finds it itself.', m_flash_go:'Flash now', tm_halter:'No 3D printer: ready-made holder on AliExpress*', bau_video:'Video: assembly with the 3D-printed stand (1 minute)', fl_1:'Connect the board to the phone with a USB-C cable', fl_neu:'Check again', fl_2:'Check the settings', fl_3:'Flash – about 1 minute, do not unplug the cable', mon_lbl:'Preview', m_flash:'Flash PV-Monitor',
       m_lock:'Hide section again',
       m_hint:'Installs the firmware on the PV-Monitor. Connect the board to the phone with a USB-C cable, then flash. After that, the PV-Monitor fetches its updates over Wi-Fi by itself.',
       m_open:'PV-Monitor section unlocked', m_shut:'PV-Monitor section hidden',
