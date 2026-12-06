@@ -266,20 +266,30 @@ struct Oberflaeche {
     L.text(x + 54, y + 21, "90°", R140, C_TEXT, 1);
     knopf(x - 6, y - 10, bw + 12, bh + 20, K_DREHEN);
   }
+  // Kleiner Kopf der Unterseiten: Pfeil und Titel sind gemeinsam der Zurück-Knopf
+  void kopfZurueck(Leinwand &L, const char *t, bool knopfDa = true) {
+    if (knopfDa) {
+      ikone(L, IK_ZURUECK, 12, 14, 1.1f, 2.2f, C_MUTED2);
+      knopf(4, 4, 46 + Leinwand::breite(t, S200) + 6, 48, K_ZURUECK);
+    }
+    L.text(46, 37, t, S200, C_TEXT);
+  }
   void titel(Leinwand &L, const char *t, const char *unter, bool zurueck) {
     float x = 20;
     if (zurueck) {
       ikone(L, IK_ZURUECK, 14, 16, 1.2f, 2.2f, C_MUTED2);
-      knopf(0, 0, 60, 56, K_ZURUECK);
       x = 48;
+      knopf(4, 4, x + Leinwand::breite(t, S220) + 8, 52, K_ZURUECK);   // Pfeil und Wort zusammen (Eugen 6.12.)
     }
     L.text(x, 44, t, S220, C_TEXT);
     if (unter) L.text(20, 66, unter, R130, C_MUTED);
     // Beim ersten Einrichten: Schritt überspringen (z. B. kein 2,4-GHz-WLAN oder
     // Speicher noch nicht da). Fehlendes zeigen die Einstellungen grün an.
     if (einrichtung) {
-      L.text(456, 42, T(T_SPAETER), R150, C_MUTED2, 2);
-      knopf(360, 0, 120, 60, K_SPAETER);
+      float bw = Leinwand::breite(T(T_SPAETER), R150) + 32;
+      L.rund(460 - bw, 22, bw, 30, 15, C_CARD2);
+      L.text(460 - bw / 2, 43, T(T_SPAETER), R150, C_TEXT, 1);
+      knopf(450 - bw, 0, bw + 30, 64, K_SPAETER);
     }
   }
   void taste(Leinwand &L, float x, float y, float w, float h, const char *t, const Schrift &f,
@@ -797,7 +807,7 @@ struct Oberflaeche {
     while (*p) {
       const char *w = p; while (*w && *w != ' ') w++;          // nächstes Wort
       char probe[128]; snprintf(probe, sizeof probe, "%.*s%s%.*s", n, z, n ? " " : "", (int)(w - p), p);
-      if (n && Leinwand::breite(probe, f) > breit) { z[n] = 0; L.text(x, y, z, f, c); y += f.gross * 1.5f; n = 0; continue; }
+      if (n && Leinwand::breite(probe, f) > breit) { z[n] = 0; L.text(x, y, z, f, c); y += f.asc + f.desc + 6; n = 0; continue; }
       n = snprintf(z, sizeof z, "%s", probe); if (n >= (int)sizeof z) n = sizeof z - 1;
       p = *w ? w + 1 : w;
     }
@@ -812,7 +822,7 @@ struct Oberflaeche {
   // Solange gesucht wird: ein Ring wie der Akku im Fluss, auf dem ein Bogen kreist –
   // sonst wirkt der Monitor wie hängengeblieben (Eugen 6.12.). Die Seite steht still,
   // nur das kleine Feld des Rings wird neu gezeichnet (wie die Striche im Fluss).
-  static const int PKT_X = 200, PKT_Y = 160, PKT_W = 80, PKT_H = 80;
+  static const int PKT_X = 200, PKT_Y = 280, PKT_W = 80, PKT_H = 80;
   static void suchPunkte(Leinwand &L, uint32_t ms) {
     const float cx = PKT_X + PKT_W / 2, cy = PKT_Y + PKT_H / 2, r = 32, st = 7;
     float a = (ms * 3 / 10) % 360;                    // eine Umdrehung in 1,2 s
@@ -823,7 +833,7 @@ struct Oberflaeche {
   void suchkreis(Leinwand &L, const char *text) {
     suchAnim = true;
     suchPunkte(L, 0);
-    L.text(240, 276, text, R150, C_MUTED, 1);
+    L.text(240, 220, text, R150, C_MUTED, 1);
   }
 
   // ===================== Einrichten: Sprache und Land (Schritt 1) =====================
@@ -831,7 +841,7 @@ struct Oberflaeche {
   void start(Leinwand &L, const Lage &g) {
     char s1[32]; snprintf(s1, sizeof s1, T(T_SCHRITT), 1);
     titel(L, T(T_START_T), s1, false);
-    drehKnopf(L, 300, 22);
+    drehKnopf(L, 286, 22);
     float y = 92;
     L.karte(20, y, 440, 142, 16, C_CARD, C_LINE2);
     L.text(34, y + 31, T(T_SPRACHE), R130, C_MUTED);
@@ -842,7 +852,7 @@ struct Oberflaeche {
     feld(L, 150, y + 90, 145, e->plz[0] ? e->plz : "–", K_FELD, 6, false);
     L.text(446, y + 113, T(e->zone ? T_PLZ_4 : T_PLZ_5), R120, C_DIM, 2);
     umbruch(L, 34, 268, 412, T(T_START_INFO), R130, C_MUTED);
-    taste(L, 20, 372, 440, 52, T(T_WEITER), S150, C_BAT, C_ONBAT, K_WEITER_START, 0);
+    taste(L, 20, 372, 440, 52, T(T_WEITER), S200, C_BAT, C_ONBAT, K_WEITER_START, 0);
   }
 
   // ===================== Einrichten: Meine Anlage (Schritt 5) =====================
@@ -864,7 +874,7 @@ struct Oberflaeche {
       feld(L, x, y + 52, fw, b, K_FELD, i < n ? i : 4, false);
     }
     umbruch(L, 34, 228, 412, T(T_ANLAGE_INFO), R130, C_MUTED);
-    taste(L, 20, 372, 440, 52, T(T_FERTIG), S150, C_BAT, C_ONBAT, K_FERTIG, 0);
+    taste(L, 20, 372, 440, 52, T(T_FERTIG), S200, C_BAT, C_ONBAT, K_FERTIG, 0);
   }
 
   // ===================== WLAN wählen =====================
@@ -878,7 +888,7 @@ struct Oberflaeche {
     if (g.scanLaeuft) snprintf(unter, sizeof unter, "%s · %s", s1, T(T_SUCHE_NETZE));
     else { snprintf(s2, sizeof s2, T(T_NETZE_GEFUNDEN), g.netzAnz); snprintf(unter, sizeof unter, "%s · %s", s1, s2); }
     titel(L, T(T_WLAN_WAEHLEN), unter, !einrichtung);
-    drehKnopf(L, einrichtung ? 300 : 380, 22);   // steht das Bild falsch herum? gleich hier drehen
+    drehKnopf(L, einrichtung ? 286 : 380, 22);   // steht das Bild falsch herum? gleich hier drehen
     if (g.scanLaeuft) {
       suchkreis(L, T(T_SUCHE_NETZE));
       taste(L, 20, 372, 215, 52, T(T_NEU_SUCHEN), R150, C_CARD, C_DIM, 0, 0);     // während der Suche ohne Wirkung
@@ -908,8 +918,7 @@ struct Oberflaeche {
     char unter[80], s1[32];
     snprintf(s1, sizeof s1, T(T_SCHRITT), tastZweck == 1 ? 2 : 3);
     if (tastZweck == 0) snprintf(unter, sizeof unter, "%s · %s", s1, zielSsid); else snprintf(unter, sizeof unter, "%s", s1);
-    ikone(L, IK_ZURUECK, 12, 14, 1.1f, 2.2f, C_MUTED2); knopf(0, 0, 70, 56, K_ZURUECK);
-    L.text(46, 37, T(tastZweck == 0 ? T_PASSWORT : T_NETZNAME), S200, C_TEXT);
+    kopfZurueck(L, T(tastZweck == 0 ? T_PASSWORT : T_NETZNAME));
     L.text(46, 58, unter, R130, C_MUTED);
     // Eingabefeld
     L.rund(20, 72, 440, 50, 14, C_BAT); L.rund(21, 73, 438, 48, 13, C_CARD);
@@ -1011,28 +1020,36 @@ struct Oberflaeche {
     if (g.sucheLaeuft) snprintf(unter, sizeof unter, "%s · %s", s1, T(T_SUCHE_GERAETE));
     else { snprintf(s2, sizeof s2, T(T_N_GEFUNDEN), g.fundAnz); snprintf(unter, sizeof unter, "%s · %s", s1, s2); }
     titel(L, T(T_SPEICHER_SUCHEN), unter, !einrichtung);
-    if (g.sucheLaeuft && g.fundAnz == 0) suchkreis(L, T(T_SUCHE_GERAETE));
-    for (int i = 0; i < g.fundAnz && i < 3; i++) {     // drei Plätze, darunter die Zählerzeile
+    // Liste: Speicher (antippbar) und darunter der Smart Meter, beides sobald gefunden (Eugen 6.12.)
+    int zeile = 0;
+    for (int i = 0; i < g.fundAnz && i < 3; i++, zeile++) {
       const Fund &fd = g.funde[i];
-      float y = 88 + i * 66;
+      float y = 88 + zeile * 66;
       L.karte(20, y, 440, 56, 16, C_CARD, C_LINE2);
       char name[40]; produktName(fd.produkt, name, sizeof name);
       L.text(36, y + 34, fd.produkt[0] ? name : fd.host, R160, C_TEXT);
       L.text(444, y + 34, fd.ip, R140, C_MUTED2, 2);
       knopf(20, y, 440, 56, K_GERAET, i);
     }
-    if (!g.sucheLaeuft && g.fundAnz == 0) L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
-    // Smart Meter: wird bei derselben Suche gefunden und gleich übernommen
-    if (!g.sucheLaeuft && g.sucheMdns >= 0) {
-      char z[64];
-      if (g.zaehlerFund[0]) snprintf(z, sizeof z, "%s · %s", T(T_ZAEHLER_GEFUNDEN), g.zaehlerFund);
-      else snprintf(z, sizeof z, "%s", T(T_KEIN_ZAEHLER_GEF));
-      L.text(240, 322, z, R150, g.zaehlerFund[0] ? C_BAT : C_MUTED, 1);
+    if (g.zaehlerFund[0]) {
+      float y = 88 + zeile * 66;
+      L.karte(20, y, 440, 56, 16, C_CARD, C_LINE2);
+      L.text(36, y + 34, T(T_ZAEHLER_NAME), R160, C_TEXT);
+      L.text(444, y + 34, g.zaehlerFund, R140, C_MUTED2, 2);
+      zeile++;
     }
-    // Zählerzeile: zeigt am Bildschirm, an welcher Stelle eine Suche hängen bleibt
-    if (!g.sucheLaeuft && g.sucheMdns >= 0) {
-      char z[64]; snprintf(z, sizeof z, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort);
-      L.text(240, 352, z, R125, C_DIM, 1);
+    if (g.sucheLaeuft) {
+      if (zeile == 0) L.text(240, 220, T(T_SUCHE_GERAETE), R150, C_MUTED, 1);
+      if (zeile <= 3) { suchAnim = true; suchPunkte(L, 0); }        // Ring unter der Liste
+    } else {
+      if (g.fundAnz == 0) L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
+      else if (!g.zaehlerFund[0] && g.sucheMdns >= 0 && zeile < 4) L.text(240, 88 + zeile * 66 + 30, T(T_KEIN_ZAEHLER_GEF), R150, C_MUTED, 1);
+      // Beim Einrichten mit genau einem Speicher geht es gleich weiter, sonst Suchzahlen
+      if (einrichtung && g.fundAnz == 1) L.text(240, 352, T(T_GLEICH_WEITER), R150, C_BAT, 1);
+      else if (g.sucheMdns >= 0) {
+        char z[64]; snprintf(z, sizeof z, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort);
+        L.text(240, 352, z, R125, C_DIM, 1);
+      }
     }
     taste(L, 20, 372, 215, 52, T(T_NEU_SUCHEN), R150, C_CARD, g.sucheLaeuft ? C_DIM : C_MUTED2, g.sucheLaeuft ? 0 : K_NEU_SUCHEN, 0);
     taste(L, 245, 372, 215, 52, T(T_IP_EINTIPPEN), R150, C_CARD, C_MUTED2, K_IP, 0);
@@ -1043,8 +1060,7 @@ struct Oberflaeche {
     char t[48];
     if (zahlFeld < 4) snprintf(t, sizeof t, T(T_MP_PV), zahlFeld + 1);
     else snprintf(t, sizeof t, "%s", T(zahlFeld == 4 ? T_KAPAZITAET : zahlFeld == 6 ? T_PLZ : T_IP_ADRESSE));
-    ikone(L, IK_ZURUECK, 12, 14, 1.1f, 2.2f, C_MUTED2); knopf(0, 0, 70, 56, K_ZURUECK);
-    L.text(46, 37, t, S200, C_TEXT);
+    kopfZurueck(L, t);
     L.rund(20, 60, 440, 54, 14, C_BAT); L.rund(21, 61, 438, 52, 13, C_CARD);
     float tb = L.text(440, 96, eingabe, S220, C_TEXT, 2, true);
     (void)tb;
@@ -1117,8 +1133,7 @@ struct Oberflaeche {
   // ===================== Firmware-Update =====================
   void update(Leinwand &L, const Lage &g) {
     bool laeuft = g.updStatus == 2 || g.updStatus == 3;
-    if (!laeuft) { ikone(L, IK_ZURUECK, 12, 14, 1.1f, 2.2f, C_MUTED2); knopf(0, 0, 230, 56, K_ZURUECK); }
-    L.text(46, 37, T(T_FIRMWARE), S200, C_TEXT);
+    kopfZurueck(L, T(T_FIRMWARE), !laeuft);
     if (!laeuft) drehKnopf(L, 380, 18);         // Bild drehen – hier statt in den Einstellungen (Eugen 6.12.)
     char b[64];
     L.karte(20, 64, 440, 118, 16, C_CARD, C_LINE2);
@@ -1160,8 +1175,7 @@ struct Oberflaeche {
   }
   // Zurücksetzen: zwei Möglichkeiten, jede braucht zwei Tipps
   void zuruecksetzen(Leinwand &L, const Lage &g) {
-    ikone(L, IK_ZURUECK, 12, 14, 1.1f, 2.2f, C_MUTED2); knopf(0, 0, 230, 56, K_ZURUECK);
-    L.text(46, 37, T(T_ZURUECKSETZEN), S200, C_TEXT);
+    kopfZurueck(L, T(T_ZURUECKSETZEN));
     for (int i = 0; i < 2; i++) {
       float y = 70 + i * 170;
       L.karte(20, y, 440, 156, 16, C_CARD, C_LINE2);

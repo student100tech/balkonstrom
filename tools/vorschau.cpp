@@ -110,6 +110,15 @@ int main(int argc, char **argv) {
   g.updBuild = 99; g.build = 35; g.updStatus = 0; o.seite = S_EINST; o.zeichne(L, g); sichern(ziel + "_einst_upd2.ppm");
   sprache = 1; o.zeichne(L, g); sichern(ziel + "_einst_upd2_ru.ppm"); sprache = 0;
   g.updStatus = 1; o.zeichne(L, g); sichern(ziel + "_einst_pruefe.ppm"); g.updStatus = 0;
+  { Oberflaeche s3; s3.e = &e; s3.einrichtung = true; s3.gehe(S_SPEICHER); g.sucheLaeuft = true; g.fundAnz = 1; g.zaehlerFund[0] = 0;
+    s3.zeichne(L, g); Oberflaeche::suchPunkte(L, 500); sichern(ziel + "_speicher_live.ppm");
+    snprintf(g.zaehlerFund, 16, "192.168.1.60"); g.sucheLaeuft = false; g.sucheMdns = 1; s3.zeichne(L, g); sichern(ziel + "_speicher_fertig.ppm"); g.zaehlerFund[0] = 0; }
+  { // Zurück-Knopf hervorgehoben, wie beim Antippen am Board
+    Seite sn[] = {S_UPDATE, S_NETZE, S_ZAHL, S_TASTATUR, S_RESET, S_SPEICHER}; const char *nm[] = {"upd", "netze", "zahl", "tast", "reset", "speicher"};
+    for (int i = 0; i < 6; i++) { Oberflaeche s4; s4.e = &e; s4.gehe(sn[i]); g.updStatus = 0; s4.zeichne(L, g);
+      int k = s4.treffer(20, 30); if (k >= 0) L.hauch(s4.kn[k].x, s4.kn[k].y, s4.kn[k].w, s4.kn[k].h, 11, C_TEXT, 70);
+      sichern(ziel + "_zurueck_" + nm[i] + ".ppm"); }
+  }
   printf("fertig\n");
   return 0;
 }

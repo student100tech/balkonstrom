@@ -647,18 +647,28 @@ static void sucheSpeicher() {
   // brauchen nach einer kurz geöffneten und gleich wieder geschlossenen
   // Verbindung (dem Anklopfen) einen Moment, bevor sie wieder antworten.
   char zfund[16] = "";                             // gefundener Smart Meter
+  sperren(); lage.zaehlerFund[0] = 0; freigeben();
   auto aufnehmen = [&](const char *host, const char *ip) {
     for (int k = 0; k < anz; k++) if (!strcmp(tmp[k].ip, ip)) return;
     if (anz >= 6) return;
     int art = 0;
     for (int v = 0; v < 3 && !art; v++) { if (v) delay(600); art = frage(ip, probe, 3500); }
-    if (art == 2) { if (!zfund[0]) snprintf(zfund, sizeof zfund, "%s", ip); Serial.println("Suche: Smart Meter gefunden"); return; }
+    if (art == 2) {
+      if (!zfund[0]) {
+        snprintf(zfund, sizeof zfund, "%s", ip);
+        sperren(); snprintf(lage.zaehlerFund, sizeof lage.zaehlerFund, "%s", zfund); freigeben(); listeNeu = true;
+      }
+      Serial.println("Suche: Smart Meter gefunden"); return;
+    }
     if (art != 1) return;
     antworten++;
     Fund &f = tmp[anz++];
     snprintf(f.host, sizeof f.host, "%s", host);
     snprintf(f.ip, sizeof f.ip, "%s", ip);
     snprintf(f.produkt, sizeof f.produkt, "%s", probe.produkt);
+    // gleich zeigen, nicht erst am Ende der Suche (Eugen 6.12.)
+    sperren(); memcpy(lage.funde, tmp, sizeof(Fund) * anz); lage.fundAnz = anz; freigeben();
+    listeNeu = true;
   };
   // Der Speicher, der gerade Daten liefert, gehört immer dazu
   char akt[16]; sperren(); snprintf(akt, sizeof akt, "%s", ein.ip); freigeben();
@@ -1366,12 +1376,22 @@ void loop() {
   if (sucheFertig) {
     sucheFertig = false;
     sperren(); int n = lage.fundAnz; Fund f0 = lage.funde[0]; freigeben();
-    // Beim ersten Einrichten und genau einem Speicher: nichts zu entscheiden
-    if (ui.einrichtung && n == 1 && ui.seite == S_SPEICHER) {
-      snprintf(ein.ip, sizeof ein.ip, "%s", f0.ip); snprintf(ein.host, sizeof ein.host, "%s", f0.host);
-      snprintf(ein.produkt, sizeof ein.produkt, "%s", f0.produkt);
-      einstSichern(); ui.gehe(S_ANLAGE);              // Einrichten endet mit „Meine Anlage“
-    }
+    (void)n; (void)f0;
+  }
+  // Beim ersten Einrichten: Erst wenn die Suche ganz fertig ist (auch der Smart Meter),
+  // das Ergebnis 3 s zeigen und bei genau einem Speicher von selbst weiter zu
+  // „Meine Anlage“. Bei mehreren wählt man selbst (Eugen 6.12.).
+  {
+    static uint32_t fundSeit = 0;
+    sperren(); int n = lage.fundAnz; Fund f0 = lage.funde[0]; bool laeuft = lage.sucheLaeuft; freigeben();
+    if (ui.einrichtung && ui.seite == S_SPEICHER && n >= 1 && !laeuft) {
+      if (!fundSeit) fundSeit = jetzt;
+      else if (jetzt - fundSeit > 3000 && n == 1) {
+        snprintf(ein.ip, sizeof ein.ip, "%s", f0.ip); snprintf(ein.host, sizeof ein.host, "%s", f0.host);
+        snprintf(ein.produkt, sizeof ein.produkt, "%s", f0.produkt);
+        einstSichern(); ui.gehe(S_ANLAGE); fundSeit = 0;
+      }
+    } else fundSeit = 0;
   }
   if (listeNeu) { listeNeu = false; if (ui.seite == S_NETZE || ui.seite == S_SPEICHER || ui.seite == S_UPDATE || ui.seite == S_EINST) ui.neu = true; }
 
