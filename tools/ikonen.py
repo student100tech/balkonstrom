@@ -12,14 +12,11 @@ import math, re, pathlib
 ZIEL = pathlib.Path(__file__).resolve().parent.parent / 'firmware' / 'pvmonitor' / 'ikonen.h'
 
 IKONEN = {
-    # Lucide "solar-panel", 24er-Raster (App: translate(160 27) scale(1.25))
-    'IK_SOLAR': 'M11 2h2|m14.28 14-4.56 8|m21 22-1.558-4H4.558|M3 10v2 '
-                'M6.245 15.04A2 2 0 0 1 8 14h12a1 1 0 0 1 .864 1.505l-3.11 5.457A2 2 0 0 1 16 22H4a1 1 0 0 1-.863-1.506z '
-                'M7 2a4 4 0 0 1-4 4|m8.66 7.66 1.41 1.41',
-    # Lucide "house-plug" (App: translate(289 127) scale(1.25))
-    'IK_HAUS': 'M10 12V8.964|M14 12V8.964 '
-               'M15 12a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2a1 1 0 0 1 1-1z '
-               'M8.5 21H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-2',
+    # Phosphor "solar-panel" (regular, MIT), von 256 auf das 24er-Raster umgerechnet (Eugen 6.12.)
+    'IK_SOLAR': 'M3.75 9.75L5.25 9.75|M6.166 3.916L7.227 4.977|M12 1.5L12 3|M17.834 3.916L16.773 4.977|M20.25 9.75L18.75 9.75|M8.25 9.75A3.75 3.75 0 0 1 15.75 9.75|M2.25 20.25L6.066 13.5L17.934 13.5L21.75 20.25Z|M4.37 16.5L19.63 16.5|M14.283 13.5L15.75 20.25|M8.25 20.25L9.717 13.5',
+    # Lucide "house" (App: translate(289 127) scale(1.25)) – schlichtes Haus (Eugen 6.12.)
+    'IK_HAUS': 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8|'
+               'M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
     # Strommast, in App-Koordinaten
     'IK_MAST': 'M46 127 l-8 30|M46 127 l8 30|M37 135 h18|M40 145 h12',
     # Blitz in der Nabe, gefüllt, App-Koordinaten

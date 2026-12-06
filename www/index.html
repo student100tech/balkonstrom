@@ -10,7 +10,8 @@
      Latein und Kyrillisch, variabler Schnitt 200-800. -->
 <style>@font-face{font-family:Manrope;src:url(fonts/Manrope.woff) format('woff');
   font-weight:200 800;font-style:normal;font-display:block}</style>
-<!-- Icons „solar-panel“ und „house-plug“: Lucide (https://lucide.dev), ISC License, © Lucide Contributors -->
+<!-- Icon „house“: Lucide (https://lucide.dev), ISC License, © Lucide Contributors.
+     Icon „solar-panel“: Phosphor Icons (https://phosphoricons.com), MIT License, © 2023 Phosphor Icons -->
 <style>
   /* Farben seit 25.11.2026: Variante F ("Nacht & Gold") dunkel, Variante G
      ("Papier") hell - eigene Palette statt Netz rot / Haus lila, siehe
@@ -430,7 +431,7 @@
              der Modulleistung; die Beschriftung steht aussen am jeweiligen Bogen. -->
         <circle cx="175" cy="42" r="30.5" fill="var(--solarBg)"/>
         <g id="pvArcs" fill="none" stroke-width="5"></g>
-        <g id="solarIcon" transform="translate(160 27) scale(1.25)" fill="none" stroke="var(--solar)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2h2"/><path d="m14.28 14-4.56 8"/><path d="m21 22-1.558-4H4.558"/><path d="M3 10v2"/><path d="M6.245 15.04A2 2 0 0 1 8 14h12a1 1 0 0 1 .864 1.505l-3.11 5.457A2 2 0 0 1 16 22H4a1 1 0 0 1-.863-1.506z"/><path d="M7 2a4 4 0 0 1-4 4"/><path d="m8.66 7.66 1.41 1.41"/></g>
+        <g id="solarIcon" transform="translate(160 27) scale(1.25)" fill="none" stroke="var(--solar)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.75 9.75L5.25 9.75"/><path d="M6.166 3.916L7.227 4.977"/><path d="M12 1.5L12 3"/><path d="M17.834 3.916L16.773 4.977"/><path d="M20.25 9.75L18.75 9.75"/><path d="M8.25 9.75A3.75 3.75 0 0 1 15.75 9.75"/><path d="M2.25 20.25L6.066 13.5L17.934 13.5L21.75 20.25Z"/><path d="M4.37 16.5L19.63 16.5"/><path d="M14.283 13.5L15.75 20.25"/><path d="M8.25 20.25L9.717 13.5"/></g>
         <g id="kopfReihe">
         <!-- Kopfreihe (PV-Monitor, Solar, Stand) steht auf -37 statt -44, damit
              die Sonne darüber eine eigene Spur hat (-60 bis -47,5).
@@ -474,7 +475,7 @@
 
         <circle cx="304" cy="142" r="26" fill="var(--homeBg)" stroke="var(--homeLn)" stroke-width="5"/>
         <circle id="homeRing" cx="304" cy="142" r="26" fill="none" stroke="var(--home)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 164" transform="rotate(-90 304 142)"/>
-        <g transform="translate(289 127) scale(1.25)" fill="none" stroke="var(--home)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12V8.964"/><path d="M14 12V8.964"/><path d="M15 12a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2a1 1 0 0 1 1-1z"/><path d="M8.5 21H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-2"/></g>
+        <g transform="translate(289 127) scale(1.25)" fill="none" stroke="var(--home)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g>
         <text class="node-label" x="304" y="102" text-anchor="middle" id="lHome">Ins Haus</text>
         <text class="node-val small" x="304" y="192" text-anchor="middle" id="tHome" data-i18n="dash_w">– W</text>
 
@@ -759,6 +760,7 @@
   <div class="devhead" data-i18n="d_legal">Rechtliches</div>
   <div class="card setgrp legcard" id="secLegal">
     <a class="legrow" id="lnkPrivacy" href="https://github.com/student100tech/balkonstrom/blob/main/DATENSCHUTZ.md" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span data-i18n="d_privacy">Datenschutz</span><span class="chev" aria-hidden="true">›</span></a>
+    <button class="legrow" id="btnLizenzen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span data-i18n="d_lic">Open-Source-Lizenzen</span></button>
   </div>
   <!-- Kapitel Entwicklung: Demo, Netz prüfen, Rohbericht – für alle sichtbar -->
   <!-- Entwicklung: in der GitHub-APK fuer alle, in der Play-Fassung erst nach Code 9669 -->
@@ -841,6 +843,13 @@
       <div id="flashInfo" class="hint" style="display:none"></div>
       <button class="btn wide-btn primary" id="btnFlash" data-i18n="m_flash_go">Jetzt flashen</button>
       <button class="btn wide-btn" id="btnFlashAb" data-i18n="d_cancel">Abbrechen</button>
+  </div>
+</div>
+<div class="danke" id="lizBox" hidden>
+  <div class="box" role="dialog" aria-modal="true" style="max-width:440px;text-align:left">
+    <h3 data-i18n="d_lic" style="margin:0 0 10px;text-align:center">Open-Source-Lizenzen</h3>
+    <pre id="lizText" style="white-space:pre-wrap;font-size:11px;line-height:1.4;max-height:62vh;overflow:auto;margin:0 0 12px;color:var(--muted)"></pre>
+    <button class="btn wide-btn" id="lizZu" data-i18n="al_close">Schließen</button>
   </div>
 </div>
 <div class="danke" id="dankeBox" hidden>
@@ -1117,7 +1126,7 @@
       m_lock:'Bereich wieder verbergen',
       m_hint:'Spielt die Firmware auf den PV-Monitor. Board mit einem USB-C-Kabel ans Handy stecken, dann flashen. Danach holt sich der PV-Monitor seine Updates selbst über WLAN.',
       m_open:'PV-Monitor-Bereich freigeschaltet', m_shut:'PV-Monitor-Bereich verborgen',
-      d_legal:'Rechtliches', d_privacy:'Datenschutz', d_indep:'PV-Monitor ist ein unabhängiges Projekt. Es besteht keine Verbindung zu Zendure oder anderen Herstellern.', dev_open:'Entwicklung freigeschaltet', dev_shut:'Entwicklung verborgen',
+      d_lic:'Open-Source-Lizenzen', d_legal:'Rechtliches', d_privacy:'Datenschutz', d_indep:'PV-Monitor ist ein unabhängiges Projekt. Es besteht keine Verbindung zu Zendure oder anderen Herstellern.', dev_open:'Entwicklung freigeschaltet', dev_shut:'Entwicklung verborgen',
       m_wrong:'Falscher Code',
       m_none:'Kein Board gefunden – Board einstecken und Nachfrage von Android bestätigen.',
       m_found:n=>`Board erkannt: ${n}`,
@@ -1278,7 +1287,7 @@
       m_lock:'Снова скрыть раздел',
       m_hint:'Записывает прошивку на PV-Monitor. Подключите плату к телефону кабелем USB-C и запустите прошивку. Дальше PV-Monitor обновляется сам по Wi-Fi.',
       m_open:'Раздел «PV-Monitor» открыт', m_shut:'Раздел «PV-Monitor» скрыт',
-      d_legal:'Правовая информация', d_privacy:'Конфиденциальность (нем.)', d_indep:'PV-Monitor – независимый проект, не связанный с Zendure или другими производителями.', dev_open:'Раздел «Разработка» открыт', dev_shut:'Раздел «Разработка» скрыт',
+      d_lic:'Лицензии открытого ПО', d_legal:'Правовая информация', d_privacy:'Конфиденциальность (нем.)', d_indep:'PV-Monitor – независимый проект, не связанный с Zendure или другими производителями.', dev_open:'Раздел «Разработка» открыт', dev_shut:'Раздел «Разработка» скрыт',
       m_wrong:'Неверный код',
       m_none:'Плата не найдена — подключите её и подтвердите запрос Android.',
       m_found:n=>`Плата найдена: ${n}`,
@@ -1438,7 +1447,7 @@
       m_lock:'Hide section again',
       m_hint:'Installs the firmware on the PV-Monitor. Connect the board to the phone with a USB-C cable, then flash. After that, the PV-Monitor fetches its updates over Wi-Fi by itself.',
       m_open:'PV-Monitor section unlocked', m_shut:'PV-Monitor section hidden',
-      d_legal:'Legal', d_privacy:'Privacy policy', d_indep:'PV-Monitor is an independent project. It is not affiliated with Zendure or any other manufacturer.', dev_open:'Development unlocked', dev_shut:'Development hidden',
+      d_lic:'Open-source licenses', d_legal:'Legal', d_privacy:'Privacy policy', d_indep:'PV-Monitor is an independent project. It is not affiliated with Zendure or any other manufacturer.', dev_open:'Development unlocked', dev_shut:'Development hidden',
       m_wrong:'Wrong code',
       m_none:'No board found – plug in the board and confirm the Android prompt.',
       m_found:n=>`Board detected: ${n}`,
@@ -2969,6 +2978,13 @@
     zeigeKonfig(); pruefeBoard();
   }
   $('btnFlashOpen').onclick = () => flashFenster(true);
+  // Open-Source-Lizenzen (Lucide, Phosphor, Manrope) aus www/LIZENZEN.txt
+  $('btnLizenzen').onclick = async () => {
+    try { $('lizText').textContent = await (await fetch('LIZENZEN.txt')).text(); }
+    catch (e) { $('lizText').textContent = 'LIZENZEN.txt: ' + (e?.message || e); }
+    $('lizBox').hidden = false;
+  };
+  $('lizZu').onclick = () => { $('lizBox').hidden = true; };
   $('btnFlashAb').onclick = () => { if (!flashLaeuft) flashFenster(false); };
   $('btnBoardNeu').onclick = () => { $('mBoard').textContent = '…'; pruefeBoard(); };
   $('btnFlash').onclick = async () => {
