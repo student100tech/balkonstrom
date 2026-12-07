@@ -716,6 +716,7 @@ static void updStatus(int st, const char *fehler = nullptr) {
   freigeben();
   listeNeu = true;
 }
+static void neuerungenLaden(int neuestes);
 static void updatePruefen() {
   updStatus(1);
   WiFiClientSecure cl; cl.setCACert(GITHUB_WURZELN);
@@ -743,9 +744,51 @@ static void updatePruefen() {
     } else Serial.printf("Update: GitHub antwortet %d\n", code);
     http.end();
   }
-  sperren(); lage.updGeprueft = ok; if (ok) { lage.updBuild = neuestes; lage.updZeit = time(nullptr); } freigeben();
+  sperren(); lage.updGeprueft = ok; if (ok) { lage.updBuild = neuestes; lage.updZeit = time(nullptr); if (neuestes <= FW_BUILD) lage.neuAnz = lage.neuMehr = 0; } freigeben();
   updStatus(ok ? 0 : 4, ok ? nullptr : "GitHub nicht erreichbar");
   if (ok) Serial.printf("Update: neuestes Build %d, installiert %d\n", neuestes, FW_BUILD);
+  if (ok && neuestes > FW_BUILD) neuerungenLaden(neuestes);
+}
+// Neuerungen der Builds zwischen installiertem und neuestem laden (aenderungen.txt
+// am neuesten Firmware-Release). Zeilen: Build|Deutsch|Русский|English
+static const char *UPD_NEU = "https://github.com/student100tech/balkonstrom/releases/download/fw-%d/aenderungen.txt";
+static void neuerungenLaden(int neuestes) {
+  char url[160]; snprintf(url, sizeof url, UPD_NEU, neuestes);
+  WiFiClientSecure cl; cl.setCACert(GITHUB_WURZELN);
+  HTTPClient http; http.setConnectTimeout(8000); http.setTimeout(12000);
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  String t;
+  bool ok = http.begin(cl, url) && http.GET() == 200 && holeText(http, t);
+  http.end();
+  if (!ok) { Serial.println("Update: keine Neuerungsliste"); return; }
+  int anz = 0, mehr = 0, nr[Lage::NEU_MAX] = {}; static char tx[Lage::NEU_MAX][3][Lage::NEU_LEN];
+  memset(tx, 0, sizeof tx);
+  int pos = 0;
+  while (pos < (int)t.length()) {
+    int ende = t.indexOf('\n', pos); if (ende < 0) ende = t.length();
+    String z = t.substring(pos, ende); pos = ende + 1;
+    z.trim();
+    if (!z.length() || z[0] == '#') continue;
+    int b = z.toInt();
+    if (b <= FW_BUILD || b > neuestes) continue;          // installierte Builds nicht zeigen
+    if (anz >= Lage::NEU_MAX) { mehr++; continue; }
+    int a = z.indexOf('|');
+    for (int s = 0; s < 3 && a >= 0; s++) {
+      int e = z.indexOf('|', a + 1); if (e < 0) e = z.length();
+      snprintf(tx[anz][s], Lage::NEU_LEN, "%s", z.substring(a + 1, e).c_str());
+      { // abgeschnitten? dann nicht mitten in einem UTF-8-Zeichen enden
+        char *q = tx[anz][s]; int n = strlen(q);
+        if (n == Lage::NEU_LEN - 1) { while (n > 0 && (q[n - 1] & 0xC0) == 0x80) n--; if (n > 0 && (q[n - 1] & 0x80)) n--; q[n] = 0; }
+      }
+      a = e < (int)z.length() ? e : -1;
+    }
+    nr[anz++] = b;
+  }
+  sperren();
+  lage.neuAnz = anz; lage.neuMehr = mehr;
+  memcpy(lage.neuNr, nr, sizeof nr); memcpy(lage.neuText, tx, sizeof tx);
+  freigeben(); listeNeu = true;
+  Serial.printf("Update: %d Neuerungen (+%d)\n", anz, mehr);
 }
 static void updateLaden() {
   int n; sperren(); n = lage.updBuild; lage.updProzent = 0; freigeben();
@@ -1395,6 +1438,11 @@ void loop() {
   }
   if (listeNeu) { listeNeu = false; if (ui.seite == S_NETZE || ui.seite == S_SPEICHER || ui.seite == S_UPDATE || ui.seite == S_EINST) ui.neu = true; }
 
+  // Firmware-Seite offen und Neuerungen da: Fenster einmal je neuem Build von selbst (Eugen 7.12.)
+  if (ui.seite == S_UPDATE) {
+    sperren(); int nb = lage.updBuild, na = lage.neuAnz, st = lage.updStatus; freigeben();
+    if (na > 0 && nb > FW_BUILD && st == 0 && ui.neuGezeigt != nb) { ui.neuGezeigt = nb; ui.neuSeite = 0; ui.gehe(S_NEU); }
+  }
   if (datenNeu) { datenNeu = false; if (ui.hauptseite() || ui.seite == S_EINST || ui.seite == S_ANLAGE) ui.neu = true; }
 
   // ---- Einmalig: Dank mit QR-Code zu Ko-fi, 5 Minuten nach dem Start ----

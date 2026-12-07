@@ -1,0 +1,13 @@
+# Neuerungen je Firmware-Build, neuestes oben.
+# Format: Build|Deutsch|Русский|English – mehrere Punkte je Sprache mit ; trennen.
+# Kurz halten (Russisch max. ~110 Zeichen je Build), keine Anführungszeichen (fehlen in der Schrift).
+40|Liste der Neuerungen vor dem Update;Einheiten in eckigen Klammern|Список изменений перед обновлением;Единицы в скобках|What's new list before updating;Units in square brackets
+39|Einheiten je Eingang;Hauptknöpfe einheitlich;Kleinere Rundungen|Единицы у каждого входа;Единые кнопки;Меньше скругления|Units per input;Uniform main buttons;Smaller corners
+38|Neue Symbole für Haus und Solar|Новые значки дома и солнца|New house and solar icons
+37|Speicher und Smart Meter sofort in der Liste;Weiter erst nach Ende der Suche;Später als Knopf|Накопитель и счётчик сразу в списке;Дальше после поиска;Позже как кнопка|Storage and meter listed at once;Continue after the search;Later as a button
+36|Einrichtung in 5 Schritten;Drehender Ring bei der Suche;90°-Knopf auf der Firmware-Seite|Настройка в 5 шагов;Кольцо при поиске;Кнопка 90° в прошивке|5-step setup;Spinning ring while searching;90° button on firmware page
+35|Sicherere Suche im Netz;Strengere Prüfung der Daten|Надёжнее поиск в сети;Строже проверка данных|Safer network search;Stricter data checks
+34|Knopf 90° drehen beim Einrichten|Кнопка 90° при настройке|Rotate 90° during setup
+33|Bild für fertige Halterung drehbar|Поворот для готового держателя|Rotation for ready-made holder
+32|Englisch;Einstellungen aus der App beim Flashen|Английский;Настройки из приложения|English;Settings from the app when flashing
+31|Sprache und Land blättern;Niederlande|Листать язык и страну;Нидерланды|Browse language and country;Netherlands

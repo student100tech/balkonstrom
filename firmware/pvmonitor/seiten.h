@@ -75,6 +75,9 @@ struct Lage {
   int verlTage = 1;                      // gespeicherte Tage (mit heute), höchstens 7
   // Update über WLAN
   int updBuild = 0;                      // neuestes Build auf GitHub, 0 = unbekannt
+  // Neuerungen der noch nicht installierten Builds (aus aenderungen.txt), neuestes zuerst
+  static const int NEU_MAX = 8, NEU_LEN = 240;   // je Build Punkte mit „;“ getrennt
+  int neuAnz = 0, neuMehr = 0; int neuNr[NEU_MAX] = {}; char neuText[NEU_MAX][3][NEU_LEN] = {};
   int updStatus = 0;                     // 0 nichts, 1 prüft, 2 lädt, 3 fertig, 4 Fehler
   int updProzent = 0; bool updGeprueft = false; char updFehler[64] = "";
   time_t updZeit = 0;                    // Zeitpunkt der letzten erfolgreichen Prüfung
@@ -86,7 +89,7 @@ struct Lage {
 enum KnopfId {
   K_PILLE = 1, K_PUNKT, K_NETZ, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_ZONE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -121,7 +124,7 @@ static const int SPRACHEN_ANZ = sizeof SPRACHEN / sizeof SPRACHEN[0];
 
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
 
-enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET, S_DANKE, S_START, S_ANLAGE };
+enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET, S_DANKE, S_START, S_ANLAGE, S_NEU };
 
 // Wünsche an die Hardware
 enum { W_SCAN = 1, W_VERBINDEN = 2, W_SUCHE = 4, W_SICHERN = 8, W_GERAET = 16, W_HELL = 32, W_ZONE = 64,
@@ -176,6 +179,7 @@ struct Oberflaeche {
   char zielSsid[33] = "";
   int zahlFeld = 0;                   // 0..3 PV, 4 Kapazität, 5 IP
   Seite zahlZurueck = S_EINST;        // wohin nach der Zahleneingabe
+  int neuSeite = 0, neuGezeigt = 0;   // Fenster „Neu seit Build“: Blattseite, zuletzt gezeigt für Build
   bool suchAnim = false;              // Suchpunkte laufen (zeichnet die Hardware als Teilbild)
   char meldung[96] = ""; bool meldungFehler = false;
   bool einrichtung = false;           // erster Start: Schritte 1-3
@@ -803,16 +807,17 @@ struct Oberflaeche {
     }
   }
   // Fließtext mit Zeilenumbruch an Wortgrenzen
-  void umbruch(Leinwand &L, float x, float y, float breit, const char *t, const Schrift &f, uint16_t c) {
+  float umbruch(Leinwand &L, float x, float y, float breit, const char *t, const Schrift &f, uint16_t c, bool zeichnen = true) {
     char z[128]; int n = 0; const char *p = t;
     while (*p) {
       const char *w = p; while (*w && *w != ' ') w++;          // nächstes Wort
       char probe[128]; snprintf(probe, sizeof probe, "%.*s%s%.*s", n, z, n ? " " : "", (int)(w - p), p);
-      if (n && Leinwand::breite(probe, f) > breit) { z[n] = 0; L.text(x, y, z, f, c); y += f.asc + f.desc + 6; n = 0; continue; }
+      if (n && Leinwand::breite(probe, f) > breit) { z[n] = 0; if (zeichnen) L.text(x, y, z, f, c); y += f.asc + f.desc + 6; n = 0; continue; }
       n = snprintf(z, sizeof z, "%s", probe); if (n >= (int)sizeof z) n = sizeof z - 1;
       p = *w ? w + 1 : w;
     }
-    if (n) { z[n] = 0; L.text(x, y, z, f, c); }
+    if (n) { z[n] = 0; if (zeichnen) L.text(x, y, z, f, c); }
+    return y;
   }
   void feld(Leinwand &L, float x, float y, float w, const char *t, uint8_t id, int arg, bool rechts) {
     L.rund(x, y, w, 38, 9, C_LINE); L.rund(x + 1, y + 1, w - 2, 36, 8, C_BG);
@@ -835,6 +840,59 @@ struct Oberflaeche {
     suchAnim = true;
     suchPunkte(L, 0);
     L.text(240, 220, text, R150, C_MUTED, 1);
+  }
+
+  // ===================== Fenster „Neu seit Build …“ =====================
+  // Je Build: Überschrift „Build 40“, darunter die Punkte mit Gedankenstrich (Eugen 7.12.).
+  // Blätter werden nach Höhe gefüllt; ein Build wird nicht über zwei Blätter geteilt.
+  float neuBlock(Leinwand &L, const Lage &g, int i, float y, bool zeichnen) {
+    char b[24]; snprintf(b, sizeof b, "Build %d", g.neuNr[i]);
+    if (zeichnen) L.text(36, y, b, S150, C_SOLAR);
+    y += 26;
+    const char *p = g.neuText[i][sprache % 3];
+    while (*p) {
+      const char *e = strchr(p, ';'); int n = e ? (int)(e - p) : (int)strlen(p);
+      char punkt[Lage::NEU_LEN]; snprintf(punkt, sizeof punkt, "%.*s", n, p);
+      char *q = punkt; while (*q == ' ') q++;
+      if (*q) {
+        if (zeichnen) L.text(40, y, "–", R150, C_MUTED2);
+        y = umbruch(L, 62, y, 382, q, R150, C_TEXT, zeichnen) + 24;
+      }
+      p += n; if (*p == ';') p++;
+    }
+    return y + 8;
+  }
+  void neuFenster(Leinwand &L, const Lage &g) {
+    char b[64];
+    L.karte(14, 18, 452, 444, 12, C_CARD, C_LINE2);
+    snprintf(b, sizeof b, T(T_NEU_SEIT), g.build);
+    L.text(36, 60, b, S200, C_TEXT);
+    const float OBEN = 100, UNTEN = 384;
+    // Blätter bestimmen: start[s] = erster Build auf Blatt s
+    int start[Lage::NEU_MAX + 1], seiten = 0; float y = OBEN;
+    for (int i = 0; i < g.neuAnz; i++) {
+      float h = neuBlock(L, g, i, 0, false);
+      if (i == 0 || y + h > UNTEN) { start[seiten++] = i; y = OBEN; }
+      y += h;
+    }
+    if (!seiten) start[seiten++] = 0;
+    start[seiten] = g.neuAnz;
+    if (neuSeite >= seiten) neuSeite = seiten - 1;
+    y = OBEN;
+    for (int i = start[neuSeite]; i < start[neuSeite + 1]; i++) y = neuBlock(L, g, i, y, true);
+    if (g.neuMehr && neuSeite == seiten - 1) { snprintf(b, sizeof b, T(T_UND_WEITERE), g.neuMehr); L.text(36, y, b, R130, C_MUTED); }
+    // unten: blättern und schließen
+    if (seiten > 1) {
+      for (int r = 0; r < 2; r++) {                         // ‹ und › als gezeichnete Winkel
+        bool an = r ? neuSeite < seiten - 1 : neuSeite > 0;
+        float x = r ? 164 : 30, cx = x + 28, d = r ? 1 : -1;
+        taste(L, x, 396, 56, 48, "", S200, C_CARD2, C_TEXT, an ? K_NEU_BL : 0, r);
+        float p[6] = {cx - 5 * d, 410, cx + 5 * d, 420, cx - 5 * d, 430};
+        L.polylinie(p, 3, 2.6f, an ? C_TEXT : C_DIM, false);
+      }
+      snprintf(b, sizeof b, "%d / %d", neuSeite + 1, seiten); L.text(125, 427, b, R150, C_MUTED, 1);
+    }
+    taste(L, 236, 396, 214, 48, T(T_SCHLIESSEN), S200, C_BAT, C_ONBAT, K_NEU_ZU, 0);
   }
 
   // ===================== Einrichten: Sprache und Land (Schritt 1) =====================
@@ -1153,8 +1211,14 @@ struct Oberflaeche {
       snprintf(b, sizeof b, T(T_GEPRUEFT), t.tm_hour, t.tm_min, t.tm_sec);
       L.text(446, 208, b, R130, C_MUTED, 2, true);
     }
-    // Hinweis, in Zeilen umbrochen
-    zeilen(L, T(T_UPD_HINWEIS), 34, 244, 412, R140, C_MUTED2);
+    // Neuerungen der übersprungenen Builds (nur die noch nicht installierten, Eugen 7.12.),
+    // sonst der Hinweis. Während Laden/Fehler bleibt der Hinweis, darunter der Status.
+    bool liste = g.updBuild > g.build && g.neuAnz > 0 && g.updStatus != 2 && g.updStatus != 3 && g.updStatus != 4;
+    if (liste) {
+      // Was ist neu? – öffnet das Fenster mit allen übersprungenen Builds (Eugen 7.12.)
+      snprintf(b, sizeof b, T(T_WAS_NEU), g.neuAnz + g.neuMehr);
+      taste(L, 20, 236, 440, 48, b, S150, C_CARD2, C_SOLAR, K_NEU_AUF, 0);
+      zeilen(L, T(T_UPD_HINWEIS), 34, 310, 412, R140, C_MUTED2);    } else zeilen(L, T(T_UPD_HINWEIS), 34, 244, 412, R140, C_MUTED2);
     if (g.updStatus == 2 || g.updStatus == 3) {
       if (g.updStatus == 2) snprintf(b, sizeof b, T(T_LADE), g.updBuild, g.updProzent);
       else snprintf(b, sizeof b, "%s", T(T_NEUSTART));
@@ -1229,6 +1293,7 @@ struct Oberflaeche {
       case S_ZAHL: zahl(L, g); break;
       case S_MELDUNG: meldungSeite(L, g); break;
       case S_UPDATE: update(L, g); break;
+      case S_NEU: neuFenster(L, g); break;
       case S_RESET: zuruecksetzen(L, g); break;
       case S_DANKE: danke(L); break;
     }
@@ -1274,6 +1339,9 @@ struct Oberflaeche {
           e->zone = neuL; wuensche |= W_SICHERN | W_ZONE; neu = true; break;
         }
         case K_RESET_SEITE: resetScharf = 0; gehe(S_RESET); break;
+        case K_NEU_AUF: neuSeite = 0; gehe(S_NEU); break;
+        case K_NEU_BL: neuSeite += k.arg ? 1 : -1; if (neuSeite < 0) neuSeite = 0; neu = true; break;
+        case K_NEU_ZU: gehe(S_UPDATE); break;
         case K_RESET:
           if (resetScharf != k.arg) resetScharf = k.arg;               // erster Tipp: scharf machen
           else { wuensche |= k.arg == 1 ? W_RESET_VERLAUF : W_RESET_ALLES; resetScharf = 0; if (k.arg == 1) gehe(S_VERLAUF); }

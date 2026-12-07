@@ -119,6 +119,17 @@ int main(int argc, char **argv) {
       int k = s4.treffer(20, 30); if (k >= 0) L.hauch(s4.kn[k].x, s4.kn[k].y, s4.kn[k].w, s4.kn[k].h, 11, C_TEXT, 70);
       sichern(ziel + "_zurueck_" + nm[i] + ".ppm"); }
   }
+  { Oberflaeche s5; s5.e = &e; s5.gehe(S_UPDATE); g.build = 34; g.updBuild = 40; g.updStatus = 0; g.neuAnz = 0; g.neuMehr = 0;
+    FILE *fp = fopen("firmware/AENDERUNGEN.txt", "r"); char z[600];
+    while (fp && fgets(z, sizeof z, fp) && g.neuAnz < Lage::NEU_MAX) {
+      if (z[0] == '#' || z[0] < '0') continue; z[strcspn(z, "\n")] = 0;
+      int b = atoi(z); if (b <= g.build) continue;
+      char *p = strchr(z, '|'); for (int k = 0; k < 3 && p; k++) { char *e = strchr(p + 1, '|'); int n = e ? e - p - 1 : strlen(p + 1); snprintf(g.neuText[g.neuAnz][k], Lage::NEU_LEN, "%.*s", n, p + 1); p = e; }
+      g.neuNr[g.neuAnz++] = b; }
+    if (fp) fclose(fp);
+    s5.zeichne(L, g); sichern(ziel + "_update_neu.ppm");
+    s5.gehe(S_NEU); s5.zeichne(L, g); sichern(ziel + "_neu1.ppm"); s5.neuSeite = 1; s5.zeichne(L, g); sichern(ziel + "_neu2.ppm");
+    sprache = 1; s5.neuSeite = 0; s5.zeichne(L, g); sichern(ziel + "_neu_ru.ppm"); sprache = 0; g.neuAnz = 0; }
   printf("fertig\n");
   return 0;
 }

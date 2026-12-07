@@ -30,7 +30,7 @@ enum Txt {
   T_KEINE, T_KEINE_STUFE1, T_JA,
   T_DANKE_T, T_DANKE_1, T_DANKE_2, T_SCHLIESSEN,
   T_DREHEN,
-  T_START_T, T_START_INFO, T_ANLAGE_T, T_ANLAGE_INFO, T_FERTIG, T_GLEICH_WEITER,
+  T_START_T, T_START_INFO, T_ANLAGE_T, T_ANLAGE_INFO, T_FERTIG, T_GLEICH_WEITER, T_NEU_SEIT, T_UND_WEITERE, T_WAS_NEU,
   T_ANZ
 };
 
@@ -74,7 +74,7 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Gefällt dir der PV-Monitor?", "Mit der Handykamera scannen –", "freiwillig unterstützen über Ko-fi.", "Schließen",
     "Bild um 90° drehen (Ständer / Halterung)",
     "Sprache und Land", "Das Land bestimmt die PLZ – daraus folgen Sonnenauf- und -untergang.",
-    "Meine Anlage", "Leistung der Module je Eingang und Akku-Größe – für eine genaue Anzeige.", "Fertig", "Gefunden – es geht gleich weiter …"
+    "Meine Anlage", "Leistung der Module je Eingang und Akku-Größe – für eine genaue Anzeige.", "Fertig", "Gefunden – es geht gleich weiter …", "Neu seit Build %d", "… und %d weitere", "Was ist neu? (%d Builds)"
   },
   { // Русский
     "Поток энергии", "Солнце", "Сеть", "Сеть \xE2\x86\x92 АКБ", "В дом", "Аккумулятор",
@@ -116,7 +116,7 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Нравится PV-Monitor?", "Отсканируйте камерой телефона –", "добровольная поддержка через Ko-fi.", "Закрыть",
     "Повернуть на 90° (подставка / держатель)",
     "Язык и страна", "Страна задаёт индекс – по нему считаются восход и закат.",
-    "Моя установка", "Мощность панелей на каждый вход и ёмкость АКБ – для точной индикации.", "Готово", "Найдено – сейчас продолжим …"
+    "Моя установка", "Мощность панелей на каждый вход и ёмкость АКБ – для точной индикации.", "Готово", "Найдено – сейчас продолжим …", "Новое после сборки %d", "… и ещё %d", "Что нового? (сборок: %d)"
   },
   { // English
     "Energy flow", "Solar", "Grid", "Grid \xE2\x86\x92 battery", "To home", "Battery",
@@ -157,7 +157,7 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Enjoying your PV-Monitor?", "Scan with your phone camera –", "support it voluntarily via Ko-fi.", "Close",
     "Rotate 90° (stand / holder)",
     "Language and country", "The country sets the postcode – used for sunrise and sunset.",
-    "My system", "Panel power per input and battery size – for an accurate display.", "Done", "Found – continuing in a moment …"
+    "My system", "Panel power per input and battery size – for an accurate display.", "Done", "Found – continuing in a moment …", "New since build %d", "… and %d more", "What's new? (%d builds)"
   }
 };
 

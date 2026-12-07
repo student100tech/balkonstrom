@@ -86,6 +86,7 @@ jobs:
             0x10000  build/pvmonitor.ino.bin
           # Fuers Update ueber WLAN: nur das Programm, ohne Vorlader und Partitionen
           cp build/pvmonitor.ino.bin PV-Monitor_Update_Build-${{ github.run_number }}.bin
+          cp firmware/AENDERUNGEN.txt aenderungen.txt
           ls -la *.bin
           python3 - <<'PY'
           import glob, hashlib, pathlib
@@ -107,14 +108,17 @@ jobs:
             Firmware für das Wandbild, Board Guition ESP32-S3-4848S040.
 
             PV-Monitor_Firmware_Build-N.bin: ganzes Abbild ab 0x0, zum Aufspielen
-            über USB aus der App (Einstellungen → Versionszeile fünfmal → Code →
-            Monitor flashen). Löscht WLAN, Einstellungen und Verlauf.
+            über USB aus der App (Info → Schritt 2 → PV-Monitor flashen).
+            Löscht WLAN, Einstellungen und Verlauf.
 
             PV-Monitor_Update_Build-N.bin: nur das Programm, für das Update über
-            WLAN direkt am Monitor (Einstellungen → Buildnummer oben rechts).
+            WLAN direkt am Monitor (Einstellungen → Firmware-Pille).
+
+            aenderungen.txt: Neuerungen je Build, zeigt der Monitor vor dem Update.
           files: |
             PV-Monitor_Firmware_Build-${{ github.run_number }}.bin
             PV-Monitor_Update_Build-${{ github.run_number }}.bin
+            aenderungen.txt
           make_latest: false
 
       # Nur die neueste Firmware-Freigabe behalten. GitHub liefert die Liste
