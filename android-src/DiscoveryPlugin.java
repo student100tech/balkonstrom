@@ -121,6 +121,14 @@ public class DiscoveryPlugin extends Plugin {
         }).start();
     }
 
+    // Jeden neuen Fund sofort an die App melden (Ereignis "fund"), damit die Liste
+    // schon waehrend der Suche waechst (Eugen 7.12.).
+    private void melde(Map<String, JSObject> found, String ip, JSObject o) {
+        boolean neu = !found.containsKey(ip);
+        found.put(ip, o);
+        if (neu) { try { notifyListeners("fund", o); } catch (Exception ignored) { } }
+    }
+
     // ---------- mDNS ----------
     private void mdns(int ms, Map<String, JSObject> found) throws InterruptedException {
         Context ctx = getContext();
@@ -153,7 +161,7 @@ public class DiscoveryPlugin extends Plugin {
                 JSObject o = probe(ip);
                 if (o == null) { o = new JSObject(); o.put("ip", ip); }
                 o.put("name", s.getServiceName());
-                found.put(ip, o);
+                melde(found, ip, o);
                 // Nach dem ersten Treffer nur noch kurz auf weitere Geräte warten
                 end = Math.min(end, System.currentTimeMillis() + 1500);
             }
@@ -192,7 +200,7 @@ public class DiscoveryPlugin extends Plugin {
         }
         ex.shutdown();
         for (Future<JSObject> f : fs) {
-            try { JSObject o = f.get(); if (o != null) found.put(o.getString("ip"), o); } catch (Exception ignored) { }
+            try { JSObject o = f.get(); if (o != null) melde(found, o.getString("ip"), o); } catch (Exception ignored) { }
         }
     }
 

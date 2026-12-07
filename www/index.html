@@ -404,14 +404,21 @@
   .found .warn{color:var(--errTx)}
   .devbtn{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card3);color:var(--text);text-align:left;cursor:pointer}
   .devbtn:hover,.devbtn:focus-visible{border-color:var(--bat)}
-  .devbtn .di{width:36px;height:36px;border-radius:11px;background:color-mix(in srgb,var(--bat) 14%,transparent);color:var(--bat);display:flex;align-items:center;justify-content:center;flex:none}
-  .devbtn .di svg{width:18px;height:18px}
+  .devbtn .di{width:28px;height:36px;background:none;color:var(--bat);display:flex;align-items:center;justify-content:center;flex:none}
+  .devbtn .di svg{width:24px;height:24px}
   .devbtn b{display:block;font-size:14px;font-weight:600}
   .devbtn small{display:block;font-size:12px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
   .iprow{display:flex;gap:8px}
   .iprow input{flex:1;min-width:0}
   .iprow .btn{height:46px;border-radius:12px;flex:none}
   .spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;flex:none}
+  /* Suchring wie der Akku-Ring am PV-Monitor, darunter Sekunden und die Funde */
+  .suchbox{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;padding:6px 0}
+  .suchring{width:64px;height:64px;border-radius:50%;border:7px solid color-mix(in srgb,var(--bat) 22%,transparent);border-top-color:var(--bat);animation:spin 1.2s linear infinite}
+  .suchtxt{font-size:14px;color:var(--muted)}
+  .devbtn.fest{cursor:default}
+  .devbtn .ok{margin-left:auto;color:var(--bat);font-size:18px;font-weight:700}
+  .weiterhin{font-size:14px;color:var(--bat);font-weight:600;text-align:center}
   @keyframes spin{to{transform:rotate(360deg)}}
   .msg .btn{margin-top:10px;height:40px;background:var(--errBtn);border-color:var(--errBtnLn);color:var(--errTx)}
   .langsel,.selrow{display:flex;gap:8px}
@@ -1179,7 +1186,7 @@
       d_peak_max:(m, e) => `Der Eingang selbst verträgt ${m} W; Zendure empfiehlt Module bis ${e} Wp je Eingang, weil sie ihre Nennleistung selten erreichen.`, d_int:'Aktualisierung alle … Sekunden (min. 3)',
       d_acct:'Zendure-Konto (für Statistik)', d_logout:'Abmelden', d_mail:'E-Mail', d_pw:'Passwort',
       d_pw_hint:'Wird nur auf diesem Handy gespeichert und nur an Zendure gesendet.',
-      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'Das WLAN wählst du danach am PV-Monitor.', m_cfg_t:'Einstellungen aus dieser App mitflashen', m_cfg_none:'Noch nichts eingerichtet – der PV-Monitor fragt alles selbst ab.', m_cfg_ok:'Einstellungen übertragen ✓', m_cfg_fail:'Einstellungen kamen nicht an – bitte am PV-Monitor einrichten.', cfg_sp:'Speicher', cfg_zl:'Smart Meter', cfg_ort:'Ort', cfg_spr:'Sprache', cfg_mod:'Module', cfg_akku:'Akku', bau_title:'So baust du deinen PV-Monitor', bau_1:'Bauteile besorgen', bau_1_hint:'Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.', bau_2:'Firmware aufspielen (flashen)', bau_3:'Zusammenbauen', bau_3_hint:'3D-Ständer: Display um 90° gedreht in den Rahmen schieben, USB-C-Buchse nach unten, 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display aufsetzen – ohne Schrauben. Fertige Halterung: Display in normaler Lage einsetzen und am PV-Monitor beim Einrichten oder unter Einstellungen → Firmware auf „↻ 90°“ tippen.', bau_4:'Strom anschließen – fertig', bau_4_hint:'Der PV-Monitor zeigt kurz das Intro und fragt dann nach dem WLAN. Hast du die Einstellungen mitgegeben, kennt er deinen Speicher schon und zeigt gleich den Energiefluss – sonst sucht er ihn selbst.', m_flash_go:'Jetzt flashen', tm_halter:'Ohne 3D-Drucker: fertige Halterung bei AliExpress*', bau_video:'Video: Zusammenbau mit 3D-Ständer (1 Minute)', fl_1:'Board per USB-C-Kabel ans Handy stecken', fl_neu:'Erneut prüfen', fl_2:'Einstellungen prüfen', fl_3:'Flashen – etwa 1 Minute, Kabel nicht ziehen', mon_lbl:'Vorschau', wz_nr:n=>`Schritt ${n} von 3`, wz1_h:'Sprache und Land', wz1_p:'Daraus berechnet der PV-Monitor Sonnenauf- und -untergang.', wz_plz:'PLZ', wz_sprache:'Sprache', wz_land:'Land', wz_weiter:'Weiter', wz_zurueck:'Zurück', wz3_h:'Meine Anlage', wz3_p:'Leistung der Module je Eingang und die Akku-Größe. Was der Speicher meldet, ist schon eingetragen.', wz_akku:'Akku [Wh]', wz_fertig:'Fertig', wz_neu:'Einrichtung wiederholen', wz_ok:'Eingerichtet – so sieht dein PV-Monitor aus.', m_flash:'PV-Monitor flashen',
+      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'Das WLAN wählst du danach am PV-Monitor.', m_cfg_t:'Einstellungen aus dieser App mitflashen', m_cfg_none:'Noch nichts eingerichtet – der PV-Monitor fragt alles selbst ab.', m_cfg_ok:'Einstellungen übertragen ✓', m_cfg_fail:'Einstellungen kamen nicht an – bitte am PV-Monitor einrichten.', cfg_sp:'Speicher', cfg_zl:'Smart Meter', cfg_ort:'Ort', cfg_spr:'Sprache', cfg_mod:'Module', cfg_akku:'Akku', bau_title:'So baust du deinen PV-Monitor', bau_1:'Bauteile besorgen', bau_1_hint:'Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.', bau_2:'Firmware aufspielen (flashen)', bau_3:'Zusammenbauen', bau_3_hint:'3D-Ständer: Display um 90° gedreht in den Rahmen schieben, USB-C-Buchse nach unten, 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display aufsetzen – ohne Schrauben. Fertige Halterung: Display in normaler Lage einsetzen und am PV-Monitor beim Einrichten oder unter Einstellungen → Firmware auf „↻ 90°“ tippen.', bau_4:'Strom anschließen – fertig', bau_4_hint:'Der PV-Monitor zeigt kurz das Intro und fragt dann nach dem WLAN. Hast du die Einstellungen mitgegeben, kennt er deinen Speicher schon und zeigt gleich den Energiefluss – sonst sucht er ihn selbst.', m_flash_go:'Jetzt flashen', tm_halter:'Ohne 3D-Drucker: fertige Halterung bei AliExpress*', bau_video:'Video: Zusammenbau mit 3D-Ständer (1 Minute)', fl_1:'Board per USB-C-Kabel ans Handy stecken', fl_neu:'Erneut prüfen', fl_2:'Einstellungen prüfen', fl_3:'Flashen – etwa 1 Minute, Kabel nicht ziehen', mon_lbl:'Vorschau', wz_nr:n=>`Schritt ${n} von 3`, wz1_h:'Sprache und Land', wz1_p:'Daraus berechnet der PV-Monitor Sonnenauf- und -untergang.', wz_plz:'PLZ', wz_sprache:'Sprache', wz_land:'Land', wz_weiter:'Weiter', wz_zurueck:'Zurück', wz3_h:'Meine Anlage', wz3_p:'Leistung der Module je Eingang und die Akku-Größe. Was der Speicher meldet, ist schon eingetragen.', wz_akku:'Akku [Wh]', wz_fertig:'Fertig', wz_neu:'Einrichtung wiederholen', wz_ok:'Eingerichtet – so sieht dein PV-Monitor aus.', find_lauf:s=>`Suche läuft … ${s} s`, find_weiter:'Gefunden – es geht gleich weiter …', m_flash:'PV-Monitor flashen',
       m_lock:'Bereich wieder verbergen',
       m_hint:'Spielt die Firmware auf den PV-Monitor. Board mit einem USB-C-Kabel ans Handy stecken, dann flashen. Danach holt sich der PV-Monitor seine Updates selbst über WLAN.',
       m_open:'PV-Monitor-Bereich freigeschaltet', m_shut:'PV-Monitor-Bereich verborgen',
@@ -1340,7 +1347,7 @@
       d_peak_max:(m, e) => `Сам вход рассчитан на ${m} Вт; Zendure рекомендует модули до ${e} Вт·п на вход — номинал достигается редко.`, d_int:'Обновление каждые … секунд (мин. 3)',
       d_acct:'Учётная запись Zendure (для статистики)', d_logout:'Выйти', d_mail:'Эл. почта', d_pw:'Пароль',
       d_pw_hint:'Сохраняется только на этом телефоне и передаётся только в Zendure.',
-      m_code:'Код', m_title:'PV-Monitor', m_cfg_wlan:'Wi-Fi затем выберите на PV-Monitor.', m_cfg_t:'Прошить вместе с настройками из этого приложения', m_cfg_none:'Пока ничего не настроено – PV-Monitor всё спросит сам.', m_cfg_ok:'Настройки переданы ✓', m_cfg_fail:'Настройки не дошли – настройте на PV-Monitor.', cfg_sp:'Накопитель', cfg_zl:'Счётчик', cfg_ort:'Место', cfg_spr:'Язык', cfg_mod:'Модули', cfg_akku:'АКБ', bau_title:'Как собрать PV-Monitor', bau_1:'Купить детали', bau_1_hint:'Плюс кабель USB-C и USB-блок питания (5 В), как для телефона.', bau_2:'Записать прошивку', bau_3:'Собрать', bau_3_hint:'3D-подставка: вставьте дисплей в рамку, повернув на 90°, разъёмом USB-C вниз, вставьте угловой адаптер 90°, проведите кабель через основание и поставьте дисплей – без винтов. Готовый держатель: вставьте дисплей в обычном положении и на PV-Monitor при настройке или в «Настройки → Прошивка» нажмите «↻ 90°».', bau_4:'Подключить питание – готово', bau_4_hint:'PV-Monitor коротко покажет заставку и спросит Wi-Fi. Если вы передали настройки, он уже знает ваш накопитель и сразу покажет поток энергии – иначе найдёт его сам.', m_flash_go:'Прошить сейчас', tm_halter:'Без 3D-принтера: готовый держатель на AliExpress*', bau_video:'Видео: сборка с 3D-подставкой (1 минута)', fl_1:'Подключите плату к телефону кабелем USB-C', fl_neu:'Проверить снова', fl_2:'Проверьте настройки', fl_3:'Прошивка – около 1 минуты, не отключайте кабель', mon_lbl:'Предпросмотр', wz_nr:n=>`Шаг ${n} из 3`, wz1_h:'Язык и страна', wz1_p:'По нему PV-Monitor считает восход и закат.', wz_plz:'Индекс', wz_sprache:'Язык', wz_land:'Страна', wz_weiter:'Далее', wz_zurueck:'Назад', wz3_h:'Моя установка', wz3_p:'Мощность панелей на каждый вход и ёмкость АКБ. То, что сообщает накопитель, уже заполнено.', wz_akku:'АКБ [Вт·ч]', wz_fertig:'Готово', wz_neu:'Повторить настройку', wz_ok:'Готово – так выглядит ваш PV-Monitor.', m_flash:'Прошить PV-Monitor',
+      m_code:'Код', m_title:'PV-Monitor', m_cfg_wlan:'Wi-Fi затем выберите на PV-Monitor.', m_cfg_t:'Прошить вместе с настройками из этого приложения', m_cfg_none:'Пока ничего не настроено – PV-Monitor всё спросит сам.', m_cfg_ok:'Настройки переданы ✓', m_cfg_fail:'Настройки не дошли – настройте на PV-Monitor.', cfg_sp:'Накопитель', cfg_zl:'Счётчик', cfg_ort:'Место', cfg_spr:'Язык', cfg_mod:'Модули', cfg_akku:'АКБ', bau_title:'Как собрать PV-Monitor', bau_1:'Купить детали', bau_1_hint:'Плюс кабель USB-C и USB-блок питания (5 В), как для телефона.', bau_2:'Записать прошивку', bau_3:'Собрать', bau_3_hint:'3D-подставка: вставьте дисплей в рамку, повернув на 90°, разъёмом USB-C вниз, вставьте угловой адаптер 90°, проведите кабель через основание и поставьте дисплей – без винтов. Готовый держатель: вставьте дисплей в обычном положении и на PV-Monitor при настройке или в «Настройки → Прошивка» нажмите «↻ 90°».', bau_4:'Подключить питание – готово', bau_4_hint:'PV-Monitor коротко покажет заставку и спросит Wi-Fi. Если вы передали настройки, он уже знает ваш накопитель и сразу покажет поток энергии – иначе найдёт его сам.', m_flash_go:'Прошить сейчас', tm_halter:'Без 3D-принтера: готовый держатель на AliExpress*', bau_video:'Видео: сборка с 3D-подставкой (1 минута)', fl_1:'Подключите плату к телефону кабелем USB-C', fl_neu:'Проверить снова', fl_2:'Проверьте настройки', fl_3:'Прошивка – около 1 минуты, не отключайте кабель', mon_lbl:'Предпросмотр', wz_nr:n=>`Шаг ${n} из 3`, wz1_h:'Язык и страна', wz1_p:'По нему PV-Monitor считает восход и закат.', wz_plz:'Индекс', wz_sprache:'Язык', wz_land:'Страна', wz_weiter:'Далее', wz_zurueck:'Назад', wz3_h:'Моя установка', wz3_p:'Мощность панелей на каждый вход и ёмкость АКБ. То, что сообщает накопитель, уже заполнено.', wz_akku:'АКБ [Вт·ч]', wz_fertig:'Готово', wz_neu:'Повторить настройку', wz_ok:'Готово – так выглядит ваш PV-Monitor.', find_lauf:s=>`Идёт поиск … ${s} с`, find_weiter:'Найдено – сейчас продолжим …', m_flash:'Прошить PV-Monitor',
       m_lock:'Снова скрыть раздел',
       m_hint:'Записывает прошивку на PV-Monitor. Подключите плату к телефону кабелем USB-C и запустите прошивку. Дальше PV-Monitor обновляется сам по Wi-Fi.',
       m_open:'Раздел «PV-Monitor» открыт', m_shut:'Раздел «PV-Monitor» скрыт',
@@ -1500,7 +1507,7 @@
       d_peak_max:(m, e) => `The input itself handles ${m} W; Zendure recommends modules up to ${e} Wp per input, because they rarely reach their rated power.`, d_int:'Refresh every … seconds (min. 3)',
       d_acct:'Zendure account (for statistics)', d_logout:'Log out', d_mail:'Email', d_pw:'Password',
       d_pw_hint:'Stored only on this phone and sent only to Zendure.',
-      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'You then choose the Wi-Fi on the PV-Monitor.', m_cfg_t:'Flash with the settings from this app', m_cfg_none:'Nothing set up yet – the PV-Monitor will ask for everything itself.', m_cfg_ok:'Settings transferred ✓', m_cfg_fail:'Settings did not arrive – please set up on the PV-Monitor.', cfg_sp:'Battery', cfg_zl:'Smart meter', cfg_ort:'Location', cfg_spr:'Language', cfg_mod:'Modules', cfg_akku:'Battery', bau_title:'How to build your PV-Monitor', bau_1:'Get the parts', bau_1_hint:'Plus a USB-C cable and a USB power adapter (5 V), like for a phone.', bau_2:'Install the firmware (flash)', bau_3:'Assemble', bau_3_hint:'3D-printed stand: slide the display into the frame rotated by 90°, USB-C socket facing down, plug in the 90° adapter, route the cable through the base and set the display on – no screws. Ready-made holder: insert the display in its normal orientation and tap “↻ 90°” on the PV-Monitor during setup or under Settings → Firmware.', bau_4:'Connect power – done', bau_4_hint:'The PV-Monitor briefly shows the intro and then asks for the Wi-Fi. If you sent your settings along, it already knows your battery and shows the energy flow right away – otherwise it finds it itself.', m_flash_go:'Flash now', tm_halter:'No 3D printer: ready-made holder on AliExpress*', bau_video:'Video: assembly with the 3D-printed stand (1 minute)', fl_1:'Connect the board to the phone with a USB-C cable', fl_neu:'Check again', fl_2:'Check the settings', fl_3:'Flash – about 1 minute, do not unplug the cable', mon_lbl:'Preview', wz_nr:n=>`Step ${n} of 3`, wz1_h:'Language and country', wz1_p:'The PV-Monitor uses it for sunrise and sunset.', wz_plz:'Postcode', wz_sprache:'Language', wz_land:'Country', wz_weiter:'Next', wz_zurueck:'Back', wz3_h:'My system', wz3_p:'Panel power per input and battery size. What the storage reports is already filled in.', wz_akku:'Battery [Wh]', wz_fertig:'Done', wz_neu:'Repeat setup', wz_ok:'All set – this is your PV-Monitor.', m_flash:'Flash PV-Monitor',
+      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'You then choose the Wi-Fi on the PV-Monitor.', m_cfg_t:'Flash with the settings from this app', m_cfg_none:'Nothing set up yet – the PV-Monitor will ask for everything itself.', m_cfg_ok:'Settings transferred ✓', m_cfg_fail:'Settings did not arrive – please set up on the PV-Monitor.', cfg_sp:'Battery', cfg_zl:'Smart meter', cfg_ort:'Location', cfg_spr:'Language', cfg_mod:'Modules', cfg_akku:'Battery', bau_title:'How to build your PV-Monitor', bau_1:'Get the parts', bau_1_hint:'Plus a USB-C cable and a USB power adapter (5 V), like for a phone.', bau_2:'Install the firmware (flash)', bau_3:'Assemble', bau_3_hint:'3D-printed stand: slide the display into the frame rotated by 90°, USB-C socket facing down, plug in the 90° adapter, route the cable through the base and set the display on – no screws. Ready-made holder: insert the display in its normal orientation and tap “↻ 90°” on the PV-Monitor during setup or under Settings → Firmware.', bau_4:'Connect power – done', bau_4_hint:'The PV-Monitor briefly shows the intro and then asks for the Wi-Fi. If you sent your settings along, it already knows your battery and shows the energy flow right away – otherwise it finds it itself.', m_flash_go:'Flash now', tm_halter:'No 3D printer: ready-made holder on AliExpress*', bau_video:'Video: assembly with the 3D-printed stand (1 minute)', fl_1:'Connect the board to the phone with a USB-C cable', fl_neu:'Check again', fl_2:'Check the settings', fl_3:'Flash – about 1 minute, do not unplug the cable', mon_lbl:'Preview', wz_nr:n=>`Step ${n} of 3`, wz1_h:'Language and country', wz1_p:'The PV-Monitor uses it for sunrise and sunset.', wz_plz:'Postcode', wz_sprache:'Language', wz_land:'Country', wz_weiter:'Next', wz_zurueck:'Back', wz3_h:'My system', wz3_p:'Panel power per input and battery size. What the storage reports is already filled in.', wz_akku:'Battery [Wh]', wz_fertig:'Done', wz_neu:'Repeat setup', wz_ok:'All set – this is your PV-Monitor.', find_lauf:s=>`Searching … ${s} s`, find_weiter:'Found – continuing in a moment …', m_flash:'Flash PV-Monitor',
       m_lock:'Hide section again',
       m_hint:'Installs the firmware on the PV-Monitor. Connect the board to the phone with a USB-C cable, then flash. After that, the PV-Monitor fetches its updates over Wi-Fi by itself.',
       m_open:'PV-Monitor section unlocked', m_shut:'PV-Monitor section hidden',
@@ -3107,7 +3114,8 @@
 
   // ---------- SolarFlow im WLAN suchen ----------
   // Android-Modul "Discovery": erst mDNS (_zendure._tcp), sonst alle Adressen im WLAN abfragen.
-  const DEV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="16" height="11" rx="2.5"/><path d="M21 11v3"/><path d="m12 9-3 4h4l-2 3"/></svg>';
+  // Speicher: Phosphor „battery-charging“ (MIT) – Smart Meter: Lucide „gauge“ (ISC), Eugen 7.12.
+  const DEV_ICON = '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="16" y="64" width="200" height="128" rx="16"/><line x1="248" y1="96" x2="248" y2="160"/><polyline points="116 160 132 128 100 128 116 96"/></svg>';
   function prodName(p, d){
     if (!p) return istModbus(d) ? t('modbus_dev') : istMeter(d) ? t('meter_dev') : t('zendure_dev');
     const m = p.match(/^solarFlow(.*)$/i);
@@ -3126,29 +3134,52 @@
     const r = plug?.search ? await plug.search(opts) : await cap.nativePromise('Discovery', 'search', opts);
     return r?.devices || [];
   }
+  // Eine Zeile je Gerät: Symbol, Name, Adresse; ok = Häkchen statt Antippen
+  const ZAEHLER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>';
+  const geraetZeile = (d, i, ok) =>
+    `<button class="devbtn${ok ? ' fest' : ''}" data-i="${i}"><span class="di">${istMeter(d) ? ZAEHLER_ICON : DEV_ICON}</span><span><b>${esc(prodName(d.product, d))}</b><small>${esc(d.ip)}${d.sn ? ' · SN …' + esc(String(d.sn).slice(-5)) : ''}</small></span>${ok ? '<span class="ok">✓</span>' : ''}</button>`;
   async function runFind(btn, out, onPick){
     const label = btn.querySelector('span'), old = label.textContent, ico = btn.querySelector('svg');
     btn.disabled = true; label.textContent = t('searching'); ico.style.display = 'none';
     const sp = document.createElement('i'); sp.className = 'spin'; btn.prepend(sp);
-    out.innerHTML = `<div class="hint">${t('find_wait')}</div>`;
+    // Während der Suche: großer Ring, Sekunden und jedes Gerät, sobald es antwortet (Eugen 7.12.)
+    const live = [], t0 = Date.now();
+    const zeigeLive = () => {
+      const s = Math.round((Date.now() - t0) / 1000);
+      out.innerHTML = `<div class="suchbox"><div class="suchring"></div><div class="suchtxt">${t('find_lauf', s)}</div></div>`
+        + live.map((d, i) => geraetZeile(d, i, true)).join('');
+    };
+    zeigeLive();
+    const takt = setInterval(zeigeLive, 1000);
+    let hoerer = null;
+    try {
+      const plug = window.Capacitor?.Plugins?.Discovery;
+      if (plug?.addListener) hoerer = await plug.addListener('fund', d => { if (d && !live.some(x => x.ip === d.ip)) { live.push(d); zeigeLive(); } });
+    } catch {}
     try {
       const devs = await discover();
+      clearInterval(takt);
       if (devs.length) merkeListe(devs);
       const speicher = devs.filter(istSpeicher);
       if (!devs.length) {
         out.innerHTML = `<div class="hint">${t('find_none')}</div>`;
       } else if (devs.length === 1 || speicher.length === 1) {
-        // Genau ein Speicher: den nehmen, alles andere als Smart Meter merken
+        // Genau ein Speicher: alle Funde kurz zeigen, dann von selbst weiter
+        const wahl = speicher.length === 1 ? speicher[0] : devs[0];
+        out.innerHTML = devs.map((d, i) => geraetZeile(d, i, true)).join('') + `<div class="weiterhin">${t('find_weiter')}</div>`;
+        await new Promise(r => setTimeout(r, 3000));
         out.innerHTML = '';
-        onPick(speicher.length === 1 ? speicher[0] : devs[0], devs);
+        onPick(wahl, devs);
       } else {
-        out.innerHTML = `<div class="hint">${t('find_many')}</div>` + devs.map((d, i) =>
-          `<button class="devbtn" data-i="${i}"><span class="di">${DEV_ICON}</span><span><b>${esc(prodName(d.product, d))}</b><small>${esc(d.ip)}${d.sn ? ' · SN …' + esc(d.sn.slice(-5)) : ''}</small></span></button>`).join('');
+        out.innerHTML = `<div class="hint">${t('find_many')}</div>` + devs.map((d, i) => geraetZeile(d, i, false)).join('');
         out.querySelectorAll('.devbtn').forEach(b => b.onclick = () => { out.innerHTML = ''; onPick(devs[Number(b.dataset.i)], devs); });
       }
     } catch (e) {
+      clearInterval(takt);
       out.innerHTML = `<div class="hint warn">${esc(e?.message || e)}</div>`;
     } finally {
+      clearInterval(takt);
+      try { hoerer?.remove?.(); } catch {}
       sp.remove(); ico.style.display = ''; label.textContent = old; btn.disabled = false;
     }
   }

@@ -1,7 +1,7 @@
 PV-Monitor – Fremdbestandteile und Lizenzen / Third-party components and licenses
 ===========================================================================
 
-1) Symbol „house“ – Lucide (https://lucide.dev)
+1) Symbole „house“ und „gauge“ – Lucide (https://lucide.dev)
    in App und Firmware (Linienzug). ISC License:
 
 ISC License
@@ -22,7 +22,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ---------------------------------------------------------------------------
 
-2) Symbol „solar-panel“ – Phosphor Icons (https://phosphoricons.com)
+2) Symbole „solar-panel“ und „battery-charging“ – Phosphor Icons (https://phosphoricons.com)
    in App und Firmware (Linienzug, auf 24er-Raster umgerechnet). MIT License:
 
 MIT License
