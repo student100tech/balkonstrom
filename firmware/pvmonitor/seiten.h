@@ -121,6 +121,8 @@ static void pvmZeichnung(Leinwand &L, float x, float y, float k, float strich, u
 // geblättert wird mit ‹ ›, egal wie viele es sind.
 static const char *const SPRACHEN[] = {"Deutsch", "Русский", "English"};   // Index wie TEXTE[]
 static const int SPRACHEN_ANZ = sizeof SPRACHEN / sizeof SPRACHEN[0];
+// Reihenfolge beim Blättern: Deutsch, English, Русский (Eugen 7.12.)
+static const int SPRACH_REIHE[] = {0, 2, 1};
 
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
 
@@ -1378,7 +1380,9 @@ struct Oberflaeche {
         case K_WLAN_AENDERN: netzSeite = 0; wuensche |= W_SCAN; gehe(S_NETZE); break;
         case K_FELD: zahlStart(k.arg, g); break;
         case K_SPRACHE: {   // blättern: arg 0 = zurück, 1 = vor
-          sprache = e->sprache = (sprache + (k.arg ? 1 : SPRACHEN_ANZ - 1)) % SPRACHEN_ANZ;
+          int pos = 0; for (int i = 0; i < SPRACHEN_ANZ; i++) if (SPRACH_REIHE[i] == sprache % SPRACHEN_ANZ) pos = i;
+          pos = (pos + (k.arg ? 1 : SPRACHEN_ANZ - 1)) % SPRACHEN_ANZ;
+          sprache = e->sprache = SPRACH_REIHE[pos];
           wuensche |= W_SICHERN; neu = true; break;
         }
         case K_ZONE: e->zone = (e->zone + k.arg + ZONEN_ANZ) % ZONEN_ANZ; wuensche |= W_SICHERN | W_ZONE; neu = true; break;
