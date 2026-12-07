@@ -130,6 +130,9 @@ int main(int argc, char **argv) {
     s5.zeichne(L, g); sichern(ziel + "_update_neu.ppm");
     s5.gehe(S_NEU); s5.zeichne(L, g); sichern(ziel + "_neu1.ppm"); s5.neuSeite = 1; s5.zeichne(L, g); sichern(ziel + "_neu2.ppm");
     sprache = 1; s5.neuSeite = 0; s5.zeichne(L, g); sichern(ziel + "_neu_ru.ppm"); sprache = 0; g.neuAnz = 0; }
+  { Oberflaeche s6; s6.e = &e; s6.gehe(S_SPEICHER); g.zaehlerFund[0] = 0;
+    g.sucheLaeuft = false; g.sucheMdns = 1; g.fundAnz = 1; s6.zeichne(L, g); sichern(ziel + "_liste_ohne_zaehler.ppm");
+    g.fundAnz = 0; s6.zeichne(L, g); sichern(ziel + "_liste_nichts.ppm"); g.fundAnz = 1; }
   printf("fertig\n");
   return 0;
 }

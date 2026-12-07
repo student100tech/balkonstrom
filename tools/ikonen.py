@@ -25,6 +25,9 @@ IKONEN = {
     'IK_DOSE': 'M9 2v5|M15 2v5|M5 7h14v4.5a7 7 0 0 1-14 0z|M12 18.5V22',
     # Heizung: drei senkrechte Wellen, 24er-Raster (App: translate(137 211) scale(.6))
     'IK_HEIZ': 'M7 3.5c-1.7 1.7-1.7 3.3 0 5c1.7 1.7 1.7 3.3 0 5c-1.7 1.7-1.7 3.3 0 5|M12 3.5c-1.7 1.7-1.7 3.3 0 5c1.7 1.7 1.7 3.3 0 5c-1.7 1.7-1.7 3.3 0 5|M17 3.5c-1.7 1.7-1.7 3.3 0 5c1.7 1.7 1.7 3.3 0 5c-1.7 1.7-1.7 3.3 0 5',
+    # Geräteliste: Phosphor "battery-charging" (MIT, 256 -> 24) und Lucide "gauge" (ISC), Eugen 7.12.
+    'IK_AKKU': 'M3 6h15.75a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H3a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 3 6z|M23.25 9V15|M10.875 15L12.375 12L9.375 12L10.875 9',
+    'IK_ZAEHLER': 'm12 14 4-4|M3.34 19a10 10 0 1 1 17.32 0',
     # Tastatur
     'IK_UMSCHALT': 'M12 4 4 13h4v6h8v-6h4z',
     'IK_LOESCHEN': 'M20 6H9l-5 6 5 6h11a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1z|m17 10-4 4|m13 10 4 4',

@@ -1081,30 +1081,32 @@ struct Oberflaeche {
     if (g.sucheLaeuft) snprintf(unter, sizeof unter, "%s · %s", s1, T(T_SUCHE_GERAETE));
     else { snprintf(s2, sizeof s2, T(T_N_GEFUNDEN), g.fundAnz); snprintf(unter, sizeof unter, "%s · %s", s1, s2); }
     titel(L, T(T_SPEICHER_SUCHEN), unter, !einrichtung);
-    // Liste: Speicher (antippbar) und darunter der Smart Meter, beides sobald gefunden (Eugen 6.12.)
+    // Liste: Speicher (antippbar) und darunter der Smart Meter, beides sobald gefunden.
+    // Nach der Suche stehen Fehlende trotzdem da: Speicher rot, Smart Meter gelb (Eugen 7.12.)
     int zeile = 0;
-    for (int i = 0; i < g.fundAnz && i < 3; i++, zeile++) {
-      const Fund &fd = g.funde[i];
+    auto zeileKarte = [&](const float *ik, uint16_t ikFarbe, const char *name, uint16_t nameFarbe, const char *rechts) {
       float y = 88 + zeile * 66;
       L.karte(20, y, 440, 56, 11, C_CARD, C_LINE2);
-      char name[40]; produktName(fd.produkt, name, sizeof name);
-      L.text(36, y + 34, fd.produkt[0] ? name : fd.host, R160, C_TEXT);
-      L.text(444, y + 34, fd.ip, R140, C_MUTED2, 2);
-      knopf(20, y, 440, 56, K_GERAET, i);
-    }
-    if (g.zaehlerFund[0]) {
-      float y = 88 + zeile * 66;
-      L.karte(20, y, 440, 56, 11, C_CARD, C_LINE2);
-      L.text(36, y + 34, T(T_ZAEHLER_NAME), R160, C_TEXT);
-      L.text(444, y + 34, g.zaehlerFund, R140, C_MUTED2, 2);
+      ikone(L, ik, 34, y + 16, 1.0f, 2.0f, ikFarbe);
+      L.text(68, y + 34, name, R160, nameFarbe);
+      if (rechts) L.text(444, y + 34, rechts, R140, C_MUTED2, 2);
       zeile++;
+    };
+    for (int i = 0; i < g.fundAnz && i < 3; i++) {
+      const Fund &fd = g.funde[i];
+      char name[40]; produktName(fd.produkt, name, sizeof name);
+      knopf(20, 88 + zeile * 66, 440, 56, K_GERAET, i);
+      zeileKarte(IK_AKKU, C_BAT, fd.produkt[0] ? name : fd.host, C_TEXT, fd.ip);
     }
+    bool fertig = !g.sucheLaeuft && g.sucheMdns >= 0;           // eine Suche ist wirklich gelaufen
+    if (fertig && g.fundAnz == 0) zeileKarte(IK_AKKU, C_WARN, T(T_SPEICHER_FEHLT), C_WARN, nullptr);
+    if (g.zaehlerFund[0]) zeileKarte(IK_ZAEHLER, C_BAT, T(T_ZAEHLER_NAME), C_TEXT, g.zaehlerFund);
+    else if (fertig && zeile < 4) zeileKarte(IK_ZAEHLER, C_SOLAR, T(T_ZAEHLER_FEHLT), C_SOLAR, nullptr);
     if (g.sucheLaeuft) {
       if (zeile == 0) L.text(240, 220, T(T_SUCHE_GERAETE), R150, C_MUTED, 1);
       if (zeile <= 3) { suchAnim = true; suchPunkte(L, 0); }        // Ring unter der Liste
     } else {
-      if (g.fundAnz == 0) L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
-      else if (!g.zaehlerFund[0] && g.sucheMdns >= 0 && zeile < 4) L.text(240, 88 + zeile * 66 + 30, T(T_KEIN_ZAEHLER_GEF), R150, C_MUTED, 1);
+      if (!fertig && g.fundAnz == 0) L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
       // Beim Einrichten mit genau einem Speicher geht es gleich weiter, sonst Suchzahlen
       if (einrichtung && g.fundAnz == 1) L.text(240, 352, T(T_GLEICH_WEITER), R150, C_BAT, 1);
       else if (g.sucheMdns >= 0) {

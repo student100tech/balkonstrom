@@ -1,6 +1,7 @@
 # Neuerungen je Firmware-Build, neuestes oben.
 # Format: Build|Deutsch|Русский|English – mehrere Punkte je Sprache mit ; trennen.
 # Kurz halten (Russisch max. ~110 Zeichen je Build), keine Anführungszeichen (fehlen in der Schrift).
+42|Geräteliste mit Symbolen;Fehlender Speicher rot, fehlendes Smart Meter gelb|Список устройств со значками;Нет накопителя – красный, нет счётчика – жёлтый|Device list with icons;Missing storage red, missing smart meter yellow
 41|Sprachen in der Reihenfolge Deutsch, English, Русский|Языки по порядку: Deutsch, English, Русский|Languages ordered Deutsch, English, Русский
 40|Liste der Neuerungen vor dem Update;Einheiten in eckigen Klammern|Список изменений перед обновлением;Единицы в скобках|What's new list before updating;Units in square brackets
 39|Einheiten je Eingang;Hauptknöpfe einheitlich;Kleinere Rundungen|Единицы у каждого входа;Единые кнопки;Меньше скругления|Units per input;Uniform main buttons;Smaller corners
