@@ -29,6 +29,8 @@ SCHRIFTEN = {
     'S150': ('S', 15), 'S160': ('S', 16), 'S180': ('S', 18), 'S199': ('S', 19.9),
     'S200': ('S', 20), 'S220': ('S', 22), 'S233': ('S', 23.3), 'S261': ('S', 26.1),
     'B219': ('B', 21.9),
+    # Einheiten hinter Zahlen (Eugen 8.12.)
+    'S105': ('S', 10.5), 'S115': ('S', 11.5), 'S125': ('S', 12.5), 'S140': ('S', 14), 'B150': ('B', 15),
 }
 # Nach Codepunkt sortiert - die Firmware sucht binär.
 ZEICHEN = sorted(set([chr(c) for c in range(32, 127)] + list('ÄÖÜäöüß°·–—−→…•²€')

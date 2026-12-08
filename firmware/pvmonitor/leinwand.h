@@ -247,9 +247,40 @@ struct Leinwand {
     return b;
   }
   // Schreibt ab Grundlinie y. anker: 0 links, 1 mitte, 2 rechts. Gibt die Breite zurück.
+  // Einheiten hinter Zahlen kleiner zeichnen (Eugen 8.12.): „690 W“, „3,2 kWh“, „64%“ –
+  // gleiche Schriftfamilie und -dicke, gleiche Farbe, nur kleiner. Welche Schrift die
+  // kleinere ist, legt seiten.h fest (einheitSchrift).
+  static inline const Schrift *(*einheitSchrift)(const Schrift &) = nullptr;
+  static int einheitAb(const char *s) {        // Position der Einheit oder -1
+    static const char *EINH[] = {"W", "kW", "Wh", "kWh", "Wp", "%", "\xC2\xB0" "C", "V", "mV", "A", "mA", "Ah"};
+    int n = strlen(s); if (n < 2) return -1;
+    int i = n; while (i > 0 && s[i - 1] != ' ' && !(s[i - 1] >= '0' && s[i - 1] <= '9')) i--;
+    if (i == n || i == 0) return -1;
+    bool leer = s[i - 1] == ' ';
+    int z = leer ? i - 2 : i - 1;               // Zeichen vor der Einheit muss eine Ziffer sein
+    if (z < 0 || !(s[z] >= '0' && s[z] <= '9')) return -1;
+    for (const char *e : EINH) if (!strcmp(s + i, e)) return leer || !strcmp(e, "%") ? i : -1;
+    return -1;
+  }
   float text(float x, float y, const char *s, const Schrift &f, uint16_t c, int anker = 0, bool tab = false) {
+    const Schrift *k = einheitSchrift ? einheitSchrift(f) : nullptr;
+    int e = k && k != &f ? einheitAb(s) : -1;
+    if (e > 0) {
+      char zahl[48]; int nz = s[e - 1] == ' ' ? e - 1 : e; if (nz > 47) nz = 47;
+      memcpy(zahl, s, nz); zahl[nz] = 0;
+      float bz = breite(zahl, f, tab), lu = s[e - 1] == ' ' ? breite(" ", *k) : 0, be = breite(s + e, *k);
+      float ges = bz + lu + be;
+      if (anker == 1) x -= ges / 2; else if (anker == 2) x -= ges;
+      textRoh(x, y, zahl, f, c, tab);
+      textRoh(x + bz + lu, y, s + e, *k, c, false);
+      return ges;
+    }
     float b = breite(s, f, tab);
     if (anker == 1) x -= b / 2; else if (anker == 2) x -= b;
+    textRoh(x, y, s, f, c, tab);
+    return b;
+  }
+  float textRoh(float x, float y, const char *s, const Schrift &f, uint16_t c, bool tab) {
     float cx = x;
     int gy = (int)lroundf(y);
     while (*s) {
@@ -266,6 +297,6 @@ struct Leinwand {
       }
       cx += vor;
     }
-    return b;
+    return cx - x;
   }
 };

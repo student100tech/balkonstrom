@@ -13,6 +13,25 @@
 #include "schriften.h"
 #include "ikonen.h"
 #include "daten.h"
+
+// Einheiten (W, kWh, %, …) etwa 70 % so groß wie die Zahl, gleiche Familie (Eugen 8.12.)
+static const Schrift *einheitKlein(const Schrift &f) {
+  if (&f == &S261) return &S180;
+  if (&f == &S233) return &S160;
+  if (&f == &S220) return &S150;
+  if (&f == &S200 || &f == &S199) return &S140;
+  if (&f == &S180) return &S125;
+  if (&f == &S160) return &S115;
+  if (&f == &S150) return &S105;
+  if (&f == &B219) return &B150;
+  if (&f == &R200 || &f == &R190) return &R140;
+  if (&f == &R180 || &f == &R171) return &R125;
+  if (&f == &R165 || &f == &R160) return &R115;
+  if (&f == &R150 || &f == &R140) return &R105;
+  if (&f == &M178 || &f == &M171) return &M125;
+  return nullptr;                                 // kleinere Schriften bleiben, wie sie sind
+}
+static struct EinheitStart { EinheitStart() { Leinwand::einheitSchrift = einheitKlein; } } einheitStart;
 #include "texte.h"
 
 // ---------- Farben (dunkles Thema der App) ----------
@@ -415,7 +434,7 @@ struct Oberflaeche {
     // Akku
     knoten(175, 248, 28, C_BATBG, C_BATLN, C_BAT, f.soc / 100);
     snprintf(b, sizeof b, "%d%%", (int)f.soc);
-    L.text(AX(175), AY(254), b, B219, C_TEXT, 1, true);
+    L.text(AX(175), AY(254), b, B219, C_BAT, 1, true);
     auto marke = [&](float proz, uint16_t c) {
       if (proz <= 0.5f || proz >= 99.5f) return;
       float wi = (-90 + proz * 3.6f) * (float)M_PI / 180;
