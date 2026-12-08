@@ -1,6 +1,8 @@
 # Datenschutzerklärung – PV-Monitor
 
-Stand: 3. Dezember 2026
+*English version: [PRIVACY.md](PRIVACY.md)*
+
+Stand: 8. Dezember 2026
 
 Diese Erklärung gilt für die Android-App **PV-Monitor** (Google Play, Paket
 `de.elektroautonews.pvmonitor`, sowie die Fassung aus den GitHub-Freigaben)
@@ -49,7 +51,9 @@ keine weiteren Daten mitgeschickt. Datenschutzhinweise von GitHub:
 
 Zum Aufspielen der Firmware greift die App auf ein per USB angeschlossenes
 Board zu – nur nach Ihrer Zustimmung im Android-Dialog und nur für diesen
-Vorgang.
+Vorgang. Ist „Einstellungen aus dieser App mitflashen“ angehakt, schreibt die
+App dabei die in Abschnitt 4 genannten Einstellungen (ohne WLAN-Zugang) über
+das USB-Kabel auf das Board. Sie gehen nicht ins Internet.
 
 ## 7. Teilen von Berichten
 
@@ -59,10 +63,17 @@ gekürzt.
 
 ## 8. Externe Links
 
-Die App enthält einen gekennzeichneten Affiliate-Link zu einem passenden
-Display-Board bei AliExpress. Er öffnet sich in Ihrem Browser; dort gelten
-die Datenschutzbestimmungen von AliExpress. Bei einem Kauf erhalten wir unter
-Umständen eine Provision. Die App selbst übermittelt dabei keine Daten.
+Die App enthält Links, die sich in Ihrem Browser oder der jeweiligen App
+öffnen; dort gelten die Datenschutzbestimmungen des jeweiligen Anbieters:
+
+- Bauteile bei AliExpress (Display-Board, Halterung) – mit * als
+  Affiliate-Link gekennzeichnet. Bei einem Kauf erhalten wir unter Umständen
+  eine Provision; für Sie ändert sich am Preis nichts.
+- USB-Adapter bei Amazon, 3D-Druckvorlage bei MakerWorld, Video bei YouTube,
+  Unterstützung über Ko-fi und die Bewertung bei Google Play – ohne Provision.
+- E-Mail an uns über Ihr Mailprogramm.
+
+Die App selbst übermittelt beim Öffnen dieser Links keine Daten.
 
 ## 9. PV-Monitor-Tischgerät (Firmware)
 

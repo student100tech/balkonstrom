@@ -1,0 +1,95 @@
+# Privacy Policy – PV-Monitor
+
+*Deutsche Fassung: [DATENSCHUTZ.md](DATENSCHUTZ.md)*
+
+Last updated: 8 December 2026
+
+This policy applies to the Android app **PV-Monitor** (Google Play, package
+`de.elektroautonews.pvmonitor`, and the version from the GitHub releases)
+and to the firmware of the PV-Monitor desk display.
+
+## 1. Controller
+
+E-Auto Maßstab – PV-Monitor
+Email: [eauto.massstab@gmail.com](mailto:eauto.massstab@gmail.com)
+
+## 2. Principle
+
+PV-Monitor is a free hobby project. The app **does not collect personal
+data** and sends nothing to us. There is no user account, no sign-in, no
+advertising, no analytics or tracking services and no crash reports to third
+parties.
+
+## 3. Connection to your storage on your own Wi-Fi
+
+The app reads the measurements of your battery storage (e.g. Zendure
+SolarFlow) and, if present, your smart meter directly on your own Wi-Fi via
+their local interface (HTTP). To find the devices, the app searches the local
+network (mDNS and querying the addresses in your own network). These values
+stay on your phone and are not sent anywhere. The app only reads; it does not
+change any settings on the storage.
+
+## 4. Settings stored on the device
+
+The app stores only locally on your phone: the address of the storage and
+the smart meter on your Wi-Fi, panel power, battery capacity, language,
+country and postcode. The postcode is only used to calculate sunrise and
+sunset on the phone; it is not transmitted. Uninstalling the app deletes
+these data.
+
+## 5. Internet connections
+
+The app only retrieves public information from **GitHub**
+(`api.github.com`, `github.com`): the list of available firmware for the desk
+display and, when flashing, the firmware file itself. The version from the
+GitHub releases also checks there whether a new app version is available.
+GitHub, Inc. technically processes your IP address for this; no other data
+are sent. GitHub's privacy statement:
+<https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement>
+
+## 6. USB access
+
+To flash the firmware, the app accesses a board connected via USB – only
+after you agree in the Android dialog and only for this process. If “Flash
+with the settings from this app” is ticked, the app writes the settings
+listed in section 4 (without Wi-Fi credentials) to the board over the USB
+cable. They do not go to the internet.
+
+## 7. Sharing reports
+
+Diagnostic and raw reports only leave the phone if you tap “Share” or “Copy”
+yourself. Device numbers and addresses are shortened in them.
+
+## 8. External links
+
+The app contains links that open in your browser or the respective app; the
+privacy policy of the respective provider applies there:
+
+- Parts on AliExpress (display board, holder) – marked with * as affiliate
+  links. If you buy something, we may receive a commission; the price for
+  you does not change.
+- USB adapter on Amazon, 3D print model on MakerWorld, video on YouTube,
+  support via Ko-fi and the rating on Google Play – without commission.
+- Email to us via your mail app.
+
+The app itself does not transmit any data when these links are opened.
+
+## 9. PV-Monitor desk display (firmware)
+
+The desk display stores its Wi-Fi credentials, settings and the history of
+the last seven days only in its own memory. It connects to your storage on
+your Wi-Fi, to a time server to set the clock and to GitHub to find and
+download firmware updates. “Reset everything” deletes all stored data.
+
+## 10. Your rights
+
+As we do not receive or store any personal data from you, there is usually
+nothing for us to disclose or delete. You nevertheless have the rights under
+the GDPR (access, rectification, erasure, restriction, objection, data
+portability) and the right to lodge a complaint with a data protection
+supervisory authority. Questions are welcome by email to the address above.
+
+## 11. Changes
+
+If the app changes in a way that affects the processing of data, this policy
+will be updated. The current version at this address applies.
