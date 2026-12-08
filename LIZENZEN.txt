@@ -1,7 +1,7 @@
 PV-Monitor – Fremdbestandteile und Lizenzen / Third-party components and licenses
 ===========================================================================
 
-1) Symbole „house“ und „gauge“ – Lucide (https://lucide.dev)
+1) Symbole „house“, „gauge“ und „wrench“ – Lucide (https://lucide.dev)
    in App und Firmware (Linienzug). ISC License:
 
 ISC License
