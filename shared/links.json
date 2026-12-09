@@ -2,12 +2,12 @@
   "_hinweis": "Bauteil-Links der App (Reiter Bauanleitung). Die App lädt diese Datei beim Start von GitHub (main) und merkt sie sich. Ändern = nur diese Datei committen, kein Build nötig. an:false blendet eine Zeile aus. Nur https-Adressen.",
   "links": {
     "board": {
-      "url": "https://s.click.aliexpress.com/e/_Eyn2VPG",
+      "url": "https://s.click.aliexpress.com/e/_EwckltC",
       "an": true
     },
     "board2": {
       "url": "https://s.click.aliexpress.com/e/_Eyn2VPG",
-      "an": false
+      "an": true
     },
     "adapter": {
       "url": "https://amzn.eu/d/0coYVpfM",
