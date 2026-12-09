@@ -189,7 +189,7 @@ static const char *const TEXTE[4][T_ANZ] = {
     "pas encore vérifié", "mDNS : %d · port 80 : %d · réponse : %d", "Hors ligne",
     "Actualisé", "attente …", "Flux", "Historique", "Panne", "Batterie froide", "Batterie chauffe", "bridé", "Batterie en calibrage",
     "Code postal", "Code postal", "Batterie [Wh]", "Limites", "Charge jusqu'à", "Charge max.", "Sortie max.",
-    "Maison", "Batterie", "Production PV", "Autoconsommation", "Injection",
+    "Maison", "Batterie", "Production PV", "Autoconso.", "Injection",
     "Vérifié %02d:%02d:%02d", "Achat réseau", "Hier", "Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di",
     "Compteur", "chercher", "Pas encore de batterie", "Pas encore de Wi-Fi", "aucun trouvé", "Compteur", "Chercher compteur", "Compteur trouvé", "Aucun compteur trouvé", "Plus tard", "4 chiffres", "5 chiffres", "Réinitialiser", "Effacer l'historique", "La semaine enregistrée est effacée. Wi-Fi et réglages sont conservés.",
     "Tout réinitialiser", "Wi-Fi, batterie, réglages et historique sont effacés, puis redémarrage comme au premier allumage.",

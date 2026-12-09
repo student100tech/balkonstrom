@@ -24,6 +24,7 @@ static void musterVerlauf() {
     v.solar[i] = (int16_t)(820 * sonne);
     v.haus[i] = (int16_t)(180 + 40 * sinf(i * 0.7f) + (h > 6.9f && h < 7.6f ? 520 : 0) + (h > 11.5f && h < 12.2f ? 1050 : 0) + (h > 17.8f ? 760 : 0));
     v.laden[i] = (int16_t)fmaxf(0, v.solar[i] - v.haus[i]);
+    v.soc[i] = (int16_t)(h < 9.5f ? 62 - h * 4.2f : h < 15 ? 22 + (h - 9.5f) * 13 : 93 - (h - 15) * 4.5f);
     v.whSolar += v.solar[i] / 12.0f; v.whHaus += v.haus[i] / 12.0f;
   }
   v.whNetz = 380;

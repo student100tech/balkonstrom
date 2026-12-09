@@ -25,9 +25,9 @@ static const Schrift *einheitKlein(const Schrift &f) {
   if (&f == &S150) return &S105;
   if (&f == &B219) return &B150;
   if (&f == &R200 || &f == &R190) return &R140;
-  if (&f == &R180 || &f == &R171) return &R125;
+  if (&f == &R180 || &f == &R171) return &E125;   // Einheiten bleiben Manrope
   if (&f == &R165 || &f == &R160) return &R115;
-  if (&f == &R150 || &f == &R140) return &R105;
+  if (&f == &R150 || &f == &R140) return &E105;
   if (&f == &M178 || &f == &M171) return &M125;
   return nullptr;                                 // kleinere Schriften bleiben, wie sie sind
 }
@@ -58,11 +58,16 @@ struct Verlauf {
   uint32_t tag = 0;                      // JJJJMMTT, 0 = leer
   int16_t solar[SLOTS], haus[SLOTS], laden[SLOTS], netz[SLOTS];   // -1 = keine Daten
   float whSolar = 0, whHaus = 0, whNetz = 0, whEinsp = -1;         // whEinsp -1 = nicht messbar (kein Zähler)
+  // Ab Firmware 46 (Eugen 9.12.): Ladestand je 5 Minuten in %, zweite Skala rechts.
+  // Steht am Ende, damit Tagesdateien des alten Formats (ohne soc) lesbar bleiben.
+  int16_t soc[SLOTS];
   void leeren(uint32_t t) {
     tag = t; whSolar = whHaus = whNetz = 0; whEinsp = -1;
-    for (int i = 0; i < SLOTS; i++) solar[i] = haus[i] = laden[i] = netz[i] = -1;
+    for (int i = 0; i < SLOTS; i++) solar[i] = haus[i] = laden[i] = netz[i] = soc[i] = -1;
   }
 };
+// Größe einer Tagesdatei vor Firmware 46 (alles vor soc)
+static const unsigned VERLAUF_ALT = (unsigned)__builtin_offsetof(Verlauf, soc);
 
 struct Einst {
   char ssid[33] = "", pass[65] = "", ip[16] = "", host[48] = "", produkt[32] = "";
@@ -628,11 +633,13 @@ struct Oberflaeche {
     kopf(L, g);
     // Legende
     float lx = 20;
-    struct { uint16_t c; int t; } leg[4] = {{C_SOLAR, T_SOLAR}, {C_HOME, T_HAUS}, {C_BAT, T_AKKU_KURZ}, {C_GRID, T_NETZ}};
-    for (int i = 0; i < 4; i++) {
+    // links die Linien an der W-Skala, rechts der Akku an seiner %-Skala (Eugen 9.12.)
+    struct { uint16_t c; int t; } leg[3] = {{C_SOLAR, T_SOLAR}, {C_HOME, T_HAUS}, {C_GRID, T_NETZ}};
+    for (int i = 0; i < 3; i++) {
       L.rund(lx, 46, 9, 9, 3, leg[i].c);
       lx += 15 + L.text(lx + 15, 55, T(leg[i].t), R125, C_MUTED2) + 16;
     }
+    { float bw = L.text(460, 55, T(T_AKKU_KURZ), R125, C_MUTED2, 2); L.rund(460 - bw - 15, 46, 9, 9, 3, C_BAT); }
     const Verlauf *v = g.verlauf;
     if (verlTag > g.verlTage - 1) verlTag = g.verlTage - 1 < 0 ? 0 : g.verlTage - 1;
     bool heute = verlTag == 0;
@@ -659,13 +666,13 @@ struct Oberflaeche {
     // Massstab: vier Abschnitte, runde Schritte
     int maxW = 0;
     if (v && v->tag) for (int i = 0; i < SLOTS; i++) {
-      int m = v->solar[i]; if (v->haus[i] > m) m = v->haus[i]; if (v->laden[i] > m) m = v->laden[i]; if (v->netz[i] > m) m = v->netz[i];
+      int m = v->solar[i]; if (v->haus[i] > m) m = v->haus[i]; if (v->netz[i] > m) m = v->netz[i];
       if (m > maxW) maxW = m;
     }
     static const int SCHRITTE[] = {50, 100, 150, 200, 250, 300, 400, 500, 600, 750, 1000, 1500, 2000, 2500};
     int schritt = 2500;
     for (int s : SCHRITTE) if (s * 4 >= maxW) { schritt = s; break; }
-    const float X0 = 44, X1 = 456, Y0 = 116, Y1 = 356;
+    const float X0 = 44, X1 = 432, Y0 = 116, Y1 = 356;
     auto sx = [&](float slot) { return X0 + (X1 - X0) * slot / SLOTS; };
     auto sy = [&](float watt) { return Y1 - (Y1 - Y0) * watt / (schritt * 4.0f); };
     // Nacht: vor dem ersten und nach dem letzten Solarwert
@@ -681,16 +688,21 @@ struct Oberflaeche {
       L.flaeche((int)X0, (int)yy, (int)(X1 - X0), 1, i == 4 ? C_LINE : C_LINE2);
       char t[12]; snprintf(t, sizeof t, "%d", schritt * (4 - i));
       L.text(38, yy + 4, t, R105, C_DIM, 2);
+      // rechts: Ladestand 0–100 % (Eugen 9.12.)
+      snprintf(t, sizeof t, "%d", 25 * (4 - i));
+      L.text(462, yy + 4, t, R105, C_DIM, 2);
     }
+    L.text(38, Y0 - 9, "[W]", R105, C_DIM, 2);
+    L.text(462, Y0 - 9, "[%]", R105, C_DIM, 2);
     static const char *STD[] = {"00", "06", "12", "18", "24"};
     for (int i = 0; i < 5; i++) L.text(X0 + (X1 - X0) * i / 4, 372, STD[i], R105, C_DIM, i == 4 ? 2 : 0);
     if (!v || !v->tag) {
       L.text(240, 240, T(T_VERLAUF_WARTET), R140, C_MUTED, 1);
     } else {
-      // Akku lädt: Fläche mit 22 % Deckung
-      uint16_t flaeche = mische(C_BAT, C_BG, 56);
-      for (int i = 0; i < SLOTS; i++) if (v->laden[i] > 0) {
-        float ya = sy(v->laden[i]);
+      // Akku: Ladestand in % als Fläche, rechte Skala (Eugen 9.12.; die Ladeleistung wird nicht mehr gezeigt)
+      uint16_t flaeche = mische(C_BAT, C_BG, 64);
+      for (int i = 0; i < SLOTS; i++) if (v->soc[i] >= 0) {
+        float ya = Y1 - (Y1 - Y0) * v->soc[i] / 100.0f;
         int xa = (int)sx(i), xb = (int)sx(i + 1);
         L.flaeche(xa, (int)ya, xb - xa, (int)(Y1 - ya), flaeche);
       }

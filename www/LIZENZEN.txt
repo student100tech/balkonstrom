@@ -55,4 +55,9 @@ SOFTWARE.
    (als Bitmap-Schrift). SIL Open Font License 1.1 – vollständiger Text in
    www/fonts/OFL.txt bzw. https://openfontlicense.org
 
+4) Schrift „Roboto“ – The Roboto Project Authors
+   (https://github.com/googlefonts/roboto-classic)
+   in der Firmware und der App-Vorschau für die beiden kleinsten Textgrößen
+   (als Bitmap-Schrift). SIL Open Font License 1.1 – https://openfontlicense.org
+
 Alle übrigen Symbole und Grafiken sind eigene Zeichnungen des PV-Monitor-Projekts.

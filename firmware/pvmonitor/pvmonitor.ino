@@ -354,7 +354,7 @@ static int tageListe(uint32_t *t, int max) {
   File d = LittleFS.open("/");
   for (File f = d.openNextFile(); f; f = d.openNextFile()) {
     const char *nm = f.name(); if (*nm == '/') nm++;
-    if (nm[0] == 'v' && f.size() == sizeof(Verlauf)) {
+    if (nm[0] == 'v' && (f.size() == sizeof(Verlauf) || f.size() == VERLAUF_ALT)) {
       uint32_t tg = strtoul(nm + 1, nullptr, 10);
       if (tg > 20000000 && n < 32) t[n++] = tg;
     }
@@ -368,7 +368,10 @@ static bool tagLesen(uint32_t tag, Verlauf &v) {
   char p[24]; tagPfad(p, sizeof p, tag);
   File f = LittleFS.open(p, "r");
   if (!f) return false;
-  bool ok = f.size() == sizeof(Verlauf) && f.read((uint8_t *)&v, sizeof(Verlauf)) == sizeof(Verlauf);
+  // Dateien vor Firmware 46 haben noch keinen Ladestand: nur den vorderen Teil lesen, soc bleibt leer
+  unsigned gr = f.size();
+  v.leeren(0);
+  bool ok = (gr == sizeof(Verlauf) || gr == VERLAUF_ALT) && f.read((uint8_t *)&v, gr) == gr;
   f.close();
   return ok && v.tag == tag;
 }
@@ -385,7 +388,7 @@ static void aufraeumen() {
   for (File f = d.openNextFile(); f; f = d.openNextFile()) {
     const char *nm = f.name(); if (*nm == '/') nm++;
     bool behalten = false;
-    if (nm[0] == 'v' && f.size() == sizeof(Verlauf) && !f.isDirectory()) {
+    if (nm[0] == 'v' && (f.size() == sizeof(Verlauf) || f.size() == VERLAUF_ALT) && !f.isDirectory()) {
       uint32_t tg = strtoul(nm + 1, nullptr, 10);
       for (int i = 0; i < n && i < TAGE; i++) if (t[i] == tg) behalten = true;
     }
@@ -452,6 +455,7 @@ static void verlaufBuchen(const Werte &w, float z) {
   verl.haus[slot] = (int16_t)lroundf(sumH / sumN);
   verl.laden[slot] = (int16_t)lroundf(sumL / sumN);
   verl.netz[slot] = (int16_t)lroundf(sumN2 / sumN);
+  { float soc = w.n(F_SOC); if (!isnan(soc) && soc >= 0 && soc <= 100) verl.soc[slot] = (int16_t)lroundf(soc); }
   if (letzteBuchung) {
     uint32_t d = ms - letzteBuchung; if (d > 30000) d = 30000;   // Lücken nicht hochrechnen
     float h = d / 3600000.0f;

@@ -10,7 +10,7 @@ Für Zahlen wie font-variant-numeric: tabular-nums in der App steht je Schrift
 die breiteste Ziffer dabei; die Firmware setzt Ziffern dann auf diese Breite,
 damit Werte beim Aktualisieren nicht wackeln. Namen bleiben proportional.
 
-Aufruf: python3 tools/schriften.py <Ordner mit Manrope-*.ttf>
+Aufruf: python3 tools/schriften.py <Ordner mit Manrope-*.ttf> <Roboto[wdth,wght].ttf>
 Neue Zeichen ohne die vorhandenen zu verändern: tools/schriften_ergaenzen.py
 """
 import sys, pathlib
@@ -22,7 +22,7 @@ ZIEL = pathlib.Path(__file__).resolve().parent.parent / 'firmware' / 'pvmonitor'
 STAERKE = {'R': 'Regular', 'M': 'Medium', 'S': 'SemiBold', 'B': 'Bold'}
 # Name -> (Stärke, Größe in px)
 SCHRIFTEN = {
-    'R105': ('R', 10.5), 'R115': ('R', 11.5), 'R120': ('R', 12), 'R125': ('R', 12.5),
+    'R105': ('R', 11), 'R115': ('R', 11.5), 'R120': ('R', 12), 'R125': ('R', 13),
     'R130': ('R', 13), 'R135': ('R', 13.5), 'R140': ('R', 14), 'R150': ('R', 15),
     'R160': ('R', 16), 'R165': ('R', 16.5), 'R171': ('R', 17.1), 'R180': ('R', 18),
     'R190': ('R', 19), 'R200': ('R', 20),
@@ -32,7 +32,13 @@ SCHRIFTEN = {
     'B219': ('B', 21.9),
     # Einheiten hinter Zahlen (Eugen 8.12.)
     'S105': ('S', 10.5), 'S115': ('S', 11.5), 'S125': ('S', 12.5), 'S140': ('S', 14), 'B150': ('B', 15),
+    # Manrope-Kopien von R105/R125 für Einheiten hinter Zahlen (Eugen 9.12.)
+    'E105': ('R', 10.5), 'E125': ('R', 12.5),
 }
+# Die beiden kleinsten Textschriften in Roboto, 11 und 13 px (Eugen 9.12.): bei 10,5 und 12,5 px setzt Manrope
+# die Buchstaben so eng, dass jeder gerundete Pixel als Lücke auffällt. Roboto (OFL) ist für
+# kleine Bildschirmtexte gemacht. Pfad zur variablen Roboto[wdth,wght].ttf als zweites Argument.
+ROBOTO = {'R105', 'R125'}
 # Nach Codepunkt sortiert - die Firmware sucht binär.
 ZEICHEN = sorted(set([chr(c) for c in range(32, 127)] + list('ÄÖÜäöüß°·–—−→…•²€') + list('àâæçéèêëîïôœùûÿÀÂÆÇÉÈÊËÎÏÔŒÙÛŸ’«»')
                      + [chr(c) for c in range(0x410, 0x450)] + ['Ё', 'ё']))
@@ -55,7 +61,7 @@ def main():
              '// nicht von Hand ändern.', '#pragma once', '#include "schrift.h"', '']
     gesamt = 0
     for name, (st, groesse) in SCHRIFTEN.items():
-        font = ImageFont.truetype(str(ORDNER / f'Manrope-{STAERKE[st]}.ttf'), groesse)
+        font = ImageFont.truetype(sys.argv[2] if name in ROBOTO else str(ORDNER / f'Manrope-{STAERKE[st]}.ttf'), groesse)
         daten, eintraege = [], []
         ziffer = max(font.getlength(str(d)) for d in range(10))
         for ch in ZEICHEN:

@@ -3,20 +3,22 @@
 bestehenden Glyphen neu zu zeichnen (ein komplettes Neu-Erzeugen aus einer
 anderen Manrope-Fassung verschiebt die vorhandenen Glyphen leicht).
 
-Aufruf: python3 tools/schriften_ergaenzen.py <Ordner mit Manrope-*.ttf> <Zeichen>
+Aufruf: python3 tools/schriften_ergaenzen.py <Ordner mit Manrope-*.ttf> <Zeichen> [Roboto-Datei]
+(die Schriften in ROBOTO aus schriften.py werden aus der Roboto-Datei ergänzt)
 """
 import sys, re, pathlib, importlib.util
 from PIL import ImageFont
 HIER = pathlib.Path(__file__).resolve().parent
 ZIEL = HIER.parent / 'firmware' / 'pvmonitor' / 'schriften.h'
-ORDNER = pathlib.Path(sys.argv[1]); NEU = sys.argv[2]
+ORDNER = pathlib.Path(sys.argv[1]); NEU = sys.argv[2]; ROB = sys.argv[3] if len(sys.argv) > 3 else None
 # SCHRIFTEN/STAERKE/glyphe aus schriften.py übernehmen, ohne main() auszuführen
 quelle = (HIER / 'schriften.py').read_text(encoding='utf-8').replace('\nmain()\n', '\n')
 ns = {'__name__': 'x', '__file__': str(HIER / 'schriften.py')}; sys_argv = sys.argv; sys.argv = ['x', str(ORDNER)]
 exec(compile(quelle, 'schriften.py', 'exec'), ns); sys.argv = sys_argv
 s = ZIEL.read_text(encoding='utf-8')
 for name, (st, groesse) in ns['SCHRIFTEN'].items():
-    font = ImageFont.truetype(str(ORDNER / f'Manrope-{ns["STAERKE"][st]}.ttf'), groesse)
+    if name in ns.get('ROBOTO', ()) and not ROB: sys.exit(f'{name} ist Roboto – Roboto-Datei als drittes Argument angeben')
+    font = ImageFont.truetype(ROB if name in ns.get('ROBOTO', ()) else str(ORDNER / f'Manrope-{ns["STAERKE"][st]}.ttf'), groesse)
     m_px = re.search(rf'static const uint8_t {name}_px\[\] = \{{([^}}]*)\}};', s)
     m_gl = re.search(rf'static const Glyphe {name}_gl\[\] = \{{(.*?)\}};\n', s)
     m_sc = re.search(rf'(static const Schrift {name} = \{{{name}_gl, )(\d+)(, )', s)
