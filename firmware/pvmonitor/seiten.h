@@ -244,10 +244,10 @@ struct Oberflaeche {
     L.text(14 + 17 * K + 5, yb, "PV-Monitor", M178, C_MUTED);
     char t[40];
     bool offline = g.alterS > 10;
-    if (g.demo) snprintf(t, sizeof t, "Demo %02d:%02d:%02d", g.hh, g.mm, g.ss);
+    if (g.demo) snprintf(t, sizeof t, "Demo  %02d:%02d:%02d", g.hh, g.mm, g.ss);   // zwei Leerzeichen: Manrope-Leerzeichen ist schmal (Eugen 9.12.)
     else if (!g.uhr || g.alterS < 0) snprintf(t, sizeof t, "%s", T(T_WARTE_KURZ));
-    else if (offline) snprintf(t, sizeof t, "%s %02d:%02d", T(T_OFFLINE), g.okHH, g.okMM);
-    else snprintf(t, sizeof t, "%s %02d:%02d:%02d", T(T_STAND), g.okHH, g.okMM, g.okSS);
+    else if (offline) snprintf(t, sizeof t, "%s  %02d:%02d", T(T_OFFLINE), g.okHH, g.okMM);
+    else snprintf(t, sizeof t, "%s  %02d:%02d:%02d", T(T_STAND), g.okHH, g.okMM, g.okSS);
     // WLAN-Balken in der Ecke (25 breit, bis x 466), "Stand" links davor
     wlanBalken(L, 466 - 25, yb, rssiStufe(g.wlanRssi), 1, !g.wlanOk);
     L.text(466 - 25 - 8, yb, t, M142, g.demo ? C_SOLAR : offline ? C_WARN : C_MUTED, 2, true);

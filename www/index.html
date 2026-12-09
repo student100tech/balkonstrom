@@ -3240,9 +3240,24 @@
   // Erst nach dem Tipp auf „flashen“ zeigen, was mitgeht (Eugen 4.12.) – zweiter Tipp flasht
   // Flashen als eigenes Fenster (Eugen 5.12.): Board, Einstellungen, Fortschritt
   let flashLaeuft = false;
+  // Solange das Fenster offen ist, alle 1,5 s nachsehen, ob ein Board steckt (Eugen 9.12.):
+  // die Anstecken-Animation verschwindet von selbst, sobald es angeschlossen ist – und
+  // kommt wieder, wenn es abgezogen wird. Nur USB-Abfrage, kein GitHub.
+  let boardWacht = null;
+  async function boardNachsehen(){
+    if ($('flashDlg').hidden) { clearInterval(boardWacht); boardWacht = null; return; }
+    if (flashLaeuft) return;
+    let da = false, name = '';
+    try { const r = await espPlug()?.check(); if (r?.found) { da = true; name = r.name; } } catch {}
+    if (da === $('usbAnim').hidden) return;          // nichts geändert
+    $('usbAnim').hidden = da;
+    const fw = monFw ? t('m_fw', monFw.nr) : t('m_nofw');
+    $('mBoard').textContent = (da ? t('m_found', name) : t('m_none')) + ' · ' + fw;
+  }
   function flashFenster(offen){
     $('flashDlg').hidden = !offen;
-    if (!offen) return;
+    if (!offen) { clearInterval(boardWacht); boardWacht = null; return; }
+    if (!boardWacht) boardWacht = setInterval(boardNachsehen, 1500);
     $('flashBar').style.display = 'none'; $('flashInfo').style.display = 'none';
     $('btnFlash').style.display = ''; $('btnFlashAb').textContent = t('d_cancel');
     zeigeKonfig(); pruefeBoard();
