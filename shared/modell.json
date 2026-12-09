@@ -33,7 +33,8 @@
     "zellspreizungAuffaelligMv": 50,
     "zellspreizungAuffaelligMvUnten": 60,
     "ladestandUntenProzent": 25,
-    "faultLevelStoerungAb": 2,
+    "faultLevelStoerungAb": 3,
+    "faultLevelHinweisAb": 2,
     "pvTotzoneWattJeEingang": 10
   },
 

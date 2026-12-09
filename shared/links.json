@@ -1,0 +1,11 @@
+{
+  "_hinweis": "Bauteil-Links der App (Reiter Bauanleitung). Die App lädt diese Datei beim Start von GitHub (main) und merkt sie sich. Ändern = nur diese Datei committen, kein Build nötig. an:false blendet eine Zeile aus. Nur https-Adressen.",
+  "links": {
+    "board":   { "url": "https://s.click.aliexpress.com/e/_ExI64jo", "an": true },
+    "board2":  { "url": "https://s.click.aliexpress.com/e/_Eyn2VPG", "an": true },
+    "adapter": { "url": "https://amzn.eu/d/0coYVpfM", "an": true },
+    "stand":   { "url": "https://makerworld.com/de/models/3551081-guition-4-esp32-s3-4848s040-stand-usb-c-out-back", "an": true },
+    "halter":  { "url": "https://s.click.aliexpress.com/e/_EGaIUo6", "an": true },
+    "video":   { "url": "https://youtube.com/shorts/Llu19Q4Vxzk", "an": true }
+  }
+}

@@ -443,7 +443,7 @@ struct Oberflaeche {
     marke(f.minSoc, C_LIMLO); marke(f.maxSoc, C_LIMHI);
     // Heizung an: drei Wellen links oben am Akkukreis
     if (w.n(F_HEAT)) ikone(L, IK_HEIZ, AX(136), AY(209), 0.7f * K, 1.8f * K, C_HEAT);
-    L.text(AX(216), AY(224), T(f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT), R165, C_MUTED);
+    L.text(AX(216), AY(224), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_MUTED);
     fmtW(b, sizeof b, f.batW); L.text(AX(216), AY(248), b, S261, f.batW > 2 ? C_BAT : C_MUTED, 0, true);
     // Unter der Akkuleistung: wie lange noch
     int cap = kapazitaet(w);
@@ -565,10 +565,12 @@ struct Oberflaeche {
     if (w.hat(F_FAULT) || w.hat(F_ISERR)) {
       int stufe = (int)w.n(F_FAULT);
       bool stoer = w.n(F_ISERR) > 0 || stufe >= SCHWELLE_FAULTLEVELSTOERUNGAB;
+      // Stufe 2 ohne is_error: Bedeutung unklar (9.12. bei laufendem Gerät nach Kalibrierung) → gelb, kein Alarm
+      bool hinw = !stoer && stufe >= SCHWELLE_FAULTLEVELHINWEISAB;
       z[n].l = T(T_DEV_ERR);
-      if (stoer && stufe >= 2) snprintf(z[n].v, 24, T(T_STUFE), stufe);
+      if ((stoer || hinw) && stufe >= 2) snprintf(z[n].v, 24, T(T_STUFE), stufe);
       else snprintf(z[n].v, 24, "%s", T(stoer ? T_JA : stufe == 1 ? T_KEINE_STUFE1 : T_KEINE));
-      z[n++].c = stoer ? C_WARN : C_OK;
+      z[n++].c = stoer ? C_WARN : hinw ? C_SOLAR : C_OK;
     }
     float h2 = zKarte(L, x0 + bw + 12, y, bw, kopf, z, n);
     y += fmaxf(h1, h2) + 12;

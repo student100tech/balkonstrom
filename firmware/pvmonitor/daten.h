@@ -16,7 +16,7 @@ enum Feld {
   F_HOME, F_GRID, F_LADEN, F_ENTLADEN, F_SOC, F_REST, F_TEMP, F_BATVOLT,
   F_ACMODE, F_INLIMIT, F_OUTLIMIT, F_SOCSET, F_MINSOC, F_INVMAX, F_CHGMAX,
   F_RSSI, F_PACKNUM, F_PACKSTATE, F_FAULT, F_ISERR, F_HEAT, F_DERATE,
-  F_OFFMODE, F_OFFPOWER, F_FANMODE, F_FANSPEED,
+  F_OFFMODE, F_OFFPOWER, F_FANMODE, F_FANSPEED, F_SOCSTATUS,
   F_ANZ
 };
 static const char *const FELD_NAMEN[F_ANZ] = {
@@ -24,7 +24,7 @@ static const char *const FELD_NAMEN[F_ANZ] = {
   "outputHomePower", "gridInputPower", "outputPackPower", "packInputPower", "electricLevel", "remainOutTime",
   "hyperTmp", "BatVolt", "acMode", "inputLimit", "outputLimit", "socSet", "minSoc", "inverseMaxPower",
   "chargeMaxLimit", "rssi", "packNum", "packState", "faultLevel", "is_error", "heatState", "derateFlag",
-  "gridOffMode", "gridOffPower", "Fanmode", "Fanspeed"
+  "gridOffMode", "gridOffPower", "Fanmode", "Fanspeed", "socStatus"
 };
 enum PackFeld { P_MAXTEMP, P_MAXVOL, P_MINVOL, P_TOTALVOL, P_BATCUR, P_POWER, P_SOFT, P_ANZ };
 static const char *const PACK_NAMEN[P_ANZ] = {

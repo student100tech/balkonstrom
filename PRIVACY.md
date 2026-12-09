@@ -2,7 +2,7 @@
 
 *Deutsche Fassung: [DATENSCHUTZ.md](DATENSCHUTZ.md)*
 
-Last updated: 8 December 2026
+Last updated: 9 December 2026
 
 This policy applies to the Android app **PV-Monitor** (Google Play, package
 `de.elektroautonews.pvmonitor`, and the version from the GitHub releases)
@@ -40,7 +40,8 @@ these data.
 ## 5. Internet connections
 
 The app only retrieves public information from **GitHub**
-(`api.github.com`, `github.com`): the list of available firmware for the desk
+(`api.github.com`, `github.com`, `raw.githubusercontent.com`): at start the
+current list of parts links, the list of available firmware for the desk
 display and, when flashing, the firmware file itself. The version from the
 GitHub releases also checks there whether a new app version is available.
 GitHub, Inc. technically processes your IP address for this; no other data

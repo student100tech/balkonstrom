@@ -2,7 +2,7 @@
 
 *English version: [PRIVACY.md](PRIVACY.md)*
 
-Stand: 8. Dezember 2026
+Stand: 9. Dezember 2026
 
 Diese Erklärung gilt für die Android-App **PV-Monitor** (Google Play, Paket
 `de.elektroautonews.pvmonitor`, sowie die Fassung aus den GitHub-Freigaben)
@@ -40,7 +40,8 @@ Deinstallieren der App werden diese Daten gelöscht.
 ## 5. Verbindungen ins Internet
 
 Die App ruft nur öffentliche Informationen von **GitHub** ab
-(`api.github.com`, `github.com`): die Liste der verfügbaren Firmware für das
+(`api.github.com`, `github.com`, `raw.githubusercontent.com`): beim Start die
+aktuelle Liste der Bauteil-Links, die Liste der verfügbaren Firmware für das
 Tischgerät und, beim Aufspielen, die Firmware-Datei selbst. Die Fassung aus
 den GitHub-Freigaben prüft dort außerdem, ob eine neue App-Version vorliegt.
 Dabei verarbeitet GitHub, Inc. technisch bedingt Ihre IP-Adresse; es werden
