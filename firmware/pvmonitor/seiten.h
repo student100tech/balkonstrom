@@ -96,7 +96,7 @@ struct Lage {
   int updBuild = 0;                      // neuestes Build auf GitHub, 0 = unbekannt
   // Neuerungen der noch nicht installierten Builds (aus aenderungen.txt), neuestes zuerst
   static const int NEU_MAX = 8, NEU_LEN = 240;   // je Build Punkte mit „;“ getrennt
-  int neuAnz = 0, neuMehr = 0; int neuNr[NEU_MAX] = {}; char neuText[NEU_MAX][3][NEU_LEN] = {};
+  int neuAnz = 0, neuMehr = 0; int neuNr[NEU_MAX] = {}; char neuText[NEU_MAX][4][NEU_LEN] = {};
   int updStatus = 0;                     // 0 nichts, 1 prüft, 2 lädt, 3 fertig, 4 Fehler
   int updProzent = 0; bool updGeprueft = false; char updFehler[64] = "";
   time_t updZeit = 0;                    // Zeitpunkt der letzten erfolgreichen Prüfung
@@ -138,10 +138,10 @@ static void pvmZeichnung(Leinwand &L, float x, float y, float k, float strich, u
 }
 // Sprachen der Einstellungsseite: weitere hier anhängen (und in texte.h) –
 // geblättert wird mit ‹ ›, egal wie viele es sind.
-static const char *const SPRACHEN[] = {"Deutsch", "Русский", "English"};   // Index wie TEXTE[]
+static const char *const SPRACHEN[] = {"Deutsch", "Русский", "English", "Français"};   // Index wie TEXTE[]
 static const int SPRACHEN_ANZ = sizeof SPRACHEN / sizeof SPRACHEN[0];
 // Reihenfolge beim Blättern: Deutsch, English, Русский (Eugen 7.12.)
-static const int SPRACH_REIHE[] = {0, 2, 1};
+static const int SPRACH_REIHE[] = {0, 2, 3, 1};   // Deutsch, English, Français, Русский
 
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
 
@@ -167,7 +167,7 @@ static void fmtW(char *b, int n, float w) {
 // Zahl mit Komma, Minus als echtes Minuszeichen
 static void fmtKomma(char *b, int n, float v, int stellen) {
   char t[24]; snprintf(t, sizeof t, "%.*f", stellen, fabsf(v));
-  if (sprache != 2) for (char *p = t; *p; p++) if (*p == '.') *p = ',';   // Englisch: Dezimalpunkt
+  if (sprache != 2) for (char *p = t; *p; p++) if (*p == '.') *p = ',';   // nur Englisch: Dezimalpunkt
   snprintf(b, n, "%s%s", v < 0 && lroundf(v * powf(10, stellen)) != 0 ? "\xE2\x88\x92" : "", t);
 }
 static void ikone(Leinwand &L, const float *ik, float dx, float dy, float s, float strich, uint16_t c, bool fuellen = false) {
@@ -546,6 +546,7 @@ struct Oberflaeche {
     int packs = (int)w.n(F_PACKNUM), cap = kapazitaet(w);
     if (sprache == 1) snprintf(kopf, sizeof kopf, "АКБ · %d %s", packs, ruZahl(packs, "блок", "блока", "блоков"));
     else if (sprache == 2) snprintf(kopf, sizeof kopf, "Battery · %d pack%s", packs, packs == 1 ? "" : "s");
+    else if (sprache == 3) snprintf(kopf, sizeof kopf, "Batterie · %d pack%s", packs, packs == 1 ? "" : "s");
     else snprintf(kopf, sizeof kopf, "Akku · %d Pack%s", packs, packs == 1 ? "" : "s");
     n = 0; char t[24];
     z[n].l = T(T_GESPEICHERT); fmtKomma(t, sizeof t, cap * f.soc / 100000.0f, 2);
@@ -804,11 +805,11 @@ struct Oberflaeche {
     L.text(34, y + 31, T(T_SPRACHE), R130, C_MUTED);
     blaetterKnopf(L, y + 10, SPRACHEN[sprache % SPRACHEN_ANZ], K_SPRACHE);
     L.text(34, y + 71, T(T_ZEITZONE), R130, C_MUTED);
-    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, sprache == 1 ? z.ru : sprache == 2 ? z.en : z.de, K_LAND); }
+    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, sprache == 1 ? z.ru : sprache == 2 ? z.en : sprache == 3 ? z.fr : z.de, K_LAND); }
     // PLZ direkt unter dem Land; rechts daneben, wie viele Stellen das Land hat
     L.text(34, y + 113, T(T_PLZ_KURZ), R130, C_MUTED);
     feld(L, 150, y + 90, 145, e->plz[0] ? e->plz : "–", K_FELD, 6, false);
-    L.text(446, y + 113, T(e->zone ? T_PLZ_4 : T_PLZ_5), R120, C_DIM, 2);
+    L.text(446, y + 113, T(plzStellen(e->zone) == 4 ? T_PLZ_4 : T_PLZ_5), R120, C_DIM, 2);
     L.text(34, y + 151, T(T_HELL_NACHT), R130, C_MUTED);
     snprintf(b, sizeof b, T(T_HELL_FMT), e->nachtHell); L.text(446, y + 151, b, R140, C_MUTED2, 2);
     L.rund(34, y + 162, 412, 6, 3, C_CARD2);
@@ -872,7 +873,7 @@ struct Oberflaeche {
     char b[24]; snprintf(b, sizeof b, "Build %d", g.neuNr[i]);
     if (zeichnen) L.text(36, y, b, S150, C_SOLAR);
     y += 26;
-    const char *p = g.neuText[i][sprache % 3];
+    const char *p = g.neuText[i][sprache % 4];
     while (*p) {
       const char *e = strchr(p, ';'); int n = e ? (int)(e - p) : (int)strlen(p);
       char punkt[Lage::NEU_LEN]; snprintf(punkt, sizeof punkt, "%.*s", n, p);
@@ -929,10 +930,10 @@ struct Oberflaeche {
     L.text(34, y + 31, T(T_SPRACHE), R130, C_MUTED);
     blaetterKnopf(L, y + 10, SPRACHEN[sprache % SPRACHEN_ANZ], K_SPRACHE);
     L.text(34, y + 71, T(T_ZEITZONE), R130, C_MUTED);
-    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, sprache == 1 ? z.ru : sprache == 2 ? z.en : z.de, K_LAND); }
+    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, sprache == 1 ? z.ru : sprache == 2 ? z.en : sprache == 3 ? z.fr : z.de, K_LAND); }
     L.text(34, y + 113, T(T_PLZ_KURZ), R130, C_MUTED);
     feld(L, 150, y + 90, 145, e->plz[0] ? e->plz : "–", K_FELD, 6, false);
-    L.text(446, y + 113, T(e->zone ? T_PLZ_4 : T_PLZ_5), R120, C_DIM, 2);
+    L.text(446, y + 113, T(plzStellen(e->zone) == 4 ? T_PLZ_4 : T_PLZ_5), R120, C_DIM, 2);
     umbruch(L, 34, 268, 412, T(T_START_INFO), R140, C_MUTED);
     taste(L, 20, 412, 440, 52, T(T_WEITER), S200, C_BAT, C_ONBAT, K_WEITER_START, 0);
   }
@@ -1360,7 +1361,7 @@ struct Oberflaeche {
         case K_LAND: {      // blättern: arg 0 = zurück, 1 = vor
           int neuL = (e->zone + (k.arg ? 1 : ZONEN_ANZ - 1)) % ZONEN_ANZ;
           // passt die PLZ nicht zum neuen Land (5 bzw. 4 Stellen), wird sie geleert
-          if ((int)strlen(e->plz) != (neuL ? 4 : 5)) e->plz[0] = 0;
+          if ((int)strlen(e->plz) != plzStellen(neuL)) e->plz[0] = 0;
           e->zone = neuL; wuensche |= W_SICHERN | W_ZONE; neu = true; break;
         }
         case K_RESET_SEITE: resetScharf = 0; gehe(S_RESET); break;
@@ -1417,7 +1418,7 @@ struct Oberflaeche {
         case K_ZAHL: {
           int n = (int)strlen(eingabe);
           if (k.arg == 8) { if (n) eingabe[n - 1] = 0; }
-          else if (n < (zahlFeld == 5 ? 15 : zahlFeld == 6 ? (e->zone ? 4 : 5) : 5)) { eingabe[n] = (char)k.arg; eingabe[n + 1] = 0; }
+          else if (n < (zahlFeld == 5 ? 15 : zahlFeld == 6 ? plzStellen(e->zone) : 5)) { eingabe[n] = (char)k.arg; eingabe[n + 1] = 0; }
           neu = true; break;
         }
         case K_OK:

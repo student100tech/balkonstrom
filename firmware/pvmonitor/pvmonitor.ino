@@ -761,7 +761,7 @@ static void neuerungenLaden(int neuestes) {
   bool ok = http.begin(cl, url) && http.GET() == 200 && holeText(http, t);
   http.end();
   if (!ok) { Serial.println("Update: keine Neuerungsliste"); return; }
-  int anz = 0, mehr = 0, nr[Lage::NEU_MAX] = {}; static char tx[Lage::NEU_MAX][3][Lage::NEU_LEN];
+  int anz = 0, mehr = 0, nr[Lage::NEU_MAX] = {}; static char tx[Lage::NEU_MAX][4][Lage::NEU_LEN];
   memset(tx, 0, sizeof tx);
   int pos = 0;
   while (pos < (int)t.length()) {
@@ -773,7 +773,7 @@ static void neuerungenLaden(int neuestes) {
     if (b <= FW_BUILD || b > neuestes) continue;          // installierte Builds nicht zeigen
     if (anz >= Lage::NEU_MAX) { mehr++; continue; }
     int a = z.indexOf('|');
-    for (int s = 0; s < 3 && a >= 0; s++) {
+    for (int s = 0; s < 4 && a >= 0; s++) {
       int e = z.indexOf('|', a + 1); if (e < 0) e = z.length();
       snprintf(tx[anz][s], Lage::NEU_LEN, "%s", z.substring(a + 1, e).c_str());
       { // abgeschnitten? dann nicht mitten in einem UTF-8-Zeichen enden
@@ -782,6 +782,7 @@ static void neuerungenLaden(int neuestes) {
       }
       a = e < (int)z.length() ? e : -1;
     }
+    if (!tx[anz][3][0]) memcpy(tx[anz][3], tx[anz][2], Lage::NEU_LEN);   // ältere Zeilen ohne Französisch: Englisch
     nr[anz++] = b;
   }
   sperren();
@@ -1438,11 +1439,7 @@ void loop() {
   }
   if (listeNeu) { listeNeu = false; if (ui.seite == S_NETZE || ui.seite == S_SPEICHER || ui.seite == S_UPDATE || ui.seite == S_EINST) ui.neu = true; }
 
-  // Firmware-Seite offen und Neuerungen da: Fenster einmal je neuem Build von selbst (Eugen 7.12.)
-  if (ui.seite == S_UPDATE) {
-    sperren(); int nb = lage.updBuild, na = lage.neuAnz, st = lage.updStatus; freigeben();
-    if (na > 0 && nb > FW_BUILD && st == 0 && ui.neuGezeigt != nb) { ui.neuGezeigt = nb; ui.neuSeite = 0; ui.gehe(S_NEU); }
-  }
+  // Neuerungen nur noch über den Knopf „Was ist neu?“, nicht mehr von selbst (Eugen 9.12.)
   if (datenNeu) { datenNeu = false; if (ui.hauptseite() || ui.seite == S_EINST || ui.seite == S_ANLAGE) ui.neu = true; }
 
   // ---- Einmalig: Dank mit QR-Code zu Ko-fi, 5 Minuten nach dem Start ----

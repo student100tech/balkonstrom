@@ -11,6 +11,7 @@ die breiteste Ziffer dabei; die Firmware setzt Ziffern dann auf diese Breite,
 damit Werte beim Aktualisieren nicht wackeln. Namen bleiben proportional.
 
 Aufruf: python3 tools/schriften.py <Ordner mit Manrope-*.ttf>
+Neue Zeichen ohne die vorhandenen zu verändern: tools/schriften_ergaenzen.py
 """
 import sys, pathlib
 from PIL import Image, ImageDraw, ImageFont
@@ -33,7 +34,7 @@ SCHRIFTEN = {
     'S105': ('S', 10.5), 'S115': ('S', 11.5), 'S125': ('S', 12.5), 'S140': ('S', 14), 'B150': ('B', 15),
 }
 # Nach Codepunkt sortiert - die Firmware sucht binär.
-ZEICHEN = sorted(set([chr(c) for c in range(32, 127)] + list('ÄÖÜäöüß°·–—−→…•²€')
+ZEICHEN = sorted(set([chr(c) for c in range(32, 127)] + list('ÄÖÜäöüß°·–—−→…•²€') + list('àâæçéèêëîïôœùûÿÀÂÆÇÉÈÊËÎÏÔŒÙÛŸ’«»')
                      + [chr(c) for c in range(0x410, 0x450)] + ['Ё', 'ё']))
 
 

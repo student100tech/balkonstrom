@@ -34,7 +34,7 @@ enum Txt {
   T_ANZ
 };
 
-static const char *const TEXTE[3][T_ANZ] = {
+static const char *const TEXTE[4][T_ANZ] = {
   { // Deutsch
     "Energiefluss", "Solar", "Netz", "Netz \xE2\x86\x92 Akku", "Ins Haus", "Akku",
     "Akku ruht", "Akku lädt", "Akku entlädt",
@@ -158,6 +158,47 @@ static const char *const TEXTE[3][T_ANZ] = {
     "Rotate 90° (stand / holder)",
     "Language and country", "The country sets the postcode – used for sunrise and sunset.",
     "My system", "Panel power per input and battery size – for an accurate display.", "Done", "Found – continuing in a moment …", "New since build %d", "… and %d more", "What's new? (%d builds)", "Smart meter not found", "Storage not found"
+  },
+  { // Français
+    "Flux d'énergie", "Solaire", "Réseau", "Réseau \xE2\x86\x92 batterie", "Vers maison", "Batterie",
+    "Batterie au repos", "Batterie en charge", "Batterie en décharge",
+    "encore %d h %d min", "encore %d min", "pleine dans %d h %d min", "pleine dans %d min", "%s kWh stockés",
+    "Hors réseau", "arrêt", "marche", "prête", "kWh",
+    "État", "Stocké", "Tension pack", "Courant batterie", "Décharge jusqu'à",
+    "Cellules", "%d en série", "Maximale", "Minimale", "Écart",
+    "Température", "Onduleur", "Ventilateur", "Niveau %d", "Chauffage",
+    "Mode", "Charge depuis le réseau", "Vers la maison", "Limite de sortie", "Wi-Fi", "Pertes appareil",
+    "Aujourd'hui", "Charge batterie", "Solaire aujourd'hui", "Du réseau",
+    "L'historique démarre dès que les données et l'heure sont disponibles.",
+    "Réglages", "Batterie", "trouvée à", "changer", "Puissance des modules par entrée",
+    "Capacité batterie [Wh]",
+    "Langue", "Luminosité la nuit", "%d %% dès 22:30", "Pays",
+    "Choisir le Wi-Fi", "Étape %d sur 5", "%d réseaux trouvés", "Recherche des réseaux …", "Afficher plus",
+    "Saisir le nom",
+    "2,4 GHz seulement — le moniteur ne gère pas le 5 GHz", "Chercher à nouveau", "ouvert",
+    "Mot de passe", "Nom du réseau", "Afficher les caractères", "%d caractères", "Connecter", "Suivant", "Français",
+    "Appliquer", "Connexion à %s …", "Échec de connexion. Vérifiez le mot de passe.",
+    "Retour", "Réessayer",
+    "Chercher les appareils", "Recherche Wi-Fi …", "%d trouvés",
+    "Aucune batterie trouvée. Est-elle sur le même Wi-Fi ?", "Saisir l'IP", "Adresse IP",
+    "pas de données", "En attente des données …", "PV%d [Wc]", "toucher pour choisir",
+    "Firmware", "Installé", "Disponible", "Pas de build plus récent", "Vérification GitHub …", "Vérifier",
+    "Installer",
+    "Wi-Fi, batterie et historique sont conservés. Le moniteur redémarre ensuite.",
+    "Chargement build %d … %d %%", "Terminé – redémarrage …", "Mise à jour build %d", "Échec de la mise à jour",
+    "pas encore vérifié", "mDNS : %d · port 80 : %d · réponse : %d", "Hors ligne",
+    "Actualisé", "attente …", "Flux", "Historique", "Panne", "Batterie froide", "Batterie chauffe", "bridé", "Batterie en calibrage",
+    "Code postal", "Code postal", "Batterie [Wh]", "Limites", "Charge jusqu'à", "Charge max.", "Sortie max.",
+    "Maison", "Batterie", "Production PV", "Autoconsommation", "Injection",
+    "Vérifié %02d:%02d:%02d", "Achat réseau", "Hier", "Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di",
+    "Compteur", "chercher", "Pas encore de batterie", "Pas encore de Wi-Fi", "aucun trouvé", "Compteur", "Chercher compteur", "Compteur trouvé", "Aucun compteur trouvé", "Plus tard", "4 chiffres", "5 chiffres", "Réinitialiser", "Effacer l'historique", "La semaine enregistrée est effacée. Wi-Fi et réglages sont conservés.",
+    "Tout réinitialiser", "Wi-Fi, batterie, réglages et historique sont effacés, puis redémarrage comme au premier allumage.",
+    "Toucher encore pour confirmer",
+    "aucune", "aucune (niveau 1)", "oui",
+    "Le PV-Monitor vous plaît ?", "Scannez avec l'appareil photo –", "soutenez-le librement via Ko-fi.", "Fermer",
+    "Pivoter de 90° (support / fixation)",
+    "Langue et pays", "Le pays définit le code postal – pour le lever et le coucher du soleil.",
+    "Mon installation", "Puissance des modules par entrée et taille de la batterie – pour un affichage précis.", "Terminé", "Trouvé – on continue dans un instant …", "Nouveau depuis le build %d", "… et %d de plus", "Quoi de neuf ? (%d builds)", "Compteur non trouvé", "Batterie non trouvée"
   }
 };
 
@@ -171,16 +212,20 @@ static const char *ruZahl(int n, const char *eins, const char *wenige, const cha
   return e == 1 ? eins : (e >= 2 && e <= 4) ? wenige : viele;
 }
 
-struct Zone { const char *de, *ru, *en, *tz; };
+struct Zone { const char *de, *ru, *en, *tz, *fr; };
 // Land statt Zeitzone (Eugen, 2.12.): DE, AT und CH haben dieselbe Zeit
 // (MEZ mit Sommerzeit); das Land bestimmt, wie die PLZ gelesen wird.
 // Index 0 war früher „Deutschland“ – alte Einstellungen bleiben gültig,
 // unbekannte Werte werden beim Laden zu Deutschland. Weitere Länder hier anhängen
 // (gleiche Zeitzone), geblättert wird auf der Einstellungsseite mit ‹ ›.
 static const Zone ZONEN[] = {
-  {"Deutschland", "Германия", "Germany", "CET-1CEST,M3.5.0,M10.5.0/3"},
-  {"Österreich", "Австрия", "Austria", "CET-1CEST,M3.5.0,M10.5.0/3"},
-  {"Schweiz", "Швейцария", "Switzerland", "CET-1CEST,M3.5.0,M10.5.0/3"},
-  {"Niederlande", "Нидерланды", "Netherlands", "CET-1CEST,M3.5.0,M10.5.0/3"},   // 4 Ziffern der Postcode, Buchstaben entfallen
+  {"Deutschland", "Германия", "Germany", "CET-1CEST,M3.5.0,M10.5.0/3", "Allemagne"},
+  {"Österreich", "Австрия", "Austria", "CET-1CEST,M3.5.0,M10.5.0/3", "Autriche"},
+  {"Schweiz", "Швейцария", "Switzerland", "CET-1CEST,M3.5.0,M10.5.0/3", "Suisse"},
+  {"Niederlande", "Нидерланды", "Netherlands", "CET-1CEST,M3.5.0,M10.5.0/3", "Pays-Bas"},   // 4 Ziffern der Postcode, Buchstaben entfallen
+  {"Frankreich", "Франция", "France", "CET-1CEST,M3.5.0,M10.5.0/3", "France"},     // 5 Ziffern, Département
+  {"Belgien", "Бельгия", "Belgium", "CET-1CEST,M3.5.0,M10.5.0/3", "Belgique"},       // 4 Ziffern
 };
 static const int ZONEN_ANZ = sizeof(ZONEN) / sizeof(ZONEN[0]);
+// Stellen der PLZ je Land: Deutschland und Frankreich fünf, die übrigen vier.
+static inline int plzStellen(int land) { return (land == 0 || land == 4) ? 5 : 4; }

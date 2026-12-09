@@ -46,19 +46,53 @@ static const PlzRegion PLZ_NL[10] = {
   {0, 0}, {52.37f, 4.90f} /*1 Amsterdam*/, {52.08f, 4.30f} /*2 Den Haag*/, {51.95f, 4.75f} /*3 Rotterdam, Utrecht*/,
   {51.55f, 4.30f} /*4 Zeeland, Breda*/, {51.44f, 5.47f} /*5 Eindhoven*/, {51.00f, 5.85f} /*6 Limburg*/,
   {52.25f, 6.50f} /*7 Overijssel*/, {52.85f, 5.90f} /*8 Zwolle, Friesland*/, {53.22f, 6.57f} /*9 Groningen*/};
-// land: 0 Deutschland, 1 Österreich, 2 Schweiz, 3 Niederlande (Index der Länderliste)
+// Frankreich: fünfstellig, die ersten zwei Ziffern sind das Département (20 = Korsika).
+// Je Département die Präfektur – für die Sonnenzeiten genau genug.
+static const PlzOrt PLZ_FR[] = {
+  {1, 46.21f, 5.23f}, {2, 49.56f, 3.62f}, {3, 46.57f, 3.33f}, {4, 44.09f, 6.24f},
+  {5, 44.56f, 6.08f}, {6, 43.70f, 7.27f}, {7, 44.74f, 4.60f}, {8, 49.77f, 4.72f},
+  {9, 42.97f, 1.61f}, {10, 48.30f, 4.08f}, {11, 43.21f, 2.35f}, {12, 44.35f, 2.57f},
+  {13, 43.30f, 5.37f}, {14, 49.18f, -0.37f}, {15, 44.93f, 2.44f}, {16, 45.65f, 0.16f},
+  {17, 46.16f, -1.15f}, {18, 47.08f, 2.40f}, {19, 45.27f, 1.77f}, {20, 41.93f, 8.74f},
+  {21, 47.32f, 5.04f}, {22, 48.51f, -2.77f}, {23, 46.17f, 1.87f}, {24, 45.18f, 0.72f},
+  {25, 47.24f, 6.02f}, {26, 44.93f, 4.89f}, {27, 49.02f, 1.15f}, {28, 48.45f, 1.49f},
+  {29, 48.00f, -4.10f}, {30, 43.84f, 4.36f}, {31, 43.60f, 1.44f}, {32, 43.65f, 0.59f},
+  {33, 44.84f, -0.58f}, {34, 43.61f, 3.88f}, {35, 48.11f, -1.68f}, {36, 46.81f, 1.69f},
+  {37, 47.39f, 0.69f}, {38, 45.19f, 5.72f}, {39, 46.67f, 5.55f}, {40, 43.89f, -0.50f},
+  {41, 47.59f, 1.33f}, {42, 45.44f, 4.39f}, {43, 45.04f, 3.88f}, {44, 47.22f, -1.55f},
+  {45, 47.90f, 1.90f}, {46, 44.45f, 1.44f}, {47, 44.20f, 0.62f}, {48, 44.52f, 3.50f},
+  {49, 47.47f, -0.55f}, {50, 49.12f, -1.09f}, {51, 48.96f, 4.36f}, {52, 48.11f, 5.14f},
+  {53, 48.07f, -0.77f}, {54, 48.69f, 6.18f}, {55, 48.77f, 5.16f}, {56, 47.66f, -2.76f},
+  {57, 49.12f, 6.18f}, {58, 46.99f, 3.16f}, {59, 50.63f, 3.06f}, {60, 49.43f, 2.08f},
+  {61, 48.43f, 0.09f}, {62, 50.29f, 2.78f}, {63, 45.78f, 3.09f}, {64, 43.30f, -0.37f},
+  {65, 43.23f, 0.08f}, {66, 42.70f, 2.90f}, {67, 48.57f, 7.75f}, {68, 48.08f, 7.36f},
+  {69, 45.76f, 4.84f}, {70, 47.62f, 6.15f}, {71, 46.31f, 4.83f}, {72, 48.00f, 0.20f},
+  {73, 45.57f, 5.92f}, {74, 45.90f, 6.13f}, {75, 48.86f, 2.35f}, {76, 49.44f, 1.10f},
+  {77, 48.54f, 2.66f}, {78, 48.80f, 2.13f}, {79, 46.32f, -0.46f}, {80, 49.89f, 2.30f},
+  {81, 43.93f, 2.15f}, {82, 44.02f, 1.35f}, {83, 43.12f, 5.93f}, {84, 43.95f, 4.81f},
+  {85, 46.67f, -1.43f}, {86, 46.58f, 0.34f}, {87, 45.83f, 1.26f}, {88, 48.17f, 6.45f},
+  {89, 47.80f, 3.57f}, {90, 47.64f, 6.86f}, {91, 48.63f, 2.44f}, {92, 48.89f, 2.21f},
+  {93, 48.91f, 2.44f}, {94, 48.79f, 2.46f}, {95, 49.04f, 2.08f}
+};
+// Belgien: vierstellig, erste Ziffer = Region (35xx–39xx Limburg, 66xx–69xx Provinz Luxemburg).
+static const PlzRegion PLZ_BE[10] = {
+  {0, 0}, {50.85f, 4.35f} /*1 Brüssel*/, {51.22f, 4.40f} /*2 Antwerpen*/, {50.88f, 4.70f} /*3 Leuven*/, {50.63f, 5.57f} /*4 Lüttich*/, {50.47f, 4.87f} /*5 Namur*/, {50.41f, 4.44f} /*6 Charleroi*/, {50.45f, 3.95f} /*7 Mons*/, {51.21f, 3.22f} /*8 Brügge*/, {51.05f, 3.72f} /*9 Gent*/};
+// land: 0 Deutschland, 1 Österreich, 2 Schweiz, 3 Niederlande, 4 Frankreich, 5 Belgien (Index der Länderliste)
 static bool plzOrt(const char *plz, int land, float &lat, float &lon) {
   if (!plz || plz[0] < '0' || plz[0] > '9') return false;
-  if (land >= 1 && land <= 3) {
+  if (land == 1 || land == 2 || land == 3 || land == 5) {
     int d = plz[0] - '0'; if (!d) return false;
-    const PlzRegion &o = (land == 1 ? PLZ_AT : land == 2 ? PLZ_CH : PLZ_NL)[d];
+    const PlzRegion &o = (land == 1 ? PLZ_AT : land == 2 ? PLZ_CH : land == 3 ? PLZ_NL : PLZ_BE)[d];
     lat = o.lat; lon = o.lon;
     if (land == 2 && d == 6 && plz[1] >= '5' && plz[1] <= '9') { lat = 46.19f; lon = 9.02f; }   // 65xx–69xx Tessin
     if (land == 3 && d == 6 && plz[1] >= '5' && plz[1] <= '9') { lat = 51.90f; lon = 5.90f; }   // 65xx–69xx Arnhem, Nijmegen
+    if (land == 5 && d == 3 && plz[1] >= '5' && plz[1] <= '9') { lat = 50.93f; lon = 5.34f; }   // 35xx–39xx Hasselt (Limburg)
+    if (land == 5 && d == 6 && plz[1] >= '6' && plz[1] <= '9') { lat = 49.90f; lon = 5.50f; }   // 66xx–69xx Provinz Luxemburg
     return true;
   }
   if (plz[1] < '0' || plz[1] > '9') return false;
   int r = (plz[0] - '0') * 10 + (plz[1] - '0');
+  if (land == 4) { for (const PlzOrt &o : PLZ_FR) if (o.region == r) { lat = o.lat; lon = o.lon; return true; } return false; }
   for (const PlzOrt &o : PLZ_ORTE) if (o.region == r) { lat = o.lat; lon = o.lon; return true; }
   return false;
 }
