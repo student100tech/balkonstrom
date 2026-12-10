@@ -2,7 +2,7 @@
 
 *English version: [PRIVACY.md](PRIVACY.md)*
 
-Stand: 9. Dezember 2026
+Stand: 10. Dezember 2026
 
 Diese Erklärung gilt für die Android-App **PV-Monitor** (Google Play, Paket
 `de.elektroautonews.pvmonitor`, sowie die Fassung aus den GitHub-Freigaben)
@@ -34,7 +34,9 @@ verändert keine Einstellungen am Speicher.
 Die App speichert ausschließlich lokal auf Ihrem Handy: die Adresse des
 Speichers und des Smart Meters im WLAN, Modulleistung, Akkukapazität,
 Sprache, Land und Postleitzahl. Die Postleitzahl dient nur dazu, Sonnenauf-
-und -untergang auf dem Handy zu berechnen; sie wird nicht übertragen. Beim
+und -untergang zu berechnen; sie wird nicht ins Internet übertragen. Auf
+Wunsch geht sie beim Flashen per USB-Kabel mit auf das Tischdisplay (siehe
+Abschnitt 6). Beim
 Deinstallieren der App werden diese Daten gelöscht.
 
 ## 5. Verbindungen ins Internet

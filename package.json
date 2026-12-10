@@ -2,7 +2,7 @@
   "name": "balkonstrom-live",
   "version": "2.0.0",
   "private": true,
-  "description": "Live-Anzeige und Steuerung für den Zendure SolarFlow 800 Plus",
+  "description": "Kostenlose Begleit-App zum Selbstbau des PV-Monitors, eines lokalen Tischdisplays für Balkonspeicher (nur lesen, ohne Cloud)",
   "dependencies": {
     "@capacitor/android": "^8.0.0",
     "@capacitor/core": "^8.0.0"

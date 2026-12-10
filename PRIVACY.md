@@ -2,7 +2,7 @@
 
 *Deutsche Fassung: [DATENSCHUTZ.md](DATENSCHUTZ.md)*
 
-Last updated: 9 December 2026
+Last updated: 10 December 2026
 
 This policy applies to the Android app **PV-Monitor** (Google Play, package
 `de.elektroautonews.pvmonitor`, and the version from the GitHub releases)
@@ -34,7 +34,8 @@ change any settings on the storage.
 The app stores only locally on your phone: the address of the storage and
 the smart meter on your Wi-Fi, panel power, battery capacity, language,
 country and postcode. The postcode is only used to calculate sunrise and
-sunset on the phone; it is not transmitted. Uninstalling the app deletes
+sunset; it is not sent to the internet. If you choose, it goes to the desk
+display via the USB cable when flashing (see section 6). Uninstalling the app deletes
 these data.
 
 ## 5. Internet connections

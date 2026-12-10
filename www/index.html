@@ -681,7 +681,7 @@
   <div class="devhead" data-i18n="d_grp_look">Anzeige</div>
   <div class="card setgrp">
     <div class="f" data-i18n="d_lang">Sprache</div>
-    <div class="langsel"><button data-l="de">Deutsch</button><button data-l="ru">Русский</button></div>
+    <div class="langsel"><button data-l="de">Deutsch</button><button data-l="en">English</button><button data-l="fr">Français</button><button data-l="ru">Русский</button></div>
     <label class="f" for="inPlz" data-i18n="d_loc">Standort (für Sonnenauf- und -untergang)</label>
     <!-- Land bestimmt, wie die PLZ gelesen wird (DE 5-stellig, AT/CH 4-stellig) -->
     <div class="pvgrid" id="landSel" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:8px">
@@ -1046,106 +1046,31 @@
     return p.length >= 2 ? PLZ[p.slice(0, 2)] || null : null;
   }
 
-  // ---------- Mond ----------
-  // Mondphase aus dem synodischen Monat, bezogen auf den Neumond vom 6.1.2000.
-  // 0 = Neumond, 0,5 = Vollmond. Auf wenige Stunden genau – fürs Zeichnen reicht das.
-  // Ekliptikale Länge und Breite des Mondes, Hauptglieder nach Meeus.
-  // Genauigkeit etwa 0,1 Grad – damit stimmen Auf- und Untergang auf wenige Minuten.
-  function mondOrt(d){
-    const rad = Math.PI / 180, tage = d / 86400000 + 2440587.5 - 2451545, T = tage / 36525;
-    const L = 218.316 + 481267.881 * T;      // mittlere Länge
-    const M = 134.963 + 477198.867 * T;      // mittlere Anomalie des Mondes
-    const F =  93.272 + 483202.017 * T;      // Breitenargument
-    const D = 297.850 + 445267.115 * T;      // mittlere Elongation
-    const S = 357.529 +  35999.050 * T;      // mittlere Anomalie der Sonne
-    const lam = L + 6.289 * Math.sin(M*rad) + 1.274 * Math.sin((2*D - M)*rad)
-              + 0.658 * Math.sin(2*D*rad)   + 0.214 * Math.sin(2*M*rad)
-              - 0.186 * Math.sin(S*rad)     - 0.114 * Math.sin(2*F*rad);
-    const bet = 5.128 * Math.sin(F*rad) + 0.281 * Math.sin((M + F)*rad) - 0.278 * Math.sin((F - M)*rad);
-    return {lam, bet, tage};
-  }
-  // Ekliptikale Länge der Sonne – für die Mondphase gebraucht
-  function sonnenLaenge(d){
-    const rad = Math.PI / 180, tage = d / 86400000 + 2440587.5 - 2451545;
-    const g = (357.529 + 0.98560028 * tage) * rad;
-    return 280.459 + 0.98564736 * tage + 1.915 * Math.sin(g) + 0.020 * Math.sin(2*g);
-  }
-  // Mondphase aus dem Winkelabstand zur Sonne. 0 = Neumond, 0,5 = Vollmond.
-  function mondPhase(d){
-    return ((((mondOrt(d).lam - sonnenLaenge(d)) / 360) % 1) + 1) % 1;
-  }
-  // Pfad der beleuchteten Fläche: Außenrand als Halbkreis, Schattengrenze als Ellipse.
-  function mondPfad(ph, r){
-    const hell = (1 - Math.cos(2 * Math.PI * ph)) / 2;      // beleuchteter Anteil
-    const rx = (r * Math.abs(1 - 2 * hell)).toFixed(2);
-    const zu = ph < 0.5;                                     // zunehmend: rechts hell
-    const aussen = zu ? 1 : 0;
-    const innen = (hell < 0.5) === zu ? 0 : 1;
-    return `M0 ${-r} A${r} ${r} 0 0 ${aussen} 0 ${r} A${rx} ${r} 0 0 ${innen} 0 ${-r} Z`;
-  }
-
-  // Mondstand am Himmel, vereinfachte Formel (auf etwa 0,3 Grad genau).
-  // Reicht für den Bogen und für Auf- und Untergang auf wenige Minuten.
-  function mondHoehe(d){
-    const rad = Math.PI / 180;
-    const o = mondOrt(d), tage = o.tage;
-    const lam = o.lam * rad, bet = o.bet * rad, eps = 23.4397 * rad;
-    const ra = Math.atan2(Math.sin(lam) * Math.cos(eps) - Math.tan(bet) * Math.sin(eps), Math.cos(lam));
-    const dec = Math.asin(Math.sin(bet) * Math.cos(eps) + Math.cos(bet) * Math.sin(eps) * Math.sin(lam));
-    const gmst = (280.16 + 360.9856235 * tage) * rad;
-    const H = gmst + cfg.lon * rad - ra;                  // Stundenwinkel
-    const phi = cfg.lat * rad;
-    return Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H)) / rad;
-  }
-  // Auf- und Untergang suchen: Höhe im 10-Minuten-Raster abtasten und die
-  // Nulldurchgänge linear interpolieren. 0,125 Grad sind Mondrand und Refraktion.
-  function mondZeiten(now){
-    const schritt = 600000, h0 = 0.125;
-    const hoehe = ms => mondHoehe(new Date(ms)) - h0;
-    const kreuz = (t1, a1, t2, a2) => t1 + (t2 - t1) * (-a1) / (a2 - a1);
-    let auf = null, unter = null, naechsterAuf = null;
-    let tv = +now - 144 * schritt, av = hoehe(tv);
-    for (let k = -143; k <= 144; k++) {
-      const tn = +now + k * schritt, an = hoehe(tn);
-      if (av < 0 && an >= 0) {
-        const t = kreuz(tv, av, tn, an);
-        if (t <= +now) auf = t; else if (naechsterAuf == null) naechsterAuf = t;
-      }
-      if (av >= 0 && an < 0) {
-        const t = kreuz(tv, av, tn, an);
-        if (t > +now && unter == null) unter = t;
-      }
-      tv = tn; av = an;
-    }
-    const oben = hoehe(+now) > 0 && auf != null && unter != null;
-    return {oben, auf, unter, naechsterAuf};
-  }
-
   // ---------- Sprachen / Языки ----------
   const L10N = {
     de: {
-      u_w:'W', u_p:'%', u_dbm:'dBm', zero_w:'0 W',
+      u_w:'W', u_dbm:'dBm', 
       connecting:'Verbinde…', not_connected:'Nicht verbunden', offline:'Offline', demo_pfx:'Demo ',
       setup_h:'Geräte suchen',
       setup_p:'Die App sucht deinen Speicher und weitere Geräte wie das Smart Meter im WLAN. Dein Handy muss dafür im selben WLAN sein.',
       find_btn:'Geräte suchen', manual_ip:'IP-Adresse selbst eingeben',
-      sunrise:'Aufgang', sunset:'Untergang',
-      daylight:(h,m)=>`noch ${h}:${m} h Tageslicht`,
-      till_sunrise:(h,m)=>`Sonnenaufgang in ${h}:${m} h`,
-      moonrise:'geht auf', moonset:'geht unter',
-      moon:['Neumond','zunehmende Sichel','erstes Viertel','zunehmender Mond','Vollmond','abnehmender Mond','letztes Viertel','abnehmende Sichel'],
-      d_loc:'Standort (für Sonnenauf- und -untergang)', d_plz:'Postleitzahl',
+      
+      
+      
+      
+      
+      d_loc:'Standort (für Sonnenauf- und -untergang)', 
       plz_unknown:'Postleitzahl nicht gefunden – Standort unverändert',
-      flow:'Energiefluss', solar:'Solar', grid_bat:'Netz → Akku', to_home:'Ins Haus', house:'Haus',
+      solar:'Solar', grid_bat:'Netz → Akku', to_home:'Ins Haus', house:'Haus',
       bat:'Akku', bat_idle:'Akku ruht', bat_charge:'Akku lädt', bat_discharge:'Akku entlädt',
-      dash_w:'– W', dash_kwh:'– kWh', dash_c:'– °C', pv1:'PV1 – W', pv2:'PV2 – W',
-      dis_to:v=>`Entladen bis ${v} %`, chg_to:v=>`Laden bis ${v} %`,
+      dash_w:'– W', 
+      
       bat_left:(h,m)=>h ? `noch ${h} h ${m} min` : `noch ${m} min`,
       bat_full:(h,m)=>h ? `voll in ${h} h ${m} min` : `voll in ${m} min`,
       bat_stored:v=>`${v} kWh gespeichert`,
-      lasts_until:(t0,h,m)=>`Reicht bis ${t0} · ca. ${h} h ${m} min`,
-      discharging:w=>`Entlädt mit ${w}`, charging:w=>`Lädt mit ${w}`, idle:'Ruht',
-      today:'Heute', charged:'Geladen', discharged:'Entladen',
+      
+      
+      
       out_limit:'Ausgangslimit', mode:'Modus', temp:'Temperatur', electronics:'Wechselrichter', wifi:'WLAN',
       mode_grid:'Laden aus Netz', mode_home:'Abgabe ins Haus',
       foot_demo:'Demo-Daten – keine Verbindung zum Gerät',
@@ -1165,7 +1090,7 @@
       m_ua:'Spannung A', m_ub:'Spannung B', m_uc:'Spannung C',
       d_meter:'Smart Meter (optional)', ph_meter:'wird bei der Suche gefunden',
       dev_found_n:n=>`${n} Gerät${n>1?'e':''} im WLAN gefunden`,
-      pv_quiet:'Einzelwerte fehlen',
+      
       pv_quiet_long:'Das Gerät meldet die Einzelwerte erst ab etwa 10 W je Eingang. Darunter kommt nur die Gesamtleistung.',
       pv_diff:s0=>`Die Einzelwerte ergeben zusammen ${s0} – das Gerät misst die Summe getrennt.`,
       d_meter_hint:'Nur bei Anlagen mit Smart Meter 3CT-S. Die Suche trägt es selbst ein, wenn sie ein zweites Zendure-Gerät findet.',
@@ -1182,36 +1107,36 @@
       z_fan:'Lüfter', z_fan_n:n=>`Stufe ${n}`,
       z_offgrid:'Off-Grid-Dose', offgrid:'Off-Grid', z_ready:'bereit',
       z_charging:'lädt', z_discharging:'entlädt',
-      z_cmax:'Höchste Zelle', z_cmin:'Niedrigste Zelle', z_spread:'Spreizung',
+      z_spread:'Spreizung',
       z_sp_ok:'Die Zellen sind ausgeglichen.', z_sp_mid:'Leicht erhöht – im Auge behalten.',
       z_sp_bad:'Auffällig – eine Zelle fällt ab.',
       z_sp_base:'Die Spreizung ist der Abstand zwischen höchster und niedrigster Zelle. Das Gerät liefert nur diese beiden Werte, in Schritten von 10 mV. Aussagekräftig wird sie erst im Verlauf über Wochen.',
       z_heat:'Heizung', z_on:'an', z_off:'aus',
       z_limits:'Grenzen', z_chgmax_k:'Max. Laden', z_invmax_k:'Max. Abgabe', z_cmax_k:'Höchste', z_cmin_k:'Niedrigste', g_details:'Gerätedaten', z_minsoc:'Entladen bis', z_maxsoc:'Laden bis',
-      z_inlimit:'Ladeleistung aus dem Netz', z_chgmax:'Maximale Ladeleistung', z_invmax:'Wechselrichter maximal',
-      z_op:'Betrieb', z_packstate:'Akkupack', z_active:'aktiv', z_standby:'Bereitschaft',
+      z_inlimit:'Ladeleistung aus dem Netz', 
+      z_op:'Betrieb', z_packstate:'Akkupack', z_standby:'Bereitschaft',
       z_availchg:'Frei zum Laden', z_availdis:'Frei zum Entladen',
       z_derate:'Gedrosselt', z_yes:'ja', z_no:'nein',
       z_fault:'Störung', z_nofault:'keine', z_nofault1:'keine (Meldestufe 1)', z_fault_err:'ja', z_fault_n:n=>`Stufe ${n}`,
       z_device:'Gerät', z_prod:'Modell', z_sn:'Seriennummer', z_sw:'Software',
       z_iot:'Cloud-Verbindung', z_online:'verbunden', z_stamp:'Daten vom Gerät',
       z_local:'Alle Werte kommen direkt aus dem Speicher im WLAN. Dafür ist kein Zendure-Konto nötig.',
-      ctl:'Steuerung', ctl_sub:'Änderungen gehen direkt an den SolarFlow',
-      ctl_note:'Ist in der Zendure-App eine Automatik aktiv (z. B. Energieplan), kann sie deine Einstellung wieder überschreiben.',
-      out_power:'Ausgangsleistung ins Haus', now_dash:'aktuell –',
-      sr_out:'Ausgangsleistung in Watt', apply:'Übernehmen',
-      bat_limits:'Akku-Grenzen', usable:v=>`nutzbar ${v} kWh`, usable_dash:'nutzbar – kWh',
-      chg_until:'Laden bis', dis_until:'Entladen bis', apply_limits:'Grenzen übernehmen',
-      grid_chg:'Laden aus dem Netz', grid_chg_sub:'Lädt den Akku mit Strom aus der Steckdose',
-      chg_power:'Ladeleistung', sr_in:'Ladeleistung in Watt',
-      now_w:v=>`aktuell ${v} W`, now_p:v=>`aktuell ${v} %`, reset_sfx:' · zurück',
-      saved:v=>`Gespeichert: ${v}`, err_pfx:'Fehler: ',
-      not_taken:v=>`Nicht übernommen – es steht weiter auf ${v}. Läuft im HEMS oder in der Zendure-App eine Automatik?`,
-      grid_chg_on:v=>`Netzladen an (${v} W)`, grid_chg_off:'Netzladen aus',
-      e_notconn:'Gerät noch nicht verbunden', e_nologin:'Kein Zendure-Login eingetragen',
-      e_nodev:'Kein Gerät im Zendure-Konto gefunden',
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
       foot_src:'Daten direkt vom Gerät im WLAN (zenSDK)',
-      tab_live:'Fluss', tab_mon:'PV-Monitor', tab_bau:'Bauanleitung', mon_hint:'Tipp kurz auf das Bild: Unten erscheint das Menü mit Zustand, Verlauf und Einstellungen – dort richtest du den PV-Monitor ein. Hier läuft derselbe Code wie auf dem Display; wie du ihn baust, steht im Reiter „Bauanleitung“.', mon_demo_an:'Demomodus an', mon_demo_aus:'Demomodus aus', tab_info:'Info', mon_handywlan:'WLAN des Handys', mon_wlan_handy:'Das WLAN wählst du in den Einstellungen des Handys.', g_geraete:'Unterstützte Geräte', g_ok:'Bestätigt', g_vm:'Sollte laufen (ungetestet)', g_no:'Nicht möglich (keine lokale Schnittstelle)', g_hint:'Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.', g_info:'Info', inf_text:'PV-Monitor ist ein kleines Tischdisplay, das den Energiefluss deines Balkonspeichers rund um die Uhr zeigt. Diese App ist der Begleiter dazu: Im Reiter „PV-Monitor“ siehst du vorab genau, was das Display zeigt – mit deinem Speicher oder im Demomodus. Im Reiter „Bauanleitung“ führt sie dich Schritt für Schritt durch den Bau. Es wird nur gelesen, nichts gesteuert – ohne Konto und ohne Cloud.', inf_ng:'(Alle Angaben ohne Gewähr.)', stand:'Stand', dev_err:'Störung', dev_cold:'Akku kalt', dev_heat:'Akku heizt', dev_derate:'gedrosselt', bat_kalib:'Akku kalibriert',
+      tab_mon:'PV-Monitor', tab_bau:'Bauanleitung', mon_hint:'Tipp kurz auf das Bild: Unten erscheint das Menü mit Zustand, Verlauf und Einstellungen – dort richtest du den PV-Monitor ein. Hier läuft derselbe Code wie auf dem Display; wie du ihn baust, steht im Reiter „Bauanleitung“.', mon_demo_an:'Demomodus an', mon_demo_aus:'Demomodus aus', tab_info:'Info', mon_handywlan:'WLAN des Handys', mon_wlan_handy:'Das WLAN wählst du in den Einstellungen des Handys.', g_geraete:'Unterstützte Geräte', g_ok:'Bestätigt', g_vm:'Sollte laufen (ungetestet)', g_no:'Nicht möglich (keine lokale Schnittstelle)', g_hint:'Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.', g_info:'Info', inf_text:'PV-Monitor ist ein kleines Tischdisplay, das den Energiefluss deines Balkonspeichers rund um die Uhr zeigt. Diese App ist der Begleiter dazu: Im Reiter „PV-Monitor“ siehst du vorab genau, was das Display zeigt – mit deinem Speicher oder im Demomodus. Im Reiter „Bauanleitung“ führt sie dich Schritt für Schritt durch den Bau. Es wird nur gelesen, nichts gesteuert – ohne Konto und ohne Cloud.', inf_ng:'(Alle Angaben ohne Gewähr.)', stand:'Stand', dev_err:'Störung', dev_cold:'Akku kalt', dev_heat:'Akku heizt', dev_derate:'gedrosselt', bat_kalib:'Akku kalibriert',
       d_title:'Einstellungen', p_sp:'Speicher', p_zl:'Zähler', p_sp_none:'Noch kein Speicher', p_zl_find:'Zähler suchen', p_manual:'IP-Adressen und Takt selbst einstellen', d_grp_look:'Anzeige', d_grp_conn:'Verbindung',
       d_grp_plant:'Meine Anlage', d_lang:'Sprache', d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Nach Update suchen', update_to:n=>`Jetzt updaten auf Build ${n}`,
@@ -1219,12 +1144,12 @@
       d_cap:'Akku-Kapazität [Wh]', d_peak:'Modulleistung je Eingang',
       d_peak_sum:(w, n) => `Zusammen ${w} Wp an ${n} Eingängen. Daran füllt sich jeder Bogen im Solarkreis.`,
       d_peak_max:(m, e) => `Der Eingang selbst verträgt ${m} W; Zendure empfiehlt Module bis ${e} Wp je Eingang, weil sie ihre Nennleistung selten erreichen.`, d_int:'Aktualisierung alle … Sekunden (min. 3)',
-      d_acct:'Zendure-Konto (für Statistik)', d_logout:'Abmelden', d_mail:'E-Mail', d_pw:'Passwort',
-      d_pw_hint:'Wird nur auf diesem Handy gespeichert und nur an Zendure gesendet.',
-      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'Das WLAN wählst du danach am PV-Monitor.', m_cfg_t:'Einstellungen aus dieser App mitflashen', m_cfg_none:'Noch nichts eingerichtet – der PV-Monitor fragt alles selbst ab.', m_cfg_ok:'Einstellungen übertragen ✓', m_cfg_fail:'Einstellungen kamen nicht an – bitte am PV-Monitor einrichten.', cfg_sp:'Speicher', cfg_zl:'Smart Meter', cfg_ort:'Ort', cfg_spr:'Sprache', cfg_mod:'Module', cfg_akku:'Akku', bau_title:'So baust du deinen PV-Monitor selbst', bau_1:'Bauteile besorgen', bau_1_hint:'Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.', bau_2:'Firmware aufspielen (flashen)', bau_3:'Zusammenbauen', bau_3_hint:'3D-Ständer: Display um 90° gedreht in den Rahmen schieben, USB-C-Buchse nach unten, 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display aufsetzen – ohne Schrauben. Fertige Halterung: Display in normaler Lage einsetzen und am PV-Monitor beim Einrichten oder unter Einstellungen → Firmware auf „↻ 90°“ tippen.', bau_4:'Strom anschließen – fertig', bau_4_hint:'Der PV-Monitor zeigt kurz das Intro und fragt dann nach dem WLAN. Hast du die Einstellungen mitgegeben, kennt er deinen Speicher schon und zeigt gleich den Energiefluss – sonst sucht er ihn selbst.', m_flash_go:'Jetzt flashen', tm_halter:'Ohne 3D-Drucker: fertige Halterung bei AliExpress*', bau_video:'Video: Zusammenbau mit 3D-Ständer (1 Minute)', fl_1:'Board per USB-C-Kabel ans Handy stecken', fl_neu:'Erneut prüfen', fl_2:'Einstellungen prüfen', fl_3:'Flashen – etwa 1 Minute, Kabel nicht ziehen', mon_lbl:'Vorschau', mon_muster:'MUSTER', wz_nr:n=>`Schritt ${n} von 3`, wz1_h:'Sprache und Land', wz1_p:'Daraus berechnet der PV-Monitor Sonnenauf- und -untergang.', wz_plz:'PLZ', wz_sprache:'Sprache', wz_land:'Land', wz_weiter:'Weiter', wz_zurueck:'Zurück', wz3_h:'Meine Anlage', wz3_p:'Leistung der Module je Eingang und die Akku-Größe. Was der Speicher meldet, ist schon eingetragen.', wz_akku:'Akku [Wh]', wz_fertig:'Fertig', wz_neu:'Einrichtung wiederholen', wz_ok:'Eingerichtet – so sieht dein PV-Monitor aus.', find_lauf:s=>`Suche läuft … ${s} s`, find_weiter:'Gefunden – es geht gleich weiter …', find_kein_z:'Smart Meter nicht gefunden', find_kein_s:'Speicher nicht gefunden', m_flash:'PV-Monitor flashen',
+      
+      
+      m_code:'Code', m_cfg_wlan:'Das WLAN wählst du danach am PV-Monitor.', m_cfg_t:'Einstellungen aus dieser App mitflashen', m_cfg_none:'Noch nichts eingerichtet – der PV-Monitor fragt alles selbst ab.', m_cfg_ok:'Einstellungen übertragen ✓', m_cfg_fail:'Einstellungen kamen nicht an – bitte am PV-Monitor einrichten.', cfg_sp:'Speicher', cfg_zl:'Smart Meter', cfg_ort:'Ort', cfg_spr:'Sprache', cfg_mod:'Module', cfg_akku:'Akku', bau_title:'So baust du deinen PV-Monitor selbst', bau_1:'Bauteile besorgen', bau_1_hint:'Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.', bau_2:'Firmware aufspielen (flashen)', bau_3:'Zusammenbauen', bau_3_hint:'3D-Ständer: Display um 90° gedreht in den Rahmen schieben, USB-C-Buchse nach unten, 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display aufsetzen – ohne Schrauben. Fertige Halterung: Display in normaler Lage einsetzen und am PV-Monitor beim Einrichten oder unter Einstellungen → Firmware auf „↻ 90°“ tippen.', bau_4:'Strom anschließen – fertig', bau_4_hint:'Der PV-Monitor zeigt kurz das Intro und fragt dann nach dem WLAN. Hast du die Einstellungen mitgegeben, kennt er deinen Speicher schon und zeigt gleich den Energiefluss – sonst sucht er ihn selbst.', m_flash_go:'Jetzt flashen', tm_halter:'Ohne 3D-Drucker: fertige Halterung bei AliExpress*', bau_video:'Video: Zusammenbau mit 3D-Ständer (1 Minute)', fl_1:'Board per USB-C-Kabel ans Handy stecken', fl_neu:'Erneut prüfen', fl_2:'Einstellungen prüfen', fl_3:'Flashen – etwa 1 Minute, Kabel nicht ziehen', mon_lbl:'Vorschau', mon_muster:'MUSTER', wz_nr:n=>`Schritt ${n} von 3`, wz1_h:'Sprache und Land', wz1_p:'Daraus berechnet der PV-Monitor Sonnenauf- und -untergang.', wz_plz:'PLZ', wz_sprache:'Sprache', wz_land:'Land', wz_weiter:'Weiter', wz_zurueck:'Zurück', wz3_h:'Meine Anlage', wz3_p:'Leistung der Module je Eingang und die Akku-Größe. Was der Speicher meldet, ist schon eingetragen.', wz_akku:'Akku [Wh]', wz_fertig:'Fertig', wz_neu:'Einrichtung wiederholen', wz_ok:'Eingerichtet – so sieht dein PV-Monitor aus.', find_lauf:s=>`Suche läuft … ${s} s`, find_weiter:'Gefunden – es geht gleich weiter …', find_kein_z:'Smart Meter nicht gefunden', find_kein_s:'Speicher nicht gefunden', m_flash:'PV-Monitor flashen',
       m_lock:'Bereich wieder verbergen',
       m_hint:'Spielt die Firmware auf den PV-Monitor. Board mit einem USB-C-Kabel ans Handy stecken, dann flashen. Danach holt sich der PV-Monitor seine Updates selbst über WLAN.',
-      m_open:'PV-Monitor-Bereich freigeschaltet', m_shut:'PV-Monitor-Bereich verborgen',
+      
       d_lic:'Open-Source-Lizenzen', d_legal:'Rechtliches', d_privacy:'Datenschutz', d_indep:'PV-Monitor ist ein unabhängiges Projekt. Es besteht keine Verbindung zu Zendure oder anderen Herstellern.', dev_open:'Entwicklung freigeschaltet', dev_shut:'Entwicklung verborgen',
       m_wrong:'Falscher Code',
       m_none:'Kein Board gefunden – Board einstecken und Nachfrage von Android bestätigen.',
@@ -1240,7 +1165,7 @@
       m_failed:'Flashen fehlgeschlagen: ', m_apponly:'Geht nur in der App, nicht im Browser.',
       m_noplug:'Diese Fassung der App kann noch nicht flashen.',
       d_dev:'Entwicklung', d_demo:'Demo-Ansicht', land_de:'Deutschland', land_at:'Österreich', land_ch:'Schweiz',
-      tm_title:'PV-Monitor als Tischgerät', tm_hint:'Ein 4-Zoll-Touchdisplay zeigt den Energiefluss deines Speichers rund um die Uhr, ganz ohne Handy. Der Bau dauert etwa 15 Minuten – ohne Löten und ohne PC.',
+      tm_hint:'Ein 4-Zoll-Touchdisplay zeigt den Energiefluss deines Speichers rund um die Uhr, ganz ohne Handy. Der Bau dauert etwa 15 Minuten – ohne Löten und ohne PC.',
       g_support:'Unterstützung', sup_mail:'Frage oder Problem melden', sup_rate:'App im Play Store bewerten', sup_donate:'Unterstützen', tm_adapter:'90°-Winkeladapter (USB-C) bei Amazon', dk_title:'Dein PV-Monitor läuft!', dk_text:'Gefällt er dir? Mit einem Kaffee unterstützt du die Weiterentwicklung – freiwillig, die App bleibt kostenlos.', dk_ja:'Unterstützen', dk_spaeter:'Später', mail_body:'Beschreibe hier deine Frage oder das Problem:', tm_link:'Passendes Board bei AliExpress*', tm_link2:'Weiteres Angebot bei AliExpress*', tm_stand:'Ständer zum 3D-Drucken – von zervez (MakerWorld)', tm_ad:'*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht.', dz_auto:'Durchlauf',
       d_demo_hint:'Zeigt eine erfundene Anlage mit allem, was es gibt: vier Solareingänge, Smart Meter, Off-Grid-Dose, Lüfter und zwei Akkupacks. Das eigene Gerät wird solange nicht abgefragt.',
       dz_off:'Aus', dz_0:'Alles zugleich', dz_1:'Mittag, Einspeisung',
@@ -1251,12 +1176,12 @@
       nz_link:'Anderes System? Netz prüfen', nz_h:'WLAN nach Geräten durchsuchen', nz_run:'Suche starten',
       nz_hint:'Hilft, wenn dein Speicher nicht gefunden wird: sucht im WLAN nach allem, was antwortet – auch nach Geräten anderer Hersteller, etwa einem GoodWe-Speicher über Modbus TCP. Es wird nur gelesen, nichts verändert. Adressen und Nummern sind gekürzt.',
       nz_running:'Suche läuft – das dauert etwa eine halbe Minute', nz_done:'Fertig – jetzt teilen', nz_err:'Abgebrochen',
-      d_cancel:'Abbrechen', d_save:'Speichern',
-      ph_ip:'z. B. 192.168.178.xx', ph_mail:'name@beispiel.de', ph_pw:'Passwort',
-      pw_saved:'•••••• (gespeichert)',
-      al_settings:'Einstellungen', al_flow:'Energiefluss', al_metric:'Messwert', al_areas:'Bereiche', al_close:'Schließen',
-      login_ok:'Zendure-Login erfolgreich – Statistik im Reiter „Statistik“ laden',
-      login_fail:'Zendure-Login fehlgeschlagen: ', login_deleted:'Zendure-Login gelöscht',
+      d_cancel:'Abbrechen', 
+      ph_ip:'z. B. 192.168.178.xx', 
+      
+      al_settings:'Einstellungen', al_flow:'Energiefluss', al_areas:'Bereiche', al_close:'Schließen',
+      
+      
       copied_clip:'In die Zwischenablage kopiert', copied:'Kopiert',
       copy_manual:'Bitte Text markieren und kopieren',
       share_unavail:'Teilen hier nicht möglich',
@@ -1271,41 +1196,41 @@
       upd_latest:b=>`Du hast die neueste Version (Build ${b}).`,
       upd_failed:'Update-Prüfung fehlgeschlagen: ',
       zendure_dev:'Zendure-Gerät', find_app_only:'Die Suche funktioniert nur in der App auf dem Handy.',
-      searching:'Suche läuft…', find_wait:'Das dauert bis zu 15 Sekunden.',
+      searching:'Suche läuft…', 
       find_none:'Kein Gerät gefunden. Ist der Speicher eingeschaltet und im WLAN? Ist dein Handy im selben WLAN (nicht mobile Daten oder Gäste-WLAN)?',
       find_many:'Mehrere Geräte gefunden – bitte antippen:',
       found_at:(p,ip)=>`${p} gefunden: ${ip}`,
-      found_save:(p,ip)=>`${p} gefunden (${ip}) – mit „Speichern“ übernehmen.`,
-      m_grid_in:'Netzbezug', m_grid_out:'Einspeisung',
-      grid_live:'Netz heute', grid_card:'Netz', prov:'vorläufig',
-      grid_hint:'Die Zuordnung der Cloud-Felder ist noch nicht bestätigt. Ohne Smart Meter bleiben die Werte 0.',
-      d7:'7 Tage', total:'Gesamt',
-      day_curve:n=>`Tagesverlauf · ${n}`, no_curve:'Für diesen Tag liegen keine Minutenwerte vor',
-      soc_line:'Ladestand', peak:w=>`Spitze ${w}`
+      
+      
+      prov:'vorläufig',
+      
+      
+      
+      peak:w=>`Spitze ${w}`
     },
     ru: {
-      u_w:'Вт', u_p:'%', u_dbm:'дБм', zero_w:'0 Вт',
+      u_w:'Вт', u_dbm:'дБм', 
       connecting:'Подключение…', not_connected:'Нет подключения', offline:'Не в сети', demo_pfx:'Демо ',
       setup_h:'Поиск устройств',
       setup_p:'Приложение ищет ваш накопитель и другие устройства, например умный счётчик, в сети Wi-Fi. Телефон должен быть в той же сети.',
       find_btn:'Найти устройства', manual_ip:'Ввести IP-адрес вручную',
-      sunrise:'Восход', sunset:'Закат',
-      daylight:(h,m)=>`ещё ${h}:${m} ч светового дня`,
-      till_sunrise:(h,m)=>`Восход через ${h}:${m} ч`,
-      moonrise:'взойдёт', moonset:'зайдёт',
-      moon:['Новолуние','растущий серп','первая четверть','растущая луна','Полнолуние','убывающая луна','последняя четверть','убывающий серп'],
-      d_loc:'Местоположение (для восхода и заката)', d_plz:'Почтовый индекс',
+      
+      
+      
+      
+      
+      d_loc:'Местоположение (для восхода и заката)', 
       plz_unknown:'Индекс не найден — местоположение не изменено',
-      flow:'Поток энергии', solar:'Солнце', grid_bat:'Сеть → АКБ', to_home:'В дом', house:'Дом',
+      solar:'Солнце', grid_bat:'Сеть → АКБ', to_home:'В дом', house:'Дом',
       bat:'Аккумулятор', bat_idle:'АКБ в покое', bat_charge:'АКБ заряжается', bat_discharge:'АКБ разряжается',
-      dash_w:'– Вт', dash_kwh:'– кВт·ч', dash_c:'– °C', pv1:'PV1 – Вт', pv2:'PV2 – Вт',
-      dis_to:v=>`Разряд до ${v} %`, chg_to:v=>`Заряд до ${v} %`,
+      dash_w:'– Вт', 
+      
       bat_left:(h,m)=>h ? `ещё ${h} ч ${m} мин` : `ещё ${m} мин`,
       bat_full:(h,m)=>h ? `полный через ${h} ч ${m} мин` : `полный через ${m} мин`,
       bat_stored:v=>`накоплено ${v} кВт·ч`,
-      lasts_until:(t0,h,m)=>`Хватит до ${t0} · ок. ${h} ч ${m} мин`,
-      discharging:w=>`Разряд ${w}`, charging:w=>`Заряд ${w}`, idle:'Покой',
-      today:'Сегодня', charged:'Заряжено', discharged:'Разряжено',
+      
+      
+      
       out_limit:'Лимит выдачи', mode:'Режим', temp:'Температура', electronics:'Инвертор', wifi:'Wi-Fi',
       mode_grid:'Зарядка от сети', mode_home:'Выдача в дом',
       foot_demo:'Демо-данные — нет связи с устройством',
@@ -1325,7 +1250,7 @@
       m_ua:'Напряжение A', m_ub:'Напряжение B', m_uc:'Напряжение C',
       d_meter:'Умный счётчик (необязательно)', ph_meter:'определяется при поиске',
       dev_found_n:n=>`Найдено ${n} ${n===1?'устройство':n<5?'устройства':'устройств'} в сети`,
-      pv_quiet:'нет данных по входам',
+      
       pv_quiet_long:'Устройство отдаёт значения по входам примерно от 10 Вт на вход. Ниже приходит только общая мощность.',
       pv_diff:s0=>`Сумма по входам — ${s0}; общую мощность устройство измеряет отдельно.`,
       d_meter_hint:'Только для систем со счётчиком Smart Meter 3CT-S. Поиск впишет его сам, если найдёт второе устройство Zendure.',
@@ -1343,36 +1268,36 @@
       z_fan:'Вентилятор', z_fan_n:n=>`ступень ${n}`,
       z_offgrid:'Автономная розетка', offgrid:'Розетка', z_ready:'готова',
       z_charging:'заряжается', z_discharging:'разряжается',
-      z_cmax:'Максимальная ячейка', z_cmin:'Минимальная ячейка', z_spread:'Разброс',
+      z_spread:'Разброс',
       z_sp_ok:'Ячейки сбалансированы.', z_sp_mid:'Слегка повышен — стоит понаблюдать.',
       z_sp_bad:'Заметный разброс — одна ячейка отстаёт.',
       z_sp_base:'Разброс — это разница между самой высокой и самой низкой ячейкой. Устройство отдаёт только эти два значения, с шагом 10 мВ. Показателен он только в динамике за недели.',
       z_heat:'Подогрев', z_on:'вкл.', z_off:'выкл.',
       z_limits:'Пределы', z_chgmax_k:'Макс. заряд', z_invmax_k:'Макс. отдача', z_cmax_k:'Макс.', z_cmin_k:'Мин.', g_details:'Данные устройства', z_minsoc:'Разряжать до', z_maxsoc:'Заряжать до',
-      z_inlimit:'Мощность заряда из сети', z_chgmax:'Максимальная мощность заряда', z_invmax:'Инвертор, максимум',
-      z_op:'Работа', z_packstate:'Батарейный блок', z_active:'активен', z_standby:'ожидание',
+      z_inlimit:'Мощность заряда из сети', 
+      z_op:'Работа', z_packstate:'Батарейный блок', z_standby:'ожидание',
       z_availchg:'Доступно для заряда', z_availdis:'Доступно для разряда',
       z_derate:'Ограничение мощности', z_yes:'да', z_no:'нет',
       z_fault:'Неисправность', z_nofault:'нет', z_nofault1:'нет (уровень сигнала 1)', z_fault_err:'да', z_fault_n:n=>`уровень ${n}`,
       z_device:'Устройство', z_prod:'Модель', z_sn:'Серийный номер', z_sw:'Прошивка',
       z_iot:'Связь с облаком', z_online:'подключено', z_stamp:'Данные с устройства',
       z_local:'Все значения поступают напрямую с накопителя в домашней сети. Учётная запись Zendure не нужна.',
-      ctl:'Управление', ctl_sub:'Изменения сразу уходят на SolarFlow',
-      ctl_note:'Если в приложении Zendure включена автоматика (например, план энергопотребления), она может перезаписать вашу настройку.',
-      out_power:'Мощность выдачи в дом', now_dash:'сейчас –',
-      sr_out:'Мощность выдачи в ваттах', apply:'Применить',
-      bat_limits:'Границы заряда', usable:v=>`доступно ${v} кВт·ч`, usable_dash:'доступно – кВт·ч',
-      chg_until:'Заряд до', dis_until:'Разряд до', apply_limits:'Применить границы',
-      grid_chg:'Зарядка от сети', grid_chg_sub:'Заряжает аккумулятор током из розетки',
-      chg_power:'Мощность зарядки', sr_in:'Мощность зарядки в ваттах',
-      now_w:v=>`сейчас ${v} Вт`, now_p:v=>`сейчас ${v} %`, reset_sfx:' · сброс',
-      saved:v=>`Сохранено: ${v}`, err_pfx:'Ошибка: ',
-      not_taken:v=>`Не принято — осталось ${v}. Возможно, работает автоматика в HEMS или в приложении Zendure?`,
-      grid_chg_on:v=>`Зарядка от сети включена (${v} Вт)`, grid_chg_off:'Зарядка от сети выключена',
-      e_notconn:'Устройство ещё не подключено', e_nologin:'Данные Zendure не введены',
-      e_nodev:'В учётной записи Zendure устройств не найдено',
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
       foot_src:'Данные напрямую с устройства в сети Wi-Fi (zenSDK)',
-      tab_live:'Поток', tab_mon:'PV-Monitor', tab_bau:'Инструкция', mon_hint:'Коротко нажмите на изображение: внизу появится меню с состоянием, историей и настройками – там настраивается PV-Monitor. Здесь работает тот же код, что и на дисплее; как его собрать – во вкладке «Инструкция».', mon_demo_an:'Демо-режим вкл.', mon_demo_aus:'Демо-режим выкл.', tab_info:'Инфо', mon_handywlan:'WLAN телефона', mon_wlan_handy:'WLAN выбирается в настройках телефона.', g_geraete:'Поддерживаемые устройства', g_ok:'Проверено', g_vm:'Должно работать (не проверено)', g_no:'Невозможно (нет локального интерфейса)', g_hint:'Ваше устройство работает, но его нет в списке? Напишите нам – мы его добавим.', g_info:'Инфо', inf_text:'PV-Monitor – это небольшой настольный дисплей, который круглосуточно показывает поток энергии вашего балконного накопителя. Это приложение – помощник к нему: во вкладке «PV-Monitor» вы заранее видите, что покажет дисплей – с вашим накопителем или в демо-режиме. Во вкладке «Инструкция» оно шаг за шагом проведёт через сборку. Только чтение, без управления – без аккаунта и облака.', inf_ng:'(Все данные без гарантии.)', stand:'Обновлено', dev_err:'Неисправность', dev_cold:'АКБ холодный', dev_heat:'Подогрев АКБ', dev_derate:'Мощность снижена', bat_kalib:'АКБ калибруется',
+      tab_mon:'PV-Monitor', tab_bau:'Инструкция', mon_hint:'Коротко нажмите на изображение: внизу появится меню с состоянием, историей и настройками – там настраивается PV-Monitor. Здесь работает тот же код, что и на дисплее; как его собрать – во вкладке «Инструкция».', mon_demo_an:'Демо-режим вкл.', mon_demo_aus:'Демо-режим выкл.', tab_info:'Инфо', mon_handywlan:'WLAN телефона', mon_wlan_handy:'WLAN выбирается в настройках телефона.', g_geraete:'Поддерживаемые устройства', g_ok:'Проверено', g_vm:'Должно работать (не проверено)', g_no:'Невозможно (нет локального интерфейса)', g_hint:'Ваше устройство работает, но его нет в списке? Напишите нам – мы его добавим.', g_info:'Инфо', inf_text:'PV-Monitor – это небольшой настольный дисплей, который круглосуточно показывает поток энергии вашего балконного накопителя. Это приложение – помощник к нему: во вкладке «PV-Monitor» вы заранее видите, что покажет дисплей – с вашим накопителем или в демо-режиме. Во вкладке «Инструкция» оно шаг за шагом проведёт через сборку. Только чтение, без управления – без аккаунта и облака.', inf_ng:'(Все данные без гарантии.)', stand:'Обновлено', dev_err:'Неисправность', dev_cold:'АКБ холодный', dev_heat:'Подогрев АКБ', dev_derate:'Мощность снижена', bat_kalib:'АКБ калибруется',
       d_title:'Настройки', p_sp:'Накопитель', p_zl:'Счётчик', p_sp_none:'Накопитель не выбран', p_zl_find:'Найти счётчик', p_manual:'Задать IP-адреса и интервал вручную', d_grp_look:'Отображение', d_grp_conn:'Подключение',
       d_grp_plant:'Моя установка', d_lang:'Язык', d_app:'Приложение', d_version:'Версия __APPVERSION__',
       check_update:'Проверить обновление', update_to:n=>`Обновить до сборки ${n}`,
@@ -1380,12 +1305,12 @@
       d_cap:'Ёмкость аккумулятора [Вт·ч]', d_peak:'Мощность модуля на каждом входе',
       d_peak_sum:(w, n) => `Всего ${w} Вт·п на ${n} входах. По этим значениям заполняется каждая дуга.`,
       d_peak_max:(m, e) => `Сам вход рассчитан на ${m} Вт; Zendure рекомендует модули до ${e} Вт·п на вход — номинал достигается редко.`, d_int:'Обновление каждые … секунд (мин. 3)',
-      d_acct:'Учётная запись Zendure (для статистики)', d_logout:'Выйти', d_mail:'Эл. почта', d_pw:'Пароль',
-      d_pw_hint:'Сохраняется только на этом телефоне и передаётся только в Zendure.',
-      m_code:'Код', m_title:'PV-Monitor', m_cfg_wlan:'Wi-Fi затем выберите на PV-Monitor.', m_cfg_t:'Прошить вместе с настройками из этого приложения', m_cfg_none:'Пока ничего не настроено – PV-Monitor всё спросит сам.', m_cfg_ok:'Настройки переданы ✓', m_cfg_fail:'Настройки не дошли – настройте на PV-Monitor.', cfg_sp:'Накопитель', cfg_zl:'Счётчик', cfg_ort:'Место', cfg_spr:'Язык', cfg_mod:'Модули', cfg_akku:'АКБ', bau_title:'Как собрать PV-Monitor самому', bau_1:'Купить детали', bau_1_hint:'Плюс кабель USB-C и USB-блок питания (5 В), как для телефона.', bau_2:'Записать прошивку', bau_3:'Собрать', bau_3_hint:'3D-подставка: вставьте дисплей в рамку, повернув на 90°, разъёмом USB-C вниз, вставьте угловой адаптер 90°, проведите кабель через основание и поставьте дисплей – без винтов. Готовый держатель: вставьте дисплей в обычном положении и на PV-Monitor при настройке или в «Настройки → Прошивка» нажмите «↻ 90°».', bau_4:'Подключить питание – готово', bau_4_hint:'PV-Monitor коротко покажет заставку и спросит Wi-Fi. Если вы передали настройки, он уже знает ваш накопитель и сразу покажет поток энергии – иначе найдёт его сам.', m_flash_go:'Прошить сейчас', tm_halter:'Без 3D-принтера: готовый держатель на AliExpress*', bau_video:'Видео: сборка с 3D-подставкой (1 минута)', fl_1:'Подключите плату к телефону кабелем USB-C', fl_neu:'Проверить снова', fl_2:'Проверьте настройки', fl_3:'Прошивка – около 1 минуты, не отключайте кабель', mon_lbl:'Предпросмотр', mon_muster:'ОБРАЗЕЦ', wz_nr:n=>`Шаг ${n} из 3`, wz1_h:'Язык и страна', wz1_p:'По нему PV-Monitor считает восход и закат.', wz_plz:'Индекс', wz_sprache:'Язык', wz_land:'Страна', wz_weiter:'Далее', wz_zurueck:'Назад', wz3_h:'Моя установка', wz3_p:'Мощность панелей на каждый вход и ёмкость АКБ. То, что сообщает накопитель, уже заполнено.', wz_akku:'АКБ [Вт·ч]', wz_fertig:'Готово', wz_neu:'Повторить настройку', wz_ok:'Готово – так выглядит ваш PV-Monitor.', find_lauf:s=>`Идёт поиск … ${s} с`, find_weiter:'Найдено – сейчас продолжим …', find_kein_z:'Умный счётчик не найден', find_kein_s:'Накопитель не найден', m_flash:'Прошить PV-Monitor',
+      
+      
+      m_code:'Код', m_cfg_wlan:'Wi-Fi затем выберите на PV-Monitor.', m_cfg_t:'Прошить вместе с настройками из этого приложения', m_cfg_none:'Пока ничего не настроено – PV-Monitor всё спросит сам.', m_cfg_ok:'Настройки переданы ✓', m_cfg_fail:'Настройки не дошли – настройте на PV-Monitor.', cfg_sp:'Накопитель', cfg_zl:'Счётчик', cfg_ort:'Место', cfg_spr:'Язык', cfg_mod:'Модули', cfg_akku:'АКБ', bau_title:'Как собрать PV-Monitor самому', bau_1:'Купить детали', bau_1_hint:'Плюс кабель USB-C и USB-блок питания (5 В), как для телефона.', bau_2:'Записать прошивку', bau_3:'Собрать', bau_3_hint:'3D-подставка: вставьте дисплей в рамку, повернув на 90°, разъёмом USB-C вниз, вставьте угловой адаптер 90°, проведите кабель через основание и поставьте дисплей – без винтов. Готовый держатель: вставьте дисплей в обычном положении и на PV-Monitor при настройке или в «Настройки → Прошивка» нажмите «↻ 90°».', bau_4:'Подключить питание – готово', bau_4_hint:'PV-Monitor коротко покажет заставку и спросит Wi-Fi. Если вы передали настройки, он уже знает ваш накопитель и сразу покажет поток энергии – иначе найдёт его сам.', m_flash_go:'Прошить сейчас', tm_halter:'Без 3D-принтера: готовый держатель на AliExpress*', bau_video:'Видео: сборка с 3D-подставкой (1 минута)', fl_1:'Подключите плату к телефону кабелем USB-C', fl_neu:'Проверить снова', fl_2:'Проверьте настройки', fl_3:'Прошивка – около 1 минуты, не отключайте кабель', mon_lbl:'Предпросмотр', mon_muster:'ОБРАЗЕЦ', wz_nr:n=>`Шаг ${n} из 3`, wz1_h:'Язык и страна', wz1_p:'По нему PV-Monitor считает восход и закат.', wz_plz:'Индекс', wz_sprache:'Язык', wz_land:'Страна', wz_weiter:'Далее', wz_zurueck:'Назад', wz3_h:'Моя установка', wz3_p:'Мощность панелей на каждый вход и ёмкость АКБ. То, что сообщает накопитель, уже заполнено.', wz_akku:'АКБ [Вт·ч]', wz_fertig:'Готово', wz_neu:'Повторить настройку', wz_ok:'Готово – так выглядит ваш PV-Monitor.', find_lauf:s=>`Идёт поиск … ${s} с`, find_weiter:'Найдено – сейчас продолжим …', find_kein_z:'Умный счётчик не найден', find_kein_s:'Накопитель не найден', m_flash:'Прошить PV-Monitor',
       m_lock:'Снова скрыть раздел',
       m_hint:'Записывает прошивку на PV-Monitor. Подключите плату к телефону кабелем USB-C и запустите прошивку. Дальше PV-Monitor обновляется сам по Wi-Fi.',
-      m_open:'Раздел «PV-Monitor» открыт', m_shut:'Раздел «PV-Monitor» скрыт',
+      
       d_lic:'Лицензии открытого ПО', d_legal:'Правовая информация', d_privacy:'Конфиденциальность (нем.)', d_indep:'PV-Monitor – независимый проект, не связанный с Zendure или другими производителями.', dev_open:'Раздел «Разработка» открыт', dev_shut:'Раздел «Разработка» скрыт',
       m_wrong:'Неверный код',
       m_none:'Плата не найдена — подключите её и подтвердите запрос Android.',
@@ -1401,7 +1326,7 @@
       m_failed:'Не удалось прошить: ', m_apponly:'Работает только в приложении, не в браузере.',
       m_noplug:'Эта версия приложения ещё не умеет прошивать.',
       d_dev:'Разработка', d_demo:'Демо-режим', land_de:'Германия', land_at:'Австрия', land_ch:'Швейцария',
-      tm_title:'PV-Monitor как настольный дисплей', tm_hint:'4-дюймовый сенсорный дисплей круглосуточно показывает поток энергии вашего накопителя – без телефона. Сборка занимает около 15 минут, без пайки и без ПК.',
+      tm_hint:'4-дюймовый сенсорный дисплей круглосуточно показывает поток энергии вашего накопителя – без телефона. Сборка занимает около 15 минут, без пайки и без ПК.',
       g_support:'Поддержка', sup_mail:'Задать вопрос или сообщить о проблеме', sup_rate:'Оценить приложение в Play Store', sup_donate:'Поддержать', tm_adapter:'Угловой адаптер 90° (USB-C) на Amazon', dk_title:'Ваш PV-Monitor работает!', dk_text:'Нравится? Чашкой кофе вы поддержите дальнейшую разработку – добровольно, приложение остаётся бесплатным.', dk_ja:'Поддержать', dk_spaeter:'Позже', mail_body:'Опишите здесь ваш вопрос или проблему:', tm_link:'Подходящая плата на AliExpress*', tm_link2:'Другое предложение на AliExpress*', tm_stand:'Подставка для 3D-печати – от zervez (MakerWorld)', tm_ad:'*Партнёрская ссылка (реклама): с покупки я получаю небольшую комиссию, цена для вас не меняется.', dz_auto:'По кругу',
       d_demo_hint:'Показывает вымышленную установку со всем сразу: четыре солнечных входа, умный счётчик, автономная розетка, вентилятор и два аккумуляторных блока. Своё устройство при этом не опрашивается.',
       dz_off:'Выкл.', dz_0:'Всё сразу', dz_1:'Полдень, отдача',
@@ -1412,12 +1337,12 @@
       nz_link:'Другая система? Проверить сеть', nz_h:'Поиск устройств в Wi-Fi', nz_run:'Начать поиск',
       nz_hint:'Поможет, если накопитель не находится: ищет в Wi-Fi всё, что отвечает, – в том числе устройства других производителей, например накопитель GoodWe через Modbus TCP. Только чтение, ничего не меняется. Адреса и номера сокращены.',
       nz_running:'Идёт поиск — примерно полминуты', nz_done:'Готово — можно поделиться', nz_err:'Прервано',
-      d_cancel:'Отмена', d_save:'Сохранить',
-      ph_ip:'напр. 192.168.178.xx', ph_mail:'name@example.com', ph_pw:'Пароль',
-      pw_saved:'•••••• (сохранён)',
-      al_settings:'Настройки', al_flow:'Поток энергии', al_metric:'Показатель', al_areas:'Разделы', al_close:'Закрыть',
-      login_ok:'Вход в Zendure выполнен — загрузите статистику во вкладке «Статистика»',
-      login_fail:'Не удалось войти в Zendure: ', login_deleted:'Данные Zendure удалены',
+      d_cancel:'Отмена', 
+      ph_ip:'напр. 192.168.178.xx', 
+      
+      al_settings:'Настройки', al_flow:'Поток энергии', al_areas:'Разделы', al_close:'Закрыть',
+      
+      
       copied_clip:'Скопировано в буфер обмена', copied:'Скопировано',
       copy_manual:'Выделите текст и скопируйте вручную',
       share_unavail:'Здесь поделиться нельзя',
@@ -1432,41 +1357,41 @@
       upd_latest:b=>`У вас последняя версия (сборка ${b}).`,
       upd_failed:'Не удалось проверить обновление: ',
       zendure_dev:'Устройство Zendure', find_app_only:'Поиск работает только в приложении на телефоне.',
-      searching:'Идёт поиск…', find_wait:'Это занимает до 15 секунд.',
+      searching:'Идёт поиск…', 
       find_none:'Устройства не найдены. Накопитель включён и подключён к Wi-Fi? Телефон в той же сети (не мобильный интернет и не гостевая сеть)?',
       find_many:'Найдено несколько устройств — нажмите нужное:',
       found_at:(p,ip)=>`${p} найден: ${ip}`,
-      found_save:(p,ip)=>`${p} найден (${ip}) — нажмите «Сохранить».`,
-      m_grid_in:'Из сети', m_grid_out:'Отдача в сеть',
-      grid_live:'Сеть сегодня', grid_card:'Сеть', prov:'предварительно',
-      grid_hint:'Соответствие полей облака пока не подтверждено. Без смарт-счётчика значения остаются нулевыми.',
-      d7:'7 дней', total:'Всего',
-      day_curve:n=>`Ход дня · ${n}`, no_curve:'За этот день поминутных данных нет',
-      soc_line:'Заряд', peak:w=>`Пик ${w}`
+      
+      
+      prov:'предварительно',
+      
+      
+      
+      peak:w=>`Пик ${w}`
     },
     en: {
-      u_w:'W', u_p:'%', u_dbm:'dBm', zero_w:'0 W',
+      u_w:'W', u_dbm:'dBm', 
       connecting:'Connecting…', not_connected:'Not connected', offline:'Offline', demo_pfx:'Demo ',
       setup_h:'Find devices',
       setup_p:'The app looks for your storage and other devices such as the smart meter on your Wi-Fi. Your phone must be on the same Wi-Fi.',
       find_btn:'Find devices', manual_ip:'Enter IP address manually',
-      sunrise:'Sunrise', sunset:'Sunset',
-      daylight:(h,m)=>`${h}:${m} h of daylight left`,
-      till_sunrise:(h,m)=>`Sunrise in ${h}:${m} h`,
-      moonrise:'rises', moonset:'sets',
-      moon:['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'],
-      d_loc:'Location (for sunrise and sunset)', d_plz:'Postcode',
+      
+      
+      
+      
+      
+      d_loc:'Location (for sunrise and sunset)', 
       plz_unknown:'Postcode not found – location unchanged',
-      flow:'Energy flow', solar:'Solar', grid_bat:'Grid → battery', to_home:'To home', house:'Home',
+      solar:'Solar', grid_bat:'Grid → battery', to_home:'To home', house:'Home',
       bat:'Battery', bat_idle:'Battery idle', bat_charge:'Battery charging', bat_discharge:'Battery discharging',
-      dash_w:'– W', dash_kwh:'– kWh', dash_c:'– °C', pv1:'PV1 – W', pv2:'PV2 – W',
-      dis_to:v=>`Discharge to ${v} %`, chg_to:v=>`Charge to ${v} %`,
+      dash_w:'– W', 
+      
       bat_left:(h,m)=>h ? `${h} h ${m} min left` : `${m} min left`,
       bat_full:(h,m)=>h ? `full in ${h} h ${m} min` : `full in ${m} min`,
       bat_stored:v=>`${v} kWh stored`,
-      lasts_until:(t0,h,m)=>`Lasts until ${t0} · approx. ${h} h ${m} min`,
-      discharging:w=>`Discharging at ${w}`, charging:w=>`Charging at ${w}`, idle:'Idle',
-      today:'Today', charged:'Charged', discharged:'Discharged',
+      
+      
+      
       out_limit:'Output limit', mode:'Mode', temp:'Temperature', electronics:'Inverter', wifi:'Wi-Fi',
       mode_grid:'Charging from grid', mode_home:'Output to home',
       foot_demo:'Demo data – not connected to a device',
@@ -1486,7 +1411,7 @@
       m_ua:'Voltage A', m_ub:'Voltage B', m_uc:'Voltage C',
       d_meter:'Smart meter (optional)', ph_meter:'found during the search',
       dev_found_n:n=>`${n} device${n>1?'s':''} found on Wi-Fi`,
-      pv_quiet:'Individual values missing',
+      
       pv_quiet_long:'The device only reports individual values from about 10 W per input. Below that, only the total power is reported.',
       pv_diff:s0=>`The individual values add up to ${s0} – the device measures the total separately.`,
       d_meter_hint:'Only for systems with a Smart Meter 3CT-S. The search adds it automatically when it finds a second Zendure device.',
@@ -1503,36 +1428,36 @@
       z_fan:'Fan', z_fan_n:n=>`Level ${n}`,
       z_offgrid:'Off-grid socket', offgrid:'Off-grid', z_ready:'ready',
       z_charging:'charging', z_discharging:'discharging',
-      z_cmax:'Highest cell', z_cmin:'Lowest cell', z_spread:'Spread',
+      z_spread:'Spread',
       z_sp_ok:'The cells are balanced.', z_sp_mid:'Slightly high – keep an eye on it.',
       z_sp_bad:'Noticeable – one cell is falling behind.',
       z_sp_base:'The spread is the gap between the highest and lowest cell. The device only reports these two values, in steps of 10 mV. It only becomes meaningful over weeks.',
       z_heat:'Heating', z_on:'on', z_off:'off',
       z_limits:'Limits', z_chgmax_k:'Max. charge', z_invmax_k:'Max. output', z_cmax_k:'Highest', z_cmin_k:'Lowest', g_details:'Device data', z_minsoc:'Discharge to', z_maxsoc:'Charge to',
-      z_inlimit:'Charging power from grid', z_chgmax:'Maximum charging power', z_invmax:'Inverter maximum',
-      z_op:'Operation', z_packstate:'Battery pack', z_active:'active', z_standby:'Standby',
+      z_inlimit:'Charging power from grid', 
+      z_op:'Operation', z_packstate:'Battery pack', z_standby:'Standby',
       z_availchg:'Free to charge', z_availdis:'Free to discharge',
       z_derate:'Throttled', z_yes:'yes', z_no:'no',
       z_fault:'Fault', z_nofault:'none', z_nofault1:'none (level 1)', z_fault_err:'yes', z_fault_n:n=>`Level ${n}`,
       z_device:'Device', z_prod:'Model', z_sn:'Serial number', z_sw:'Software',
       z_iot:'Cloud connection', z_online:'connected', z_stamp:'Data from device',
       z_local:'All values come directly from the battery on your Wi-Fi. No Zendure account needed.',
-      ctl:'Control', ctl_sub:'Changes go directly to the SolarFlow',
-      ctl_note:'If an automation is active in the Zendure app (e.g. energy plan), it may overwrite your setting.',
-      out_power:'Output power to home', now_dash:'now –',
-      sr_out:'Output power in watts', apply:'Apply',
-      bat_limits:'Battery limits', usable:v=>`usable ${v} kWh`, usable_dash:'usable – kWh',
-      chg_until:'Charge to', dis_until:'Discharge to', apply_limits:'Apply limits',
-      grid_chg:'Charging from grid', grid_chg_sub:'Charges the battery with power from the socket',
-      chg_power:'Charging power', sr_in:'Charging power in watts',
-      now_w:v=>`now ${v} W`, now_p:v=>`now ${v} %`, reset_sfx:' · back',
-      saved:v=>`Saved: ${v}`, err_pfx:'Error: ',
-      not_taken:v=>`Not applied – still at ${v}. Is an automation running in the HEMS or the Zendure app?`,
-      grid_chg_on:v=>`Grid charging on (${v} W)`, grid_chg_off:'Grid charging off',
-      e_notconn:'Device not connected yet', e_nologin:'No Zendure login entered',
-      e_nodev:'No device found in the Zendure account',
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
       foot_src:'Data directly from the device on Wi-Fi (zenSDK)',
-      tab_live:'Flow', tab_mon:'PV-Monitor', tab_bau:'Build guide', mon_hint:'Tap the picture briefly: a menu with Status, History and Settings appears at the bottom – that is where you set up the PV-Monitor. The same code runs here as on the display; how to build it is in the “Build guide” tab.', mon_demo_an:'Demo mode on', mon_demo_aus:'Demo mode off', tab_info:'Info', mon_handywlan:'Phone Wi-Fi', mon_wlan_handy:'You choose the Wi-Fi in your phone settings.', g_geraete:'Supported devices', g_ok:'Confirmed', g_vm:'Should work (untested)', g_no:'Not possible (no local interface)', g_hint:'Does your device work although it is missing here? Write to us – then it goes on the list.', g_info:'Info', inf_text:'PV-Monitor is a small desk display that shows the energy flow of your balcony battery around the clock. This app is its companion: in the “PV-Monitor” tab you see in advance exactly what the display shows – with your battery or in demo mode. In the “Build guide” tab it guides you step by step through building it. It only reads, nothing is controlled – no account, no cloud.', inf_ng:'(All information without guarantee.)', stand:'Updated', dev_err:'Fault', dev_cold:'Battery cold', dev_heat:'Battery heating', dev_derate:'throttled', bat_kalib:'Battery calibrating',
+      tab_mon:'PV-Monitor', tab_bau:'Build guide', mon_hint:'Tap the picture briefly: a menu with Status, History and Settings appears at the bottom – that is where you set up the PV-Monitor. The same code runs here as on the display; how to build it is in the “Build guide” tab.', mon_demo_an:'Demo mode on', mon_demo_aus:'Demo mode off', tab_info:'Info', mon_handywlan:'Phone Wi-Fi', mon_wlan_handy:'You choose the Wi-Fi in your phone settings.', g_geraete:'Supported devices', g_ok:'Confirmed', g_vm:'Should work (untested)', g_no:'Not possible (no local interface)', g_hint:'Does your device work although it is missing here? Write to us – then it goes on the list.', g_info:'Info', inf_text:'PV-Monitor is a small desk display that shows the energy flow of your balcony battery around the clock. This app is its companion: in the “PV-Monitor” tab you see in advance exactly what the display shows – with your battery or in demo mode. In the “Build guide” tab it guides you step by step through building it. It only reads, nothing is controlled – no account, no cloud.', inf_ng:'(All information without guarantee.)', stand:'Updated', dev_err:'Fault', dev_cold:'Battery cold', dev_heat:'Battery heating', dev_derate:'throttled', bat_kalib:'Battery calibrating',
       d_title:'Settings', p_sp:'Battery', p_zl:'Meter', p_sp_none:'No battery yet', p_zl_find:'Find meter', p_manual:'Set IP addresses and interval manually', d_grp_look:'Display', d_grp_conn:'Connection',
       d_grp_plant:'My system', d_lang:'Language', d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Check for update', update_to:n=>`Update now to build ${n}`,
@@ -1540,12 +1465,12 @@
       d_cap:'Battery capacity [Wh]', d_peak:'Module power per input',
       d_peak_sum:(w, n) => `Together ${w} Wp on ${n} inputs. Each arc in the solar circle fills up to this.`,
       d_peak_max:(m, e) => `The input itself handles ${m} W; Zendure recommends modules up to ${e} Wp per input, because they rarely reach their rated power.`, d_int:'Refresh every … seconds (min. 3)',
-      d_acct:'Zendure account (for statistics)', d_logout:'Log out', d_mail:'Email', d_pw:'Password',
-      d_pw_hint:'Stored only on this phone and sent only to Zendure.',
-      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'You then choose the Wi-Fi on the PV-Monitor.', m_cfg_t:'Flash with the settings from this app', m_cfg_none:'Nothing set up yet – the PV-Monitor will ask for everything itself.', m_cfg_ok:'Settings transferred ✓', m_cfg_fail:'Settings did not arrive – please set up on the PV-Monitor.', cfg_sp:'Battery', cfg_zl:'Smart meter', cfg_ort:'Location', cfg_spr:'Language', cfg_mod:'Modules', cfg_akku:'Battery', bau_title:'How to build your PV-Monitor yourself', bau_1:'Get the parts', bau_1_hint:'Plus a USB-C cable and a USB power adapter (5 V), like for a phone.', bau_2:'Install the firmware (flash)', bau_3:'Assemble', bau_3_hint:'3D-printed stand: slide the display into the frame rotated by 90°, USB-C socket facing down, plug in the 90° adapter, route the cable through the base and set the display on – no screws. Ready-made holder: insert the display in its normal orientation and tap “↻ 90°” on the PV-Monitor during setup or under Settings → Firmware.', bau_4:'Connect power – done', bau_4_hint:'The PV-Monitor briefly shows the intro and then asks for the Wi-Fi. If you sent your settings along, it already knows your battery and shows the energy flow right away – otherwise it finds it itself.', m_flash_go:'Flash now', tm_halter:'No 3D printer: ready-made holder on AliExpress*', bau_video:'Video: assembly with the 3D-printed stand (1 minute)', fl_1:'Connect the board to the phone with a USB-C cable', fl_neu:'Check again', fl_2:'Check the settings', fl_3:'Flash – about 1 minute, do not unplug the cable', mon_lbl:'Preview', mon_muster:'SAMPLE', wz_nr:n=>`Step ${n} of 3`, wz1_h:'Language and country', wz1_p:'The PV-Monitor uses it for sunrise and sunset.', wz_plz:'Postcode', wz_sprache:'Language', wz_land:'Country', wz_weiter:'Next', wz_zurueck:'Back', wz3_h:'My system', wz3_p:'Panel power per input and battery size. What the storage reports is already filled in.', wz_akku:'Battery [Wh]', wz_fertig:'Done', wz_neu:'Repeat setup', wz_ok:'All set – this is your PV-Monitor.', find_lauf:s=>`Searching … ${s} s`, find_weiter:'Found – continuing in a moment …', find_kein_z:'Smart meter not found', find_kein_s:'Storage not found', m_flash:'Flash PV-Monitor',
+      
+      
+      m_code:'Code', m_cfg_wlan:'You then choose the Wi-Fi on the PV-Monitor.', m_cfg_t:'Flash with the settings from this app', m_cfg_none:'Nothing set up yet – the PV-Monitor will ask for everything itself.', m_cfg_ok:'Settings transferred ✓', m_cfg_fail:'Settings did not arrive – please set up on the PV-Monitor.', cfg_sp:'Battery', cfg_zl:'Smart meter', cfg_ort:'Location', cfg_spr:'Language', cfg_mod:'Modules', cfg_akku:'Battery', bau_title:'How to build your PV-Monitor yourself', bau_1:'Get the parts', bau_1_hint:'Plus a USB-C cable and a USB power adapter (5 V), like for a phone.', bau_2:'Install the firmware (flash)', bau_3:'Assemble', bau_3_hint:'3D-printed stand: slide the display into the frame rotated by 90°, USB-C socket facing down, plug in the 90° adapter, route the cable through the base and set the display on – no screws. Ready-made holder: insert the display in its normal orientation and tap “↻ 90°” on the PV-Monitor during setup or under Settings → Firmware.', bau_4:'Connect power – done', bau_4_hint:'The PV-Monitor briefly shows the intro and then asks for the Wi-Fi. If you sent your settings along, it already knows your battery and shows the energy flow right away – otherwise it finds it itself.', m_flash_go:'Flash now', tm_halter:'No 3D printer: ready-made holder on AliExpress*', bau_video:'Video: assembly with the 3D-printed stand (1 minute)', fl_1:'Connect the board to the phone with a USB-C cable', fl_neu:'Check again', fl_2:'Check the settings', fl_3:'Flash – about 1 minute, do not unplug the cable', mon_lbl:'Preview', mon_muster:'SAMPLE', wz_nr:n=>`Step ${n} of 3`, wz1_h:'Language and country', wz1_p:'The PV-Monitor uses it for sunrise and sunset.', wz_plz:'Postcode', wz_sprache:'Language', wz_land:'Country', wz_weiter:'Next', wz_zurueck:'Back', wz3_h:'My system', wz3_p:'Panel power per input and battery size. What the storage reports is already filled in.', wz_akku:'Battery [Wh]', wz_fertig:'Done', wz_neu:'Repeat setup', wz_ok:'All set – this is your PV-Monitor.', find_lauf:s=>`Searching … ${s} s`, find_weiter:'Found – continuing in a moment …', find_kein_z:'Smart meter not found', find_kein_s:'Storage not found', m_flash:'Flash PV-Monitor',
       m_lock:'Hide section again',
       m_hint:'Installs the firmware on the PV-Monitor. Connect the board to the phone with a USB-C cable, then flash. After that, the PV-Monitor fetches its updates over Wi-Fi by itself.',
-      m_open:'PV-Monitor section unlocked', m_shut:'PV-Monitor section hidden',
+      
       d_lic:'Open-source licenses', d_legal:'Legal', d_privacy:'Privacy policy', d_indep:'PV-Monitor is an independent project. It is not affiliated with Zendure or any other manufacturer.', dev_open:'Development unlocked', dev_shut:'Development hidden',
       m_wrong:'Wrong code',
       m_none:'No board found – plug in the board and confirm the Android prompt.',
@@ -1561,7 +1486,7 @@
       m_failed:'Flashing failed: ', m_apponly:'Only works in the app, not in the browser.',
       m_noplug:'This version of the app cannot flash yet.',
       d_dev:'Development', d_demo:'Demo view', land_de:'Germany', land_at:'Austria', land_ch:'Switzerland',
-      tm_title:'PV-Monitor as a desk display', tm_hint:'A 4-inch touchscreen shows the energy flow of your battery around the clock, no phone needed. Building takes about 15 minutes – no soldering, no PC.',
+      tm_hint:'A 4-inch touchscreen shows the energy flow of your battery around the clock, no phone needed. Building takes about 15 minutes – no soldering, no PC.',
       g_support:'Support', sup_mail:'Ask a question or report a problem', sup_rate:'Rate the app on Play Store', sup_donate:'Support', tm_adapter:'90° angle adapter (USB-C) on Amazon', dk_title:'Your PV-Monitor is running!', dk_text:'Enjoying it? A coffee supports further development – voluntary, the app stays free.', dk_ja:'Support', dk_spaeter:'Later', mail_body:'Describe your question or the problem here:', tm_link:'Matching board on AliExpress*', tm_link2:'Another offer on AliExpress*', tm_stand:'Stand to 3D-print – by zervez (MakerWorld)', tm_ad:'*Affiliate link (advertising): if you buy, I receive a small commission; the price stays the same for you.', dz_auto:'Cycle',
       d_demo_hint:'Shows a made-up system with everything there is: four solar inputs, smart meter, off-grid socket, fan and two battery packs. Your own device is not queried meanwhile.',
       dz_off:'Off', dz_0:'Everything at once', dz_1:'Noon, feed-in',
@@ -1572,12 +1497,12 @@
       nz_link:'Other system? Check network', nz_h:'Search Wi-Fi for devices', nz_run:'Start search',
       nz_hint:'Helps if your battery is not found: searches the Wi-Fi for anything that responds – including devices from other manufacturers, e.g. a GoodWe battery via Modbus TCP. Read-only, nothing is changed. Addresses and numbers are shortened.',
       nz_running:'Searching – this takes about half a minute', nz_done:'Done – share now', nz_err:'Cancelled',
-      d_cancel:'Cancel', d_save:'Save',
-      ph_ip:'e.g. 192.168.178.xx', ph_mail:'name@example.com', ph_pw:'Password',
-      pw_saved:'•••••• (saved)',
-      al_settings:'Settings', al_flow:'Energy flow', al_metric:'Metric', al_areas:'Areas', al_close:'Close',
-      login_ok:'Zendure login successful – load statistics in the “Statistics” tab',
-      login_fail:'Zendure login failed: ', login_deleted:'Zendure login deleted',
+      d_cancel:'Cancel', 
+      ph_ip:'e.g. 192.168.178.xx', 
+      
+      al_settings:'Settings', al_flow:'Energy flow', al_areas:'Areas', al_close:'Close',
+      
+      
       copied_clip:'Copied to clipboard', copied:'Copied',
       copy_manual:'Please select and copy the text',
       share_unavail:'Sharing not possible here',
@@ -1592,41 +1517,41 @@
       upd_latest:b=>`You have the latest version (build ${b}).`,
       upd_failed:'Update check failed: ',
       zendure_dev:'Zendure device', find_app_only:'The search only works in the app on the phone.',
-      searching:'Searching…', find_wait:'This takes up to 15 seconds.',
+      searching:'Searching…', 
       find_none:'No device found. Is the storage switched on and on Wi-Fi? Is your phone on the same Wi-Fi (not mobile data or guest Wi-Fi)?',
       find_many:'Several devices found – please tap one:',
       found_at:(p,ip)=>`${p} found: ${ip}`,
-      found_save:(p,ip)=>`${p} found (${ip}) – apply with “Save”.`,
-      m_grid_in:'Grid import', m_grid_out:'Feed-in',
-      grid_live:'Grid today', grid_card:'Grid', prov:'provisional',
-      grid_hint:'The mapping of the cloud fields is not confirmed yet. Without a smart meter the values stay 0.',
-      d7:'7 days', total:'Total',
-      day_curve:n=>`Day curve · ${n}`, no_curve:'No minute values available for this day',
-      soc_line:'State of charge', peak:w=>`Peak ${w}`
+      
+      
+      prov:'provisional',
+      
+      
+      
+      peak:w=>`Peak ${w}`
     },
     fr: {
-      u_w:'W', u_p:'%', u_dbm:'dBm', zero_w:'0 W',
+      u_w:'W', u_dbm:'dBm', 
       connecting:'Connexion…', not_connected:'Non connecté', offline:'Hors ligne', demo_pfx:'Démo ',
       setup_h:'Chercher les appareils',
       setup_p:'L’application recherche votre batterie et d’autres appareils, comme le compteur intelligent, sur votre réseau Wi-Fi. Votre téléphone doit être connecté au même réseau.',
       find_btn:'Chercher les appareils', manual_ip:'Saisir l’adresse IP manuellement',
-      sunrise:'Lever du soleil', sunset:'Coucher du soleil',
-      daylight:(h,m)=>`Encore ${h}:${m} h de jour`,
-      till_sunrise:(h,m)=>`Lever du soleil dans ${h}:${m} h`,
-      moonrise:'se lève', moonset:'se couche',
-      moon:['Nouvelle lune','Premier croissant','Premier quartier','Gibbeuse croissante','Pleine lune','Gibbeuse décroissante','Dernier quartier','Dernier croissant'],
-      d_loc:'Lieu (pour le lever et le coucher du soleil)', d_plz:'Code postal',
+      
+      
+      
+      
+      
+      d_loc:'Lieu (pour le lever et le coucher du soleil)', 
       plz_unknown:'Code postal introuvable – lieu inchangé',
-      flow:'Flux d’énergie', solar:'Solaire', grid_bat:'Réseau → batterie', to_home:'Vers la maison', house:'Maison',
+      solar:'Solaire', grid_bat:'Réseau → batterie', to_home:'Vers la maison', house:'Maison',
       bat:'Batterie', bat_idle:'Batterie au repos', bat_charge:'Batterie en charge', bat_discharge:'Batterie en décharge',
-      dash_w:'– W', dash_kwh:'– kWh', dash_c:'– °C', pv1:'PV1 – W', pv2:'PV2 – W',
-      dis_to:v=>`Décharge jusqu’à ${v} %`, chg_to:v=>`Charge jusqu’à ${v} %`,
+      dash_w:'– W', 
+      
       bat_left:(h,m)=>h ? `encore ${h} h ${m} min` : `encore ${m} min`,
       bat_full:(h,m)=>h ? `pleine dans ${h} h ${m} min` : `pleine dans ${m} min`,
       bat_stored:v=>`${v} kWh stockés`,
-      lasts_until:(t0,h,m)=>`Tient jusqu’à ${t0} · env. ${h} h ${m} min`,
-      discharging:w=>`Se décharge à ${w}`, charging:w=>`Se charge à ${w}`, idle:'Au repos',
-      today:'Aujourd’hui', charged:'Chargé', discharged:'Déchargé',
+      
+      
+      
       out_limit:'Limite de sortie', mode:'Mode', temp:'Température', electronics:'Onduleur', wifi:'Wi-Fi',
       mode_grid:'Charge depuis le réseau', mode_home:'Vers la maison',
       foot_demo:'Données de démo – aucun appareil connecté',
@@ -1646,7 +1571,7 @@
       m_ua:'Tension A', m_ub:'Tension B', m_uc:'Tension C',
       d_meter:'Compteur intelligent (facultatif)', ph_meter:'trouvé lors de la recherche',
       dev_found_n:n=>`${n} appareil${n>1?'s':''} trouvé${n>1?'s':''} sur le Wi-Fi`,
-      pv_quiet:'Valeurs individuelles absentes',
+      
       pv_quiet_long:'L’appareil ne transmet les valeurs individuelles qu’à partir d’env. 10 W par entrée. En dessous, seule la puissance totale est transmise.',
       pv_diff:s0=>`Les valeurs individuelles font ${s0} – l’appareil mesure le total séparément.`,
       d_meter_hint:'Uniquement pour les installations avec un Smart Meter 3CT-S. La recherche l’ajoute automatiquement si elle trouve un second appareil Zendure.',
@@ -1663,36 +1588,36 @@
       z_fan:'Ventilateur', z_fan_n:n=>`Niveau ${n}`,
       z_offgrid:'Prise hors réseau', offgrid:'Hors réseau', z_ready:'prête',
       z_charging:'en charge', z_discharging:'en décharge',
-      z_cmax:'Cellule à la tension maximale', z_cmin:'Cellule à la tension minimale', z_spread:'Écart',
+      z_spread:'Écart',
       z_sp_ok:'Les cellules sont équilibrées.', z_sp_mid:'Un peu élevé – à surveiller.',
       z_sp_bad:'Écart anormal : une cellule présente une tension plus faible.',
       z_sp_base:'L’écart correspond à la différence de tension entre la cellule la plus élevée et la plus faible. L’appareil ne transmet que ces deux valeurs, par incréments de 10 mV. Son évolution sur plusieurs semaines est plus significative.',
       z_heat:'Chauffage', z_on:'marche', z_off:'arrêt',
       z_limits:'Limites', z_chgmax_k:'Charge max.', z_invmax_k:'Sortie max.', z_cmax_k:'Maximale', z_cmin_k:'Minimale', g_details:'Données de l’appareil', z_minsoc:'Décharge jusqu’à', z_maxsoc:'Charge jusqu’à',
-      z_inlimit:'Puissance de charge depuis le réseau', z_chgmax:'Puissance de charge maximale', z_invmax:'Puissance maximale de l’onduleur',
-      z_op:'Fonctionnement', z_packstate:'Pack de batteries', z_active:'actif', z_standby:'Veille',
+      z_inlimit:'Puissance de charge depuis le réseau', 
+      z_op:'Fonctionnement', z_packstate:'Pack de batteries', z_standby:'Veille',
       z_availchg:'Capacité de charge disponible', z_availdis:'Capacité de décharge disponible',
       z_derate:'Bridé', z_yes:'oui', z_no:'non',
       z_fault:'Défaut', z_nofault:'aucune', z_nofault1:'aucune (niveau 1)', z_fault_err:'oui', z_fault_n:n=>`Niveau ${n}`,
       z_device:'Appareil', z_prod:'Modèle', z_sn:'Numéro de série', z_sw:'Logiciel',
       z_iot:'Connexion au cloud', z_online:'connecté', z_stamp:'Données de l’appareil',
       z_local:'Toutes les valeurs viennent directement de la batterie sur votre Wi-Fi. Aucun compte Zendure nécessaire.',
-      ctl:'Commande', ctl_sub:'Les modifications vont directement au SolarFlow',
-      ctl_note:'Si une automatisation est active dans l’app Zendure (p. ex. plan d’énergie), elle peut écraser votre réglage.',
-      out_power:'Puissance vers la maison', now_dash:'actuel –',
-      sr_out:'Puissance de sortie en watts', apply:'Appliquer',
-      bat_limits:'Limites de la batterie', usable:v=>`utilisable ${v} kWh`, usable_dash:'utilisable – kWh',
-      chg_until:'Charge jusqu’à', dis_until:'Décharge jusqu’à', apply_limits:'Appliquer les limites',
-      grid_chg:'Charge depuis le réseau', grid_chg_sub:'Charge la batterie avec le courant de la prise',
-      chg_power:'Puissance de charge', sr_in:'Puissance de charge en watts',
-      now_w:v=>`actuel ${v} W`, now_p:v=>`actuel ${v} %`, reset_sfx:' · retour',
-      saved:v=>`Enregistré : ${v}`, err_pfx:'Erreur : ',
-      not_taken:v=>`Non appliqué – reste à ${v}. Une automatisation tourne-t-elle dans le HEMS ou l’app Zendure ?`,
-      grid_chg_on:v=>`Charge réseau activée (${v} W)`, grid_chg_off:'Charge réseau désactivée',
-      e_notconn:'Appareil pas encore connecté', e_nologin:'Aucun identifiant Zendure saisi',
-      e_nodev:'Aucun appareil trouvé dans le compte Zendure',
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
       foot_src:'Données directement de l’appareil sur le Wi-Fi (zenSDK)',
-      tab_live:'Flux', tab_mon:'PV-Monitor', tab_bau:'Guide de montage', mon_hint:'Touchez brièvement l’image : le menu État, Historique et Réglages apparaît en bas. Vous pouvez y configurer le PV-Monitor. Le code exécuté ici est identique à celui de l’écran. Les instructions de fabrication se trouvent dans l’onglet « Guide de montage ».', mon_demo_an:'Mode démo activé', mon_demo_aus:'Mode démo désactivé', tab_info:'Info', mon_handywlan:'Wi-Fi du téléphone', mon_wlan_handy:'Vous choisissez le Wi-Fi dans les réglages du téléphone.', g_geraete:'Appareils pris en charge', g_ok:'Confirmés', g_vm:'Devraient fonctionner (non testés)', g_no:'Impossible (pas d’interface locale)', g_hint:'Votre appareil fonctionne alors qu’il manque ici ? Écrivez-nous – il rejoindra la liste.', g_info:'Info', inf_text:'Le PV-Monitor est un petit écran de bureau qui affiche en continu les flux d’énergie de votre système de stockage solaire pour balcon. Cette application l’accompagne : dans l’onglet « PV-Monitor », vous pouvez prévisualiser l’affichage avec votre batterie ou en mode démo. L’onglet « Guide de montage » vous accompagne pas à pas dans sa fabrication. L’application consulte uniquement les données, sans commander les appareils. Aucun compte ni service cloud n’est nécessaire.', inf_ng:'(Informations fournies sans garantie.)', stand:'Mis à jour', dev_err:'Défaut', dev_cold:'Batterie froide', dev_heat:'Chauffage de la batterie actif', dev_derate:'bridé', bat_kalib:'Batterie en étalonnage',
+      tab_mon:'PV-Monitor', tab_bau:'Guide de montage', mon_hint:'Touchez brièvement l’image : le menu État, Historique et Réglages apparaît en bas. Vous pouvez y configurer le PV-Monitor. Le code exécuté ici est identique à celui de l’écran. Les instructions de fabrication se trouvent dans l’onglet « Guide de montage ».', mon_demo_an:'Mode démo activé', mon_demo_aus:'Mode démo désactivé', tab_info:'Info', mon_handywlan:'Wi-Fi du téléphone', mon_wlan_handy:'Vous choisissez le Wi-Fi dans les réglages du téléphone.', g_geraete:'Appareils pris en charge', g_ok:'Confirmés', g_vm:'Devraient fonctionner (non testés)', g_no:'Impossible (pas d’interface locale)', g_hint:'Votre appareil fonctionne alors qu’il manque ici ? Écrivez-nous – il rejoindra la liste.', g_info:'Info', inf_text:'Le PV-Monitor est un petit écran de bureau qui affiche en continu les flux d’énergie de votre système de stockage solaire pour balcon. Cette application l’accompagne : dans l’onglet « PV-Monitor », vous pouvez prévisualiser l’affichage avec votre batterie ou en mode démo. L’onglet « Guide de montage » vous accompagne pas à pas dans sa fabrication. L’application consulte uniquement les données, sans commander les appareils. Aucun compte ni service cloud n’est nécessaire.', inf_ng:'(Informations fournies sans garantie.)', stand:'Mis à jour', dev_err:'Défaut', dev_cold:'Batterie froide', dev_heat:'Chauffage de la batterie actif', dev_derate:'bridé', bat_kalib:'Batterie en étalonnage',
       d_title:'Réglages', p_sp:'Batterie', p_zl:'Compteur', p_sp_none:'Pas encore de batterie', p_zl_find:'Rechercher un compteur', p_manual:'Régler adresses IP et intervalle manuellement', d_grp_look:'Affichage', d_grp_conn:'Connexion',
       d_grp_plant:'Mon installation', d_lang:'Langue', d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Rechercher une mise à jour', update_to:n=>`Mettre à jour vers le build ${n}`,
@@ -1700,12 +1625,12 @@
       d_cap:'Capacité de la batterie [Wh]', d_peak:'Puissance des modules par entrée',
       d_peak_sum:(w, n) => `Puissance totale : ${w} Wc sur ${n} entrées. Chaque arc du cercle solaire se remplit en fonction de cette puissance.`,
       d_peak_max:(m, e) => `L’entrée supporte ${m} W ; Zendure recommande des modules jusqu’à ${e} Wc par entrée, car ils atteignent rarement leur puissance nominale.`, d_int:'Actualiser toutes les … secondes (min. 3)',
-      d_acct:'Compte Zendure (pour les statistiques)', d_logout:'Se déconnecter', d_mail:'E-mail', d_pw:'Mot de passe',
-      d_pw_hint:'Enregistré uniquement sur ce téléphone et envoyé uniquement à Zendure.',
-      m_code:'Code', m_title:'PV-Monitor', m_cfg_wlan:'Vous choisirez ensuite le Wi-Fi sur le PV-Monitor.', m_cfg_t:'Flasher le firmware avec les paramètres de cette application', m_cfg_none:'Rien n’est encore configuré – le PV-Monitor demandera tout lui-même.', m_cfg_ok:'Réglages transmis ✓', m_cfg_fail:'Les paramètres n’ont pas été transmis. Effectuez la configuration directement sur le PV-Monitor.', cfg_sp:'Batterie', cfg_zl:'Compteur', cfg_ort:'Lieu', cfg_spr:'Langue', cfg_mod:'Modules', cfg_akku:'Batterie', bau_title:'Construire soi-même son PV-Monitor', bau_1:'Se procurer les pièces', bau_1_hint:'Plus un câble USB-C et un chargeur USB (5 V), comme pour un téléphone.', bau_2:'Installer le micrologiciel (flasher)', bau_3:'Assembler', bau_3_hint:'Support imprimé en 3D : faites pivoter l’écran de 90° et glissez-le dans le cadre, prise USB-C vers le bas. Branchez l’adaptateur coudé à 90°, faites passer le câble dans le socle et installez l’écran, sans vis. Support prêt à l’emploi : insérez l’écran dans son orientation normale, puis touchez « ↻ 90° » sur le PV-Monitor lors de la configuration ou dans Réglages → Firmware.', bau_4:'Brancher – terminé', bau_4_hint:'Le PV-Monitor affiche brièvement l’intro puis demande le Wi-Fi. Si vous avez envoyé vos réglages, il connaît déjà votre batterie et affiche tout de suite le flux d’énergie – sinon il la trouve lui-même.', m_flash_go:'Flasher maintenant', tm_halter:'Sans imprimante 3D : support tout fait sur AliExpress*', bau_video:'Vidéo : montage avec le support imprimé en 3D (1 minute)', fl_1:'Reliez la carte au téléphone avec un câble USB-C', fl_neu:'Vérifier à nouveau', fl_2:'Vérifier les réglages', fl_3:'Flasher – env. 1 minute, ne pas débrancher le câble', mon_lbl:'Aperçu', mon_muster:'EXEMPLE', wz_nr:n=>`Étape ${n} sur 3`, wz1_h:'Langue et pays', wz1_p:'Le PV-Monitor utilise ces informations pour calculer les heures de lever et de coucher du soleil.', wz_plz:'Code postal', wz_sprache:'Langue', wz_land:'Pays', wz_weiter:'Suivant', wz_zurueck:'Retour', wz3_h:'Mon installation', wz3_p:'Puissance des modules par entrée et capacité de la batterie. Les valeurs transmises par la batterie sont déjà renseignées.', wz_akku:'Batterie [Wh]', wz_fertig:'Terminé', wz_neu:'Refaire la configuration', wz_ok:'C’est prêt – voici votre PV-Monitor.', find_lauf:s=>`Recherche … ${s} s`, find_weiter:'Trouvé – on continue dans un instant …', find_kein_z:'Compteur non trouvé', find_kein_s:'Batterie non trouvée', m_flash:'Flasher le PV-Monitor',
+      
+      
+      m_code:'Code', m_cfg_wlan:'Vous choisirez ensuite le Wi-Fi sur le PV-Monitor.', m_cfg_t:'Flasher le firmware avec les paramètres de cette application', m_cfg_none:'Rien n’est encore configuré – le PV-Monitor demandera tout lui-même.', m_cfg_ok:'Réglages transmis ✓', m_cfg_fail:'Les paramètres n’ont pas été transmis. Effectuez la configuration directement sur le PV-Monitor.', cfg_sp:'Batterie', cfg_zl:'Compteur', cfg_ort:'Lieu', cfg_spr:'Langue', cfg_mod:'Modules', cfg_akku:'Batterie', bau_title:'Construire soi-même son PV-Monitor', bau_1:'Se procurer les pièces', bau_1_hint:'Plus un câble USB-C et un chargeur USB (5 V), comme pour un téléphone.', bau_2:'Installer le micrologiciel (flasher)', bau_3:'Assembler', bau_3_hint:'Support imprimé en 3D : faites pivoter l’écran de 90° et glissez-le dans le cadre, prise USB-C vers le bas. Branchez l’adaptateur coudé à 90°, faites passer le câble dans le socle et installez l’écran, sans vis. Support prêt à l’emploi : insérez l’écran dans son orientation normale, puis touchez « ↻ 90° » sur le PV-Monitor lors de la configuration ou dans Réglages → Firmware.', bau_4:'Brancher – terminé', bau_4_hint:'Le PV-Monitor affiche brièvement l’intro puis demande le Wi-Fi. Si vous avez envoyé vos réglages, il connaît déjà votre batterie et affiche tout de suite le flux d’énergie – sinon il la trouve lui-même.', m_flash_go:'Flasher maintenant', tm_halter:'Sans imprimante 3D : support tout fait sur AliExpress*', bau_video:'Vidéo : montage avec le support imprimé en 3D (1 minute)', fl_1:'Reliez la carte au téléphone avec un câble USB-C', fl_neu:'Vérifier à nouveau', fl_2:'Vérifier les réglages', fl_3:'Flasher – env. 1 minute, ne pas débrancher le câble', mon_lbl:'Aperçu', mon_muster:'EXEMPLE', wz_nr:n=>`Étape ${n} sur 3`, wz1_h:'Langue et pays', wz1_p:'Le PV-Monitor utilise ces informations pour calculer les heures de lever et de coucher du soleil.', wz_plz:'Code postal', wz_sprache:'Langue', wz_land:'Pays', wz_weiter:'Suivant', wz_zurueck:'Retour', wz3_h:'Mon installation', wz3_p:'Puissance des modules par entrée et capacité de la batterie. Les valeurs transmises par la batterie sont déjà renseignées.', wz_akku:'Batterie [Wh]', wz_fertig:'Terminé', wz_neu:'Refaire la configuration', wz_ok:'C’est prêt – voici votre PV-Monitor.', find_lauf:s=>`Recherche … ${s} s`, find_weiter:'Trouvé – on continue dans un instant …', find_kein_z:'Compteur non trouvé', find_kein_s:'Batterie non trouvée', m_flash:'Flasher le PV-Monitor',
       m_lock:'Masquer à nouveau',
       m_hint:'Installe le firmware sur le PV-Monitor. Reliez la carte au téléphone avec un câble USB-C, puis flashez. Ensuite, le PV-Monitor récupère lui-même ses mises à jour par Wi-Fi.',
-      m_open:'Section PV-Monitor déverrouillée', m_shut:'Section PV-Monitor masquée',
+      
       d_lic:'Licences open source', d_legal:'Mentions légales', d_privacy:'Politique de confidentialité', d_indep:'PV-Monitor est un projet indépendant. Il n’est lié ni à Zendure ni à aucun autre fabricant.', dev_open:'Développement déverrouillé', dev_shut:'Développement masqué',
       m_wrong:'Code incorrect',
       m_none:'Aucune carte trouvée – branchez la carte et confirmez la demande d’Android.',
@@ -1721,7 +1646,7 @@
       m_failed:'Échec du flash : ', m_apponly:'Fonctionne uniquement dans l’app, pas dans le navigateur.',
       m_noplug:'Cette version de l’app ne peut pas encore flasher.',
       d_dev:'Développement', d_demo:'Vue démo', land_de:'Allemagne', land_at:'Autriche', land_ch:'Suisse',
-      tm_title:'PV-Monitor comme écran de bureau', tm_hint:'Un écran tactile de 4 pouces affiche jour et nuit le flux d’énergie de votre batterie, sans téléphone. Le montage prend env. 15 minutes – sans soudure, sans PC.',
+      tm_hint:'Un écran tactile de 4 pouces affiche jour et nuit le flux d’énergie de votre batterie, sans téléphone. Le montage prend env. 15 minutes – sans soudure, sans PC.',
       g_support:'Soutien', sup_mail:'Poser une question ou signaler un problème', sup_rate:'Noter l’app sur le Play Store', sup_donate:'Soutenir', tm_adapter:'Adaptateur USB-C coudé à 90° sur Amazon', dk_title:'Votre PV-Monitor fonctionne !', dk_text:'Il vous plaît ? Offrir un café contribue à son développement. C’est facultatif et l’application reste gratuite.', dk_ja:'Soutenir', dk_spaeter:'Plus tard', mail_body:'Décrivez ici votre question ou le problème :', tm_link:'Carte adaptée sur AliExpress*', tm_link2:'Autre offre sur AliExpress*', tm_stand:'Support à imprimer en 3D – par zervez (MakerWorld)', tm_ad:'*Lien affilié (publicité) : en cas d’achat, je reçois une petite commission ; le prix reste le même pour vous.', dz_auto:'Cycle',
       d_demo_hint:'Affiche une installation fictive avec tout ce qui existe : quatre entrées solaires, compteur, prise hors réseau, ventilateur et deux packs de batterie. Votre propre appareil n’est pas interrogé pendant ce temps.',
       dz_off:'Arrêt', dz_0:'Tout à la fois', dz_1:'Midi, injection',
@@ -1732,12 +1657,12 @@
       nz_link:'Autre système ? Vérifier le réseau', nz_h:'Chercher des appareils sur le Wi-Fi', nz_run:'Lancer la recherche',
       nz_hint:'Utile si votre batterie n’est pas détectée : cette fonction recherche sur le réseau Wi-Fi tous les appareils qui répondent, y compris ceux d’autres fabricants, par exemple un système de stockage GoodWe via Modbus TCP. Les données sont uniquement consultées, sans modification. Les adresses et identifiants sont abrégés.',
       nz_running:'Recherche – cela prend environ une demi-minute', nz_done:'Terminé – partager maintenant', nz_err:'Annulé',
-      d_cancel:'Annuler', d_save:'Enregistrer',
-      ph_ip:'p. ex. 192.168.178.xx', ph_mail:'nom@exemple.fr', ph_pw:'Mot de passe',
-      pw_saved:'•••••• (enregistré)',
-      al_settings:'Réglages', al_flow:'Flux d’énergie', al_metric:'Mesure', al_areas:'Zones', al_close:'Fermer',
-      login_ok:'Connexion Zendure réussie – chargez les statistiques dans l’onglet « Statistiques »',
-      login_fail:'Échec de la connexion Zendure : ', login_deleted:'Identifiants Zendure supprimés',
+      d_cancel:'Annuler', 
+      ph_ip:'p. ex. 192.168.178.xx', 
+      
+      al_settings:'Réglages', al_flow:'Flux d’énergie', al_areas:'Zones', al_close:'Fermer',
+      
+      
       copied_clip:'Copié dans le presse-papiers', copied:'Copié',
       copy_manual:'Veuillez sélectionner et copier le texte',
       share_unavail:'Partage impossible ici',
@@ -1752,17 +1677,17 @@
       upd_latest:b=>`Vous avez la dernière version (build ${b}).`,
       upd_failed:'Échec de la vérification : ',
       zendure_dev:'Appareil Zendure', find_app_only:'La recherche ne fonctionne que dans l’app sur le téléphone.',
-      searching:'Recherche…', find_wait:'Cela prend jusqu’à 15 secondes.',
+      searching:'Recherche…', 
       find_none:'Aucun appareil trouvé. La batterie est-elle allumée et sur le Wi-Fi ? Votre téléphone est-il sur le même Wi-Fi (pas de données mobiles ni de Wi-Fi invité) ?',
       find_many:'Plusieurs appareils trouvés – touchez-en un :',
       found_at:(p,ip)=>`${p} trouvé : ${ip}`,
-      found_save:(p,ip)=>`${p} détecté (${ip}) – appuyez sur « Enregistrer » pour confirmer.`,
-      m_grid_in:'Achat réseau', m_grid_out:'Injection',
-      grid_live:'Réseau aujourd’hui', grid_card:'Réseau', prov:'provisoire',
-      grid_hint:'L’attribution des champs cloud n’est pas encore confirmée. Sans compteur, les valeurs restent à 0.',
-      d7:'7 jours', total:'Total',
-      day_curve:n=>`Courbe du jour · ${n}`, no_curve:'Pas de valeurs à la minute pour ce jour',
-      soc_line:'Niveau de charge', peak:w=>`Pic ${w}`
+      
+      
+      prov:'provisoire',
+      
+      
+      
+      peak:w=>`Pic ${w}`
     }
   };
   let lang = store.get('lang', '');
@@ -1818,7 +1743,9 @@
     const url = viaHelper ? `/api/report?ip=${encodeURIComponent(ip)}` : `http://${ip}/properties/report`;
     const r = await http(url);
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    return await r.json();
+    const txt = await r.text();
+    if (txt.length > 65536) throw new Error('Antwort zu groß');   // Speicher liefert ~3 KB
+    return JSON.parse(txt);
   }
   // Demo-Szenen: jede beschreibt eine vollstaendige Anlage, damit sich jeder
   // Zustand der Oberflaeche ansehen laesst, ohne auf Wetter und Tageszeit zu warten.
@@ -1878,22 +1805,6 @@
       c_aprt_power: b - Math.round(b * 0.18) - Math.round(b * 0.17), total_power: g };
   }
 
-  function demoDataAlt(){   // nicht mehr benutzt
-    const h = new Date().getHours() + new Date().getMinutes()/60;
-    const sun = Math.max(0, Math.sin((h-8)/9*Math.PI));
-    const pv1 = Math.round(380*sun), pv2 = Math.round(350*sun);
-    const out = last?.properties?.outputLimit ?? 150;
-    const solar = pv1 + pv2, charge = Math.max(0, solar - out), dis = Math.max(0, out - solar);
-    const p = last?.properties || {};
-    return {sn:'DEMO', product:'solarFlow800Plus', properties:{solarInputPower:solar, solarPower1:pv1, solarPower2:pv2,
-      outputHomePower:out, outputPackPower:charge, packInputPower:dis, gridInputPower: p.acMode === 1 ? (p.inputLimit||0) : 0, electricLevel:62,
-      remainOutTime: dis ? 540 : 59940, hyperTmp:2911, BatVolt:5120, acMode: p.acMode ?? 2, inputLimit: p.inputLimit ?? 0, outputLimit: out,
-      socSet: p.socSet ?? 1000, minSoc: p.minSoc ?? 100, inverseMaxPower:800, chargeMaxLimit:800, rssi:-58,
-      packNum:1, packState:1, faultLevel:0, is_error:0, heatState:0, derateFlag:0,
-      chargeAvailPower:800, dischargeAvailPower:800, IOTState:2},
-      timestamp: Math.floor(Date.now()/1000),
-      packData:[{maxTemp:2891, maxVol:331, minVol:329, totalVol:4965, batcur:12, power:60, socLevel:62, softVersion:4354, state:1}]};
-  }
 
   // ---------- Anzeige Live ----------
   // Eine Leitung, bis zu zwei Quellen: dann laufen zwei Punktspuren versetzt ineinander,
@@ -2359,7 +2270,10 @@
   }
   setInterval(handyWlan, 10000); setTimeout(handyWlan, 500);
 
+  let tickLaeuft = false;
   async function tick(){
+    if (tickLaeuft) return;          // langsame Antwort: keine zweite Abfrage parallel
+    tickLaeuft = true;
     try {
       render(await fetchReport());
       fails = 0; showMsg('');
@@ -2376,7 +2290,7 @@
         showMsg(t('no_conn_html', String(cfg.ip).replace(/[<>&"']/g, '')));
         $('msgFind').onclick = () => { showMsg(''); $('setup').style.display = 'flex'; window.scrollTo(0, 0); runFind($('btnFind'), $('findResult'), useIp); };
       }
-    }
+    } finally { tickLaeuft = false; }
   }
   let sucheLaeuft = false, letzteSuche = 0;
   // Sucht von selbst: beim ersten Start ohne IP und wenn das Geraet nicht mehr antwortet
@@ -2614,7 +2528,12 @@
   // Verlauf zeigt einen Beispieltag mit „MUSTER“ – echte Wochendaten hat nur der Monitor.
   let MON = null, monTabsBis = 0;
   const monTxt = new TextEncoder();
-  function monSchreib(str){ const b = monTxt.encode(str + '\0'); new Uint8Array(MON.memory.buffer).set(b, MON.mon_puffer()); return b.length - 1; }
+  function monSchreib(str){
+    let b = monTxt.encode(str);
+    if (b.length > 16383) b = b.subarray(0, 16383);          // Puffer in wasm/monitor.cpp: 16 KB
+    const m = new Uint8Array(MON.memory.buffer), p = MON.mon_puffer();
+    m.set(b, p); m[p + b.length] = 0; return b.length;
+  }
   function monEinst(){
     if (!MON) return;
     const pk = cfg.peaks.concat([200, 200, 200, 200]);
@@ -2759,12 +2678,12 @@
     const neuZ = ($('inMeterIp').value || '').trim();
     cfg.meterIp = !neuZ || adr(neuZ) ? neuZ : cfg.meterIp;
     $('inMeterIp').value = cfg.meterIp;
-    cfg.cap = Math.max(100, Number($('inCap').value) || 1920);
+    cfg.cap = Math.min(100000, Math.max(100, Number($('inCap').value) || 1920));
     cfg.peaks = cfg.peaks.map((alt, i) => {
       const roh = Number($('inPeak' + i).value);
       return roh > 0 ? Math.min(2000, Math.round(roh)) : alt;
     });
-    cfg.interval = Math.max(3, Number($('inInt').value) || 5);
+    cfg.interval = Math.min(300, Math.max(3, Number($('inInt').value) || 5));
     $('inCap').value = cfg.cap; $('inInt').value = cfg.interval;
     fuellePeaks();
     const plz = String($('inPlz').value || '').replace(/\D/g, '').slice(0, plzStellen(cfg.land));
@@ -2876,7 +2795,10 @@
       for (const [k, w] of Object.entries(v)) o[k] = redigiere(w, k);
       return o;
     }
-    return (schluessel && GEHEIM.test(schluessel)) ? cut(v) : v;
+    if (schluessel && GEHEIM.test(schluessel)) return cut(v);
+    // zusätzlich nach Wertformat: IPv4 nur letzte Zahl, MAC nur letzte 4 Zeichen
+    if (typeof v === 'string') return v.replace(/\b(\d{1,3}\.){3}(\d{1,3})\b/g, '…$2').replace(/\b([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/g, m => '…' + m.slice(-4));
+    return v;
   }
 
   // Ein Geraet vollstaendig ausgeben: lesbare Uebersicht und darunter die komplette
@@ -2942,12 +2864,12 @@
           devs = await discover();
           merkeListe(devs);
           log(` gefunden: ${devs.length} Gerät(e)`);
-          devs.forEach(d => log('  ·', d.ip, d.product || '(ohne Namen)',
+          devs.forEach(d => log('  ·', letztes(d.ip), d.product || '(ohne Namen)',
             d.meter ? '· meldet total_power' : d.modbus ? `· spricht Modbus TCP (Geräteadresse ${d.unit})` : ''));
           const andere = devs.filter(d => !istSpeicher(d) && !istModbus(d) && d.ip !== cfg.ip);
           if (!cfg.meterIp && andere.length === 1) {
             cfg.meterIp = andere[0].ip; store.set('meterIp', cfg.meterIp);
-            log(' als zweites Gerät übernommen:', andere[0].ip);
+            log(' als zweites Gerät übernommen:', letztes(andere[0].ip));
           }
         } catch (e) { log(' Suche fehlgeschlagen: ' + (e.message || e)); }
         zeig();
@@ -3271,6 +3193,8 @@
   datenschutzLink();
   // Bauteil-Links aus shared/links.json (Eugen 9.12.): ändern ohne neue App-Version.
   // Erst die gemerkte Fassung, dann frisch von GitHub; ohne Netz bleiben die eingebauten.
+  // nur bekannte Shops/Seiten – ein versehentlicher oder fremder Eintrag in links.json wird ignoriert
+  const LINK_HOSTS = /(^|\.)(aliexpress\.com|amzn\.eu|amazon\.de|amazon\.com|makerworld\.com|printables\.com|youtube\.com|youtu\.be)$/;
   const LINK_IDS = {board:'lnkBoard', board2:'lnkBoard2', adapter:'lnkAdapter', stand:'lnkStand', halter:'lnkHalter', video:'lnkVideo'};
   function linksAnwenden(d){
     if (!d || typeof d.links !== 'object') return false;
@@ -3279,7 +3203,7 @@
       if (!e || !v || typeof v !== 'object') continue;
       if (v.an === false) { e.style.display = 'none'; continue; }
       e.style.display = '';
-      if (typeof v.url === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v.url)) e.href = v.url;
+      if (typeof v.url === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v.url) && LINK_HOSTS.test(new URL(v.url).hostname)) e.href = v.url;
     }
     // Werbehinweis nur, solange noch ein Affiliate-Link sichtbar ist
     const ad = document.querySelector('[data-i18n="tm_ad"]');
@@ -3463,8 +3387,8 @@
   }
   // Ein gefundenes Geraet, das kein Speicher ist, ist der Kandidat fuers Smart Meter.
   function merkeZweites(devs, speicher){
-    const andere = devs.filter(d => d !== speicher && !istSpeicher(d));
-    if (!andere.length) return null;
+    const andere = devs.filter(d => d !== speicher && !istSpeicher(d) && !istModbus(d) && istMeter(d));
+    if (andere.length !== 1) return null;          // mehrere Kandidaten: nicht raten
     cfg.meterIp = andere[0].ip; store.set('meterIp', cfg.meterIp);
     return andere[0];
   }
