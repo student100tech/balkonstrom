@@ -1,100 +1,73 @@
 # PV-Monitor
 
-Android-App für Balkon- und Hausspeicher. Liest die Werte **direkt vom Gerät im
-WLAN** – kein Konto, kein Token, keine Cloud. Heute spricht sie Zendure;
-GoodWe über Modbus TCP ist in Arbeit, gefunden wird es schon.
+**Ein Tischdisplay für deinen Balkonspeicher – zum Selberbauen.** Der PV-Monitor
+zeigt rund um die Uhr, wohin dein Strom fließt: von den Solarmodulen in den Akku,
+ins Haus und ins Netz. Er liest den Speicher **direkt im WLAN** – kein Konto,
+keine Cloud, und es wird nur gelesen, nichts verändert.
 
-Unterstützt **SolarFlow 800 Plus** und **SolarFlow 800 Pro 2** (vier
-Solareingänge, Off-Grid-Dose, Lüfter) sowie das **Smart Meter 3CT** als
-eigenständiges Gerät im selben Netz.
+Die **Android-App** ist die Begleit-App zum Bau:
 
-## Was die App zeigt
+- **Bauanleitung** – Bauteile mit Links, Zusammenbau mit Video
+- **Flashen** – Board per USB-C ans Handy, Firmware aufspielen, ohne PC und
+  ohne Treiber; auf Wunsch mit den Einstellungen aus der App
+- **Vorschau** – derselbe Code wie auf dem Display, mit dem eigenen Speicher
+  oder im Demomodus; so siehst du vor dem Bau, was du bekommst
+- **Einrichtung** – Sprache, Land und PLZ, Gerätesuche im WLAN, Modulleistung
+  und Akkukapazität
 
-- **Live** – Flussdiagramm mit Solar, Netz, Haus, Akku und Off-Grid-Dose.
-  Die Striche laufen in der Farbe der speisenden Quelle, bis zu drei
-  gleichzeitig. Am Akku stehen Ladestand, Leistung und Restzeit, die beiden
-  Ladegrenzen liegen als rote und blaue Marke auf dem Ring.
-- **Zustand** – der vollständige Gerätebericht in Themenkarten: Solar je
-  Eingang, Akku, Zellen, Temperatur, Grenzen, Betrieb, Gerät.
-- **Einstellungen** – Anzeige (Sprache deutsch/russisch, hell/dunkel,
-  Schriftgröße), Verbindung, eigene Anlage, Selbstaktualisierung.
+Danach läuft der PV-Monitor allein und holt sich Updates selbst über WLAN.
 
-Dazu eine **Demo-Ansicht** mit sechs erfundenen Szenen, die ohne Gerät läuft,
-und ein **Rohbericht**, der alle Felder ausgibt – gekürzt um Gerätenummern
-und Namen.
+Play Store: im geschlossenen Test. Sprachen: Deutsch, Englisch, Französisch,
+Russisch.
 
-Eine **Netzprüfung** sucht im WLAN nach allem, was antwortet: Zendure-Geräte
-über HTTP, Fremdgeräte über Modbus TCP auf Port 502, und GoodWe-Dongles über
-einen UDP-Rundruf auf Port 48899. Sie endet mit einem Satz im Klartext statt
-mit einem Protokoll und ist teilbar. Der Knopf steht in den Einstellungen und
-als Abkürzung auf der Einrichtungskarte, damit er auch ohne eingetragenes
-Gerät gleich ins Auge fällt.
+## Bauteile
+
+- 4-Zoll-Touchdisplay Guition ESP32-S3-4848S040 (480 × 480)
+- Ständer aus dem 3D-Drucker (Remix von zervez auf MakerWorld) oder fertige
+  Halterung
+- 90°-Winkeladapter USB-C, USB-C-Kabel, 5-V-Netzteil
+
+Die aktuellen Links stehen in der App (Reiter Bauanleitung). Sie kommen aus
+`shared/links.json` und lassen sich ohne neue App-Version ändern.
+
+## Unterstützte Geräte
+
+Bestätigt: Zendure **SolarFlow 800 Plus**, **SolarFlow 800 Pro 2**,
+**Smart Meter 3CT-S**. Weitere Zendure-Modelle mit lokaler Schnittstelle
+sollten laufen (SolarFlow 800, 800 Pro, 1600 AC+, 2400 AC/AC+/Pro,
+3000/4000 Mix, Smart Meter 3CT und D0). Ohne lokale Schnittstelle und damit
+nicht möglich: Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500.
 
 ## Woher die Daten kommen
 
-| Aufruf | Zweck |
-|---|---|
-| `GET http://<IP>/properties/report` | alle Live-Werte als JSON |
-| `POST http://<IP>/properties/write` | Werte setzen |
+`GET http://<IP>/properties/report` am Speicher (Zendure zenSDK), alle paar
+Sekunden; das Smart Meter antwortet auf demselben Pfad unter eigener IP.
+Gefunden werden beide per mDNS und durch Abklopfen des eigenen /24-Netzes.
 
-Das Gerät antwortet jedem im selben WLAN. Abgefragt wird höchstens alle
-3 Sekunden, so wie Zendure es empfiehlt. Gefunden wird es per mDNS
-(`_zendure._tcp`), sonst durch Absuchen des Netzes.
-
-Seit Build 31 erkennt die Suche zusätzlich **Modbus TCP auf Port 502** –
-Vorarbeit für GoodWe ESA.
-
-## Selbstaktualisierung
-
-Die App prüft drei Sekunden nach dem Start die **Releases** dieses Repos und
-setzt einen Punkt ans Zahnrad, wenn es etwas Neues gibt. Sie springt immer
-direkt auf die jüngste Fassung; Zwischenstände müssen nicht installiert
-werden. Der Signierschlüssel liegt fest im Repo, Updates lassen sich deshalb
-über die alte Fassung installieren.
-
-## Monitor flashen
-
-Geplant ist ein Wandbild auf **ESP32-S3** (Guition 4848S040, 480 × 480), das
-dasselbe Flussdiagramm zeigt. Das Flussdiagramm der App ist deshalb exakt
-quadratisch (350 × 350) und passt 1:1 auf den Schirm.
-
-Die Firmware wird **aus der App heraus über USB aufgespielt** – Board ans
-Handy stecken, fertig. Danach holt sich der Monitor seine Updates selbst über
-WLAN aus denselben Releases.
-
-Der Bereich ist in den Einstellungen **hinter einem Code verborgen**, damit
-ihn niemand versehentlich benutzt: fünfmal auf die Versionszeile tippen, dann
-den Code eingeben.
-
-## Schrift
-
-Eine einzige Schrift für alles: **Manrope**, SIL Open Font License 1.1. Sie
-liegt als `www/fonts/Manrope.woff` in der App, nicht im Netz — die App läuft
-also ohne Internet. 29 KB, beschnitten auf ASCII, deutsche Umlaute und
-Kyrillisch, variabler Schnitt 200–800.
-
-Vorher liefen Inter und Space Grotesk über Google Fonts. Space Grotesk hat
-kein einziges kyrillisches Zeichen, weshalb in der russischen Oberfläche die
-Einheit „Вт" aus einer eingesprungenen Ersatzschrift kam.
-
-## Aufbau
+## Aufbau des Repos
 
 ```
-www/index.html     die ganze App, eine Datei
-www/fonts/         Manrope samt OFL.txt
-android-src/       Capacitor-Plugins (Gerätesuche, Update, Flashen) und MainActivity
-shared/modell.json einzige Quelle für Farben, Umrechnungen, Schwellen, Strichtakt
-tools/modell.py    trägt das Modell in index.html ein und erzeugt firmware/modell.h
-firmware/          Programm für das ESP32-Wandbild
-assets/            Symbol und Startbild
+www/index.html        die App (eine Datei)
+www/monitor.wasm      die Firmware-Oberfläche als WebAssembly (wird im Build erzeugt)
+android-src/          Capacitor-Plugins: Gerätesuche, Flashen, Update
+firmware/pvmonitor/   Firmware des PV-Monitors (Arduino, ESP32-S3)
+  seiten.h            alle Seiten – dieselbe Datei läuft auch in der App-Vorschau
+  texte.h             Texte in vier Sprachen
+firmware/AENDERUNGEN.txt  Neuerungen je Firmware-Build (am Monitor unter „Was ist neu?“)
+shared/modell.json    Farben, Umrechnungen, Schwellen – eine Quelle für App und Firmware
+shared/links.json     Bauteil-Links der App
+tools/                Erzeuger für Schriften, Symbole, Modell; tools/vorschau.cpp rendert alle Seiten
+wasm/bauen.sh         übersetzt seiten.h nach www/monitor.wasm
 ```
-
-`shared/modell.json` ist der Grund, warum App und Wandbild nicht
-auseinanderlaufen: Vorzeichenregeln, Temperaturformel, Schwellen, Farben und
-der Strichtakt stehen genau einmal da. `tools/modell.py --pruefen` meldet mit
-Fehlercode, wenn irgendwo wieder eine Zahl von Hand abweicht.
 
 ## Bauen
 
-Jeder Push auf `main` baut über GitHub Actions eine neue APK und legt sie
-unter **Releases** ab. Die Build-Nummer ist die Nummer des Arbeitslaufs.
+GitHub Actions: Push auf `main` baut die APK (`build-N`) und bei Änderungen
+unter `firmware/` die Firmware (`fw-N`); ein Push auf den Branch `play` baut
+die Play-Store-Fassung (`play-v3.N`).
+
+## Lizenzen
+
+Schriften Manrope und Roboto (SIL OFL 1.1), Symbole von Lucide (ISC) und
+Phosphor (MIT) – Einzelheiten in `LIZENZEN.txt`. PV-Monitor ist ein
+unabhängiges Projekt ohne Verbindung zu Zendure oder einem anderen Hersteller.
