@@ -284,11 +284,15 @@ static bool konfigAnwenden(const char *z) {
 }
 static void einstSichern();
 static void konfigEmpfangen(uint32_t ms) {
-  static char zeile[600]; size_t n = 0;
+  static char zeile[600]; size_t n = 0; uint32_t bytes = 0;
+  while (Serial.available()) Serial.read();   // Reste aus dem Start verwerfen
+  // Die App wartet auf dieses Zeichen und schickt ihre Zeile erst danach -
+  // vorher lief der Empfangspuffer während des Starts über (Eugen 11.12.).
+  Serial.println("PVMCFG?");
   uint32_t ab = millis();
   while (millis() - ab < ms) {
     while (Serial.available()) {
-      int c = Serial.read();
+      int c = Serial.read(); bytes++;
       if (c == '\r') continue;
       if (c == '\n') {
         zeile[n] = 0; n = 0;
@@ -303,6 +307,7 @@ static void konfigEmpfangen(uint32_t ms) {
     }
     delay(10);
   }
+  Serial.printf("PVMCFG: keine Einstellungen (%u Byte empfangen)\n", (unsigned)bytes);
 }
 static void einstSichern() {
   Preferences prefs;   // je Aufruf eigenes Objekt - beide Kerne sichern
@@ -1230,6 +1235,7 @@ static void stricheTask(void *) {
 // setup / loop
 // =====================================================================
 void setup() {
+  Serial.setRxBufferSize(1024);   // Platz für die Einstellungszeile der App (vor begin!)
   Serial.begin(115200);
   delay(200);
   Serial.printf("\nPV-Monitor Firmware Build %d\n", FW_BUILD);
@@ -1268,7 +1274,7 @@ void setup() {
   Serial.println(touchAdr ? "Touch: gefunden" : "Touch: nicht gefunden");
 
   einstLaden();
-  konfigEmpfangen(2500);   // App schickt nach dem Flashen ihre Einstellungen mit
+  konfigEmpfangen(4000);   // App schickt nach dem Flashen ihre Einstellungen mit
   lageGerade = ein.lage;
   fsOk = LittleFS.begin(true, "/lfs", 10, "spiffs");   // beim allerersten Start wird formatiert
   Serial.printf("Dateibereich: %s\n", fsOk ? "ok" : "FEHLER");
