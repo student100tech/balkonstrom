@@ -1,6 +1,7 @@
 # Neuerungen je Firmware-Build, neuestes oben.
 # Format: Build|Deutsch|Русский|English|Français – mehrere Punkte je Sprache mit ; trennen (Français fehlt bei älteren Zeilen, dann gilt English).
 # Kurz halten (Russisch max. ~110 Zeichen je Build), keine Anführungszeichen (fehlen in der Schrift).
+2026121101|Firmware heißt jetzt nach dem Datum statt Build-Nummer|Прошивка теперь называется по дате, а не по номеру сборки|Firmware is now named by date instead of build number|Le firmware porte désormais la date au lieu du numéro de build
 49|Einstellungen aus der App kommen beim Flashen zuverlässig an|Настройки из приложения надёжно передаются при прошивке|Settings from the app now reliably arrive when flashing|Les réglages de l’application arrivent de façon fiable lors du flashage
 48|Französische Texte überarbeitet|Исправлены французские тексты|French texts revised|Textes français révisés
 47|Mehr Abstand zwischen Stand und Uhrzeit|Больше места между Обновлено и временем|More space between Updated and the time|Plus d espace entre Actualisé et l heure

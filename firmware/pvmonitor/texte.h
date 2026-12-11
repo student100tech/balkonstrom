@@ -58,10 +58,10 @@ static const char *const TEXTE[4][T_ANZ] = {
     "Geräte suchen", "Suche im WLAN …", "%d gefunden",
     "Kein Speicher gefunden. Ist er im selben WLAN?", "IP eintippen", "IP-Adresse",
     "keine Daten", "Warte auf Daten …", "PV%d [Wp]", "antippen zum Wählen",
-    "Firmware", "Installiert", "Verfügbar", "Kein neueres Build", "Prüfe GitHub …", "Jetzt prüfen",
+    "Firmware", "Installiert", "Verfügbar", "Keine neuere Firmware", "Prüfe GitHub …", "Jetzt prüfen",
     "Installieren",
     "WLAN, Speicher und Verlauf bleiben erhalten. Der Monitor startet danach neu.",
-    "Lade Build %d … %d %%", "Fertig – Neustart …", "Update Build %d", "Update fehlgeschlagen",
+    "Lade %s … %d %%", "Fertig – Neustart …", "Update %s", "Update fehlgeschlagen",
     "noch nicht geprüft", "mDNS: %d · Port 80: %d · Antwort: %d", "Offline",
     "Stand", "warte …", "Fluss", "Verlauf", "Störung", "Akku kalt", "Akku heizt", "gedrosselt", "Akku kalibriert",
     "Postleitzahl", "PLZ", "Akku [Wh]", "Grenzen", "Laden bis", "Max. Laden", "Max. Abgabe",
@@ -74,7 +74,7 @@ static const char *const TEXTE[4][T_ANZ] = {
     "Gefällt dir der PV-Monitor?", "Mit der Handykamera scannen –", "freiwillig unterstützen über Ko-fi.", "Schließen",
     "Bild um 90° drehen (Ständer / Halterung)",
     "Sprache und Land", "Das Land bestimmt die PLZ – daraus folgen Sonnenauf- und -untergang.",
-    "Meine Anlage", "Leistung der Module je Eingang und Akku-Größe – für eine genaue Anzeige.", "Fertig", "Gefunden – es geht gleich weiter …", "Neu seit Build %d", "… und %d weitere", "Was ist neu? (%d Builds)", "Smart Meter nicht gefunden", "Speicher nicht gefunden"
+    "Meine Anlage", "Leistung der Module je Eingang und Akku-Größe – für eine genaue Anzeige.", "Fertig", "Gefunden – es geht gleich weiter …", "Neu seit %s", "… und %d weitere", "Was ist neu? (%d Updates)", "Smart Meter nicht gefunden", "Speicher nicht gefunden"
   },
   { // Русский
     "Поток энергии", "Солнце", "Сеть", "Сеть \xE2\x86\x92 АКБ", "В дом", "Аккумулятор",
@@ -103,7 +103,7 @@ static const char *const TEXTE[4][T_ANZ] = {
     "Прошивка", "Установлена", "Доступна", "Новее нет", "Проверка GitHub …", "Проверить",
     "Установить",
     "Wi-Fi, накопитель и журнал сохранятся. Затем монитор перезапустится.",
-    "Загрузка сборки %d … %d %%", "Готово — перезапуск …", "Обновление %d", "Ошибка обновления",
+    "Загрузка %s … %d %%", "Готово — перезапуск …", "Обновление %s", "Ошибка обновления",
     "ещё не проверено", "mDNS: %d · порт 80: %d · ответ: %d", "Не в сети",
     "Обновлено", "ожидание …", "Поток", "Журнал", "Неисправность", "АКБ холодный", "Подогрев АКБ", "Мощность снижена", "АКБ калибруется",
     "Почтовый индекс", "Индекс", "АКБ [Вт·ч]", "Пределы", "Заряжать до", "Макс. заряд", "Макс. выдача",
@@ -116,7 +116,7 @@ static const char *const TEXTE[4][T_ANZ] = {
     "Нравится PV-Monitor?", "Отсканируйте камерой телефона –", "добровольная поддержка через Ko-fi.", "Закрыть",
     "Повернуть на 90° (подставка / держатель)",
     "Язык и страна", "Страна задаёт индекс – по нему считаются восход и закат.",
-    "Моя установка", "Мощность панелей на каждый вход и ёмкость АКБ – для точной индикации.", "Готово", "Найдено – сейчас продолжим …", "Новое после сборки %d", "… и ещё %d", "Что нового? (сборок: %d)", "Умный счётчик не найден", "Накопитель не найден"
+    "Моя установка", "Мощность панелей на каждый вход и ёмкость АКБ – для точной индикации.", "Готово", "Найдено – сейчас продолжим …", "Новое после %s", "… и ещё %d", "Что нового? (обновлений: %d)", "Умный счётчик не найден", "Накопитель не найден"
   },
   { // English
     "Energy flow", "Solar", "Grid", "Grid \xE2\x86\x92 battery", "To home", "Battery",
@@ -141,10 +141,10 @@ static const char *const TEXTE[4][T_ANZ] = {
     "Find devices", "Searching Wi-Fi …", "%d found",
     "No battery found. Is it on the same Wi-Fi?", "Enter IP", "IP address",
     "no data", "Waiting for data …", "PV%d [Wp]", "tap to choose",
-    "Firmware", "Installed", "Available", "No newer build", "Checking GitHub …", "Check now",
+    "Firmware", "Installed", "Available", "No newer firmware", "Checking GitHub …", "Check now",
     "Install",
     "Wi-Fi, battery and history are kept. The monitor restarts afterwards.",
-    "Loading build %d … %d %%", "Done – restarting …", "Update build %d", "Update failed",
+    "Loading %s … %d %%", "Done – restarting …", "Update %s", "Update failed",
     "not checked yet", "mDNS: %d · port 80: %d · reply: %d", "Offline",
     "Updated", "waiting …", "Flow", "History", "Fault", "Battery cold", "Battery heating", "throttled", "Battery calibrating",
     "Postcode", "Postcode", "Battery [Wh]", "Limits", "Charge to", "Max. charge", "Max. output",
@@ -157,7 +157,7 @@ static const char *const TEXTE[4][T_ANZ] = {
     "Enjoying your PV-Monitor?", "Scan with your phone camera –", "support it voluntarily via Ko-fi.", "Close",
     "Rotate 90° (stand / holder)",
     "Language and country", "The country sets the postcode – used for sunrise and sunset.",
-    "My system", "Panel power per input and battery size – for an accurate display.", "Done", "Found – continuing in a moment …", "New since build %d", "… and %d more", "What's new? (%d builds)", "Smart meter not found", "Storage not found"
+    "My system", "Panel power per input and battery size – for an accurate display.", "Done", "Found – continuing in a moment …", "New since %s", "… and %d more", "What's new? (%d updates)", "Smart meter not found", "Storage not found"
   },
   { // Français
     "Flux d'énergie", "Solaire", "Réseau", "Réseau \xE2\x86\x92 batterie", "Vers la maison", "Batterie",
@@ -182,10 +182,10 @@ static const char *const TEXTE[4][T_ANZ] = {
     "Chercher les appareils", "Recherche Wi-Fi …", "%d trouvés",
     "Aucune batterie détectée. Même réseau Wi-Fi ?", "Saisir l'IP", "Adresse IP",
     "pas de données", "En attente des données …", "PV%d [Wc]", "toucher pour choisir",
-    "Firmware", "Installé", "Disponible", "Aucun build plus récent", "Vérification sur GitHub…", "Vérifier",
+    "Firmware", "Installé", "Disponible", "Aucun firmware plus récent", "Vérification sur GitHub…", "Vérifier",
     "Installer",
     "Wi-Fi, batterie et historique conservés. Puis redémarrage.",
-    "Téléchargement du build %d… %d %%", "Terminé – redémarrage …", "Mise à jour du build %d", "Échec de la mise à jour",
+    "Téléchargement %s… %d %%", "Terminé – redémarrage …", "Mise à jour %s", "Échec de la mise à jour",
     "pas encore vérifié", "mDNS : %d · port 80 : %d · réponse : %d", "Hors ligne",
     "Mis à jour", "En attente…", "Flux", "Historique", "Défaut", "Batterie froide", "Chauffage batterie", "bridé", "Batterie en étalonnage",
     "Code postal", "Code postal", "Batterie [Wh]", "Limites", "Charge jusqu'à", "Charge max.", "Sortie max.",
@@ -198,7 +198,7 @@ static const char *const TEXTE[4][T_ANZ] = {
     "Le PV-Monitor vous plaît ?", "Scannez avec l'appareil photo –", "soutenez-le si vous le souhaitez via Ko-fi.", "Fermer",
     "Pivoter de 90° (support / fixation)",
     "Langue et pays", "Le pays détermine le format du code postal et les heures du soleil.",
-    "Mon installation", "Puissance PV par entrée et capacité batterie : affichage précis.", "Terminé", "Trouvé – on continue dans un instant …", "Nouveau depuis le build %d", "… et %d de plus", "Quoi de neuf ? (%d builds)", "Compteur non trouvé", "Batterie non trouvée"
+    "Mon installation", "Puissance PV par entrée et capacité batterie : affichage précis.", "Terminé", "Trouvé – on continue dans un instant …", "Nouveau depuis %s", "… et %d de plus", "Quoi de neuf ? (%d mises à jour)", "Compteur non trouvé", "Batterie non trouvée"
   }
 };
 

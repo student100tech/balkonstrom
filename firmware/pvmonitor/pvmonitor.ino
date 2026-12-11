@@ -1238,7 +1238,7 @@ void setup() {
   Serial.setRxBufferSize(1024);   // Platz für die Einstellungszeile der App (vor begin!)
   Serial.begin(115200);
   delay(200);
-  Serial.printf("\nPV-Monitor Firmware Build %d\n", FW_BUILD);
+  { char fw[20]; fwName(fw, sizeof fw, FW_BUILD); Serial.printf("\nPV-Monitor Firmware %s\n", fw); }
   startPruefen();
   sperre = xSemaphoreCreateMutex();
 

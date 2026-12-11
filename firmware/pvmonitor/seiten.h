@@ -34,6 +34,17 @@ static const Schrift *einheitKlein(const Schrift &f) {
 static struct EinheitStart { EinheitStart() { Leinwand::einheitSchrift = einheitKlein; } } einheitStart;
 #include "texte.h"
 
+// Firmware-Name aus der Nummer (Eugen 11.12.): ab 2026-12-11 zählt die Firmware
+// nach Datum, Nummer JJJJMMTTNN (NN = wievielter Bau am Tag). Angezeigt wird
+// nur das Datum, ein zweiter Bau am selben Tag bekommt .2 usw. Kleine Zahlen
+// sind alte Builds (bis 49) oder das App-Build in der Vorschau.
+static void fwName(char *b, size_t n, int nr) {
+  if (nr < 1000000000) { snprintf(b, n, "Build %d", nr); return; }
+  int t = nr / 100, k = nr % 100;
+  if (k > 1) snprintf(b, n, "%04d-%02d-%02d.%d", t / 10000, t / 100 % 100, t % 100, k);
+  else snprintf(b, n, "%04d-%02d-%02d", t / 10000, t / 100 % 100, t % 100);
+}
+
 // ---------- Farben (dunkles Thema der App) ----------
 // Variante F ("Nacht & Gold") seit 25.11.2026 - dieselben Werte wie das
 // dunkle Thema der App. Kreisgrund und Ringspur sind die Knotenfarbe zu 10 bzw.
@@ -789,7 +800,8 @@ struct Oberflaeche {
     else L.text(270, y + 80, T(T_FIRMWARE), R130, C_MUTED);
     {
       bool neu = g.updBuild > g.build;
-      if (neu) snprintf(b, sizeof b, T(T_UPD_PILLE), g.updBuild); else snprintf(b, sizeof b, "Build %d", g.build);
+      char fw[20]; fwName(fw, sizeof fw, neu ? g.updBuild : g.build);
+      if (neu) snprintf(b, sizeof b, T(T_UPD_PILLE), fw); else snprintf(b, sizeof b, "%s", fw);
       uint16_t c = neu ? C_SOLAR : C_BAT;
       float bw = Leinwand::breite(b, R140) + 26, bx = 264;
       L.rund(bx, y + 87, bw, 26, 13, C_CARD2);
@@ -882,7 +894,7 @@ struct Oberflaeche {
   // Je Build: Überschrift „Build 40“, darunter die Punkte mit Gedankenstrich (Eugen 7.12.).
   // Blätter werden nach Höhe gefüllt; ein Build wird nicht über zwei Blätter geteilt.
   float neuBlock(Leinwand &L, const Lage &g, int i, float y, bool zeichnen) {
-    char b[24]; snprintf(b, sizeof b, "Build %d", g.neuNr[i]);
+    char b[24]; fwName(b, sizeof b, g.neuNr[i]);
     if (zeichnen) L.text(36, y, b, S150, C_SOLAR);
     y += 26;
     const char *p = g.neuText[i][sprache % 4];
@@ -901,7 +913,7 @@ struct Oberflaeche {
   void neuFenster(Leinwand &L, const Lage &g) {
     char b[64];
     L.karte(14, 18, 452, 444, 12, C_CARD, C_LINE2);
-    snprintf(b, sizeof b, T(T_NEU_SEIT), g.build);
+    { char fw[20]; fwName(fw, sizeof fw, g.build); snprintf(b, sizeof b, T(T_NEU_SEIT), fw); }
     L.text(36, 60, b, S200, C_TEXT);
     const float OBEN = 100, UNTEN = 384;
     // Blätter bestimmen: start[s] = erster Build auf Blatt s
@@ -1235,12 +1247,12 @@ struct Oberflaeche {
     char b[64];
     L.karte(20, 64, 440, 118, 11, C_CARD, C_LINE2);
     L.text(34, 96, T(T_INSTALLIERT), R140, C_MUTED);
-    snprintf(b, sizeof b, "Build %d", g.build); L.text(446, 96, b, S160, C_TEXT, 2, true);
+    fwName(b, sizeof b, g.build); L.text(446, 96, b, S160, C_TEXT, 2, true);
     L.flaeche(34, 122, 412, 1, C_LINE);
     L.text(34, 156, T(T_VERFUEGBAR), R140, C_MUTED);
     if (g.updStatus == 1) snprintf(b, sizeof b, "%s", T(T_PRUEFE));
     else if (!g.updGeprueft) snprintf(b, sizeof b, "%s", T(T_NICHT_GEPRUEFT));
-    else if (g.updBuild > g.build) snprintf(b, sizeof b, "Build %d", g.updBuild);
+    else if (g.updBuild > g.build) fwName(b, sizeof b, g.updBuild);
     else snprintf(b, sizeof b, "%s", T(T_AKTUELL));
     L.text(446, 156, b, S160, g.updBuild > g.build ? C_SOLAR : C_MUTED2, 2, true);
     // Wann zuletzt nachgesehen - Rückmeldung für "Jetzt prüfen"
@@ -1258,7 +1270,7 @@ struct Oberflaeche {
       taste(L, 20, 236, 440, 48, b, S150, C_CARD2, C_SOLAR, K_NEU_AUF, 0);
       zeilen(L, T(T_UPD_HINWEIS), 34, 310, 412, R140, C_MUTED2);    } else zeilen(L, T(T_UPD_HINWEIS), 34, 244, 412, R140, C_MUTED2);
     if (g.updStatus == 2 || g.updStatus == 3) {
-      if (g.updStatus == 2) snprintf(b, sizeof b, T(T_LADE), g.updBuild, g.updProzent);
+      if (g.updStatus == 2) { char fw[20]; fwName(fw, sizeof fw, g.updBuild); snprintf(b, sizeof b, T(T_LADE), fw, g.updProzent); }
       else snprintf(b, sizeof b, "%s", T(T_NEUSTART));
       L.text(240, 330, b, R160, C_TEXT, 1, true);
       L.rund(34, 346, 412, 8, 4, C_CARD2);
@@ -1458,7 +1470,7 @@ static void intro(Leinwand &L, int build) {
   const float k = 12;                       // 24er Kachel -> 288 px
   pvmZeichnung(L, 240 - 12 * k, 186 - 12 * k, k, 6, C_BAT);
   L.text(240, 392, "PV-Monitor", S261, C_TEXT, 1);
-  char t[32];
-  snprintf(t, sizeof t, "Firmware Build %d", build);
+  char t[40], fw[20]; fwName(fw, sizeof fw, build);
+  snprintf(t, sizeof t, "Firmware %s", fw);
   L.text(240, 432, t, M142, C_MUTED, 1);
 }

@@ -132,10 +132,20 @@ public class EspFlashPlugin extends Plugin {
         StringBuilder sb = new StringBuilder();
         byte[] daten = (zeile + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
         byte[] puffer = new byte[1024];
-        long ende = System.currentTimeMillis() + ms, naechste = 0;
+        long start = System.currentTimeMillis();
+        long ende = start + ms, naechste = 0;
+        // Ab Firmware 49 meldet das Board "PVMCFG?", sobald es zuhoert. Erst dann
+        // senden - vorher laeuft sein Empfangspuffer waehrend des Starts ueber.
+        // Aeltere Firmware meldet nichts: dann nach 6 s wie frueher senden.
+        int bereitAb = -1;
         try {
             while (System.currentTimeMillis() < ende && sb.length() < 20000) {
-                if (System.currentTimeMillis() >= naechste) {
+                if (bereitAb < 0) {
+                    int i = sb.indexOf("PVMCFG?");
+                    if (i >= 0) bereitAb = i;
+                }
+                boolean darf = bereitAb >= 0 || System.currentTimeMillis() - start > 6000;
+                if (darf && System.currentTimeMillis() >= naechste) {
                     try { port.write(daten, 500); } catch (Throwable ignored) {}
                     naechste = System.currentTimeMillis() + 400;
                 }

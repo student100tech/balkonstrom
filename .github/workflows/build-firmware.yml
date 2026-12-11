@@ -20,8 +20,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Datum setzen
-        run: echo "DATUM=$(date +%Y-%m-%d)" >> $GITHUB_ENV
+      # Firmware zaehlt nach Datum (Eugen 11.12.2026): Nummer JJJJMMTTNN, NN =
+      # wievielter Bau am Tag (deutsche Zeit). Die Nummer bleibt eine ganze Zahl
+      # und waechst immer - alte Boards (bis Build 49) vergleichen so weiter
+      # richtig und finden das Update. Angezeigt wird nur das Datum.
+      # Die oberste Zeile in AENDERUNGEN.txt muss genau diese Nummer tragen.
+      - name: Nummer bestimmen
+        run: |
+          TAG=$(TZ=Europe/Berlin date +%Y%m%d)
+          echo "DATUM=$(TZ=Europe/Berlin date +%Y-%m-%d)" >> $GITHUB_ENV
+          N=$(git ls-remote --tags origin "refs/tags/fw-${TAG}*" | wc -l)
+          FWNR=$(printf '%s%02d' "$TAG" $((N + 1)))
+          echo "FWNR=$FWNR" >> $GITHUB_ENV
+          OBEN=$(grep -v '^#' firmware/AENDERUNGEN.txt | grep -v '^\s*$' | head -1 | cut -d'|' -f1)
+          echo "Firmware $FWNR, oberste Zeile in AENDERUNGEN.txt: $OBEN"
+          if [ "$OBEN" != "$FWNR" ]; then
+            echo "::error::AENDERUNGEN.txt beginnt mit $OBEN, erwartet $FWNR"; exit 1
+          fi
 
       # Kern und Bibliothek sind bewusst festgenagelt, nicht "neueste".
       # Arduino_GFX 1.2.9 traegt die erprobte Startfolge des ST7701 und
@@ -58,7 +73,7 @@ jobs:
             --fqbn 'esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,FlashMode=qio,CPUFreq=240,DebugLevel=none' \
             --build-property "build.partitions=pvmonitor" \
             --build-property "upload.maximum_size=4194304" \
-            --build-property "compiler.cpp.extra_flags=-DFW_BUILD=${{ github.run_number }}" \
+            --build-property "compiler.cpp.extra_flags=-DFW_BUILD=${{ env.FWNR }}" \
             --output-dir build \
             firmware/pvmonitor
           ls -la build
@@ -78,14 +93,14 @@ jobs:
           python3 -m pip install --quiet "esptool>=4.6,<5"
           BOOT=$(find ~/.arduino15 -name 'boot_app0.bin' | head -1)
           python3 -m esptool --chip esp32s3 merge_bin \
-            -o PV-Monitor_Firmware_Build-${{ github.run_number }}.bin \
+            -o PV-Monitor_Firmware_Build-${{ env.FWNR }}.bin \
             --flash_mode dio --flash_freq 80m --flash_size 16MB \
             0x0      build/pvmonitor.ino.bootloader.bin \
             0x8000   build/pvmonitor.ino.partitions.bin \
             0xe000   "$BOOT" \
             0x10000  build/pvmonitor.ino.bin
           # Fuers Update ueber WLAN: nur das Programm, ohne Vorlader und Partitionen
-          cp build/pvmonitor.ino.bin PV-Monitor_Update_Build-${{ github.run_number }}.bin
+          cp build/pvmonitor.ino.bin PV-Monitor_Update_Build-${{ env.FWNR }}.bin
           cp firmware/AENDERUNGEN.txt aenderungen.txt
           ls -la *.bin
           python3 - <<'PY'
@@ -102,8 +117,8 @@ jobs:
       - name: An die Freigabe haengen
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: fw-${{ github.run_number }}
-          name: PV-Monitor Firmware – Build ${{ github.run_number }} (${{ env.DATUM }})
+          tag_name: fw-${{ env.FWNR }}
+          name: PV-Monitor Firmware ${{ env.DATUM }} (${{ env.FWNR }})
           body: |
             Firmware für das Wandbild, Board Guition ESP32-S3-4848S040.
 
@@ -114,10 +129,10 @@ jobs:
             PV-Monitor_Update_Build-N.bin: nur das Programm, für das Update über
             WLAN direkt am Monitor (Einstellungen → Firmware-Pille).
 
-            aenderungen.txt: Neuerungen je Build, zeigt der Monitor vor dem Update.
+            aenderungen.txt: Neuerungen je Firmware, zeigt der Monitor vor dem Update.
           files: |
-            PV-Monitor_Firmware_Build-${{ github.run_number }}.bin
-            PV-Monitor_Update_Build-${{ github.run_number }}.bin
+            PV-Monitor_Firmware_Build-${{ env.FWNR }}.bin
+            PV-Monitor_Update_Build-${{ env.FWNR }}.bin
             aenderungen.txt
           make_latest: false
 
@@ -132,7 +147,7 @@ jobs:
           gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName -q '.[].tagName' \
             | grep -E '^fw-[0-9]+$' \
             | while read -r tag; do
-                if [ "${tag#fw-}" -lt "${{ github.run_number }}" ]; then
+                if [ "${tag#fw-}" -lt "${{ env.FWNR }}" ]; then
                   gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes && echo "entfernt: $tag"
                 fi
               done
