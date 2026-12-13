@@ -89,8 +89,9 @@ jobs:
       # Arduino-Werkzeuge schreiben fuer den S3 aus demselben Grund DIO, und
       # beide Abbilder des Herstellers tragen DIO.
       - name: Zu einem Abbild zusammenfuegen
+        timeout-minutes: 10   # 13.12.: pip hing 35 min ohne Fehlermeldung
         run: |
-          python3 -m pip install --quiet "esptool>=4.6,<5"
+          python3 -m pip install --quiet --timeout 60 --retries 3 "esptool>=4.6,<5"
           BOOT=$(find ~/.arduino15 -name 'boot_app0.bin' | head -1)
           python3 -m esptool --chip esp32s3 merge_bin \
             -o PV-Monitor_Firmware_Build-${{ env.FWNR }}.bin \
