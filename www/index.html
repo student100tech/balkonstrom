@@ -681,7 +681,7 @@
   <div class="devhead" data-i18n="d_grp_look">Anzeige</div>
   <div class="card setgrp">
     <div class="f" data-i18n="d_lang">Sprache</div>
-    <div class="langsel"><button data-l="de">Deutsch</button><button data-l="en">English</button><button data-l="fr">Français</button><button data-l="ru">Русский</button></div>
+    <div class="langsel"><button data-l="de">Deutsch</button><button data-l="en">English</button><button data-l="es">Español</button><button data-l="fr">Français</button><button data-l="ru">Русский</button></div>
     <label class="f" for="inPlz" data-i18n="d_loc">Standort (für Sonnenauf- und -untergang)</label>
     <!-- Land bestimmt, wie die PLZ gelesen wird (DE 5-stellig, AT/CH 4-stellig) -->
     <div class="pvgrid" id="landSel" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:8px">
@@ -976,7 +976,7 @@
     ip: store.get('ip', ''),
     meterIp: store.get('meterIp', ''),
     cap: Number(store.get('cap', 1920)),
-    plz: store.get('plz', ''), land: Math.min(5, Math.max(0, Number(store.get('land', '0')) || 0)),
+    plz: store.get('plz', ''), land: Math.min(6, Math.max(0, Number(store.get('land', '0')) || 0)),
     lat: Number(store.get('lat', ORT0[0])),
     lon: Number(store.get('lon', ORT0[1])),
     // Je Eingang eine eigene Modulleistung. Wer bisher nur eine Gesamtzahl hatte,
@@ -1029,12 +1029,15 @@
   // Frankreich: ersten zwei Ziffern = Département (Präfektur), 20 = Korsika
   const PLZ_FR = {'01':[46.21,5.23],'02':[49.56,3.62],'03':[46.57,3.33],'04':[44.09,6.24],'05':[44.56,6.08],'06':[43.70,7.27],'07':[44.74,4.60],'08':[49.77,4.72],'09':[42.97,1.61],'10':[48.30,4.08],'11':[43.21,2.35],'12':[44.35,2.57],'13':[43.30,5.37],'14':[49.18,-0.37],'15':[44.93,2.44],'16':[45.65,0.16],'17':[46.16,-1.15],'18':[47.08,2.40],'19':[45.27,1.77],'20':[41.93,8.74],'21':[47.32,5.04],'22':[48.51,-2.77],'23':[46.17,1.87],'24':[45.18,0.72],'25':[47.24,6.02],'26':[44.93,4.89],'27':[49.02,1.15],'28':[48.45,1.49],'29':[48.00,-4.10],'30':[43.84,4.36],'31':[43.60,1.44],'32':[43.65,0.59],'33':[44.84,-0.58],'34':[43.61,3.88],'35':[48.11,-1.68],'36':[46.81,1.69],'37':[47.39,0.69],'38':[45.19,5.72],'39':[46.67,5.55],'40':[43.89,-0.50],'41':[47.59,1.33],'42':[45.44,4.39],'43':[45.04,3.88],'44':[47.22,-1.55],'45':[47.90,1.90],'46':[44.45,1.44],'47':[44.20,0.62],'48':[44.52,3.50],'49':[47.47,-0.55],'50':[49.12,-1.09],'51':[48.96,4.36],'52':[48.11,5.14],'53':[48.07,-0.77],'54':[48.69,6.18],'55':[48.77,5.16],'56':[47.66,-2.76],'57':[49.12,6.18],'58':[46.99,3.16],'59':[50.63,3.06],'60':[49.43,2.08],'61':[48.43,0.09],'62':[50.29,2.78],'63':[45.78,3.09],'64':[43.30,-0.37],'65':[43.23,0.08],'66':[42.70,2.90],'67':[48.57,7.75],'68':[48.08,7.36],'69':[45.76,4.84],'70':[47.62,6.15],'71':[46.31,4.83],'72':[48.00,0.20],'73':[45.57,5.92],'74':[45.90,6.13],'75':[48.86,2.35],'76':[49.44,1.10],'77':[48.54,2.66],'78':[48.80,2.13],'79':[46.32,-0.46],'80':[49.89,2.30],'81':[43.93,2.15],'82':[44.02,1.35],'83':[43.12,5.93],'84':[43.95,4.81],'85':[46.67,-1.43],'86':[46.58,0.34],'87':[45.83,1.26],'88':[48.17,6.45],'89':[47.80,3.57],'90':[47.64,6.86],'91':[48.63,2.44],'92':[48.89,2.21],'93':[48.91,2.44],'94':[48.79,2.46],'95':[49.04,2.08]};
   // Belgien: erste Ziffer = Region
+  // Spanien: die ersten zwei Ziffern sind die Provinz, je Provinz die Hauptstadt (13.12.)
+  const PLZ_ES = {'01':[42.85,-2.67],'02':[38.99,-1.86],'03':[38.35,-0.48],'04':[36.84,-2.46],'05':[40.66,-4.70],'06':[38.88,-6.97],'07':[39.57,2.65],'08':[41.39,2.17],'09':[42.34,-3.70],'10':[39.47,-6.37],'11':[36.53,-6.29],'12':[39.99,-0.05],'13':[38.99,-3.93],'14':[37.89,-4.78],'15':[43.36,-8.41],'16':[40.07,-2.13],'17':[41.98,2.82],'18':[37.18,-3.60],'19':[40.63,-3.17],'20':[43.32,-1.98],'21':[37.26,-6.95],'22':[42.14,-0.41],'23':[37.78,-3.79],'24':[42.60,-5.57],'25':[41.62,0.62],'26':[42.47,-2.45],'27':[43.01,-7.56],'28':[40.42,-3.70],'29':[36.72,-4.42],'30':[37.99,-1.13],'31':[42.81,-1.64],'32':[42.34,-7.86],'33':[43.36,-5.85],'34':[42.01,-4.53],'35':[28.12,-15.43],'36':[42.43,-8.64],'37':[40.97,-5.66],'38':[28.46,-16.25],'39':[43.46,-3.80],'40':[40.95,-4.12],'41':[37.39,-5.98],'42':[41.76,-2.46],'43':[41.12,1.25],'44':[40.34,-1.11],'45':[39.86,-4.02],'46':[39.47,-0.38],'47':[41.65,-4.72],'48':[43.26,-2.93],'49':[41.50,-5.75],'50':[41.65,-0.89],'51':[35.89,-5.32],'52':[35.29,-2.94]};
   const PLZ_BE = [null,[50.85,4.35],[51.22,4.40],[50.88,4.70],[50.63,5.57],[50.47,4.87],[50.41,4.44],[50.45,3.95],[51.21,3.22],[51.05,3.72]];
-  const plzStellen = land => (land === 0 || land === 4) ? 5 : 4;
-  const PLZ_BEISPIEL = ["40123", "1010", "8001", "1012", "75001", "1000"];
+  const plzStellen = land => (land === 0 || land === 4 || land === 6) ? 5 : 4;
+  const PLZ_BEISPIEL = ["40123", "1010", "8001", "1012", "75001", "1000", "28001"];
   function plzOrt(plz, land){
     const p = String(plz || '').replace(/\D/g, '');
     if (land === 4) return p.length >= 2 ? PLZ_FR[p.slice(0, 2)] || null : null;
+    if (land === 6) return p.length >= 2 ? PLZ_ES[p.slice(0, 2)] || null : null;
     if (land >= 1 && land <= 5) {
       if (!p) return null;
       if (land === 2 && p[0] === '6' && p[1] >= '5') return [46.19, 9.02];   // Tessin
@@ -1688,14 +1691,139 @@
       
       
       peak:w=>`Pic ${w}`
+    },
+    es: {
+      u_w:'W', u_dbm:'dBm',
+      connecting:'Conectando…', not_connected:'Sin conexión', offline:'Sin conexión', demo_pfx:'Demo ',
+      setup_h:'Buscar dispositivos',
+      setup_p:'La app busca tu batería y otros dispositivos, como el Smart Meter, en tu Wi-Fi. El móvil debe estar en el mismo Wi-Fi.',
+      find_btn:'Buscar dispositivos', manual_ip:'Introducir la dirección IP a mano',
+      d_loc:'Ubicación (para la salida y puesta del sol)',
+      plz_unknown:'Código postal no encontrado – ubicación sin cambios',
+      solar:'Solar', grid_bat:'Red → batería', to_home:'A la casa', house:'Casa',
+      bat:'Batería', bat_idle:'Batería en reposo', bat_charge:'Batería cargando', bat_discharge:'Batería descargando',
+      dash_w:'– W',
+      bat_left:(h,m)=>h ? `quedan ${h} h ${m} min` : `quedan ${m} min`,
+      bat_full:(h,m)=>h ? `llena en ${h} h ${m} min` : `llena en ${m} min`,
+      bat_stored:v=>`${v} kWh almacenados`,
+      out_limit:'Límite de salida', mode:'Modo', temp:'Temperatura', electronics:'Inversor', wifi:'Wi-Fi',
+      mode_grid:'Carga desde la red', mode_home:'A la casa',
+      foot_demo:'Datos de demostración – sin conexión a un dispositivo',
+      foot_live:(ip,s)=>`Directamente del dispositivo en el Wi-Fi (${ip}) · cada ${s} s`,
+      no_conn_html:ip=>`Sin conexión con el SolarFlow en <b>${ip}</b>.<br>¿Está el móvil en el mismo Wi-Fi? Puede que el SolarFlow tenga una nueva dirección IP.<br><button class="btn" id="msgFind">Buscar SolarFlow de nuevo</button>`,
+      d_theme:'Aspecto', th_auto:'Automático', th_light:'Claro', th_dark:'Oscuro',
+      d_size:'Tamaño de letra', sz_normal:'Normal', sz_big:'Grande', sz_xl:'Muy grande',
+      z_grp_bat:'Batería',
+      z_loss:'Pérdidas internas', z_grp_meter:'Smart Meter', z_values:'Valores', meter_dev:'Smart Meter', modbus_dev:'Dispositivo de otra marca (Modbus)',
+      dg_1:'1 de 4 · Leyendo la batería', dg_2:'2 de 4 · Buscando en el Wi-Fi',
+      dg_2b:'2 de 4 · Buscando, unos 20 segundos', dg_3:'3 de 4 · Segundo dispositivo',
+      dg_4:'Listo – compartir ahora', dg_err:'Cancelado',
+      wifi_of:n=>`Wi-Fi · ${n}`,
+      z_meter_hint:'Los valores por fase son potencia aparente (VA) y siempre positivos: no indican la dirección. El total sí lleva signo: positivo significa consumo de la red, negativo significa inyección.',
+      m_total:'Total red', m_pa:'Fase A', m_pb:'Fase B', m_pc:'Fase C', u_va:'VA',
+      grid_n:'Red', grid_draw:'De la red', grid_feed:'Inyección',
+      m_ua:'Tensión A', m_ub:'Tensión B', m_uc:'Tensión C',
+      d_meter:'Smart Meter (opcional)', ph_meter:'se encuentra en la búsqueda',
+      dev_found_n:n=>`${n} dispositivo${n>1?'s':''} encontrado${n>1?'s':''} en el Wi-Fi`,
+      pv_quiet_long:'El dispositivo solo informa valores por entrada a partir de unos 10 W. Por debajo, solo la potencia total.',
+      pv_diff:s0=>`Los valores individuales suman ${s0}; el dispositivo mide el total por separado.`,
+      d_meter_hint:'Solo para instalaciones con Smart Meter 3CT-S. La búsqueda lo añade sola cuando encuentra un segundo dispositivo Zendure.',
+      found_two:(a,b,ip)=>`${a} encontrado – y un segundo dispositivo: ${b} (${ip})`,
+      found_meter:(n,ip)=>`Segundo dispositivo encontrado: ${n} · ${ip}`,
+      d_cap_hint:n=>`El dispositivo informa ${n} pack${n>1?'s':''} de batería. La capacidad no viene en el informe; los packs habituales tienen 1920 Wh cada uno.`,
+      state:'Estado', no_data:'aún sin datos', u_v:'V', u_a:'A', u_mv:'mV',
+      state_live:'En directo del dispositivo', state_as_of:x=>`Estado ${x}`,
+      kwh:'kWh',
+      z_soc:'Nivel de carga', z_energy:'Almacenado', z_packvolt:'Tensión del pack',
+      z_cur:'Corriente de batería', z_power:'Potencia de batería', z_packs_n:n=>`${n} pack${n>1?'s':''}`,
+      z_cells:'Celdas', z_cells_n:n=>`${n} en serie`,
+      z_pvtotal:'Total', z_inputs_n:n=>`${n} entradas`,
+      z_fan:'Ventilador', z_fan_n:n=>`Nivel ${n}`,
+      z_offgrid:'Toma off-grid', offgrid:'Off-grid', z_ready:'lista',
+      z_charging:'cargando', z_discharging:'descargando',
+      z_spread:'Diferencia',
+      z_sp_ok:'Las celdas están equilibradas.', z_sp_mid:'Algo alta – conviene vigilarla.',
+      z_sp_bad:'Llamativa – una celda se queda atrás.',
+      z_sp_base:'La diferencia es la distancia entre la celda más alta y la más baja. El dispositivo solo informa esos dos valores, en pasos de 10 mV. Solo tiene sentido a lo largo de semanas.',
+      z_heat:'Calefacción', z_on:'encendida', z_off:'apagada',
+      z_limits:'Límites', z_chgmax_k:'Carga máx.', z_invmax_k:'Salida máx.', z_cmax_k:'Máxima', z_cmin_k:'Mínima', g_details:'Datos del dispositivo', z_minsoc:'Descargar hasta', z_maxsoc:'Cargar hasta',
+      z_inlimit:'Potencia de carga desde la red',
+      z_op:'Funcionamiento', z_packstate:'Pack de batería', z_standby:'En espera',
+      z_availchg:'Libre para cargar', z_availdis:'Libre para descargar',
+      z_derate:'Limitado', z_yes:'sí', z_no:'no',
+      z_fault:'Fallo', z_nofault:'ninguno', z_nofault1:'ninguno (nivel 1)', z_fault_err:'sí', z_fault_n:n=>`Nivel ${n}`,
+      z_device:'Dispositivo', z_prod:'Modelo', z_sn:'Número de serie', z_sw:'Software',
+      z_iot:'Conexión a la nube', z_online:'conectado', z_stamp:'Datos del dispositivo',
+      z_local:'Todos los valores llegan directamente de la batería en tu Wi-Fi. No hace falta cuenta de Zendure.',
+      foot_src:'Datos directamente del dispositivo en el Wi-Fi (zenSDK)',
+      tab_mon:'PV-Monitor', tab_bau:'Montaje', mon_hint:'Toca la imagen un momento: abajo aparece un menú con Estado, Historial y Ajustes – ahí configuras el PV-Monitor. Aquí se ejecuta el mismo código que en la pantalla; cómo montarla está en la pestaña «Montaje».', mon_demo_an:'Modo demo activado', mon_demo_aus:'Modo demo desactivado', tab_info:'Info', mon_handywlan:'Wi-Fi del móvil', mon_wlan_handy:'El Wi-Fi se elige en los ajustes del móvil.', g_geraete:'Dispositivos compatibles', g_ok:'Confirmados', g_vm:'Deberían funcionar (sin probar)', g_no:'No es posible (sin interfaz local)', g_hint:'¿Tu dispositivo funciona aunque no aparezca aquí? Escríbenos y lo añadimos a la lista.', g_info:'Info', inf_text:'PV-Monitor es una pequeña pantalla de sobremesa que muestra todo el día el flujo de energía de tu batería de balcón. Esta app la acompaña: en la pestaña «PV-Monitor» ves de antemano exactamente lo que muestra la pantalla, con tu batería o en modo demo. En la pestaña «Montaje» te guía paso a paso para construirla. Solo lee, no controla nada – sin cuenta, sin nube.', inf_ng:'(Toda la información sin garantía.)', stand:'Actualizado', dev_err:'Fallo', dev_cold:'Batería fría', dev_heat:'Batería calentando', dev_derate:'limitado', bat_kalib:'Batería calibrando',
+      d_title:'Ajustes', p_sp:'Batería', p_zl:'Contador', p_sp_none:'Aún sin batería', p_zl_find:'Buscar contador', p_manual:'Fijar a mano direcciones IP e intervalo', d_grp_look:'Pantalla', d_grp_conn:'Conexión',
+      d_grp_plant:'Mi instalación', d_lang:'Idioma', d_app:'App', d_version:'Versión __APPVERSION__',
+      check_update:'Buscar actualización', update_to:n=>`Actualizar ahora a la build ${n}`,
+      d_ip:'Dirección IP del SolarFlow', d_search:'Buscar',
+      d_cap:'Capacidad de la batería [Wh]', d_peak:'Potencia de paneles por entrada',
+      d_peak_sum:(w, n) => `En total ${w} Wp en ${n} entradas. Cada arco del círculo solar se llena hasta este valor.`,
+      d_peak_max:(m, e) => `La entrada admite ${m} W; Zendure recomienda paneles de hasta ${e} Wp por entrada, porque rara vez alcanzan su potencia nominal.`, d_int:'Actualizar cada … segundos (mín. 3)',
+      m_code:'Código', m_cfg_wlan:'El Wi-Fi lo eliges después en el PV-Monitor.', m_cfg_t:'Flashear con los ajustes de esta app', m_cfg_none:'Aún no hay nada configurado – el PV-Monitor lo preguntará todo.', m_cfg_ok:'Ajustes transferidos ✓', m_cfg_fail:'Los ajustes no llegaron – configúralo en el PV-Monitor.', cfg_sp:'Batería', cfg_zl:'Smart Meter', cfg_ort:'Ubicación', cfg_spr:'Idioma', cfg_mod:'Paneles', cfg_akku:'Batería', bau_title:'Cómo montar tu propio PV-Monitor', bau_1:'Conseguir las piezas', bau_1_hint:'Además, un cable USB-C y un cargador USB (5 V), como el de un móvil.', bau_2:'Instalar el firmware (flashear)', bau_3:'Montar', bau_3_hint:'Soporte impreso en 3D: mete la pantalla en el marco girada 90°, con el conector USB-C hacia abajo, conecta el adaptador de 90°, pasa el cable por la base y coloca la pantalla, sin tornillos. Soporte comprado: coloca la pantalla en su posición normal y toca «↻ 90°» en el PV-Monitor durante la configuración o en Ajustes → Firmware.', bau_4:'Conectar la corriente – listo', bau_4_hint:'El PV-Monitor muestra brevemente la introducción y luego pide el Wi-Fi. Si enviaste tus ajustes, ya conoce tu batería y muestra el flujo de energía enseguida; si no, la busca él mismo.', m_flash_go:'Flashear ahora', tm_halter:'Sin impresora 3D: soporte listo en AliExpress*', bau_video:'Vídeo: montaje con el soporte impreso en 3D (1 minuto)', fl_1:'Conecta la placa al móvil con un cable USB-C', fl_neu:'Comprobar de nuevo', fl_2:'Revisar los ajustes', fl_3:'Flashear – unos 3–4 minutos, no desconectes el cable', mon_lbl:'Vista previa', mon_muster:'EJEMPLO', wz_nr:n=>`Paso ${n} de 3`, wz1_h:'Idioma y país', wz1_p:'El PV-Monitor lo usa para la salida y puesta del sol.', wz_plz:'Código postal', wz_sprache:'Idioma', wz_land:'País', wz_weiter:'Siguiente', wz_zurueck:'Atrás', wz3_h:'Mi instalación', wz3_p:'Potencia de paneles por entrada y tamaño de la batería. Lo que informa la batería ya está rellenado.', wz_akku:'Batería [Wh]', wz_fertig:'Listo', wz_neu:'Repetir configuración', wz_ok:'Todo listo – este es tu PV-Monitor.', find_lauf:s=>`Buscando … ${s} s`, find_weiter:'Encontrado – seguimos en un momento …', find_kein_z:'Smart Meter no encontrado', find_kein_s:'Batería no encontrada', m_flash:'Flashear PV-Monitor',
+      m_lock:'Ocultar de nuevo',
+      m_hint:'Instala el firmware en el PV-Monitor. Conecta la placa al móvil con un cable USB-C y flashea. Después, el PV-Monitor descarga sus actualizaciones solo por Wi-Fi.',
+      d_lic:'Licencias de código abierto', d_legal:'Legal', d_privacy:'Política de privacidad', d_indep:'PV-Monitor es un proyecto independiente. No tiene relación con Zendure ni con ningún otro fabricante.', dev_open:'Desarrollo desbloqueado', dev_shut:'Desarrollo oculto',
+      m_wrong:'Código incorrecto',
+      m_none:'No se encontró ninguna placa – conéctala y confirma el aviso de Android.',
+      m_found:n=>`Placa detectada: ${n}`,
+      m_nofw:'Aún no hay firmware publicado.',
+      m_fw:n=>`Firmware ${n} listo`,
+      m_step:(s,p)=>`${s} · ${p} %`,
+      m_s_open:'Conectando', m_s_sync:'Sincronizando', m_s_write:'Escribiendo',
+      m_s_check:'Comprobando', m_s_done:'Listo – la placa se reinicia',
+      m_s_boot:'Reiniciando', m_log_t:'Mensajes de arranque del PV-Monitor (USB)', m_log_hint:'Ayuda si el PV-Monitor no arranca tras flashear: conecta la placa al móvil por USB-C – muestra lo que informa el firmware al arrancar, para copiarlo o compartirlo.', m_log:'Leer mensajes',
+      m_log_run:'La placa se reinicia, leyendo ocho segundos …',
+      m_log_done:'Esto informó la placa:', m_log_boot:'Mensajes de arranque justo después de flashear:',
+      m_failed:'Error al flashear: ', m_apponly:'Solo funciona en la app, no en el navegador.',
+      m_noplug:'Esta versión de la app aún no puede flashear.',
+      d_dev:'Desarrollo', d_demo:'Vista demo', land_de:'Alemania', land_at:'Austria', land_ch:'Suiza',
+      tm_hint:'Una pantalla táctil de 4 pulgadas muestra todo el día el flujo de energía de tu batería, sin móvil. El montaje lleva unos 10 minutos – sin soldar, sin PC.',
+      g_support:'Apoyo', sup_mail:'Hacer una pregunta o informar de un problema', sup_rate:'Valorar la app en Play Store', sup_donate:'Apoyar', tm_adapter:'Adaptador en ángulo de 90° (USB-C) en Amazon', dk_title:'¡Tu PV-Monitor funciona!', dk_text:'¿Te gusta? Un café apoya el desarrollo – voluntario, la app sigue siendo gratuita.', dk_ja:'Apoyar', dk_spaeter:'Más tarde', mail_body:'Describe aquí tu pregunta o el problema:', tm_link:'Placa adecuada en AliExpress*', tm_link2:'Otra oferta en AliExpress*', tm_stand:'Soporte para imprimir en 3D – de zervez (MakerWorld)', tm_ad:'*Enlace de afiliado (publicidad): si compras, recibo una pequeña comisión; el precio para ti no cambia.', dz_auto:'Ciclo',
+      d_demo_hint:'Muestra una instalación inventada con todo lo que existe: cuatro entradas solares, Smart Meter, toma off-grid, ventilador y dos packs de batería. Mientras tanto no se consulta tu propio dispositivo.',
+      dz_off:'Apagado', dz_0:'Todo a la vez', dz_1:'Mediodía, inyección',
+      dz_2:'Tarde, la batería ayuda', dz_3:'Noche, solo red', dz_4:'Carga desde la red', dz_5:'Fallo',
+      d_diag:'Todos los datos de la batería',
+      d_diag_hint:'Ayuda con modelos nuevos: lee una vez el informe completo de la batería en el Wi-Fi, incluidos valores que la app aún no muestra. Sin cuenta, no se cambia nada. Los números y nombres de dispositivos se acortan.',
+      d_diag_run:'Leer datos', d_copy:'Copiar', d_share:'Compartir',
+      nz_link:'¿Otro sistema? Revisar la red', nz_h:'Buscar dispositivos en el Wi-Fi', nz_run:'Iniciar búsqueda',
+      nz_hint:'Ayuda si no se encuentra tu batería: busca en el Wi-Fi todo lo que responda, también dispositivos de otras marcas, p. ej. una batería GoodWe por Modbus TCP. Solo lectura, no se cambia nada. Direcciones y números se acortan.',
+      nz_running:'Buscando – tarda unos 30 segundos', nz_done:'Listo – compartir ahora', nz_err:'Cancelado',
+      d_cancel:'Cancelar',
+      ph_ip:'p. ej. 192.168.178.xx',
+      al_settings:'Ajustes', al_flow:'Flujo de energía', al_areas:'Zonas', al_close:'Cerrar',
+      copied_clip:'Copiado al portapapeles', copied:'Copiado',
+      copy_manual:'Selecciona y copia el texto',
+      share_unavail:'Aquí no se puede compartir',
+      share_fail:m=>`Error al compartir (${m}) – usa «Copiar»`,
+      gh_down:s=>`GitHub no responde (HTTP ${s})`,
+      downloading:n=>`Descargando la build ${n}… (aprox. 11 MB)`,
+      app_only:'solo es posible en la app', no_updater:'Falta el actualizador',
+      dl_done:'Descarga completa – toca «Instalar» en la ventana de Android.',
+      upd_manual:(m,u)=>`La actualización automática falló (${m}).<br><a href="${u}" style="color:var(--bat)">Descárgala aquí</a> y abre el archivo.`,
+      checking:'Comprobando…',
+      upd_avail:(n,b)=>`La build ${n} está disponible (tienes la build ${b}).`,
+      upd_latest:b=>`Tienes la versión más reciente (build ${b}).`,
+      upd_failed:'Error al buscar actualizaciones: ',
+      zendure_dev:'Dispositivo Zendure', find_app_only:'La búsqueda solo funciona en la app del móvil.',
+      searching:'Buscando…',
+      find_none:'No se encontró ningún dispositivo. ¿Está la batería encendida y en el Wi-Fi? ¿Está tu móvil en el mismo Wi-Fi (no datos móviles ni Wi-Fi de invitados)?',
+      find_many:'Se encontraron varios dispositivos – toca uno:',
+      found_at:(p,ip)=>`${p} encontrado: ${ip}`,
+      prov:'provisional',
+      peak:w=>`Pico ${w}`
     }
   };
   let lang = store.get('lang', '');
   // Sprachen wie am PV-Monitor (Index = SPRACHEN[] in seiten.h)
-  const SPRACHCODES = ['de', 'ru', 'en', 'fr'];
-  if (!L10N[lang]) { const nl = (navigator.language || '').toLowerCase(); lang = nl.startsWith('ru') ? 'ru' : nl.startsWith('de') ? 'de' : nl.startsWith('fr') ? 'fr' : 'en'; }
+  const SPRACHCODES = ['de', 'ru', 'en', 'fr', 'es'];
+  if (!L10N[lang]) { const nl = (navigator.language || '').toLowerCase(); lang = nl.startsWith('ru') ? 'ru' : nl.startsWith('de') ? 'de' : nl.startsWith('fr') ? 'fr' : nl.startsWith('es') ? 'es' : 'en'; }
   const t = (k, ...a) => { const v = L10N[lang][k] ?? L10N.de[k] ?? k; return typeof v === 'function' ? v(...a) : v; };
-  const LOC = () => lang === 'ru' ? 'ru-RU' : lang === 'en' ? 'en-GB' : lang === 'fr' ? 'fr-FR' : 'de-DE';
+  const LOC = () => lang === 'ru' ? 'ru-RU' : lang === 'en' ? 'en-GB' : lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'de-DE';
   function applyStatic(){
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
@@ -3121,8 +3249,8 @@
     $('usbAnim').hidden = da;
     // Die Firmware liegt nicht zwangslaeufig in der neuesten Freigabe: APK und
     // Firmware entstehen in getrennten Ablaeufen, und dazwischen koennen reine
-    // App-Freigaben liegen. Deshalb die letzten zehn durchsehen. Unsere eigene
-    // Firmware hat Vorrang vor einem beigelegten Pruefbild.
+    // App-Freigaben liegen. Deshalb die letzten zehn durchsehen und nur unsere
+    // eigene Firmware nehmen.
     try {
       const r = await http('https://api.github.com/repos/student100tech/balkonstrom/releases?per_page=10',
                            {headers: {'Accept': 'application/vnd.github+json'}}, 10000);
@@ -3130,11 +3258,10 @@
         const treffer = [];
         for (const j of await r.json())
           for (const a of (j.assets || []))
-            if (a.name.endsWith('.bin'))
+            if (a.name.startsWith('PV-Monitor_Firmware') && a.name.endsWith('.bin'))
               treffer.push({nr: Number((j.tag_name || '').replace(/\D/g, '')) || 0,
-                            url: a.browser_download_url,
-                            eigen: a.name.startsWith('PV-Monitor_Firmware')});
-        monFw = treffer.find(x => x.eigen) || treffer[0] || null;
+                            url: a.browser_download_url});
+        monFw = treffer[0] || null;
       }
     } catch {}
     $('mBoard').textContent = txt + ' · ' + (monFw ? t('m_fw', fwName(monFw.nr)) : t('m_nofw'));
@@ -3142,8 +3269,8 @@
   }
 
   // ---- Einstellungen fürs Board ----
-  const SPRACHNAMEN = ['Deutsch', 'Русский', 'English', 'Français'];
-  const LAENDER = { de: ['Deutschland', 'Österreich', 'Schweiz', 'Niederlande', 'Frankreich', 'Belgien'], ru: ['Германия', 'Австрия', 'Швейцария', 'Нидерланды', 'Франция', 'Бельгия'], en: ['Germany', 'Austria', 'Switzerland', 'Netherlands', 'France', 'Belgium'], fr: ['Allemagne', 'Autriche', 'Suisse', 'Pays-Bas', 'France', 'Belgique'] };
+  const SPRACHNAMEN = ['Deutsch', 'Русский', 'English', 'Français', 'Español'];
+  const LAENDER = { de: ['Deutschland', 'Österreich', 'Schweiz', 'Niederlande', 'Frankreich', 'Belgien', 'Spanien'], ru: ['Германия', 'Австрия', 'Швейцария', 'Нидерланды', 'Франция', 'Бельгия', 'Испания'], en: ['Germany', 'Austria', 'Switzerland', 'Netherlands', 'France', 'Belgium', 'Spain'], fr: ['Allemagne', 'Autriche', 'Suisse', 'Pays-Bas', 'France', 'Belgique', 'Espagne'], es: ['Alemania', 'Austria', 'Suiza', 'Países Bajos', 'Francia', 'Bélgica', 'España'] };
   store.del('monSsid');   // früher gemerkt, WLAN wird nicht mehr übertragen
   function boardKonfig(){
     const k = [], z = [];
@@ -3422,7 +3549,7 @@
     window.scrollTo(0, 0);              // nach der Tastatur (PLZ) stand die Seite sonst verschoben (Video 7.12.)
   }
   // Reihenfolge beim Blättern: Deutsch, English, Русский (wie am PV-Monitor)
-  const WZ_SPRACHEN = [['de', 'Deutsch'], ['en', 'English'], ['fr', 'Français'], ['ru', 'Русский']];
+  const WZ_SPRACHEN = [['de', 'Deutsch'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['ru', 'Русский']];
   function wizSprache(){
     $('wzLangN').textContent = (WZ_SPRACHEN.find(x => x[0] === lang) || WZ_SPRACHEN[0])[1];
     $('wzLandN').textContent = (LAENDER[lang] || LAENDER.de)[cfg.land || 0];
@@ -3443,7 +3570,7 @@
     wizSprache(); $('wzPlz').value = plz; $('wzNr').textContent = t('wz_nr', wizStufe);
   };
   const wizLand = d => {
-    const neu = ((cfg.land || 0) + d + 6) % 6, p = String($('wzPlz').value || '').replace(/\D/g, '');
+    const neu = ((cfg.land || 0) + d + LAENDER.de.length) % LAENDER.de.length, p = String($('wzPlz').value || '').replace(/\D/g, '');
     let plz = $('wzPlz').value;
     if (p.length !== plzStellen(neu)) plz = '';          // passt die PLZ nicht zum Land, wird sie geleert
     cfg.land = neu; landGeaendert = true; zeigeLand();

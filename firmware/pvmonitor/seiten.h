@@ -19,7 +19,7 @@ static const Schrift *einheitKlein(const Schrift &f) {
   if (&f == &S261) return &S180;
   if (&f == &S233) return &S160;
   if (&f == &S220) return &S150;
-  if (&f == &S200 || &f == &S199) return &S140;
+  if (&f == &S200) return &S140;
   if (&f == &S180) return &S125;
   if (&f == &S160) return &S115;
   if (&f == &S150) return &S105;
@@ -51,7 +51,7 @@ static void fwName(char *b, size_t n, int nr) {
 // 25 % auf dem Grund (Haus 8/20 %, weil es fast weiß ist).
 static const uint16_t C_BG = rgb(0x0B0D12), C_CARD = rgb(0x14171E), C_CARD2 = rgb(0x1A1E26),
   C_LINE = rgb(0x20242D), C_LINE2 = rgb(0x1A1E26), C_LINE3 = rgb(0x2A2F3A),
-  C_TEXT = rgb(0xF2F4F8), C_MUTED = rgb(0x858C9B), C_MUTED2 = rgb(0xBFC5D0), C_DIM = rgb(0x646B7A),
+  C_TEXT = rgb(0xF2F4F8), C_MUTED = rgb(0xA3AAB7), C_MUTED2 = rgb(0xBFC5D0), C_DIM = rgb(0x646B7A),
   C_SOLAR = rgb(FARBE_DUNKEL_SOLAR), C_HOME = rgb(FARBE_DUNKEL_HOME), C_BAT = rgb(FARBE_DUNKEL_BAT),
   C_GRID = rgb(FARBE_DUNKEL_GRID), C_OK = rgb(0x4ADE80), C_WARN = rgb(0xF87171), C_HEAT = rgb(0xF0954F),
   C_LIMLO = rgb(0xFF6B81), C_LIMHI = rgb(0x6FA8FF),
@@ -112,7 +112,7 @@ struct Lage {
   int updBuild = 0;                      // neuestes Build auf GitHub, 0 = unbekannt
   // Neuerungen der noch nicht installierten Builds (aus aenderungen.txt), neuestes zuerst
   static const int NEU_MAX = 8, NEU_LEN = 240;   // je Build Punkte mit „;“ getrennt
-  int neuAnz = 0, neuMehr = 0; int neuNr[NEU_MAX] = {}; char neuText[NEU_MAX][4][NEU_LEN] = {};
+  int neuAnz = 0, neuMehr = 0; int neuNr[NEU_MAX] = {}; char neuText[NEU_MAX][5][NEU_LEN] = {};
   int updStatus = 0;                     // 0 nichts, 1 prüft, 2 lädt, 3 fertig, 4 Fehler
   int updProzent = 0; bool updGeprueft = false; char updFehler[64] = "";
   time_t updZeit = 0;                    // Zeitpunkt der letzten erfolgreichen Prüfung
@@ -154,10 +154,10 @@ static void pvmZeichnung(Leinwand &L, float x, float y, float k, float strich, u
 }
 // Sprachen der Einstellungsseite: weitere hier anhängen (und in texte.h) –
 // geblättert wird mit ‹ ›, egal wie viele es sind.
-static const char *const SPRACHEN[] = {"Deutsch", "Русский", "English", "Français"};   // Index wie TEXTE[]
+static const char *const SPRACHEN[] = {"Deutsch", "Русский", "English", "Français", "Español"};   // Index wie TEXTE[]
 static const int SPRACHEN_ANZ = sizeof SPRACHEN / sizeof SPRACHEN[0];
 // Reihenfolge beim Blättern: Deutsch, English, Русский (Eugen 7.12.)
-static const int SPRACH_REIHE[] = {0, 2, 3, 1};   // Deutsch, English, Français, Русский
+static const int SPRACH_REIHE[] = {0, 2, 4, 3, 1};   // Deutsch, English, Español, Français, Русский
 
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
 
@@ -372,7 +372,7 @@ struct Oberflaeche {
     if (!f.ohnePv) {
       // 8 tiefer als die Kopfreihe: Abstand zum Kreis wie bei Netz und Haus (30.11.)
       L.text(AX(175), AY(-29), T(T_SOLAR), R165, C_MUTED, 1);
-      fmtW(b, sizeof b, f.solar); L.text(AX(175), AY(-4), b, S261, f.solar > 2 ? C_SOLAR : C_MUTED, 1, true);   // Zahl in Knotenfarbe
+      fmtW(b, sizeof b, f.solar); wertFest(L, AX(175), AY(-4), b, S261, S261, f.solar > 2 ? C_SOLAR : C_MUTED, true);   // Zahl in Knotenfarbe
       L.scheibe(AX(175), AY(42), 30.5f * K, C_SOLARBG);
       int n = f.pvAnz; float gap = n == 2 ? 12 : 10;
       for (int i = 0; i < n; i++) {
@@ -426,15 +426,20 @@ struct Oberflaeche {
     };
     knoten(46, 142, 26, C_GRIDBG, C_GRIDLN, C_GRID, 0);   // kein Füllstand: das Netz hat keine Obergrenze (27.11.)
     ikone(L, IK_MAST, 0, 60 * K, K, 2 * K, C_GRID);
-    L.text(AX(46), AY(102), T(zl ? (einsp > 2 ? T_EINSPEISUNG : bezug > 2 ? T_NETZBEZUG : T_NETZ) : f.grid > 2 ? T_NETZ_AKKU : T_NETZ), R165, C_MUTED, 1);
+    // Lange Beschriftungen (fr. Soutirage réseau) nicht über den Bildrand schieben (12.12.)
+    auto knotenText = [&](float cx, const char *t) {
+      float w = Leinwand::breite(t, R165);
+      L.text(klemm(AX(cx), 6 + w / 2, 474 - w / 2), AY(102), t, R165, C_MUTED, 1);
+    };
+    knotenText(46, T(zl ? (einsp > 2 ? T_EINSPEISUNG : bezug > 2 ? T_NETZBEZUG : T_NETZ) : f.grid > 2 ? T_NETZ_AKKU : T_NETZ));
     fmtW(b, sizeof b, netzW);
-    L.text(AX(46), AY(192), b, ziffern(b) > 3 ? S199 : S233, netzW > 2 ? C_GRID : C_MUTED, 1, true);
+    wertFest(L, AX(46), AY(192), b, S261, S233, netzW > 2 ? C_GRID : C_MUTED, true);   // so groß wie Solar/Akku (13.12.)
 
     knoten(304, 142, 26, C_HOMEBG, C_HOMELN, C_HOME, 0);   // kein Füllstand: das Haus hat keine Obergrenze (27.11.)
     ikone(L, IK_HAUS, AX(289), AY(127), 1.25f * K, 1.6f * 1.25f * K, C_HOME);
-    L.text(AX(304), AY(102), T(hausW > 2 ? T_INS_HAUS : T_HAUS), R165, C_MUTED, 1);   // ruht: nur "Haus"
+    knotenText(304, T(hausW > 2 ? T_INS_HAUS : T_HAUS));   // ruht: nur "Haus"
     fmtW(b, sizeof b, hausW);
-    L.text(AX(304), AY(192), b, ziffern(b) > 3 ? S199 : S233, C_TEXT, 1, true);
+    wertFest(L, AX(304), AY(192), b, S261, S233, C_TEXT, true);
 
     // Off-Grid-Dose
     if (f.hatOff) {
@@ -445,7 +450,7 @@ struct Oberflaeche {
       ikone(L, IK_DOSE, AX(29), AY(237), K, 2 * K, C_HOME);
       L.text(AX(70), AY(234), T(T_OFFGRID), R165, C_MUTED);
       if (f.offW > 0) fmtW(b, sizeof b, f.offW); else snprintf(b, sizeof b, "%s", T(f.offBereit ? T_BEREIT : T_AUS));
-      L.text(AX(70), AY(270), b, S233, f.offW > 0 ? C_TEXT : C_MUTED, 0, true);
+      wertFest(L, AX(70), AY(270), b, S233, S233, f.offW > 0 ? C_TEXT : C_MUTED, false);
     }
     // Akku
     knoten(175, 248, 28, C_BATBG, C_BATLN, C_BAT, f.soc / 100);
@@ -460,7 +465,7 @@ struct Oberflaeche {
     // Heizung an: drei Wellen links oben am Akkukreis
     if (w.n(F_HEAT)) ikone(L, IK_HEIZ, AX(136), AY(209), 0.7f * K, 1.8f * K, C_HEAT);
     L.text(AX(216), AY(224), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_MUTED);
-    fmtW(b, sizeof b, f.batW); L.text(AX(216), AY(248), b, S261, f.batW > 2 ? C_BAT : C_MUTED, 0, true);
+    fmtW(b, sizeof b, f.batW); wertFest(L, AX(216), AY(248), b, S261, S233, f.batW > 2 ? C_BAT : C_MUTED, false);
     // Unter der Akkuleistung: wie lange noch
     int cap = kapazitaet(w);
     char unten[64], kw[16];
@@ -471,7 +476,9 @@ struct Oberflaeche {
       float min = cap * (f.maxSoc - f.soc) / 100 / f.laden * 60;
       if (min < 2880) zeitText(unten, sizeof unten, (int)min, T_VOLL_HM, T_VOLL_M);
     }
-    L.text(AX(216), AY(270), unten, R171, C_MUTED2);
+    // größer seit 13.12.; lange Texte („1,50 kWh gespeichert“, fr/ru) kleiner, damit nichts über den Rand läuft
+    { float frei = 474 - AX(216); const Schrift &fu = Leinwand::breite(unten, R190) <= frei ? R190 : Leinwand::breite(unten, R171) <= frei ? R171 : R150;
+      L.text(AX(216), AY(271), unten, fu, C_MUTED2); }
 
     // Laufende Striche: Farbe der Quelle, wie setWire() in der App
     uint16_t q[3]; int qn = 0;
@@ -528,17 +535,73 @@ struct Oberflaeche {
 
   // ===================== Zustand =====================
   struct Zeile { const char *l; char v[24]; uint16_t c; };
-  float zKarte(Leinwand &L, float x, float y, float w, const char *kopf, Zeile *z, int n) {
+  // Leistungswert im Fluss mit fester Stelle (Eugen 13.12.): Die Einerstelle steht immer am selben Platz,
+  // mehr Stellen wachsen nach links, die Einheit folgt rechts. Bezug ist ein dreistelliger Wert in fHaupt:
+  // mitte = true -> "000 W" steht mittig auf x, sonst beginnt "000" bei x. Ab vier Stellen fKlein.
+  void wertFest(Leinwand &L, float x, float y, const char *b, const Schrift &fHaupt, const Schrift &fKlein,
+                uint16_t c, bool mitte) {
+    char zahl[24]; const char *einh; const Schrift *fe;
+    if (!zahlEinheit(b, fHaupt, zahl, sizeof zahl, einh, fe)) { L.text(x, y, b, fHaupt, c, mitte ? 1 : 0, true); return; }
+    float n3 = Leinwand::breite("000", fHaupt, true), sp = Leinwand::breite(" ", *fe), u = Leinwand::breite(einh, *fe);
+    float xr = mitte ? x + (n3 - sp - u) / 2 : x + n3;   // rechte Kante der Zahl
+    const Schrift &fz = ziffern(b) > 3 ? fKlein : fHaupt;
+    const Schrift *fez = Leinwand::einheitSchrift ? Leinwand::einheitSchrift(fz) : nullptr;
+    if (!fez || Leinwand::einheitAb(b) <= 0) fez = &fz;
+    L.text(xr, y, zahl, fz, c, 2, true);
+    L.text(xr + Leinwand::breite(" ", *fez), y, einh, *fez, c);
+  }
+  float zKarte(Leinwand &L, float x, float y, float w, const char *kopf, Zeile *z, int n, const char *breitesteEinheit) {
     float h = 10 + 18 + 4 + n * 30 + 6;
     L.karte(x, y, w, h, 12, C_CARD, C_LINE2);
-    L.text(x + 16, y + 24, kopf, R130, C_MUTED);
+    L.text(x + 12, y + 24, kopf, R130, C_MUTED2);   // Kartenname heller als die Zeilen (Eugen 13.12.)
+    static const Schrift *const STUFEN[4][2] = {{&R140, &S160}, {&R140, &S150}, {&R130, &S150}, {&R130, &R130}};
+    // Breite der Einheiten-Spalte: je Spalte der Seite gleich (Eugen 13.12.) – links Grenzen + Zellen (breiteste
+    // Einheit mV), rechts Akku + Temperatur (kWh). So stehen Einheiten untereinander, ohne unnötigen Rand rechts.
+    float spalte = Leinwand::breite(breitesteEinheit, S115);
+    // Platzbedarf des Werts: mit Einheit Zahl + Leerzeichen + ganze Spalte, sonst der Text selbst
+    auto bedarf = [&](int i, const Schrift &fw) {
+      char zahl[24]; const char *einh; const Schrift *fe;
+      if (zahlEinheit(z[i].v, fw, zahl, sizeof zahl, einh, fe))
+        return Leinwand::breite(zahl, fw, true) + Leinwand::breite(" ", *fe) + fmaxf(spalte, Leinwand::breite(einh, *fe));
+      return Leinwand::breite(z[i].v, fw, true);
+    };
+    auto stufe = [&](int i) {
+      int st = 0;
+      while (st < 3 && Leinwand::breite(z[i].l, *STUFEN[st][0]) + 8 + bedarf(i, *STUFEN[st][1]) > w - 24) st++;
+      return st;
+    };
     for (int i = 0; i < n; i++) {
       float zy = y + 32 + i * 30;
-      if (i) L.flaeche((int)x + 16, (int)zy, (int)w - 32, 1, C_LINE);
-      L.text(x + 16, zy + 20, z[i].l, R130, C_MUTED);
-      L.text(x + w - 16, zy + 20, z[i].v, S150, z[i].c, 2, true);
+      if (i) L.flaeche((int)x + 12, (int)zy, (int)w - 24, 1, C_LINE);
+      // Beschriftung und Wert so groß wie möglich, ohne dass sie sich berühren (lange Texte in fr/ru, 13.12.):
+      // erst 14/16 px, dann 14/15, dann die alten 13/15, zuletzt 13/13.
+      int st = stufe(i);
+      L.text(x + 12, zy + 20, z[i].l, *STUFEN[st][0], C_MUTED);
+      // Einheiten in einer Spalte, Zahlen rechtsbündig davor (Eugen 13.12.: „40 mV“ stand weiter links als „3,34 V“)
+      const Schrift &fw = *STUFEN[st][1];
+      char zahl[24]; const char *einh; const Schrift *fe;
+      if (zahlEinheit(z[i].v, fw, zahl, sizeof zahl, einh, fe)) {
+        float ux = x + w - 12 - spalte;
+        L.text(ux - Leinwand::breite(" ", *fe), zy + 20, zahl, fw, z[i].c, 2, true);
+        L.text(ux, zy + 20, einh, *fe, z[i].c);
+      } else L.text(x + w - 12, zy + 20, z[i].v, fw, z[i].c, 2, true);
     }
     return h;
+  }
+  // "3,34 V" -> Zahl "3,34", Einheit "V" samt der (kleineren) Schrift, in der sie steht. Nur Werte, die mit
+  // einer Ziffer, einem Minus oder dem Strich für "kein Wert" beginnen; "Stufe 2" oder "aus" bleiben ganz.
+  static bool zahlEinheit(const char *v, const Schrift &f, char *zahl, int n, const char *&einh, const Schrift *&fe) {
+    const char *sp = nullptr; for (const char *p = v; *p; p++) if (*p == ' ') sp = p;   // letztes Leerzeichen (die Mini-libc der Vorschau hat kein strrchr)
+    if (!sp || !sp[1]) return false;
+    unsigned char c0 = (unsigned char)v[0];
+    if (!((c0 >= '0' && c0 <= '9') || c0 == '-' || c0 == 0xE2)) return false;   // − und – beginnen mit 0xE2
+    for (const char *p = sp + 1; *p; p++) if (*p >= '0' && *p <= '9') return false;
+    int nz = (int)(sp - v); if (nz >= n) return false;
+    memcpy(zahl, v, nz); zahl[nz] = 0;
+    einh = sp + 1;
+    const Schrift *k = Leinwand::einheitSchrift ? Leinwand::einheitSchrift(f) : nullptr;
+    fe = k && Leinwand::einheitAb(v) > 0 ? k : &f;
+    return true;
   }
   void zustand(Leinwand &L, const Lage &g) {
     const Werte &w = g.w;
@@ -546,7 +609,7 @@ struct Oberflaeche {
     if (!w.da) { L.text(240, 250, T(g.alterS < 0 ? T_WARTE : T_KEINE_DATEN), R180, C_MUTED, 1); reiter(L); return; }
     Fluss f = rechneFluss(w);
     char kopf[64]; Zeile z[6]; int n;
-    float x0 = 20, bw = (440 - 12) / 2.0f, y = 52;
+    float x0 = 12, bw = (456 - 12) / 2.0f, y = 52;   // Rand zum Display 12 statt 20 (Eugen 13.12.)
     // Grenzen statt PV-Eingänge (die stehen im Flussdiagramm, Eugen 25.11.)
     n = 0;
     z[n].l = T(T_LADEN_BIS);
@@ -557,12 +620,13 @@ struct Oberflaeche {
     z[n++].c = C_TEXT;
     z[n].l = T(T_MAX_LADEN); fmtW(z[n].v, 24, w.hat(F_CHGMAX) ? w.f[F_CHGMAX] : NAN); z[n++].c = C_TEXT;
     z[n].l = T(T_MAX_ABGABE); fmtW(z[n].v, 24, w.hat(F_INVMAX) ? w.f[F_INVMAX] : NAN); z[n++].c = C_TEXT;
-    float h1 = zKarte(L, x0, y, bw, T(T_GRENZEN), z, n);
+    float h1 = zKarte(L, x0, y, bw, T(T_GRENZEN), z, n, sprache == 1 ? "\xD0\xBC\xD0\x92" : "mV");
     // Akku
     int packs = (int)w.n(F_PACKNUM), cap = kapazitaet(w);
     if (sprache == 1) snprintf(kopf, sizeof kopf, "АКБ · %d %s", packs, ruZahl(packs, "блок", "блока", "блоков"));
     else if (sprache == 2) snprintf(kopf, sizeof kopf, "Battery · %d pack%s", packs, packs == 1 ? "" : "s");
     else if (sprache == 3) snprintf(kopf, sizeof kopf, "Batterie · %d pack%s", packs, packs == 1 ? "" : "s");
+    else if (sprache == 4) snprintf(kopf, sizeof kopf, "Batería · %d pack%s", packs, packs == 1 ? "" : "s");
     else snprintf(kopf, sizeof kopf, "Akku · %d Pack%s", packs, packs == 1 ? "" : "s");
     n = 0; char t[24];
     z[n].l = T(T_GESPEICHERT); fmtKomma(t, sizeof t, cap * f.soc / 100000.0f, 2);
@@ -589,7 +653,7 @@ struct Oberflaeche {
       else snprintf(z[n].v, 24, "%s", T(stoer ? T_JA : stufe == 1 ? T_KEINE_STUFE1 : T_KEINE));
       z[n++].c = stoer ? C_WARN : hinw ? C_SOLAR : C_OK;
     }
-    float h2 = zKarte(L, x0 + bw + 12, y, bw, kopf, z, n);
+    float h2 = zKarte(L, x0 + bw + 12, y, bw, kopf, z, n, sprache == 1 ? "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87" : "kWh");
     y += fmaxf(h1, h2) + 12;
     // Zellen
     n = 0;
@@ -608,7 +672,7 @@ struct Oberflaeche {
     if (!isnan(mx) && !isnan(mn) && !isnan(w.pk[P_TOTALVOL]) && mx + mn > 0) zellen = (int)lroundf(w.pk[P_TOTALVOL] / ((mx + mn) / 2));
     if (zellen >= 4 && zellen <= 32) { char r[32]; snprintf(r, sizeof r, T(T_IN_REIHE), zellen); snprintf(kopf, sizeof kopf, "%s · %s", T(T_ZELLEN), r); }
     else snprintf(kopf, sizeof kopf, "%s", T(T_ZELLEN));
-    float h3 = zKarte(L, x0, y, bw, kopf, z, n);
+    float h3 = zKarte(L, x0, y, bw, kopf, z, n, sprache == 1 ? "\xD0\xBC\xD0\x92" : "mV");
     // Temperatur
     n = 0;
     float te = tempC(w.f[F_TEMP]), tp = tempC(w.pk[P_MAXTEMP]);
@@ -622,20 +686,20 @@ struct Oberflaeche {
       z[n].l = T(T_HEIZUNG); snprintf(z[n].v, 24, "%s", T(w.f[F_HEAT] ? T_AN : T_AUS));
       z[n++].c = w.f[F_HEAT] ? C_WARN : C_TEXT;
     }
-    float h4 = zKarte(L, x0 + bw + 12, y, bw, T(T_TEMPERATUR), z, n);
+    float h4 = zKarte(L, x0 + bw + 12, y, bw, T(T_TEMPERATUR), z, n, sprache == 1 ? "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87" : "kWh");
     y += fmaxf(h3, h4) + 12;
     // Untere Karte: Modus, Ausgangslimit, WLAN
-    L.karte(x0, y, 440, 62, 12, C_CARD, C_LINE2);
+    L.karte(x0, y, 456, 62, 12, C_CARD, C_LINE2);
     const char *modus = w.n(F_ACMODE) == 1 ? T(T_MODUS_NETZ) : w.n(F_ACMODE) == 2 ? T(T_MODUS_HAUS) : "–";
-    L.text(x0 + 16, y + 24, T(T_MODUS), R130, C_MUTED);
-    L.text(x0 + 16, y + 48, modus, S160, C_TEXT);
+    L.text(x0 + 12, y + 24, T(T_MODUS), R140, C_MUTED);
+    L.text(x0 + 12, y + 49, modus, S180, C_TEXT);
     char v[24];
-    L.text(x0 + 268, y + 24, T(T_AUSGANGSLIMIT), R130, C_MUTED, 2);
-    fmtW(v, sizeof v, w.hat(F_OUTLIMIT) ? w.f[F_OUTLIMIT] : NAN); L.text(x0 + 268, y + 48, v, S160, C_TEXT, 2, true);
+    L.text(x0 + 278, y + 24, T(T_AUSGANGSLIMIT), R140, C_MUTED, 2);
+    fmtW(v, sizeof v, w.hat(F_OUTLIMIT) ? w.f[F_OUTLIMIT] : NAN); L.text(x0 + 278, y + 49, v, S180, C_TEXT, 2, true);
     // Der Verlust steht seit 25.11. nicht mehr im Diagramm, sondern hier.
-    L.text(x0 + 424, y + 24, T(T_VERLUST), R130, C_MUTED, 2);
+    L.text(x0 + 444, y + 24, T(T_VERLUST), R140, C_MUTED, 2);
     if (!isnan(f.verlust)) { char z[16]; fmtW(z, sizeof z, f.verlust); snprintf(v, sizeof v, "\xE2\x88\x92%s", z); } else snprintf(v, sizeof v, "–");
-    L.text(x0 + 424, y + 48, v, S160, C_TEXT, 2, true);
+    L.text(x0 + 444, y + 49, v, S180, C_TEXT, 2, true);
     reiter(L);
   }
 
@@ -648,9 +712,9 @@ struct Oberflaeche {
     struct { uint16_t c; int t; } leg[3] = {{C_SOLAR, T_SOLAR}, {C_HOME, T_HAUS}, {C_GRID, T_NETZ}};
     for (int i = 0; i < 3; i++) {
       L.rund(lx, 46, 9, 9, 3, leg[i].c);
-      lx += 15 + L.text(lx + 15, 55, T(leg[i].t), R125, C_MUTED2) + 16;
+      lx += 15 + L.text(lx + 15, 56, T(leg[i].t), N150, C_MUTED2) + 16;
     }
-    { float bw = L.text(460, 55, T(T_AKKU_KURZ), R125, C_MUTED2, 2); L.rund(460 - bw - 15, 46, 9, 9, 3, C_BAT); }
+    { float bw = L.text(460, 56, T(T_AKKU_KURZ), N150, C_MUTED2, 2); L.rund(460 - bw - 15, 46, 9, 9, 3, C_BAT); }
     const Verlauf *v = g.verlauf;
     if (verlTag > g.verlTage - 1) verlTag = g.verlTage - 1 < 0 ? 0 : g.verlTage - 1;
     bool heute = verlTag == 0;
@@ -698,15 +762,15 @@ struct Oberflaeche {
       float yy = Y0 + i * 60;
       L.flaeche((int)X0, (int)yy, (int)(X1 - X0), 1, i == 4 ? C_LINE : C_LINE2);
       char t[12]; snprintf(t, sizeof t, "%d", schritt * (4 - i));
-      L.text(38, yy + 4, t, R105, C_DIM, 2);
-      // rechts: Ladestand 0–100 % (Eugen 9.12.)
+      L.text(38, yy + 5, t, R125, C_MUTED, 2);
+      // rechts: Ladestand 0 · 50 · 100 % (Eugen 9.12.; nur drei Marken seit 13.12.)
       snprintf(t, sizeof t, "%d", 25 * (4 - i));
-      L.text(462, yy + 4, t, R105, C_DIM, 2);
+      if (i % 2 == 0) L.text(464, yy + 5, t, R125, C_MUTED, 2);
     }
-    L.text(38, Y0 - 9, "[W]", R105, C_DIM, 2);
-    L.text(462, Y0 - 9, "[%]", R105, C_DIM, 2);
+    L.text(38, Y0 - 9, "[W]", R125, C_MUTED, 2);
+    L.text(464, Y0 - 9, "[%]", R125, C_MUTED, 2);
     static const char *STD[] = {"00", "06", "12", "18", "24"};
-    for (int i = 0; i < 5; i++) L.text(X0 + (X1 - X0) * i / 4, 372, STD[i], R105, C_DIM, i == 4 ? 2 : 0);
+    for (int i = 0; i < 5; i++) L.text(X0 + (X1 - X0) * i / 4, 374, STD[i], R125, C_MUTED, i == 4 ? 2 : 0);
     if (!v || !v->tag) {
       L.text(240, 240, T(T_VERLAUF_WARTET), R140, C_MUTED, 1);
     } else {
@@ -736,11 +800,11 @@ struct Oberflaeche {
     for (int i = 0; i < 4; i++) {
       float x = 20 + i * (kb + 8);
       L.karte(x, 396, kb, 58, 10, C_CARD, C_LINE2);
-      L.text(x + 10, 416, T(bil[i].t), R105, C_MUTED);
+      L.text(x + 10, 417, T(bil[i].t), R125, C_MUTED);
       char t[24], z[16];
       if (bil[i].wh < 0) snprintf(t, sizeof t, "–");
       else { fmtKomma(z, sizeof z, bil[i].wh / 1000, bil[i].wh < 10000 ? 2 : 1); snprintf(t, sizeof t, "%s %s", z, T(T_KWH)); }   // unter 10 kWh zwei Stellen
-      L.text(x + 10, 442, t, S160, bil[i].wh < 0 ? C_MUTED : bil[i].c, 0, true);
+      L.text(x + 10, 444, t, S180, bil[i].wh < 0 ? C_MUTED : bil[i].c, 0, true);
     }
     reiter(L);
   }
@@ -829,7 +893,7 @@ struct Oberflaeche {
     L.text(34, y + 31, T(T_SPRACHE), R130, C_MUTED);
     blaetterKnopf(L, y + 10, SPRACHEN[sprache % SPRACHEN_ANZ], K_SPRACHE);
     L.text(34, y + 71, T(T_ZEITZONE), R130, C_MUTED);
-    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, sprache == 1 ? z.ru : sprache == 2 ? z.en : sprache == 3 ? z.fr : z.de, K_LAND); }
+    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, landName(z), K_LAND); }
     // PLZ direkt unter dem Land; rechts daneben, wie viele Stellen das Land hat
     L.text(34, y + 113, T(T_PLZ_KURZ), R130, C_MUTED);
     feld(L, 150, y + 90, 145, e->plz[0] ? e->plz : "–", K_FELD, 6, false);
@@ -897,7 +961,7 @@ struct Oberflaeche {
     char b[24]; fwName(b, sizeof b, g.neuNr[i]);
     if (zeichnen) L.text(36, y, b, S150, C_SOLAR);
     y += 26;
-    const char *p = g.neuText[i][sprache % 4];
+    const char *p = g.neuText[i][sprache % 5];
     while (*p) {
       const char *e = strchr(p, ';'); int n = e ? (int)(e - p) : (int)strlen(p);
       char punkt[Lage::NEU_LEN]; snprintf(punkt, sizeof punkt, "%.*s", n, p);
@@ -954,7 +1018,7 @@ struct Oberflaeche {
     L.text(34, y + 31, T(T_SPRACHE), R130, C_MUTED);
     blaetterKnopf(L, y + 10, SPRACHEN[sprache % SPRACHEN_ANZ], K_SPRACHE);
     L.text(34, y + 71, T(T_ZEITZONE), R130, C_MUTED);
-    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, sprache == 1 ? z.ru : sprache == 2 ? z.en : sprache == 3 ? z.fr : z.de, K_LAND); }
+    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, landName(z), K_LAND); }
     L.text(34, y + 113, T(T_PLZ_KURZ), R130, C_MUTED);
     feld(L, 150, y + 90, 145, e->plz[0] ? e->plz : "–", K_FELD, 6, false);
     L.text(446, y + 113, T(plzStellen(e->zone) == 4 ? T_PLZ_4 : T_PLZ_5), R120, C_DIM, 2);
@@ -1448,7 +1512,7 @@ struct Oberflaeche {
         case K_OK:
           if (zahlFeld < 4) { int v = atoi(eingabe); if (v > 0 && v <= 3000) e->peaks[zahlFeld] = v; }
           else if (zahlFeld == 4) { int v = atoi(eingabe); e->cap = v >= 0 && v <= 100000 ? v : e->cap; }
-          else if (zahlFeld == 6) { snprintf(e->plz, sizeof e->plz, "%s", eingabe); }
+          else if (zahlFeld == 6) { snprintf(e->plz, sizeof e->plz, "%s", eingabe); wuensche |= W_ZONE; }   // Kanaren: andere Zeitzone
           else {
             snprintf(e->ip, sizeof e->ip, "%s", eingabe); e->host[0] = 0; e->produkt[0] = 0;
             wuensche |= W_GERAET | W_SICHERN;

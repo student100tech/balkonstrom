@@ -252,7 +252,9 @@ struct Leinwand {
   // kleinere ist, legt seiten.h fest (einheitSchrift).
   static inline const Schrift *(*einheitSchrift)(const Schrift &) = nullptr;
   static int einheitAb(const char *s) {        // Position der Einheit oder -1
-    static const char *EINH[] = {"W", "kW", "Wh", "kWh", "Wp", "%", "\xC2\xB0" "C", "V", "mV", "A", "mA", "Ah"};
+    static const char *EINH[] = {"W", "kW", "Wh", "kWh", "Wp", "%", "\xC2\xB0" "C", "V", "mV", "A", "mA", "Ah",
+                                 // russisch (13.12.: auch dort kleiner, wie W und kWh)
+                                 "\xD0\x92\xD1\x82", "\xD0\xBA\xD0\x92\xD1\x82", "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87", "\xD0\xBC\xD0\x92", "\xD0\x92"};
     int n = strlen(s); if (n < 2) return -1;
     int i = n; while (i > 0 && s[i - 1] != ' ' && !(s[i - 1] >= '0' && s[i - 1] <= '9')) i--;
     if (i == n || i == 0) return -1;

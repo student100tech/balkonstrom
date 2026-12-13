@@ -759,7 +759,7 @@ static void updatePruefen() {
   if (ok && neuestes > FW_BUILD) neuerungenLaden(neuestes);
 }
 // Neuerungen der Builds zwischen installiertem und neuestem laden (aenderungen.txt
-// am neuesten Firmware-Release). Zeilen: Build|Deutsch|Русский|English
+// am neuesten Firmware-Release). Zeilen: Build|Deutsch|Русский|English|Français|Español
 static const char *UPD_NEU = "https://github.com/student100tech/balkonstrom/releases/download/fw-%d/aenderungen.txt";
 static void neuerungenLaden(int neuestes) {
   char url[160]; snprintf(url, sizeof url, UPD_NEU, neuestes);
@@ -770,7 +770,7 @@ static void neuerungenLaden(int neuestes) {
   bool ok = http.begin(cl, url) && http.GET() == 200 && holeText(http, t);
   http.end();
   if (!ok) { Serial.println("Update: keine Neuerungsliste"); return; }
-  int anz = 0, mehr = 0, nr[Lage::NEU_MAX] = {}; static char tx[Lage::NEU_MAX][4][Lage::NEU_LEN];
+  int anz = 0, mehr = 0, nr[Lage::NEU_MAX] = {}; static char tx[Lage::NEU_MAX][5][Lage::NEU_LEN];
   memset(tx, 0, sizeof tx);
   int pos = 0;
   while (pos < (int)t.length()) {
@@ -782,7 +782,7 @@ static void neuerungenLaden(int neuestes) {
     if (b <= FW_BUILD || b > neuestes) continue;          // installierte Builds nicht zeigen
     if (anz >= Lage::NEU_MAX) { mehr++; continue; }
     int a = z.indexOf('|');
-    for (int s = 0; s < 4 && a >= 0; s++) {
+    for (int s = 0; s < 5 && a >= 0; s++) {
       int e = z.indexOf('|', a + 1); if (e < 0) e = z.length();
       snprintf(tx[anz][s], Lage::NEU_LEN, "%s", z.substring(a + 1, e).c_str());
       { // abgeschnitten? dann nicht mitten in einem UTF-8-Zeichen enden
@@ -792,6 +792,7 @@ static void neuerungenLaden(int neuestes) {
       a = e < (int)z.length() ? e : -1;
     }
     if (!tx[anz][3][0]) memcpy(tx[anz][3], tx[anz][2], Lage::NEU_LEN);   // ältere Zeilen ohne Französisch: Englisch
+    if (!tx[anz][4][0]) memcpy(tx[anz][4], tx[anz][2], Lage::NEU_LEN);   // ohne Spanisch: Englisch
     nr[anz++] = b;
   }
   sperren();
@@ -929,7 +930,7 @@ static void netzTask(void *) {
     }
     warVerbunden = verbunden;
     if ((a & A_ZEIT) && verbunden) {
-      configTzTime(ZONEN[ein.zone].tz, "pool.ntp.org", "time.cloudflare.com", "time.google.com");
+      configTzTime(zeitzone(ein.zone, ein.plz), "pool.ntp.org", "time.cloudflare.com", "time.google.com");
       zeitAngestossen = true;
     }
     if (zeitAngestossen && !zeitGemeldet && zeitGestellt()) { zeitGemeldet = true; Serial.println("Zeit: gestellt"); }

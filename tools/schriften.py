@@ -27,20 +27,22 @@ SCHRIFTEN = {
     'R160': ('R', 16), 'R165': ('R', 16.5), 'R171': ('R', 17.1), 'R180': ('R', 18),
     'R190': ('R', 19), 'R200': ('R', 20),
     'M125': ('M', 12.5), 'M142': ('M', 14.2), 'M171': ('M', 17.1), 'M178': ('M', 17.8),
-    'S150': ('S', 15), 'S160': ('S', 16), 'S180': ('S', 18), 'S199': ('S', 19.9),
+    'S150': ('S', 15), 'S160': ('S', 16), 'S180': ('S', 18),
     'S200': ('S', 20), 'S220': ('S', 22), 'S233': ('S', 23.3), 'S261': ('S', 26.1),
     'B219': ('B', 21.9),
     # Einheiten hinter Zahlen (Eugen 8.12.)
     'S105': ('S', 10.5), 'S115': ('S', 11.5), 'S125': ('S', 12.5), 'S140': ('S', 14), 'B150': ('B', 15),
     # Manrope-Kopien von R105/R125 für Einheiten hinter Zahlen (Eugen 9.12.)
     'E105': ('R', 10.5), 'E125': ('R', 12.5),
+    # Roboto 15 px für den Verlauf (Lesbarkeit, Eugen 13.12.; 13 px = R125)
+    'N150': ('R', 15),
 }
 # Die beiden kleinsten Textschriften in Roboto, 11 und 13 px (Eugen 9.12.): bei 10,5 und 12,5 px setzt Manrope
 # die Buchstaben so eng, dass jeder gerundete Pixel als Lücke auffällt. Roboto (OFL) ist für
 # kleine Bildschirmtexte gemacht. Pfad zur variablen Roboto[wdth,wght].ttf als zweites Argument.
-ROBOTO = {'R105', 'R125'}
+ROBOTO = {'R105', 'R125', 'N150'}
 # Nach Codepunkt sortiert - die Firmware sucht binär.
-ZEICHEN = sorted(set([chr(c) for c in range(32, 127)] + list('ÄÖÜäöüß°·–—−→…•²€') + list('àâæçéèêëîïôœùûÿÀÂÆÇÉÈÊËÎÏÔŒÙÛŸ’«»')
+ZEICHEN = sorted(set([chr(c) for c in range(32, 127)] + list('ÄÖÜäöüß°·–—−→…•²€') + list('àâæçéèêëîïôœùûÿÀÂÆÇÉÈÊËÎÏÔŒÙÛŸ’«»') + list('¡¿ÁÍÑÓÚáíñóú')
                      + [chr(c) for c in range(0x410, 0x450)] + ['Ё', 'ё']))
 
 

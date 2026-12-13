@@ -77,7 +77,24 @@ static const PlzOrt PLZ_FR[] = {
 // Belgien: vierstellig, erste Ziffer = Region (35xx–39xx Limburg, 66xx–69xx Provinz Luxemburg).
 static const PlzRegion PLZ_BE[10] = {
   {0, 0}, {50.85f, 4.35f} /*1 Brüssel*/, {51.22f, 4.40f} /*2 Antwerpen*/, {50.88f, 4.70f} /*3 Leuven*/, {50.63f, 5.57f} /*4 Lüttich*/, {50.47f, 4.87f} /*5 Namur*/, {50.41f, 4.44f} /*6 Charleroi*/, {50.45f, 3.95f} /*7 Mons*/, {51.21f, 3.22f} /*8 Brügge*/, {51.05f, 3.72f} /*9 Gent*/};
-// land: 0 Deutschland, 1 Österreich, 2 Schweiz, 3 Niederlande, 4 Frankreich, 5 Belgien (Index der Länderliste)
+// Spanien: fünfstellig, die ersten zwei Ziffern sind die Provinz (01–52, 35/38 Kanaren, 51/52 Ceuta/Melilla).
+// Je Provinz die Hauptstadt (13.12.).
+static const PlzOrt PLZ_ES[] = {
+  {1, 42.85f, -2.67f}, {2, 38.99f, -1.86f}, {3, 38.35f, -0.48f}, {4, 36.84f, -2.46f}, {5, 40.66f, -4.70f},
+  {6, 38.88f, -6.97f}, {7, 39.57f, 2.65f}, {8, 41.39f, 2.17f}, {9, 42.34f, -3.70f}, {10, 39.47f, -6.37f},
+  {11, 36.53f, -6.29f}, {12, 39.99f, -0.05f}, {13, 38.99f, -3.93f}, {14, 37.89f, -4.78f},
+  {15, 43.36f, -8.41f}, {16, 40.07f, -2.13f}, {17, 41.98f, 2.82f}, {18, 37.18f, -3.60f},
+  {19, 40.63f, -3.17f}, {20, 43.32f, -1.98f}, {21, 37.26f, -6.95f}, {22, 42.14f, -0.41f},
+  {23, 37.78f, -3.79f}, {24, 42.60f, -5.57f}, {25, 41.62f, 0.62f}, {26, 42.47f, -2.45f},
+  {27, 43.01f, -7.56f}, {28, 40.42f, -3.70f}, {29, 36.72f, -4.42f}, {30, 37.99f, -1.13f},
+  {31, 42.81f, -1.64f}, {32, 42.34f, -7.86f}, {33, 43.36f, -5.85f}, {34, 42.01f, -4.53f},
+  {35, 28.12f, -15.43f}, {36, 42.43f, -8.64f}, {37, 40.97f, -5.66f}, {38, 28.46f, -16.25f},
+  {39, 43.46f, -3.80f}, {40, 40.95f, -4.12f}, {41, 37.39f, -5.98f}, {42, 41.76f, -2.46f},
+  {43, 41.12f, 1.25f}, {44, 40.34f, -1.11f}, {45, 39.86f, -4.02f}, {46, 39.47f, -0.38f},
+  {47, 41.65f, -4.72f}, {48, 43.26f, -2.93f}, {49, 41.50f, -5.75f}, {50, 41.65f, -0.89f},
+  {51, 35.89f, -5.32f}, {52, 35.29f, -2.94f}
+};
+// land: 0 Deutschland, 1 Österreich, 2 Schweiz, 3 Niederlande, 4 Frankreich, 5 Belgien, 6 Spanien (Index der Länderliste)
 static bool plzOrt(const char *plz, int land, float &lat, float &lon) {
   if (!plz || plz[0] < '0' || plz[0] > '9') return false;
   if (land == 1 || land == 2 || land == 3 || land == 5) {
@@ -93,6 +110,7 @@ static bool plzOrt(const char *plz, int land, float &lat, float &lon) {
   if (plz[1] < '0' || plz[1] > '9') return false;
   int r = (plz[0] - '0') * 10 + (plz[1] - '0');
   if (land == 4) { for (const PlzOrt &o : PLZ_FR) if (o.region == r) { lat = o.lat; lon = o.lon; return true; } return false; }
+  if (land == 6) { for (const PlzOrt &o : PLZ_ES) if (o.region == r) { lat = o.lat; lon = o.lon; return true; } return false; }
   for (const PlzOrt &o : PLZ_ORTE) if (o.region == r) { lat = o.lat; lon = o.lon; return true; }
   return false;
 }

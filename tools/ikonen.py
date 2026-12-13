@@ -19,8 +19,6 @@ IKONEN = {
                'M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
     # Strommast, in App-Koordinaten
     'IK_MAST': 'M46 127 l-8 30|M46 127 l8 30|M37 135 h18|M40 145 h12',
-    # Blitz in der Nabe, gefüllt, App-Koordinaten
-    'IK_BLITZ': 'M179 128 l-11 16 h8 l-3 12 l11-16 h-8z',
     # Off-Grid-Dose, 24er-Raster (App: translate(29 237))
     'IK_DOSE': 'M9 2v5|M15 2v5|M5 7h14v4.5a7 7 0 0 1-14 0z|M12 18.5V22',
     # Heizung: drei senkrechte Wellen, 24er-Raster (App: translate(137 211) scale(.6))
@@ -39,9 +37,6 @@ IKONEN = {
     'IK_ZUSTAND': 'M3 12h4l3-8 4 16 3-8h4',
     'IK_VERLAUF': 'M3 3v16a2 2 0 0 0 2 2h16|m19 9-5 5-4-4-3 3',
     'IK_ZAHNRAD': 'M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0|M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
-    # Logo der App (42er-Raster): Sonnenhälfte und Blitz gefüllt
-    'IK_LOGO_SONNE': 'M16.47 21.3 A4.53 4.53 0 0 1 25.53 21.3 Z',
-    'IK_LOGO_BLITZ': 'M21.6 24.62 L19.11 27.19 H21.0 L20.25 29.0 L22.81 26.28 H20.85 Z',
 }
 
 

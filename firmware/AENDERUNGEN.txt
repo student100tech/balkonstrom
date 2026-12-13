@@ -1,6 +1,7 @@
 # Neuerungen je Firmware-Build, neuestes oben.
-# Format: Build|Deutsch|Русский|English|Français – mehrere Punkte je Sprache mit ; trennen (Français fehlt bei älteren Zeilen, dann gilt English).
+# Format: Build|Deutsch|Русский|English|Français|Español – mehrere Punkte je Sprache mit ; trennen (fehlt Français oder Español bei älteren Zeilen, gilt English).
 # Kurz halten (Russisch max. ~110 Zeichen je Build), keine Anführungszeichen (fehlen in der Schrift).
+2026121301|Spanisch als Sprache und Spanien als Land;Schrift größer und heller, vor allem im Verlauf;Zustand: Einheiten untereinander;Fluss: Zahlen an fester Stelle|Испанский язык и Испания;Шрифт крупнее и светлее;Состояние: единицы в столбик;Поток: числа на месте|Spanish language and Spain as a country;Larger, brighter text, especially in the history;Status: units lined up;Flow: numbers stay in place|Espagnol et Espagne ajoutés;Texte plus grand et plus clair, surtout dans l’historique;État : unités alignées;Flux : chiffres à position fixe|Español y España añadidos;Texto más grande y claro, sobre todo en el historial;Estado: unidades alineadas;Flujo: números en posición fija
 2026121101|Firmware heißt jetzt nach dem Datum statt Build-Nummer|Прошивка теперь называется по дате, а не по номеру сборки|Firmware is now named by date instead of build number|Le firmware porte désormais la date au lieu du numéro de build
 49|Einstellungen aus der App kommen beim Flashen zuverlässig an|Настройки из приложения надёжно передаются при прошивке|Settings from the app now reliably arrive when flashing|Les réglages de l’application arrivent de façon fiable lors du flashage
 48|Französische Texte überarbeitet|Исправлены французские тексты|French texts revised|Textes français révisés

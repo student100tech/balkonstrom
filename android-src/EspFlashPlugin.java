@@ -33,10 +33,10 @@ import java.util.concurrent.TimeUnit;
  * ROM-Bootloader des ESP32 nimmt die Daten entgegen - ein Stub-Loader wird
  * nicht gebraucht.
  *
- * Bewusst einfach gehalten: 115200 Baud, unkomprimiert, 1024 Byte je Block.
- * Das dauert fuer ein 2-MB-Abbild rund drei Minuten, dafuer gibt es keine
- * Baudraten-Umschaltung und keine Kompression, die schiefgehen kann. Das
- * Flashen passiert ein einziges Mal je Board.
+ * Unkomprimiert, 1024 Byte je Block. Seit 11.12.2026 (Eugen) mit 460800 Baud
+ * statt 115200: nach dem SYNC schaltet CHANGE_BAUDRATE den ROM-Loader um.
+ * Antwortet er danach nicht oder scheitert das Schreiben, beginnt alles von
+ * vorn mit 115200 - so bleibt der bisherige Weg als Rueckfall erhalten.
  */
 @CapacitorPlugin(name = "EspFlash")
 public class EspFlashPlugin extends Plugin {
@@ -57,9 +57,11 @@ public class EspFlashPlugin extends Plugin {
     private static final int CMD_SYNC        = 0x08;
     private static final int CMD_SPI_ATTACH  = 0x0D;
     private static final int CMD_FLASH_MD5   = 0x13;
+    private static final int CMD_CHANGE_BAUD = 0x0F;
 
     private static final int BLOCK = 1024;      // ROM nimmt hoechstens 1024 Byte
     private static final int BAUD  = 115200;
+    private static final int SCHNELL = 460800;  // zum Schreiben; Rueckfall BAUD
 
     // =====================================================================
     //  Oeffentliche Aufrufe
@@ -220,23 +222,31 @@ public class EspFlashPlugin extends Plugin {
                 port.open(verb);
                 port.setParameters(BAUD, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE);
 
-                melde("sync", 5);
-                inDenBootloader(port);
-                synchronisieren(port);
-                // Schadet nicht und ist bei manchen Modulen noetig, damit der
-                // ROM-Loader den richtigen SPI-Flash anspricht.
-                befehl(port, CMD_SPI_ATTACH, new byte[8], 0, 3000);
-
-                schreiben(port, abbild);
-
-                melde("check", 97);
-                pruefen(port, abbild);
+                // Erst schnell; scheitert es, alles noch einmal mit 115200.
+                int baud = SCHNELL;
+                String hinweis = "";
+                try {
+                    verbinden(port, true);
+                    schreiben(port, abbild);
+                    melde("check", 97);
+                    pruefen(port, abbild);
+                } catch (Exception schnellFehler) {
+                    baud = BAUD;
+                    hinweis = "[Schnell fehlgeschlagen (" + schnellFehler.getMessage()
+                            + "), neu mit 115200 Baud]\n";
+                    verbinden(port, false);
+                    schreiben(port, abbild);
+                    melde("check", 97);
+                    pruefen(port, abbild);
+                }
 
                 // FLASH_END ist nur ein Abschluss, die Daten stehen und sind geprueft.
                 // Der ROM des ESP32-S3 lehnt ihn am Board mit Fehler 6 ab; esptool
                 // schickt ihn dem ROM-Loader deshalb gar nicht erst. Also nicht
                 // daran scheitern, sondern ueber die Leitungen neu starten.
                 try { befehl(port, CMD_FLASH_END, zahl32(1), 0, 3000); } catch (Exception ignored) {}
+                // Die Firmware spricht 115200 - vor dem Neustart zurueckschalten.
+                port.setParameters(BAUD, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE);
                 neustart(port);
                 melde("boot", 99);
                 boolean konfigOk = false;
@@ -246,6 +256,7 @@ public class EspFlashPlugin extends Plugin {
                     konfigOk = "1".equals(teil[0]);
                     log = teil[1] + mitlesen(port, 3000);
                 } else log = mitlesen(port, 6000);
+                log = hinweis + "[Geflasht mit " + baud + " Baud]\n" + log;
 
                 melde("done", 100);
                 call.resolve(new JSObject().put("ok", true).put("konfig", konfigOk).put("log", log));
@@ -325,6 +336,31 @@ public class EspFlashPlugin extends Plugin {
         port.setDTR(false); port.setRTS(true);
         Thread.sleep(100);
         port.setRTS(false);
+    }
+
+    /**
+     * Board in den ROM-Loader holen und ansprechen. Mit schnell = true wird
+     * danach auf SCHNELL umgeschaltet und mit einem SYNC geprueft, ob der
+     * Loader auf der neuen Geschwindigkeit antwortet.
+     */
+    private void verbinden(UsbSerialPort port, boolean schnell) throws Exception {
+        port.setParameters(BAUD, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE);
+        melde("sync", 5);
+        inDenBootloader(port);
+        synchronisieren(port);
+        // Schadet nicht und ist bei manchen Modulen noetig, damit der
+        // ROM-Loader den richtigen SPI-Flash anspricht.
+        befehl(port, CMD_SPI_ATTACH, new byte[8], 0, 3000);
+        if (!schnell) return;
+        // ROM-Loader: neue Rate und 0 (die alte Rate gibt nur der Stub an).
+        byte[] nutz = new byte[8];
+        setz32(nutz, 0, SCHNELL);
+        setz32(nutz, 4, 0);
+        befehl(port, CMD_CHANGE_BAUD, nutz, 0, 3000);
+        port.setParameters(SCHNELL, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE);
+        Thread.sleep(50);
+        leeren(port);
+        synchronisieren(port);
     }
 
     /** Bis zu zehn Versuche, den ROM-Loader zu erwischen. */

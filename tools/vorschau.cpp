@@ -76,6 +76,8 @@ int main(int argc, char **argv) {
     {"fluss_en", S_FLUSS, 2}, {"zustand_en", S_ZUSTAND, 2}, {"verlauf_en", S_VERLAUF, 2}, {"einst_en", S_EINST, 2},
     {"fluss_fr", S_FLUSS, 3}, {"zustand_fr", S_ZUSTAND, 3}, {"verlauf_fr", S_VERLAUF, 3}, {"einst_fr", S_EINST, 3},
     {"netze_fr", S_NETZE, 3}, {"speicher_fr", S_SPEICHER, 3}, {"start_fr", S_START, 3}, {"anlage_fr", S_ANLAGE, 3}, {"update_fr", S_UPDATE, 3}, {"reset_fr", S_RESET, 3}, {"tastatur_fr", S_TASTATUR, 3},
+    {"fluss_es", S_FLUSS, 4}, {"zustand_es", S_ZUSTAND, 4}, {"verlauf_es", S_VERLAUF, 4}, {"einst_es", S_EINST, 4},
+    {"netze_es", S_NETZE, 4}, {"speicher_es", S_SPEICHER, 4}, {"start_es", S_START, 4}, {"anlage_es", S_ANLAGE, 4}, {"update_es", S_UPDATE, 4}, {"reset_es", S_RESET, 4}, {"tastatur_es", S_TASTATUR, 4},
   };
   for (auto &l : liste) {
     sprache = l.spr; o.seite = l.s;
