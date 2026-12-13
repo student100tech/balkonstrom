@@ -99,7 +99,9 @@ public class EspFlashPlugin extends Plugin {
      */
     @PluginMethod
     public void ausgabe(PluginCall call) {
-        final int ms = Math.max(2000, Math.min(20000, call.getInt("ms", 8000)));
+        // neustart:false = laufende Ausgabe mitlesen, ohne das Board neu zu starten (z. B. Zeitmessung)
+        final boolean neu = call.getBoolean("neustart", true);
+        final int ms = Math.max(2000, Math.min(neu ? 20000 : 40000, call.getInt("ms", 8000)));
         new Thread(() -> {
             UsbSerialPort port = null;
             try {
@@ -115,7 +117,7 @@ public class EspFlashPlugin extends Plugin {
                 port = treiber.getPorts().get(0);
                 port.open(verb);
                 port.setParameters(BAUD, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE);
-                neustart(port);
+                if (neu) neustart(port);
                 call.resolve(new JSObject().put("log", mitlesen(port, ms)));
             } catch (Throwable e) {
                 call.reject(String.valueOf(e.getMessage() == null ? e : e.getMessage()));

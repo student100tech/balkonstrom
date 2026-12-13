@@ -110,7 +110,7 @@ EXPORT uint32_t *mon_bild(uint32_t ms) {
   }
   if (o.seite == S_FLUSS) {
     if (o.tabs) L.beschnitt(0, 0, 480, 400);          // wie am Board: nicht über die Reiterleiste
-    for (int i = 0; i < o.drahtAnz; i++) Oberflaeche::striche(L, o.draht[i], ms);
+    if (g.alterS <= 10) for (int i = 0; i < o.drahtAnz; i++) Oberflaeche::striche(L, o.draht[i], ms);   // offline: keine laufenden Striche
     if (o.weihnacht == 1 && Oberflaeche::weihnachtszeit(g) && g.w.da) Oberflaeche::funkeln(L, ms, o.sternX, o.sternY);   // Stern und Lichter wie am Board
     L.beschnitt(0, 0, 480, 480);
   }

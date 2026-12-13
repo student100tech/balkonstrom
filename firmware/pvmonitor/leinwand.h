@@ -163,9 +163,17 @@ struct Leinwand {
     float dx = wx - t * vx, dy = wy - t * vy;
     return sqrtf(dx * dx + dy * dy);
   }
+  // Einzelne Strecke direkt, ohne die Nachbarprüfung des Linienzugs (gleiche Pixel wie polylinie mit n = 2;
+  // spart Rechenzeit bei den laufenden Strichen, Copilot 13.12.)
   void linie(float x0, float y0, float x1, float y1, float s, uint16_t c) {
-    float p[4] = {x0, y0, x1, y1};
-    polylinie(p, 2, s, c, false);
+    float hs = s / 2;
+    int a, b, e, f;
+    if (!kasten(fminf(x0, x1) - hs - 1, fminf(y0, y1) - hs - 1,
+                fmaxf(x0, x1) + hs + 1, fmaxf(y0, y1) + hs + 1, a, b, e, f)) return;
+    for (int xx = a; xx < e; xx++) for (int yy = b; yy < f; yy++) {
+      float d = strecke(xx + 0.5f, yy + 0.5f, x0, y0, x1, y1);
+      if (d <= hs + 0.5f) abstand(xx, yy, d - hs, c);
+    }
   }
   // Linienzug mit runden Ecken und Enden. Jedes Pixel gehört dem nächstgelegenen
   // Teilstück; so wird an Knicken nichts doppelt gemischt.
@@ -187,7 +195,7 @@ struct Leinwand {
         for (int j = i - 3; j <= i + 3 && eigen; j++) {
           if (j == i) continue;
           int jj = j;
-          if (zu) jj = (j + teile) % teile; else if (j < 0 || j >= teile) continue;
+          if (zu) jj = ((j % teile) + teile) % teile; else if (j < 0 || j >= teile) continue;   // auch bei 2 Punkten nie negativ
           float dj = strecke(px, py, p[2 * jj], p[2 * jj + 1],
                              p[2 * ((jj + 1) % n)], p[2 * ((jj + 1) % n) + 1]);
           if (dj < d || (dj == d && jj < i)) eigen = false;
@@ -219,14 +227,26 @@ struct Leinwand {
   }
 
   // ---------- Text ----------
+  // UTF-8 lesen, ohne je über das Stringende zu gehen (Copilot 13.12.: ein abgeschnittener WLAN-Name kann mit
+  // 0xC3 0x00 enden, früher wurde das Nullbyte als Folgebyte verbraucht). Ungültiges wird zu '?', aber nur das
+  // eine Byte bzw. die gültigen Folgebytes werden übersprungen.
   static uint32_t naechstes(const char *&s) {
-    uint8_t c = (uint8_t)*s++;
+    uint8_t c = (uint8_t)*s;
+    if (c == 0) return 0;
+    s++;
     if (c < 0x80) return c;
-    if ((c & 0xE0) == 0xC0) { uint32_t v = (c & 0x1F) << 6; v |= (*s++ & 0x3F); return v; }
-    if ((c & 0xF0) == 0xE0) {
-      uint32_t v = (c & 0x0F) << 12; v |= (*s++ & 0x3F) << 6; v |= (*s++ & 0x3F); return v;
+    int n; uint32_t cp, minimum;
+    if (c >= 0xC2 && c <= 0xDF) { n = 1; cp = c & 0x1F; minimum = 0x80; }
+    else if (c >= 0xE0 && c <= 0xEF) { n = 2; cp = c & 0x0F; minimum = 0x800; }
+    else if (c >= 0xF0 && c <= 0xF4) { n = 3; cp = c & 0x07; minimum = 0x10000; }
+    else return '?';
+    for (int i = 0; i < n; i++) {
+      uint8_t b = (uint8_t)*s;
+      if ((b & 0xC0) != 0x80) return '?';          // auch das Nullbyte am Ende: hier stehen bleiben
+      s++; cp = (cp << 6) | (b & 0x3F);
     }
-    s += 3; return '?';
+    if (cp < minimum || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return '?';
+    return cp;
   }
   static const Glyphe *suche(const Schrift &f, uint32_t cp) {
     int lo = 0, hi = f.n - 1;

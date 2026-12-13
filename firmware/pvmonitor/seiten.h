@@ -994,18 +994,7 @@ struct Oberflaeche {
     }
     // Modulleistung und Kapazität
     y = 176;
-    L.karte(20, y, 440, 100, 11, C_CARD, C_LINE2);
-    L.text(34, y + 22, T(T_MODULLEISTUNG), R130, C_MUTED);
-    Fluss f = rechneFluss(g.w);
-    int n = g.w.da && f.pvAnz ? (f.pvAnz > 4 ? 4 : f.pvAnz) : 4;
-    // PV-Eingänge und Akku-Kapazität in einer Reihe (die PLZ wohnt jetzt beim Land)
-    float fw = (412 - n * 8.0f) / (n + 1);
-    for (int i = 0; i <= n; i++) {
-      float x = 34 + i * (fw + 8);
-      if (i < n) { snprintf(b, sizeof b, T(T_MP_PV), i + 1); L.text(x, y + 46, b, R130, C_MUTED); snprintf(b, sizeof b, "%d", e->peaks[i]); }   // Einheit je Eingang (Eugen 6.12.)
-      else { L.text(x, y + 46, T(T_AKKU_WH), R130, C_MUTED); snprintf(b, sizeof b, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w)); }
-      feld(L, x, y + 52, fw, b, K_FELD, i < n ? i : 4, false);
-    }
+    modulKarte(L, g, y);   // PV-Eingänge und Akku-Kapazität in einer Reihe (die PLZ wohnt jetzt beim Land)
     // Sprache, Land mit PLZ, Helligkeit – erst das Land, dann die PLZ (wie in der App)
     y = 284;
     L.karte(20, y, 440, 176, 11, C_CARD, C_LINE2);
@@ -1148,10 +1137,9 @@ struct Oberflaeche {
   // ===================== Einrichten: Meine Anlage (Schritt 5) =====================
   // Nach der Speicherwahl: Modulleistung je Eingang und Akku. Die Zahl der Eingänge
   // und die Akkugröße kommen, sobald der Speicher antwortet, aus seinem Bericht.
-  void anlage(Leinwand &L, const Lage &g) {
-    char s1[32], b[24]; snprintf(s1, sizeof s1, T(T_SCHRITT), 5);
-    titel(L, T(T_ANLAGE_T), s1, false);
-    float y = 92;
+  // Karte Modulleistung je Eingang + Akku (Wh) – in den Einstellungen und in Schritt 5 der Einrichtung
+  void modulKarte(Leinwand &L, const Lage &g, float y) {
+    char b[24];
     Fluss f = rechneFluss(g.w);
     int n = g.w.da && f.pvAnz ? (f.pvAnz > 4 ? 4 : f.pvAnz) : 4;
     L.karte(20, y, 440, 100, 11, C_CARD, C_LINE2);
@@ -1163,6 +1151,12 @@ struct Oberflaeche {
       else { L.text(x, y + 46, T(T_AKKU_WH), R130, C_MUTED); snprintf(b, sizeof b, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w)); }
       feld(L, x, y + 52, fw, b, K_FELD, i < n ? i : 4, false);
     }
+  }
+  void anlage(Leinwand &L, const Lage &g) {
+    char s1[32]; snprintf(s1, sizeof s1, T(T_SCHRITT), 5);
+    titel(L, T(T_ANLAGE_T), s1, false);
+    float y = 92;
+    modulKarte(L, g, y);
     umbruch(L, 34, 228, 412, T(T_ANLAGE_INFO), R140, C_MUTED);
     taste(L, 20, 412, 440, 52, T(T_FERTIG), S200, C_BAT, C_ONBAT, K_FERTIG, 0);
   }

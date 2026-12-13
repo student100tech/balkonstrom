@@ -452,20 +452,26 @@ static void verlaufBuchen(const Werte &w, float z) {
   int slot = (t.tm_hour * 60 + t.tm_min) / 5;
   if (slot != slotAkt) { slotAkt = slot; sumS = sumH = sumL = sumN2 = 0; sumN = 0; }
   float solar = w.n(F_SOLAR), haus = w.n(F_HOME), laden = w.n(F_LADEN), netz = w.n(F_GRID), einsp = 0;
+  float eigen = haus;   // Eigenverbrauch = was vom Speicher im Haus bleibt (ohne Zähler: die ganze Abgabe)
   // Mit Smart Meter wie in der App: Haus = Abgabe + Zähler − Netzladen,
   // Netz = Bezug, dazu Einspeisung
-  if (!isnan(z)) { haus = fmaxf(0, haus + z - netz); netz = fmaxf(0, z); einsp = fmaxf(0, -z); if (verl.whEinsp < 0) verl.whEinsp = 0; }
+  if (!isnan(z)) { haus = fmaxf(0, haus + z - netz); netz = fmaxf(0, z); einsp = fmaxf(0, -z); eigen = fmaxf(0, eigen - einsp); if (verl.whEinsp < 0) verl.whEinsp = 0; }
   sumS += solar; sumH += haus; sumL += laden; sumN2 += netz; sumN++;
   verl.solar[slot] = (int16_t)lroundf(sumS / sumN);
   verl.haus[slot] = (int16_t)lroundf(sumH / sumN);
   verl.laden[slot] = (int16_t)lroundf(sumL / sumN);
   verl.netz[slot] = (int16_t)lroundf(sumN2 / sumN);
-  { float soc = w.n(F_SOC); if (!isnan(soc) && soc >= 0 && soc <= 100) verl.soc[slot] = (int16_t)lroundf(soc); }
+  { float soc = w.f[F_SOC]; if (!isnan(soc) && soc >= 0 && soc <= 100) verl.soc[slot] = (int16_t)lroundf(soc); }   // Rohwert: fehlend bleibt NaN, nicht 0 %
   if (letzteBuchung) {
-    uint32_t d = ms - letzteBuchung; if (d > 30000) d = 30000;   // Lücken nicht hochrechnen
-    float h = d / 3600000.0f;
-    verl.whSolar += solar * h; verl.whHaus += haus * h; verl.whNetz += netz * h;
-    if (!isnan(z)) verl.whEinsp += einsp * h;
+    // Lücke über 30 s (Speicher weg, WLAN weg): gar nicht integrieren, der erste Wert danach ist nur der neue
+    // Startpunkt (Copilot 13.12.: vorher wurden 30 s mit diesem Wert hochgerechnet, bei 600 W 5 Wh zu viel)
+    uint32_t d = ms - letzteBuchung;
+    if (d <= 30000) {
+      float h = d / 3600000.0f;
+      // whHaus ist die Kachel Eigenverbrauch: mit Zähler nicht der ganze Hausverbrauch samt Netzbezug (Copilot 13.12.)
+      verl.whSolar += solar * h; verl.whHaus += eigen * h; verl.whNetz += netz * h;
+      if (!isnan(z)) verl.whEinsp += einsp * h;
+    }
   }
   letzteBuchung = ms;
   bool sichern = ms - letzteSicherung > 15UL * 60 * 1000;
@@ -552,16 +558,13 @@ static bool holeText(HTTPClient &http, String &b) {
   return http.writeToStream(&k) > 0;
 }
 
-// Ein Bericht vom Speicher. Gibt true zurück, wenn es einer war.
-static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
+// Eine Antwort von http://<ip>/properties/report holen (Speicher und Smart Meter antworten unter demselben Pfad).
+static bool holeAntwort(const char *ip, int timeoutMs, String &b) {
   HTTPClient http;
   char url[64]; snprintf(url, sizeof url, "http://%s%s", ip, ZENDURE_PFAD);
   http.setConnectTimeout(timeoutMs); http.setTimeout(timeoutMs);
   if (!http.begin(url)) return false;
-  int code = http.GET();
-  bool ok = false;
-  String b;
-  if (code == 200 && holeText(http, b)) ok = leseBericht(b.c_str(), w);
+  bool ok = http.GET() == 200 && holeText(http, b);
   http.end();
   return ok;
 }
@@ -578,31 +581,18 @@ static bool zaehlerText(const String &b, float &tp) {
   if (ende == s || !(fabsf(v) <= 100000)) return false;   // fängt auch NaN und unendlich ab
   tp = v; return true;
 }
+// Ein Bericht vom Speicher. Gibt true zurück, wenn es einer war.
+static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
+  String b; return holeAntwort(ip, timeoutMs, b) && leseBericht(b.c_str(), w);
+}
 static bool holeZaehler(const char *ip, float &tp, int timeoutMs) {
-  HTTPClient http;
-  char url[64]; snprintf(url, sizeof url, "http://%s%s", ip, ZENDURE_PFAD);
-  http.setConnectTimeout(timeoutMs); http.setTimeout(timeoutMs);
-  if (!http.begin(url)) return false;
-  String b;
-  bool ok = http.GET() == 200 && holeText(http, b) && zaehlerText(b, tp);
-  http.end();
-  return ok;
+  String b; return holeAntwort(ip, timeoutMs, b) && zaehlerText(b, tp);
 }
 // Was antwortet unter dieser Adresse? 1 = Speicher, 2 = Zähler, 0 = nichts davon
 static int frage(const char *ip, Werte &w, int timeoutMs) {
-  HTTPClient http;
-  char url[64]; snprintf(url, sizeof url, "http://%s%s", ip, ZENDURE_PFAD);
-  http.setConnectTimeout(timeoutMs); http.setTimeout(timeoutMs);
-  if (!http.begin(url)) return 0;
-  int art = 0;
-  String b;
-  if (http.GET() == 200 && holeText(http, b)) {
-    float tp;
-    if (leseBericht(b.c_str(), w)) art = 1;
-    else if (zaehlerText(b, tp)) art = 2;
-  }
-  http.end();
-  return art;
+  String b; float tp;
+  if (!holeAntwort(ip, timeoutMs, b)) return 0;
+  return leseBericht(b.c_str(), w) ? 1 : zaehlerText(b, tp) ? 2 : 0;
 }
 static float zaehlerW = NAN; static uint32_t zaehlerZeit = 0;   // letzter Zählerwert
 
@@ -726,6 +716,7 @@ static void updStatus(int st, const char *fehler = nullptr) {
   listeNeu = true;
 }
 static void neuerungenLaden(int neuestes);
+static volatile bool pruefLaeuft = false, pruefOk = false;
 static void updatePruefen() {
   updStatus(1);
   WiFiClientSecure cl; cl.setCACert(GITHUB_WURZELN);
@@ -895,6 +886,12 @@ static bool demoBericht(Werte &w) {
   return leseBericht(j, w);
 }
 static bool ip0() { bool b; sperren(); b = ein.ip[0] != 0; freigeben(); return b; }
+static void pruefTask(void *) {
+  updatePruefen();
+  sperren(); pruefOk = lage.updGeprueft; freigeben();
+  pruefLaeuft = false;
+  vTaskDelete(nullptr);
+}
 static void netzTask(void *) {
   WiFi.mode(WIFI_STA);
   WiFi.persistent(false);
@@ -936,7 +933,7 @@ static void netzTask(void *) {
     if (zeitAngestossen && !zeitGemeldet && zeitGestellt()) { zeitGemeldet = true; Serial.println("Zeit: gestellt"); }
     // Selbst nachsehen: gleich nach dem Start, dann stündlich; ist GitHub nicht
     // erreichbar, nach 2 Minuten wieder (bisher erst nach 6 Stunden).
-    static uint32_t letztePruefung = 0; static bool erstePruefung = true, pruefOk = false;
+    static uint32_t letztePruefung = 0; static bool erstePruefung = true;
     uint32_t abstand = pruefOk ? 3600UL * 1000 : 120UL * 1000;
     // Die erste Prüfung erst nach dem ersten Bericht (oder 60 s nach dem
     // Verbinden): Sie dauert bis zu 20 s und hielt sonst die erste Anzeige auf.
@@ -944,9 +941,10 @@ static void netzTask(void *) {
     if (!verbunden) verbundenSeit = 0; else if (!verbundenSeit) verbundenSeit = millis();
     bool ersteFrei = zeitGestellt() && (!ersteAntwort || !ip0() || millis() - verbundenSeit > 60000);
     if (verbunden && (erstePruefung ? ersteFrei : millis() - letztePruefung > abstand)) a |= A_UPD_PRUEFEN;
+    // Eigener Task (Eugen 13.12.: die Werte froren beim Prüfen bis zu 20 s ein) - die Abfrage alle 3 s läuft weiter.
     if (verbunden && (a & A_UPD_PRUEFEN)) {
-      erstePruefung = false; letztePruefung = millis(); updatePruefen();
-      sperren(); pruefOk = lage.updGeprueft; freigeben();
+      erstePruefung = false; letztePruefung = millis();
+      if (!pruefLaeuft) { pruefLaeuft = true; xTaskCreatePinnedToCore(pruefTask, "pruef", 12288, nullptr, 1, nullptr, 0); }
     }
     else if (a & A_UPD_PRUEFEN) updStatus(4, "kein WLAN");
     if (verbunden && (a & A_UPD_LADEN)) updateLaden();
@@ -1076,28 +1074,39 @@ static void lichtStellen() {
 // Bildlage (Eugen 4.12.): Die Leinwand liegt immer für den 3D-Ständer im Speicher
 // (Board 90° gedreht, Zeilen = Bildspalten). Steckt das Board gerade in einer
 // fertigen Halterung, wird beim Kopieren gedreht: fb[y][x] = Bild(x, y).
-static void allesZeigenGerade(const uint16_t *alt) {
-  const int Z = 8;
+// Zeitmessung (Copilot-Hinweis 13.12.): Höchstwerte, alle 10 s in die Startmeldungen, dann zurückgesetzt.
+static volatile uint32_t mZeichnen = 0, mSperre = 0, mStriche = 0, mBloecke = 0, mSeiten = 0;
+static void mMax(volatile uint32_t &m, uint32_t v) { if (v > m) m = v; }
+// Blöcke (je 8 Bildspalten), in denen bisher Striche, Suchring oder Glitzer lagen. Im Bildspeicher steht dort mehr
+// als in der alten Grundfläche - der Vergleich allein würde sie überspringen und alte Striche stehen lassen
+// (Copilot 13.12.). Wird vor dem Tausch aus den Teilbildern gesetzt.
+static bool blockAnim[60];
+static int allesZeigenGerade(const uint16_t *alt) {
+  const int Z = 8; int n = 0;
   for (int c = 0; c < 480; c += Z) {                 // c = Bildspalte (= Zeile der Leinwand)
     const uint16_t *q = basis.buf + c * 480;
-    if (alt && memcmp(q, alt + c * 480, Z * 480 * 2) == 0) continue;
+    if (alt && !blockAnim[c / Z] && memcmp(q, alt + c * 480, Z * 480 * 2) == 0) continue;
+    n++;
     for (int k = 0; k < Z; k++) {
       int x = 479 - (c + k); const uint16_t *s = q + k * 480;
       for (int y = 0; y < 480; y++) fb[y * 480 + x] = s[y];
     }
   }
   Cache_WriteBack_Addr((uint32_t)fb, 480 * 480 * 2);
+  return n;
 }
-static void allesZeigen(const uint16_t *alt) {
-  if (lageGerade) { allesZeigenGerade(alt); return; }
-  const int Z = 8;
+static int allesZeigen(const uint16_t *alt) {
+  if (lageGerade) return allesZeigenGerade(alt);
+  const int Z = 8; int n = 0;
   for (int r = 0; r < 480; r += Z) {
     uint16_t *q = basis.buf + r * 480, *d = fb + r * 480;
-    if (alt && memcmp(q, alt + r * 480, Z * 480 * 2) == 0) continue;
+    if (alt && !blockAnim[r / Z] && memcmp(q, alt + r * 480, Z * 480 * 2) == 0) continue;
     memcpy(d, q, Z * 480 * 2);
     Cache_WriteBack_Addr((uint32_t)d, Z * 480 * 2);
     delayMicroseconds(400);
+    n++;
   }
+  return n;
 }
 static void teilZeigen(Leinwand &q, int x, int y, int w, int h) {
   if (lageGerade) {
@@ -1120,6 +1129,14 @@ static Draht strDraht[8]; static volatile int strAnz = 0; static bool strTabs = 
 static volatile bool strPunkte = false;   // Suchpunkte laufen (Gerätesuche / WLAN-Suche)
 static bool glitzerNeu = true;
 static volatile bool strWeihn = false; static float strSx = 0, strSy = 0;   // Stern und Lichter funkeln (Weihnachten)
+static void blockAnimMerken() {
+  memset(blockAnim, 0, sizeof blockAnim);
+  for (int i = 0; i < teilAnz; i++) {
+    // Blöcke zählen Zeilen der Leinwand (Zeile = 479 - Bildspalte x), in beiden Einbaulagen
+    int a = (479 - (teile[i].x + teile[i].w - 1)) / 8, b = (479 - teile[i].x) / 8;
+    for (int k = a < 0 ? 0 : a; k <= b && k < 60; k++) blockAnim[k] = true;
+  }
+}
 static void stricheRechnen(uint32_t ms) {
   teilAnz = 0; int belegt = 0;
   for (int i = 0; i < strAnz; i++) {
@@ -1232,19 +1249,26 @@ static void lageHolen() {
 static void seiteZeichnen() {
   lageHolen();
   arbeit.volleFlaeche();
+  uint32_t t0 = micros();
   ui.zeichne(arbeit, zeichenLage);            // dauert - die Striche laufen derweil weiter
+  uint32_t t1 = micros();
   xSemaphoreTake(bildSperre, portMAX_DELAY);
+  blockAnimMerken();                                // wo bisher Animation lag, wird neu kopiert
   Leinwand z = basis; basis = arbeit; arbeit = z;   // arbeit = bisher gezeigtes Bild
   glitzerNeu = true;                                  // neue Seite: kein Glitzer mehr zu sehen
-  int n = ui.seite == S_FLUSS ? ui.drahtAnz : 0;
-  for (int i = 0; i < n; i++) strDraht[i] = ui.draht[i];
+  // Nur Leitungen mit Fluss an den Striche-Task (ruhende zeichnet die Seite schon als Grundlinie), und offline
+  // gar keine: alte Werte bleiben stehen, aber ohne laufende Striche (Copilot 13.12.)
+  int n = 0;
+  if (ui.seite == S_FLUSS && zeichenLage.alterS <= 10)
+    for (int i = 0; i < ui.drahtAnz && n < 8; i++) if (ui.draht[i].an) strDraht[n++] = ui.draht[i];
   strAnz = n; strTabs = ui.tabs; strPunkte = ui.suchAnim;
   strWeihn = ui.seite == S_FLUSS && ui.weihnacht == 1 && Oberflaeche::weihnachtszeit(zeichenLage) && zeichenLage.w.da; strSx = ui.sternX; strSy = ui.sternY;
   stricheRechnen(millis());
-  allesZeigen(ersterAufbau ? nullptr : arbeit.buf);
+  int bl = allesZeigen(ersterAufbau ? nullptr : arbeit.buf);
   ersterAufbau = false;
   stricheZeigen();
   xSemaphoreGive(bildSperre);
+  mMax(mZeichnen, t1 - t0); mMax(mSperre, micros() - t1); mMax(mBloecke, bl); mSeiten++;
 }
 
 static void stricheTask(void *) {
@@ -1259,8 +1283,12 @@ static void stricheTask(void *) {
       stricheZeigen();
       xSemaphoreGive(bildSperre);
     }
-    uint32_t dt = millis() - t0, pause = dt < 23 ? 33 - dt : dt;
+    // Takt 33 ms ohne Sprung (Copilot 13.12.: bei dt 22 -> 23 sprang das Bild von 33 auf 46 ms);
+    // Pause nie kürzer als die Arbeit -> Hauptschleife hat immer mindestens die Hälfte
+    int32_t dt = (int32_t)(millis() - t0), pause = 33 - dt;
+    if (pause < dt) pause = dt;
     if (pause < 10) pause = 10;
+    mMax(mStriche, (uint32_t)dt);
     vTaskDelay(pdMS_TO_TICKS(pause));
   }
 }
@@ -1420,10 +1448,14 @@ void loop() {
     if (w & W_RESET_VERLAUF) {
       // Woche löschen, heute neu beginnen; gelernte Sonnenzeiten gehören zum alten Ort
       Serial.println("Zurücksetzen: Verlauf");
+      // alles unter der Sperre: verlaufSichern() im Netz-Task kann sonst dazwischen eine Tagesdatei zurückschreiben
+      sperren();
       uint32_t t[32]; int n = tageListe(t, 32); char p[24];
       for (int i = 0; i < n; i++) { tagPfad(p, sizeof p, t[i]); LittleFS.remove(p); }
-      sperren(); uint32_t tag = verl.tag; verl.leeren(tag); freigeben();
-      verlAltTag = 0; slotAkt = -1;
+      uint32_t tag = verl.tag; verl.leeren(tag);
+      slotAkt = -1; letzteBuchung = 0;
+      freigeben();
+      verlAltTag = 0;
       { Preferences pr; pr.begin("sonne", false); pr.clear(); pr.end(); }
       sonneAuf = sonneUnter = -1;
       ui.neu = true;
@@ -1512,7 +1544,18 @@ void loop() {
     static bool warOffline = false;
     uint32_t ok = letzteOk;
     bool offline = ok && millis() - ok > 10000;
-    if (offline != warOffline || (ui.hauptseite() && tt.tm_sec == 0)) { warOffline = offline; seiteZeichnen(); }
+    // Smart Meter: Wechsel frisch -> veraltet (15 s) sofort zeigen, auch wenn der Speicher gerade nichts schickt
+    static bool warZaehler = false;
+    bool zaehlerFrisch = ein.zaehler[0] && zaehlerZeit && millis() - zaehlerZeit < 15000;
+    if (offline != warOffline || zaehlerFrisch != warZaehler || (ui.hauptseite() && tt.tm_sec == 0)) {
+      warOffline = offline; warZaehler = zaehlerFrisch; seiteZeichnen();
+    }
+    if (tt.tm_sec % 10 == 0 && (mSeiten || mStriche)) {
+      Serial.printf("Zeit: zeichnen %lu ms, Sperre %lu ms, Blöcke %lu, Seiten %lu, Striche %lu ms (Höchstwerte 10 s)\n",
+        (unsigned long)(mZeichnen / 1000), (unsigned long)(mSperre / 1000), (unsigned long)mBloecke,
+        (unsigned long)mSeiten, (unsigned long)mStriche);
+      mZeichnen = mSperre = mStriche = mBloecke = mSeiten = 0;
+    }
     lichtStellen();
   }
   // Striche zeichnet stricheTask
