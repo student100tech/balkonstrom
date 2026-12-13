@@ -12,6 +12,7 @@
 static uint16_t bild[480 * 480];     // Panel-Lage wie auf dem Board
 static uint16_t basis[480 * 480];    // Seite ohne Striche
 static uint32_t rgba[480 * 480];     // fürs Canvas, normale Lage
+static uint16_t tanneBuf[TANNE_W * TANNE_H];   // fertig gemalte Weihnachtstanne
 static char puffer[16384];           // Bericht bzw. Text von der App
 static Einst e; static Lage g; static Verlauf v; static Oberflaeche o; static Leinwand L;
 static bool basisNeu = true;
@@ -32,6 +33,7 @@ static void musterVerlauf() {
 }
 
 EXPORT void mon_start() {
+  tannePuffer = tanneBuf;
   L.init(bild, 0, 0, 480, 480);
   o.e = &e; o.einrichtung = false; o.seite = S_FLUSS;
   musterVerlauf();
@@ -49,6 +51,7 @@ EXPORT void mon_zeit(int hh, int mm, int ss, int alterS, int okHH, int okMM, int
   if (g.mm != mm || g.alterS != alterS) basisNeu = true;
   g.uhr = true; g.hh = hh; g.mm = mm; g.ss = ss; g.alterS = alterS; g.okHH = okHH; g.okMM = okMM; g.okSS = okSS;
 }
+EXPORT void mon_datum(int monat, int tag) { if (g.monat != monat || g.tag != tag) basisNeu = true; g.monat = monat; g.tag = tag; }
 EXPORT void mon_wlan(int ok, int rssi) { g.wlanOk = ok; g.wlanRssi = rssi; }
 EXPORT void mon_sonne(float f) { g.sonneF = f; }
 EXPORT void mon_zaehler(float w) { g.zaehler = w; basisNeu = true; }   // NAN = keiner
@@ -108,6 +111,7 @@ EXPORT uint32_t *mon_bild(uint32_t ms) {
   if (o.seite == S_FLUSS) {
     if (o.tabs) L.beschnitt(0, 0, 480, 400);          // wie am Board: nicht über die Reiterleiste
     for (int i = 0; i < o.drahtAnz; i++) Oberflaeche::striche(L, o.draht[i], ms);
+    if (o.weihnacht == 1 && Oberflaeche::weihnachtszeit(g) && g.w.da) Oberflaeche::funkeln(L, ms, o.sternX, o.sternY);   // Stern und Lichter wie am Board
     L.beschnitt(0, 0, 480, 480);
   }
   for (int y = 0; y < 480; y++) for (int x = 0; x < 480; x++) {

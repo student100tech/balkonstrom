@@ -2682,6 +2682,7 @@
   function monZeit(){
     const j = new Date(), a = lastOk ? Math.round((j - lastOk) / 1000) : -1, o = lastOk || j;
     MON.mon_zeit(j.getHours(), j.getMinutes(), j.getSeconds(), a, o.getHours(), o.getMinutes(), o.getSeconds());
+    if (MON.mon_datum) MON.mon_datum(j.getMonth() + 1, j.getDate());   // Weihnachtsmütze im Dezember
     MON.mon_wlan(handyW.ok ? 1 : 0, handyW.rssi);
     const { rise, set } = sunTimes(j), f = (j - rise) / (set - rise);
     MON.mon_sonne(f >= 0 && f <= 1 ? f : -1);
