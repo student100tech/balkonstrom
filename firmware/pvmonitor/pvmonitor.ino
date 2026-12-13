@@ -1112,7 +1112,8 @@ static void teilZeigen(Leinwand &q, int x, int y, int w, int h) {
 // Striche: erst alle Drähte fertig in den Teilspeicher rechnen, dann in einem
 // Zug kopieren - so fehlen sie auch beim Neuzeichnen der Seite nie sichtbar.
 struct Teil { Leinwand L; int x, y, w, h; };
-static Teil teile[20]; static int teilAnz = 0;
+static const int TEILE_MAX = 32;
+static Teil teile[TEILE_MAX]; static int teilAnz = 0;
 // Abzug der Drähte zum Zeitpunkt des Seitenwechsels - der Striche-Task liest
 // nur diesen, nie ui direkt (ui gehört der Hauptschleife).
 static Draht strDraht[8]; static volatile int strAnz = 0; static bool strTabs = false;
@@ -1139,8 +1140,14 @@ static void stricheRechnen(uint32_t ms) {
     t.L.flaeche(t.x, t.y, t.w, t.h, C_BG);
     Oberflaeche::suchPunkte(t.L, ms);
   }
-  if (strWeihn) {
-    for (int i = 0; i < Oberflaeche::funkelAnz() && teilAnz < 20; i++) {
+  // Funkeln nur jedes dritte Bild (~10 Bilder/s). Je Rechteck nur sein Element. Der Stern jedes Mal, von den
+  // Glitzerpunkten reihum je 13 – jeder Punkt kommt so etwa alle 0,4 s dran (hält Rechenzeit und Puffer klein).
+  static uint8_t funkelTakt = 0; static int glitzerAb = 0;
+  if (strWeihn && ++funkelTakt >= 3) {
+    funkelTakt = 0;
+    const int nG = Oberflaeche::funkelAnz() - 1, proBild = 13;
+    for (int k = -1; k < proBild && teilAnz < TEILE_MAX; k++) {
+      int i = k < 0 ? 0 : 1 + (glitzerAb + k) % nG;
       Teil &t = teile[teilAnz];
       Oberflaeche::funkelRahmen(i, strSx, strSy, t.x, t.y, t.w, t.h);
       if (belegt + t.w * t.h > TEIL_PX) break;
@@ -1148,9 +1155,10 @@ static void stricheRechnen(uint32_t ms) {
       t.L.init(teilBuf + belegt, t.x, t.y, t.w, t.h);
       belegt += t.w * t.h;
       for (int xx = t.x; xx < t.x + t.w; xx++) memcpy(t.L.an(xx, t.y), basis.an(xx, t.y), t.h * 2);
-      Oberflaeche::funkeln(t.L, ms, strSx, strSy);
+      Oberflaeche::funkelTeil(t.L, ms, i, strSx, strSy);
       teilAnz++;
     }
+    glitzerAb = (glitzerAb + proBild) % nG;
   }
 }
 static void stricheZeigen() { for (int i = 0; i < teilAnz; i++) teilZeigen(teile[i].L, teile[i].x, teile[i].y, teile[i].w, teile[i].h); }
@@ -1228,7 +1236,7 @@ static void seiteZeichnen() {
   int n = ui.seite == S_FLUSS ? ui.drahtAnz : 0;
   for (int i = 0; i < n; i++) strDraht[i] = ui.draht[i];
   strAnz = n; strTabs = ui.tabs; strPunkte = ui.suchAnim;
-  strWeihn = ui.seite == S_FLUSS && ui.weihnacht && Oberflaeche::weihnachtszeit(zeichenLage) && zeichenLage.w.da; strSx = ui.sternX; strSy = ui.sternY;
+  strWeihn = ui.seite == S_FLUSS && ui.weihnacht == 1 && Oberflaeche::weihnachtszeit(zeichenLage) && zeichenLage.w.da; strSx = ui.sternX; strSy = ui.sternY;
   stricheRechnen(millis());
   allesZeigen(ersterAufbau ? nullptr : arbeit.buf);
   ersterAufbau = false;
@@ -1240,6 +1248,9 @@ static void stricheTask(void *) {
   TickType_t takt = xTaskGetTickCount();
   for (;;) {
     vTaskDelayUntil(&takt, pdMS_TO_TICKS(33));
+    // Zu langsam? Nicht im Dauerlauf hinterherhetzen – sonst kommt die Hauptschleife (Touch) nicht mehr dran
+    // (13.12.: mit funkelnder Tanne reagierte der Monitor nicht mehr).
+    if ((int32_t)(xTaskGetTickCount() - takt) > 0) { takt = xTaskGetTickCount(); vTaskDelay(pdMS_TO_TICKS(10)); }
     if (!strAnz && !strPunkte && !strWeihn) continue;
     xSemaphoreTake(bildSperre, portMAX_DELAY);
     stricheRechnen(millis());
