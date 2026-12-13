@@ -52,7 +52,15 @@ static void fwName(char *b, size_t n, int nr) {
 static const int16_t GLITZER[][2] = {{243, 84},{203, 181},{272, 187},{251, 190},{223, 191},{183, 195},{295, 202},{261, 209},{213, 217},{195, 228},{273, 228},{250, 230},{308, 239},{173, 240},{213, 240},{325, 254},{163, 261},{152, 290},{329, 297},{350, 307},{215, 312},{281, 313},{140, 314},{116, 318},{255, 318},{187, 320},{301, 321},{165, 325},{325, 325},{227, 331},{145, 335},{208, 340},{279, 340},{178, 343},{251, 344},{347, 345},{303, 346},{326, 348},{155, 355},{223, 359},{281, 362},{131, 364},{183, 364},{354, 365},{312, 368},{333, 368},{379, 368},{261, 371},{88, 377},{115, 378},{203, 380},{146, 382}};
 static const int GLITZER_ANZ = sizeof(GLITZER) / sizeof(GLITZER[0]);
 
-static const uint16_t C_TANNE = rgb(0x123826);   // Weihnachtstanne: kräftiger als der Grund, aber noch Hintergrund
+static const uint16_t C_TANNE = rgb(0x123826);
+
+// Fertig gemalte Tanne (Eugen 13.12.: Monitor hing). Die Tanne aus Vielecken kostet am Board weit über eine
+// Sekunde Rechenzeit – bei jedem Neuzeichnen (Bericht alle 3 s, jeder Tipp). Deshalb einmal in diesen Puffer
+// malen und danach nur kopieren. Den Puffer stellt der Aufrufer (Board: PSRAM, App: statisch); ohne Puffer
+// wird wie bisher direkt gemalt.
+static const int TANNE_X = 40, TANNE_Y = 56, TANNE_W = 400, TANNE_H = 384;
+static uint16_t *tannePuffer = nullptr;   // TANNE_W * TANNE_H Pixel
+static bool tanneFertig = false;   // Weihnachtstanne: kräftiger als der Grund, aber noch Hintergrund
 
 // ---------- Farben (dunkles Thema der App) ----------
 // Variante F ("Nacht & Gold") seit 25.11.2026 - dieselben Werte wie das
@@ -319,23 +327,16 @@ struct Oberflaeche {
     L.vieleck(pt, 10, C_SOLAR);
     L.scheibe(sx, sy, 2.2f + 1.2f * f, mische(C_TEXT, C_SOLAR, 160));
   }
-  // Glitzerpunkt i: meist ein schwacher Punkt, ab und zu ein kurzes Aufblitzen mit kleinem Kreuz.
-  // b = 0 ist der Ruhezustand, der auch im Seitenbild steht (tanne()).
-  static void glitzerPunkt(Leinwand &L, int i, float b) {
+  // Glitzerpunkt i: ein weißer Blitz, nur an oder aus, ohne Ein- und Ausblenden (Eugen 13.12.: spart Rechenzeit,
+  // das Überblenden sieht man am Board ohnehin nicht). Jeder Punkt eigener Takt, an für 220 ms.
+  static bool glitzerAn(uint32_t ms, int i) { return (ms + (uint32_t)i * 733u) % (1300u + 97u * (i % 11)) < 220u; }
+  static void glitzerPunkt(Leinwand &L, int i) {
     float x = GLITZER[i][0], y = GLITZER[i][1];
-    uint16_t c = (i % 3 == 1) ? rgb(0xFFD27A) : rgb(0xFFF3D0);   // jeder dritte golden, sonst warmweiß
-    L.scheibe(x, y, 1.6f + 1.4f * b, mische(c, C_TANNE, 90 + (int)(165 * b)));
-    if (b > 0.35f) {
-      float l = 5.5f * b; uint16_t s = mische(c, C_TANNE, (int)(200 * b));
-      L.linie(x - l, y, x + l, y, 1.0f, s);
-      L.linie(x, y - l, x, y + l, 1.0f, s);
-    }
+    L.scheibe(x, y, 2.2f, C_TEXT);
+    L.linie(x - 5, y, x + 5, y, 1.0f, C_TEXT);
+    L.linie(x, y - 5, x, y + 5, 1.0f, C_TEXT);
   }
-  static void lichtZeichnen(Leinwand &L, uint32_t ms, int i) {
-    float p = 0.5f + 0.5f * sinf(ms * (2 * (float)M_PI / (1300 + 97 * (i % 11))) + i * 2.3f);
-    float b = p * p; b = b * b * b;                       // p^6: kurze Blitze, lange Ruhe
-    glitzerPunkt(L, i, b);
-  }
+  static void lichtZeichnen(Leinwand &L, uint32_t ms, int i) { if (glitzerAn(ms, i)) glitzerPunkt(L, i); }
   // Teilbild i (0 = Stern, 1.. = Glitzerpunkte) – am Board je Rechteck nur sein Element (spart Rechenzeit)
   static void funkelTeil(Leinwand &L, uint32_t ms, int i, float sx, float sy) {
     if (i == 0) sternZeichnen(L, ms, sx, sy); else lichtZeichnen(L, ms, i - 1);
@@ -345,6 +346,14 @@ struct Oberflaeche {
     for (int i = 0; i < funkelAnz(); i++) funkelTeil(L, ms, i, sx, sy);
   }
   void tanne(Leinwand &L) {
+    bool ganz = L.ox == 0 && L.oy == 0 && L.w == 480 && L.h == 480;
+    if (!tannePuffer || !ganz) { tanneMalen(L); return; }
+    Leinwand T; T.init(tannePuffer, TANNE_X, TANNE_Y, TANNE_W, TANNE_H);
+    if (!tanneFertig) { T.fuellen(C_BG); tanneMalen(T); tanneFertig = true; }
+    // Die Seite ist an dieser Stelle noch leer (Grund), also ganze Spalten kopieren
+    for (int x = TANNE_X; x < TANNE_X + TANNE_W; x++) memcpy(L.an(x, TANNE_Y), T.an(x, TANNE_Y), TANNE_H * 2);
+  }
+  void tanneMalen(Leinwand &L) {
     const float cx = 240;
     // sechs Etagen; die Unterkante jeder Etage hängt in weichen Bögen durch (Zweige), keine spitzen Zacken
     static const float ET[6][3] = {{58, 128, 46}, {92, 172, 76}, {130, 222, 106}, {170, 276, 136}, {214, 334, 166}, {258, 396, 198}};
@@ -362,9 +371,6 @@ struct Oberflaeche {
       L.vieleck(pt, n / 2, C_TANNE);
     }
     L.flaeche((int)cx - 20, 392, 40, 44, rgb(0x4A3220));
-    static const float KUG[][3] = {{214, 120, 0}, {268, 158, 1}, {196, 206, 1}, {296, 258, 0}, {140, 262, 0}, {232, 318, 1}, {360, 322, 1}, {160, 380, 0}, {318, 384, 0}};
-    for (auto &k : KUG) L.scheibe(k[0], k[1], 6, mische(k[2] ? C_WARN : C_SOLAR, C_TANNE, 150));
-    for (int i = 0; i < GLITZER_ANZ; i++) glitzerPunkt(L, i, 0);   // Ruhezustand; das Blitzen kommt als Teilbild
   }
   // Weihnachtsmütze nach Eugens Vorlage (Bild in muetze.h), über das obere Drittel des Hauskreises gezogen,
   // schief nach rechts. Darf Beschriftung oder Einheit verdecken.

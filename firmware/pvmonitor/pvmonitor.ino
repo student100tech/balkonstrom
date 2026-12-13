@@ -1118,6 +1118,7 @@ static Teil teile[TEILE_MAX]; static int teilAnz = 0;
 // nur diesen, nie ui direkt (ui gehört der Hauptschleife).
 static Draht strDraht[8]; static volatile int strAnz = 0; static bool strTabs = false;
 static volatile bool strPunkte = false;   // Suchpunkte laufen (Gerätesuche / WLAN-Suche)
+static bool glitzerNeu = true;
 static volatile bool strWeihn = false; static float strSx = 0, strSy = 0;   // Stern und Lichter funkeln (Weihnachten)
 static void stricheRechnen(uint32_t ms) {
   teilAnz = 0; int belegt = 0;
@@ -1140,25 +1141,26 @@ static void stricheRechnen(uint32_t ms) {
     t.L.flaeche(t.x, t.y, t.w, t.h, C_BG);
     Oberflaeche::suchPunkte(t.L, ms);
   }
-  // Funkeln nur jedes dritte Bild (~10 Bilder/s). Je Rechteck nur sein Element. Der Stern jedes Mal, von den
-  // Glitzerpunkten reihum je 13 – jeder Punkt kommt so etwa alle 0,4 s dran (hält Rechenzeit und Puffer klein).
-  static uint8_t funkelTakt = 0; static int glitzerAb = 0;
+  // Funkeln nur jedes dritte Bild (~10 Bilder/s). Der Stern jedes Mal; von den Glitzerpunkten nur die, die gerade
+  // an- oder ausgehen (glitzerWar). Nach dem Neuzeichnen der Seite ist keiner zu sehen (glitzerNeu).
+  static uint8_t funkelTakt = 0; static bool glitzerWar[GLITZER_ANZ];
+  if (glitzerNeu) { glitzerNeu = false; memset(glitzerWar, 0, sizeof glitzerWar); }
   if (strWeihn && ++funkelTakt >= 3) {
     funkelTakt = 0;
-    const int nG = Oberflaeche::funkelAnz() - 1, proBild = 13;
-    for (int k = -1; k < proBild && teilAnz < TEILE_MAX; k++) {
-      int i = k < 0 ? 0 : 1 + (glitzerAb + k) % nG;
+    for (int i = 0; i < Oberflaeche::funkelAnz() && teilAnz < TEILE_MAX; i++) {
+      bool an = false;
+      if (i > 0) { an = Oberflaeche::glitzerAn(ms, i - 1); if (an == glitzerWar[i - 1]) continue; }
       Teil &t = teile[teilAnz];
       Oberflaeche::funkelRahmen(i, strSx, strSy, t.x, t.y, t.w, t.h);
       if (belegt + t.w * t.h > TEIL_PX) break;
       if (strTabs && t.y + t.h > 400) continue;            // nicht über die Reiterleiste
+      if (i > 0) glitzerWar[i - 1] = an;
       t.L.init(teilBuf + belegt, t.x, t.y, t.w, t.h);
       belegt += t.w * t.h;
       for (int xx = t.x; xx < t.x + t.w; xx++) memcpy(t.L.an(xx, t.y), basis.an(xx, t.y), t.h * 2);
       Oberflaeche::funkelTeil(t.L, ms, i, strSx, strSy);
       teilAnz++;
     }
-    glitzerAb = (glitzerAb + proBild) % nG;
   }
 }
 static void stricheZeigen() { for (int i = 0; i < teilAnz; i++) teilZeigen(teile[i].L, teile[i].x, teile[i].y, teile[i].w, teile[i].h); }
@@ -1233,6 +1235,7 @@ static void seiteZeichnen() {
   ui.zeichne(arbeit, zeichenLage);            // dauert - die Striche laufen derweil weiter
   xSemaphoreTake(bildSperre, portMAX_DELAY);
   Leinwand z = basis; basis = arbeit; arbeit = z;   // arbeit = bisher gezeigtes Bild
+  glitzerNeu = true;                                  // neue Seite: kein Glitzer mehr zu sehen
   int n = ui.seite == S_FLUSS ? ui.drahtAnz : 0;
   for (int i = 0; i < n; i++) strDraht[i] = ui.draht[i];
   strAnz = n; strTabs = ui.tabs; strPunkte = ui.suchAnim;
@@ -1245,17 +1248,20 @@ static void seiteZeichnen() {
 }
 
 static void stricheTask(void *) {
-  TickType_t takt = xTaskGetTickCount();
   for (;;) {
-    vTaskDelayUntil(&takt, pdMS_TO_TICKS(33));
-    // Zu langsam? Nicht im Dauerlauf hinterherhetzen – sonst kommt die Hauptschleife (Touch) nicht mehr dran
-    // (13.12.: mit funkelnder Tanne reagierte der Monitor nicht mehr).
-    if ((int32_t)(xTaskGetTickCount() - takt) > 0) { takt = xTaskGetTickCount(); vTaskDelay(pdMS_TO_TICKS(10)); }
-    if (!strAnz && !strPunkte && !strWeihn) continue;
-    xSemaphoreTake(bildSperre, portMAX_DELAY);
-    stricheRechnen(millis());
-    stricheZeigen();
-    xSemaphoreGive(bildSperre);
+    // Takt 33 ms, aber nach der Arbeit mindestens genauso lange Pause wie die Arbeit gedauert hat (wenigstens
+    // 10 ms): so bleibt der Hauptschleife (Touch, Neuzeichnen) immer mindestens die Hälfte der Rechenzeit.
+    // (13.12.: mit funkelnder Tanne reagierte der Monitor nicht mehr.)
+    uint32_t t0 = millis();
+    if (strAnz || strPunkte || strWeihn) {
+      xSemaphoreTake(bildSperre, portMAX_DELAY);
+      stricheRechnen(millis());
+      stricheZeigen();
+      xSemaphoreGive(bildSperre);
+    }
+    uint32_t dt = millis() - t0, pause = dt < 23 ? 33 - dt : dt;
+    if (pause < 10) pause = 10;
+    vTaskDelay(pdMS_TO_TICKS(pause));
   }
 }
 
@@ -1286,6 +1292,7 @@ void setup() {
   basisBuf = (uint16_t *)ps_malloc(480 * 480 * 2);
   arbeitBuf = (uint16_t *)ps_malloc(480 * 480 * 2);
   teilBuf = (uint16_t *)heap_caps_malloc(TEIL_PX * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  tannePuffer = (uint16_t *)heap_caps_malloc(TANNE_W * TANNE_H * 2, MALLOC_CAP_SPIRAM);   // Weihnachtstanne, 300 KB
   if (!basisBuf || !arbeitBuf || !teilBuf || !fb) { Serial.println("Speicher fuer Bild fehlt"); }
   basis.init(basisBuf, 0, 0, 480, 480);
   arbeit.init(arbeitBuf, 0, 0, 480, 480);
