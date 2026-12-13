@@ -46,6 +46,13 @@ static void fwName(char *b, size_t n, int nr) {
   else snprintf(b, n, "%04d-%02d-%02d", t / 10000, t / 100 % 100, t % 100);
 }
 
+// Lichter auf der Tanne (Weihnachten): Plätze ohne Knoten, Karte oder Text.
+// Außerhalb der Struktur, weil der Kern 2.0.14 statische Feld-Mitglieder sonst nicht verlinkt.
+static const float LICHT[10][2] = {{196, 172}, {286, 168}, {160, 232}, {322, 228}, {128, 332},
+                                   {352, 338}, {196, 352}, {286, 348}, {108, 384}, {372, 386}};
+
+static const uint16_t C_TANNE = rgb(0x194A32);   // Weihnachtstanne: kräftiger als der Grund, aber noch Hintergrund
+
 // ---------- Farben (dunkles Thema der App) ----------
 // Variante F ("Nacht & Gold") seit 25.11.2026 - dieselben Werte wie das
 // dunkle Thema der App. Kreisgrund und Ringspur sind die Knotenfarbe zu 10 bzw.
@@ -288,9 +295,6 @@ struct Oberflaeche {
     sternX = (g.sonneF >= 0 && g.sonneF <= 1) ? AX(14 + 322 * g.sonneF) : 240;   // nachts oben in der Mitte
     sternY = 13;
   }
-  // Lichter auf der Tanne: Plätze ohne Knoten, Karte oder Text
-  static constexpr float LICHT[10][2] = {{196, 172}, {286, 168}, {160, 232}, {322, 228}, {128, 332},
-                                         {352, 338}, {196, 352}, {286, 348}, {108, 384}, {372, 386}};
   static const int STERN_W = 56, STERN_H = 38, LICHT_W = 14;
   static int funkelAnz() { return 11; }
   static void funkelRahmen(int i, float sx, float sy, int &x, int &y, int &w, int &h) {
@@ -320,7 +324,6 @@ struct Oberflaeche {
       L.scheibe(LICHT[i][0], LICHT[i][1], 2.0f, mische(rgb(0xFFF6DC), C_TANNE, (int)(110 + 140 * p)));
     }
   }
-  static inline const uint16_t C_TANNE = rgb(0x194A32);   // kräftiger als der Grund, aber noch Hintergrund
   void tanne(Leinwand &L) {
     const float cx = 240;
     // sechs Etagen, jede mit gezackter Unterkante (Zweigspitzen), unten breiter (Eugen 13.12.: feiner, mehr Äste)
