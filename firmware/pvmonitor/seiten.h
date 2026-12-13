@@ -33,6 +33,7 @@ static const Schrift *einheitKlein(const Schrift &f) {
 }
 static struct EinheitStart { EinheitStart() { Leinwand::einheitSchrift = einheitKlein; } } einheitStart;
 #include "texte.h"
+#include "muetze.h"
 
 // Firmware-Name aus der Nummer (Eugen 11.12.): ab 2026-12-11 zählt die Firmware
 // nach Datum, Nummer JJJJMMTTNN (NN = wievielter Bau am Tag). Angezeigt wird
@@ -96,6 +97,7 @@ struct Lage {
   Werte w;
   int alterS = -1;                       // Sekunden seit dem letzten Bericht, -1 = noch keiner
   bool uhr = false; int hh = 0, mm = 0, ss = 0;
+  int monat = 0, tag = 0;                // Datum (für die Weihnachtsmütze im Dezember)
   int okHH = 0, okMM = 0, okSS = 0;      // Uhrzeit des letzten guten Berichts
   bool wlanOk = false; int wlanRssi = 0; // WLAN des Monitors selbst
   float sonneF = -1;                     // Tageslauf 0..1 zwischen Auf- und Untergang, <0 = nachts/unbekannt
@@ -124,7 +126,7 @@ struct Lage {
 enum KnopfId {
   K_PILLE = 1, K_PUNKT, K_NETZ, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_ZONE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -228,6 +230,8 @@ struct Oberflaeche {
 
   // ===================== gemeinsame Teile =====================
   bool tabs = false;                  // Reiterleiste eingeblendet (setzt die Hardware)
+  bool weihnacht = false;             // Weihnachts-Überraschung: Tanne im Fluss, Stern statt Sonne (Haus antippen)
+  float sternX = -1, sternY = 0;      // Platz des Sterns auf der gezeichneten Seite (für das Teilbild)
 
   // WLAN-Stufe wie in der App: ab -55 dBm vier Balken, -67 drei, -75 zwei, sonst einer
   static int rssiStufe(int r) { return !r ? 0 : r >= -55 ? 4 : r >= -67 ? 3 : r >= -75 ? 2 : 1; }
@@ -249,7 +253,7 @@ struct Oberflaeche {
   // "PV-Monitor" links, WLAN des Monitors und "Stand" rechts. Darüber hat die
   // Sonne ihre eigene Spur am oberen Rand.
   void kopf(Leinwand &L, const Lage &g) {
-    sonne(L, g);
+    if (weihnacht && weihnachtszeit(g)) sternMerken(g); else sonne(L, g);
     float yb = AY(-37);
     logo(L, 14, AY(-52), 17 * K);
     L.text(14 + 17 * K + 5, yb, "PV-Monitor", M178, C_MUTED);
@@ -276,6 +280,79 @@ struct Oberflaeche {
                                     {9.2f, 3.0f, 11.9f, 3.9f}, {-9.2f, 3.0f, -11.9f, 3.9f}};
     for (auto &st : STR) L.linie(cx + st[0] * K, st[1] * K, cx + st[2] * K, st[3] * K, 1.7f * K, C_SOLAR);
   }
+  // ---------- Weihnachten (Eugen 13.12.): einmal aufs Haus tippen ----------
+  // Tanne als Hintergrund des Flusses, Mütze aufs Haus, Stern statt Sonne. Stern und Lichter
+  // funkeln – sie stehen nicht im Seitenbild, sondern werden wie die Striche als kleine
+  // Teilbilder über die Seite gelegt (funkeln()).
+  void sternMerken(const Lage &g) {
+    sternX = (g.sonneF >= 0 && g.sonneF <= 1) ? AX(14 + 322 * g.sonneF) : 240;   // nachts oben in der Mitte
+    sternY = 13;
+  }
+  // Lichter auf der Tanne: Plätze ohne Knoten, Karte oder Text
+  static constexpr float LICHT[10][2] = {{196, 172}, {286, 168}, {160, 232}, {322, 228}, {128, 332},
+                                         {352, 338}, {196, 352}, {286, 348}, {108, 384}, {372, 386}};
+  static const int STERN_W = 56, STERN_H = 38, LICHT_W = 14;
+  static int funkelAnz() { return 11; }
+  static void funkelRahmen(int i, float sx, float sy, int &x, int &y, int &w, int &h) {
+    if (i == 0) { x = (int)sx - STERN_W / 2; y = 0; w = STERN_W; h = STERN_H; }
+    else { x = (int)LICHT[i - 1][0] - LICHT_W / 2; y = (int)LICHT[i - 1][1] - LICHT_W / 2; w = h = LICHT_W; }
+    if (x < 0) x = 0; if (x + w > 480) x = 480 - w;
+  }
+  static void funkeln(Leinwand &L, uint32_t ms, float sx, float sy) {
+    // Stern: Größe und Glanz schwanken, 2,4 s je Runde
+    float f = 0.5f + 0.5f * sinf(ms * (2 * (float)M_PI / 2400));
+    float ra = 11 + 2.5f * f, ri = ra * 0.42f, l = 15 + 7 * f;
+    uint16_t glanz = mische(C_SOLAR, C_BG, 90 + (int)(90 * f));
+    L.linie(sx - l, sy, sx + l, sy, 1.2f, glanz);
+    L.linie(sx, sy - l, sx, sy + l, 1.2f, glanz);
+    float pt[20];
+    for (int i = 0; i < 10; i++) {
+      float w = -(float)M_PI / 2 + i * (float)M_PI / 5, rr = (i & 1) ? ri : ra;
+      pt[2 * i] = sx + rr * cosf(w); pt[2 * i + 1] = sy + rr * sinf(w);
+    }
+    L.vieleck(pt, 10, C_SOLAR);
+    L.scheibe(sx, sy, 2.2f + 1.2f * f, mische(C_TEXT, C_SOLAR, 160));
+    // Lichter: dezentes Blinken, jedes mit eigenem Takt
+    for (int i = 0; i < 10; i++) {
+      float p = 0.5f + 0.5f * sinf(ms * (2 * (float)M_PI / (1700 + 230 * i)) + i * 1.9f);
+      uint16_t hof = mische(rgb(0xFFE7A8), C_TANNE, (int)(30 + 50 * p));
+      L.scheibe(LICHT[i][0], LICHT[i][1], 4.5f, hof);
+      L.scheibe(LICHT[i][0], LICHT[i][1], 2.0f, mische(rgb(0xFFF6DC), C_TANNE, (int)(110 + 140 * p)));
+    }
+  }
+  static inline const uint16_t C_TANNE = rgb(0x194A32);   // kräftiger als der Grund, aber noch Hintergrund
+  void tanne(Leinwand &L) {
+    const float cx = 240;
+    // sechs Etagen, jede mit gezackter Unterkante (Zweigspitzen), unten breiter (Eugen 13.12.: feiner, mehr Äste)
+    static const float ET[6][3] = {{58, 128, 46}, {92, 172, 76}, {130, 222, 106}, {170, 276, 136}, {214, 334, 166}, {258, 396, 198}};
+    for (int e = 0; e < 6; e++) {
+      float yt = ET[e][0], yb = ET[e][1], hw = ET[e][2];
+      int zack = 3 + e;                                  // Zweigspitzen an der Unterkante
+      float pt[2 * 32]; int n = 0;
+      pt[n++] = cx; pt[n++] = yt;
+      for (int i = 0; i <= 2 * zack; i++) {
+        float x = cx + hw - i * hw / zack;              // von rechts nach links
+        float y = yb - ((i & 1) ? 12 + 2 * e : 0);       // Spitzen unten, Einbuchtungen höher
+        pt[n++] = x; pt[n++] = y;
+      }
+      L.vieleck(pt, n / 2, C_TANNE);
+    }
+    L.flaeche((int)cx - 20, 392, 40, 44, rgb(0x4A3220));
+    static const float KUG[][3] = {{214, 120, 0}, {268, 158, 1}, {196, 206, 1}, {296, 258, 0}, {140, 262, 0}, {232, 318, 1}, {360, 322, 1}, {160, 380, 0}, {318, 384, 0}};
+    for (auto &k : KUG) L.scheibe(k[0], k[1], 6, mische(k[2] ? C_WARN : C_SOLAR, C_TANNE, 150));
+  }
+  // Weihnachtsmütze nach Eugens Vorlage (Bild in muetze.h), über das obere Drittel des Hauskreises gezogen,
+  // schief nach rechts. Darf Beschriftung oder Einheit verdecken.
+  void muetze(Leinwand &L) {
+    int x0 = (int)lroundf(AX(304) + MZ_DX), y0 = (int)lroundf(AY(142) + MZ_DY);   // beide Randecken auf dem Kreis
+    for (int j = 0; j < MZ_H; j++)
+      for (int i = 0; i < MZ_W; i++) {
+        int d = MZ_DECKUNG[j * MZ_W + i];
+        if (d) L.misch(x0 + i, y0 + j, MZ_FARBE[j * MZ_W + i], d + (d >> 7));
+      }
+  }
+  // Mütze im Dezember und am Neujahrstag
+  static bool weihnachtszeit(const Lage &g) { return g.monat == 12 || (g.monat == 1 && g.tag == 1); }
   // Reiterleiste wie in der App: Fluss, Zustand, Verlauf, Einstellungen
   void reiter(Leinwand &L) {
     if (!tabs) return;
@@ -346,6 +423,7 @@ struct Oberflaeche {
     const Werte &w = g.w;
     Fluss f = rechneFluss(w);
     char b[48];
+    if (weihnacht && weihnachtszeit(g)) tanne(L);
     kopf(L, g);
     drahtAnz = 0;
     if (!w.da) {
@@ -437,9 +515,13 @@ struct Oberflaeche {
 
     knoten(304, 142, 26, C_HOMEBG, C_HOMELN, C_HOME, 0);   // kein Füllstand: das Haus hat keine Obergrenze (27.11.)
     ikone(L, IK_HAUS, AX(289), AY(127), 1.25f * K, 1.6f * 1.25f * K, C_HOME);
+    if (weihnachtszeit(g)) {
+      knopf((int)AX(304) - 40, (int)AY(142) - 52, 80, 92, K_HAUS);   // Haus mit Mütze antippen: Tanne an/aus
+    }
     knotenText(304, T(hausW > 2 ? T_INS_HAUS : T_HAUS));   // ruht: nur "Haus"
     fmtW(b, sizeof b, hausW);
     wertFest(L, AX(304), AY(192), b, S261, S233, C_TEXT, true);
+    if (weihnachtszeit(g)) muetze(L);   // zuletzt: darf Beschriftung verdecken
 
     // Off-Grid-Dose
     if (f.hatOff) {
@@ -1443,6 +1525,7 @@ struct Oberflaeche {
         case K_UPD_PRUEFEN: wuensche |= W_UPD_PRUEFEN; neu = true; break;
         case K_UPD_INSTALL: wuensche |= W_UPD_LADEN; neu = true; break;
         case K_LOGO: wuensche |= W_LOGO; break;
+        case K_HAUS: weihnacht = !weihnacht; neu = true; break;
         case K_SPAETER: if (seite == S_START) { netzSeite = 0; gehe(S_NETZE); break; } einrichtung = false; gehe(S_FLUSS); break;
         case K_DANKE_ZU: gehe(S_FLUSS); break;
         case K_DREHEN: e->lage = !e->lage; wuensche |= W_SICHERN | W_LAGE; neu = true; break;

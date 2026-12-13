@@ -207,7 +207,7 @@ static Leinwand basis, arbeit;
 static SemaphoreHandle_t bildSperre;
 static bool lageGerade = false;      // Board gerade in fertiger Halterung (sonst 3D-Ständer, 90° gedreht)
 static bool ersterAufbau = true;      // beim ersten Bild alles kopieren   // fb und basis: Striche-Task gegen Seitenwechsel
-static const int TEIL_PX = 8192;
+static const int TEIL_PX = 12288;   // Striche, Suchring und Weihnachts-Funkeln (13.12.: 8192 -> 12288)
 
 static void sperren() { xSemaphoreTake(sperre, portMAX_DELAY); }
 static void freigeben() { xSemaphoreGive(sperre); }
@@ -1112,11 +1112,12 @@ static void teilZeigen(Leinwand &q, int x, int y, int w, int h) {
 // Striche: erst alle Drähte fertig in den Teilspeicher rechnen, dann in einem
 // Zug kopieren - so fehlen sie auch beim Neuzeichnen der Seite nie sichtbar.
 struct Teil { Leinwand L; int x, y, w, h; };
-static Teil teile[8]; static int teilAnz = 0;
+static Teil teile[20]; static int teilAnz = 0;
 // Abzug der Drähte zum Zeitpunkt des Seitenwechsels - der Striche-Task liest
 // nur diesen, nie ui direkt (ui gehört der Hauptschleife).
 static Draht strDraht[8]; static volatile int strAnz = 0; static bool strTabs = false;
 static volatile bool strPunkte = false;   // Suchpunkte laufen (Gerätesuche / WLAN-Suche)
+static volatile bool strWeihn = false; static float strSx = 0, strSy = 0;   // Stern und Lichter funkeln (Weihnachten)
 static void stricheRechnen(uint32_t ms) {
   teilAnz = 0; int belegt = 0;
   for (int i = 0; i < strAnz; i++) {
@@ -1137,6 +1138,19 @@ static void stricheRechnen(uint32_t ms) {
     for (int xx = t.x; xx < t.x + t.w; xx++) memcpy(t.L.an(xx, t.y), basis.an(xx, t.y), t.h * 2);
     t.L.flaeche(t.x, t.y, t.w, t.h, C_BG);
     Oberflaeche::suchPunkte(t.L, ms);
+  }
+  if (strWeihn) {
+    for (int i = 0; i < Oberflaeche::funkelAnz() && teilAnz < 20; i++) {
+      Teil &t = teile[teilAnz];
+      Oberflaeche::funkelRahmen(i, strSx, strSy, t.x, t.y, t.w, t.h);
+      if (belegt + t.w * t.h > TEIL_PX) break;
+      if (strTabs && t.y + t.h > 400) continue;            // nicht über die Reiterleiste
+      t.L.init(teilBuf + belegt, t.x, t.y, t.w, t.h);
+      belegt += t.w * t.h;
+      for (int xx = t.x; xx < t.x + t.w; xx++) memcpy(t.L.an(xx, t.y), basis.an(xx, t.y), t.h * 2);
+      Oberflaeche::funkeln(t.L, ms, strSx, strSy);
+      teilAnz++;
+    }
   }
 }
 static void stricheZeigen() { for (int i = 0; i < teilAnz; i++) teilZeigen(teile[i].L, teile[i].x, teile[i].y, teile[i].w, teile[i].h); }
@@ -1166,6 +1180,7 @@ static void lageHolen() {
   time_t j = time(nullptr); struct tm t; localtime_r(&j, &t);
   zeichenLage.uhr = t.tm_year >= 124;
   zeichenLage.hh = t.tm_hour; zeichenLage.mm = t.tm_min; zeichenLage.ss = t.tm_sec;
+  zeichenLage.monat = zeichenLage.uhr ? t.tm_mon + 1 : 0; zeichenLage.tag = t.tm_mday;
   if (zeichenLage.alterS >= 0) {
     time_t z = j - zeichenLage.alterS; struct tm u; localtime_r(&z, &u);
     zeichenLage.okHH = u.tm_hour; zeichenLage.okMM = u.tm_min; zeichenLage.okSS = u.tm_sec;
@@ -1213,6 +1228,7 @@ static void seiteZeichnen() {
   int n = ui.seite == S_FLUSS ? ui.drahtAnz : 0;
   for (int i = 0; i < n; i++) strDraht[i] = ui.draht[i];
   strAnz = n; strTabs = ui.tabs; strPunkte = ui.suchAnim;
+  strWeihn = ui.seite == S_FLUSS && ui.weihnacht && Oberflaeche::weihnachtszeit(zeichenLage) && zeichenLage.w.da; strSx = ui.sternX; strSy = ui.sternY;
   stricheRechnen(millis());
   allesZeigen(ersterAufbau ? nullptr : arbeit.buf);
   ersterAufbau = false;
@@ -1224,7 +1240,7 @@ static void stricheTask(void *) {
   TickType_t takt = xTaskGetTickCount();
   for (;;) {
     vTaskDelayUntil(&takt, pdMS_TO_TICKS(33));
-    if (!strAnz && !strPunkte) continue;
+    if (!strAnz && !strPunkte && !strWeihn) continue;
     xSemaphoreTake(bildSperre, portMAX_DELAY);
     stricheRechnen(millis());
     stricheZeigen();
