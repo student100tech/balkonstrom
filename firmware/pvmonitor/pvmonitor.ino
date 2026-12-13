@@ -1327,6 +1327,8 @@ void setup() {
     lage.sucheLaeuft = true; anfrage(A_SUCHE);
   } else ui.gehe(S_FLUSS);
 
+  { uint32_t t0 = millis(); ui.tanneVorbereiten();   // Weihnachtstanne malen, solange das Intro steht
+    Serial.printf("Tanne vorbereitet in %lu ms\n", (unsigned long)(millis() - t0)); }
   while (millis() - introAb < 3000) delay(20);   // Intro mindestens 3 s
   seiteZeichnen();
   ledcWrite(0, 4095); lichtJetzt = 100;

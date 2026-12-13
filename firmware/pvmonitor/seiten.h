@@ -353,6 +353,12 @@ struct Oberflaeche {
     // Die Seite ist an dieser Stelle noch leer (Grund), also ganze Spalten kopieren
     for (int x = TANNE_X; x < TANNE_X + TANNE_W; x++) memcpy(L.an(x, TANNE_Y), T.an(x, TANNE_Y), TANNE_H * 2);
   }
+  // Tanne schon beim Start in den Puffer malen (Eugen 13.12.: das erste Einblenden dauerte am Board sehr lange).
+  void tanneVorbereiten() {
+    if (!tannePuffer || tanneFertig) return;
+    Leinwand T; T.init(tannePuffer, TANNE_X, TANNE_Y, TANNE_W, TANNE_H);
+    T.fuellen(C_BG); tanneMalen(T); tanneFertig = true;
+  }
   void tanneMalen(Leinwand &L) {
     const float cx = 240;
     // sechs Etagen; die Unterkante jeder Etage hängt in weichen Bögen durch (Zweige), keine spitzen Zacken
