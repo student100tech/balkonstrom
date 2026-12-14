@@ -423,9 +423,6 @@
   .iprow .btn{height:46px;border-radius:12px;flex:none}
   .spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;flex:none}
   /* Suchring wie der Akku-Ring am PV-Monitor, darunter Sekunden und die Funde */
-  .suchbox{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;padding:6px 0}
-  .suchring{width:64px;height:64px;border-radius:50%;border:7px solid color-mix(in srgb,var(--bat) 22%,transparent);border-top-color:var(--bat);animation:spin 1.2s linear infinite}
-  .suchtxt{font-size:14px;color:var(--muted)}
   .devbtn.fest{cursor:default}
   .devbtn.fehlt{border-style:dashed}
   .devbtn .ok{margin-left:auto;color:var(--bat);font-size:18px;font-weight:700}
@@ -3515,12 +3512,11 @@
     const label = btn.querySelector('span'), old = label.textContent, ico = btn.querySelector('svg');
     btn.disabled = true; label.textContent = t('searching'); ico.style.display = 'none';
     const sp = document.createElement('i'); sp.className = 'spin'; btn.prepend(sp);
-    // Während der Suche: großer Ring, Sekunden und jedes Gerät, sobald es antwortet (Eugen 7.12.)
+    // Während der Suche: Sekunden im Knopf, jedes Gerät, sobald es antwortet (Eugen 7.12./14.12.)
     const live = [], t0 = Date.now();
     const zeigeLive = () => {
-      const s = Math.round((Date.now() - t0) / 1000);
-      out.innerHTML = `<div class="suchbox"><div class="suchring"></div><div class="suchtxt">${t('find_lauf', s)}</div></div>`
-        + live.map((d, i) => geraetZeile(d, i, true)).join('');
+      label.textContent = t('find_lauf', Math.round((Date.now() - t0) / 1000));
+      out.innerHTML = live.map((d, i) => geraetZeile(d, i, true)).join('');
     };
     zeigeLive();
     const takt = setInterval(zeigeLive, 1000);
