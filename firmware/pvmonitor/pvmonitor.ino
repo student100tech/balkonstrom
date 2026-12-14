@@ -227,6 +227,10 @@ static void einstLaden() {
   prefs.getString("zip", ein.zaehler, sizeof ein.zaehler);
   if (prefs.getBytesLength("peaks") == sizeof ein.peaks) prefs.getBytes("peaks", ein.peaks, sizeof ein.peaks);
   ein.cap = prefs.getInt("cap", 0);
+  // Was eingetragen ist (grün) und was Vorgabe (gelb). Ältere Boards kennen das noch nicht: dort gilt alles,
+  // was von der Vorgabe 200 Wp abweicht, als eingetragen.
+  if (prefs.isKey("gs")) ein.gesetzt = prefs.getUChar("gs", 0);
+  else { ein.gesetzt = ein.cap > 0 ? 0x10 : 0; for (int i = 0; i < 4; i++) if (ein.peaks[i] != 200) ein.gesetzt |= 1 << i; }
   ein.nachtHell = prefs.getInt("hell", 20);
   ein.zone = prefs.getInt("zone", 0);
   ein.sprache = prefs.getInt("spr", 0);
@@ -275,8 +279,8 @@ static bool konfigAnwenden(const char *z) {
       else if (!strcmp(k, "zo")) { int x = atoi(v); if (x >= 0 && x < ZONEN_ANZ) { ein.zone = x; etwas = true; } }
       else if (!strcmp(k, "sp")) { int x = atoi(v); if (x >= 0 && x < SPRACHEN_ANZ) { ein.sprache = x; etwas = true; } }
       else if (!strcmp(k, "ro")) { ein.lage = atoi(v) ? 1 : 0; etwas = true; }
-      else if (!strcmp(k, "cap")) { int x = atoi(v); if (x >= 0 && x <= 100000) { ein.cap = x; etwas = true; } }
-      else if (k[0] == 'p' && k[1] >= '0' && k[1] <= '3' && !k[2]) { int x = atoi(v); if (x > 0 && x <= 5000) { ein.peaks[k[1] - '0'] = x; etwas = true; } }
+      else if (!strcmp(k, "cap")) { int x = atoi(v); if (x >= 0 && x <= 100000) { ein.cap = x; if (x > 0) ein.gesetzt |= 0x10; etwas = true; } }
+      else if (k[0] == 'p' && k[1] >= '0' && k[1] <= '3' && !k[2]) { int x = atoi(v); if (x > 0 && x <= 5000) { ein.peaks[k[1] - '0'] = x; ein.gesetzt |= 1 << (k[1] - '0'); etwas = true; } }
     }
     p = *amp ? amp + 1 : amp;
   }
@@ -315,7 +319,7 @@ static void einstSichern() {
   prefs.putString("ssid", ein.ssid); prefs.putString("pass", ein.pass);
   prefs.putString("ip", ein.ip); prefs.putString("host", ein.host); prefs.putString("prod", ein.produkt); prefs.putString("plz", ein.plz); prefs.putString("zip", ein.zaehler);
   prefs.putBytes("peaks", ein.peaks, sizeof ein.peaks);
-  prefs.putInt("cap", ein.cap); prefs.putInt("hell", ein.nachtHell);
+  prefs.putInt("cap", ein.cap); prefs.putUChar("gs", ein.gesetzt); prefs.putInt("hell", ein.nachtHell);
   prefs.putInt("zone", ein.zone); prefs.putInt("spr", ein.sprache); prefs.putInt("lage", ein.lage);
   prefs.end();
 }
@@ -1075,7 +1079,7 @@ static void lichtStellen() {
 // (Board 90° gedreht, Zeilen = Bildspalten). Steckt das Board gerade in einer
 // fertigen Halterung, wird beim Kopieren gedreht: fb[y][x] = Bild(x, y).
 // Zeitmessung (Copilot-Hinweis 13.12.): Höchstwerte, alle 10 s in die Startmeldungen, dann zurückgesetzt.
-static volatile uint32_t mZeichnen = 0, mSperre = 0, mStriche = 0, mBloecke = 0, mSeiten = 0;
+static volatile uint32_t mZeichnen = 0, mSperre = 0, mStriche = 0, mBloecke = 0, mSeiten = 0, mRechnen = 0, mKopieren = 0;
 static void mMax(volatile uint32_t &m, uint32_t v) { if (v > m) m = v; }
 // Blöcke (je 8 Bildspalten), in denen bisher Striche, Suchring oder Glitzer lagen. Im Bildspeicher steht dort mehr
 // als in der alten Grundfläche - der Vergleich allein würde sie überspringen und alte Striche stehen lassen
@@ -1279,8 +1283,11 @@ static void stricheTask(void *) {
     uint32_t t0 = millis();
     if (strAnz || strPunkte || strWeihn) {
       xSemaphoreTake(bildSperre, portMAX_DELAY);
+      uint32_t r0 = micros();
       stricheRechnen(millis());
+      uint32_t r1 = micros();
       stricheZeigen();
+      mMax(mRechnen, r1 - r0); mMax(mKopieren, micros() - r1);   // wo steckt die Zeit? (14.12.)
       xSemaphoreGive(bildSperre);
     }
     // Takt 33 ms ohne Sprung (Copilot 13.12.: bei dt 22 -> 23 sprang das Bild von 33 auf 46 ms);
@@ -1551,10 +1558,10 @@ void loop() {
       warOffline = offline; warZaehler = zaehlerFrisch; seiteZeichnen();
     }
     if (tt.tm_sec % 10 == 0 && (mSeiten || mStriche)) {
-      Serial.printf("Zeit: zeichnen %lu ms, Sperre %lu ms, Blöcke %lu, Seiten %lu, Striche %lu ms (Höchstwerte 10 s)\n",
+      Serial.printf("Zeit: zeichnen %lu ms, Sperre %lu ms, Bloecke %lu, Seiten %lu, Striche %lu ms (rechnen %lu, kopieren %lu) (Hoechstwerte 10 s)\n",
         (unsigned long)(mZeichnen / 1000), (unsigned long)(mSperre / 1000), (unsigned long)mBloecke,
-        (unsigned long)mSeiten, (unsigned long)mStriche);
-      mZeichnen = mSperre = mStriche = mBloecke = mSeiten = 0;
+        (unsigned long)mSeiten, (unsigned long)mStriche, (unsigned long)(mRechnen / 1000), (unsigned long)(mKopieren / 1000));
+      mZeichnen = mSperre = mStriche = mBloecke = mSeiten = mRechnen = mKopieren = 0;
     }
     lichtStellen();
   }

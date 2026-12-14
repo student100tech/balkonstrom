@@ -1,4 +1,7 @@
 name: APK bauen
+# Test-App "PV-Monitor Test" (Eugen 14.12.): eigene Paketkennung de.elektroautonews.pvmonitor.test, laeuft
+# neben der Play-App, Symbol mit rotem TEST, Release-Bau mit dem Upload-Schluessel aus den Secrets
+# (PLAY_KEYSTORE / PLAY_KEY_PASSWORD) statt des frueheren oeffentlichen Debug-Schluessels.
 
 on:
   push:
@@ -43,11 +46,24 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Schluessel pruefen
+        env:
+          KS: ${{ secrets.PLAY_KEYSTORE }}
+          PW: ${{ secrets.PLAY_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then
+            echo "::error::Secrets PLAY_KEYSTORE und PLAY_KEY_PASSWORD fehlen."
+            exit 1
+          fi
+          echo "$KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/upload.jks"
+          keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass "$PW" -alias upload > /dev/null \
+            || { echo "::error::Schluessel oder Passwort passen nicht (Alias upload)."; exit 1; }
+
       - name: Version festlegen
         run: |
           DATUM=$(TZ=Europe/Berlin date +%F)
           echo "DATUM=$DATUM" >> $GITHUB_ENV
-          echo "APKNAME=PV-Monitor_${DATUM}_Build-${{ github.run_number }}.apk" >> $GITHUB_ENV
+          echo "APKNAME=PV-Monitor_Test_${DATUM}_Build-${{ github.run_number }}.apk" >> $GITHUB_ENV
           sed -i "s/__APPVERSION__/2.${{ github.run_number }} · Build ${{ github.run_number }} · ${DATUM}/g" www/index.html
           sed -i "s/__BUILDNR__/${{ github.run_number }}/g" www/index.html
 
@@ -94,41 +110,57 @@ jobs:
           cp android-src/MainActivity.java android-src/UpdaterPlugin.java android-src/DiscoveryPlugin.java android-src/EspFlashPlugin.java android/app/src/main/java/de/elektroautonews/balkonstrom/
           cp android-src/file_paths.xml android/app/src/main/res/xml/file_paths.xml
           sed -i 's/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "2.${{ github.run_number }}"/' android/app/build.gradle
+          # Symbol mit rotem TEST, damit sie neben der Play-App unterscheidbar ist
+          cp assets-test/icon-foreground.png assets-test/icon-only.png assets/
           npx @capacitor/assets generate --android --iconBackgroundColor '#0f1420' --iconBackgroundColorDark '#0f1420' --splashBackgroundColor '#0f1420' --splashBackgroundColorDark '#0f1420'
           npx cap sync android
-          # Fester Signierschlüssel aus dem Repository -> Updates lassen sich über die alte Version installieren
-          cat >> android/app/build.gradle <<'GRADLE'
+          # Eigene Paketkennung und eigener Name: laeuft neben der Play-App (de.elektroautonews.pvmonitor).
+          # Java-Namensraum bleibt de.elektroautonews.balkonstrom, damit die Plugins unveraendert passen.
+          sed -i 's/applicationId "de.elektroautonews.balkonstrom"/applicationId "de.elektroautonews.pvmonitor.test"/' android/app/build.gradle
+          grep -q 'applicationId "de.elektroautonews.pvmonitor.test"' android/app/build.gradle
+          sed -i 's#>PV-Monitor</string>#>PV-Monitor Test</string>#g' android/app/src/main/res/values/strings.xml
+          grep -q 'PV-Monitor Test' android/app/src/main/res/values/strings.xml
+          cat >> android/app/build.gradle <<GRADLE
 
           android {
               signingConfigs {
-                  fixed {
-                      storeFile file("${rootDir}/../android-debug.keystore")
-                      storePassword 'android'
-                      keyAlias 'androiddebugkey'
-                      keyPassword 'android'
+                  upload {
+                      storeFile file("$RUNNER_TEMP/upload.jks")
+                      storePassword System.getenv("PLAY_KEY_PASSWORD")
+                      keyAlias 'upload'
+                      keyPassword System.getenv("PLAY_KEY_PASSWORD")
                   }
               }
               buildTypes {
-                  debug { signingConfig signingConfigs.fixed }
+                  release {
+                      signingConfig signingConfigs.upload
+                      debuggable false
+                  }
               }
           }
           GRADLE
 
       - name: APK bauen
         working-directory: android
+        env:
+          PLAY_KEY_PASSWORD: ${{ secrets.PLAY_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk "../$APKNAME"
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "../$APKNAME"
+          # Signatur muss der Upload-Schluessel sein, nicht der Debug-Schluessel
+          keytool -printcert -jarfile "../$APKNAME" | grep -i "Owner" | head -1
+          ! keytool -printcert -jarfile "../$APKNAME" | grep -q "CN=Android Debug"
+          rm -f "$RUNNER_TEMP/upload.jks"
 
       - name: Als Release veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: PV-Monitor – Build ${{ github.run_number }} (${{ env.DATUM }})
+          name: PV-Monitor Test – Build ${{ github.run_number }} (${{ env.DATUM }})
           body: |
-            Live-Anzeige für Balkon- und Hausspeicher, rein lokal im WLAN –
-            kein Konto, keine Cloud. Es wird nur gelesen, nichts gesteuert.
+            Test-App zum PV-Monitor (läuft neben der Play-Store-App, Symbol mit rotem TEST).
+            Die normale App gibt es im Google Play Store.
 
             Installation: APK herunterladen, öffnen, installieren.
           files: |

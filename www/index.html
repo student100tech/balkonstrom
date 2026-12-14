@@ -2666,7 +2666,9 @@
   function monEinst(){
     if (!MON) return;
     const pk = cfg.peaks.concat([200, 200, 200, 200]);
-    MON.mon_einst(pk[0], pk[1], pk[2], pk[3], cfg.cap || 0, cfg.land || 0);
+    // grün = selbst eingetragen, gelb = Vorgabe (wie am Board, Eugen 14.12.)
+    const ges = Number(store.get('gesetzt', '0')) || 0;
+    MON.mon_einst(pk[0], pk[1], pk[2], pk[3], cfg.cap || 0, cfg.land || 0, ges);
     monSchreib(cfg.plz || ''); MON.mon_text(2);
     monSchreib(cfg.ip || ''); MON.mon_text(1);
     monSchreib(t('mon_handywlan')); MON.mon_text(0);
@@ -2808,11 +2810,17 @@
     const neuZ = ($('inMeterIp').value || '').trim();
     cfg.meterIp = !neuZ || adr(neuZ) ? neuZ : cfg.meterIp;
     $('inMeterIp').value = cfg.meterIp;
+    const altCap = cfg.cap, altPeaks = cfg.peaks.slice();
     cfg.cap = Math.min(100000, Math.max(100, Number($('inCap').value) || 1920));
     cfg.peaks = cfg.peaks.map((alt, i) => {
       const roh = Number($('inPeak' + i).value);
       return roh > 0 ? Math.min(2000, Math.round(roh)) : alt;
     });
+    // Was der Nutzer selbst geändert hat (Bit 0–3 PV1–4, Bit 4 Akku): am PV-Monitor grün, Vorgabe gelb (Eugen 14.12.)
+    let ges = Number(store.get('gesetzt', '0')) || 0;
+    cfg.peaks.forEach((v, i) => { if (v !== altPeaks[i]) ges |= 1 << i; });
+    if (cfg.cap !== altCap) ges |= 0x10;
+    store.set('gesetzt', String(ges));
     cfg.interval = Math.min(300, Math.max(3, Number($('inInt').value) || 5));
     $('inCap').value = cfg.cap; $('inInt').value = cfg.interval;
     fuellePeaks();
@@ -3282,9 +3290,11 @@
     add('zo', cfg.land); if (cfg.plz) add('plz', cfg.plz);
     z.push(t('cfg_ort') + ': ' + (cfg.plz ? cfg.plz + ', ' : '') + (LAENDER[lang] || LAENDER.de)[cfg.land || 0]);
     const sp = Math.max(0, SPRACHCODES.indexOf(lang)); add('sp', sp); z.push(t('cfg_spr') + ': ' + SPRACHNAMEN[sp]);
-    (cfg.peaks || []).slice(0, 4).forEach((v, i) => add('p' + i, v));
-    if (cfg.peaks?.length) z.push(t('cfg_mod') + ': ' + cfg.peaks.slice(0, 4).join(' / ') + ' Wp');
-    if (store.get('cap', '')) { add('cap', cfg.cap); z.push(t('cfg_akku') + ': ' + cfg.cap + ' Wh'); }
+    // nur selbst eingetragene Modulleistung mitgeben – sonst stünde die Vorgabe am Board als eingetragen (grün)
+    const ges = Number(store.get('gesetzt', '0')) || 0;
+    (cfg.peaks || []).slice(0, 4).forEach((v, i) => { if (ges & (1 << i)) add('p' + i, v); });
+    if (ges & 0x0F) z.push(t('cfg_mod') + ': ' + cfg.peaks.slice(0, 4).join(' / ') + ' Wp');
+    if (ges & 0x10) { add('cap', cfg.cap); z.push(t('cfg_akku') + ': ' + cfg.cap + ' Wh'); }
     return { zeile: 'PVMCFG ' + k.join('&'), liste: z };
   }
   function zeigeKonfig(){

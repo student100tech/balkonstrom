@@ -62,7 +62,8 @@ wasm/bauen.sh         übersetzt seiten.h nach www/monitor.wasm
 
 ## Bauen
 
-GitHub Actions: Push auf `main` baut die APK (`build-N`) und bei Änderungen
+GitHub Actions: Push auf `main` baut die Test-App „PV-Monitor Test“ (`build-N`,
+Paket `de.elektroautonews.pvmonitor.test`, signiert mit dem Upload-Schlüssel) und bei Änderungen
 unter `firmware/` die Firmware (`fw-N`); ein Push auf den Branch `play` baut
 die Play-Store-Fassung (`play-v3.N`).
 

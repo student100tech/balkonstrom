@@ -58,8 +58,9 @@ EXPORT void mon_zaehler(float w) { g.zaehler = w; basisNeu = true; }   // NAN = 
 EXPORT void mon_demo(int d) { g.demo = d; basisNeu = true; }
 EXPORT void mon_sprache(int s) { sprache = e.sprache = s; basisNeu = true; }
 EXPORT void mon_build(int b, int upd) { g.build = b; g.updBuild = upd; basisNeu = true; }
-EXPORT void mon_einst(int p0, int p1, int p2, int p3, int cap, int zone) {
-  e.peaks[0] = p0; e.peaks[1] = p1; e.peaks[2] = p2; e.peaks[3] = p3; e.cap = cap; e.zone = zone; basisNeu = true;
+EXPORT void mon_einst(int p0, int p1, int p2, int p3, int cap, int zone, int gesetzt) {
+  e.peaks[0] = p0; e.peaks[1] = p1; e.peaks[2] = p2; e.peaks[3] = p3; e.cap = cap; e.zone = zone;
+  e.gesetzt = (uint8_t)gesetzt; basisNeu = true;
 }
 // Texte (WLAN-Name, IP, PLZ, Smart Meter): Wert steht im Puffer
 EXPORT void mon_text(int was) {

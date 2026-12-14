@@ -103,6 +103,9 @@ struct Einst {
   char zaehler[16] = "";                 // IP des Smart Meters (3CT), leer = keiner
   int peaks[4] = {200, 200, 200, 200};
   int cap = 0;                           // Wh, 0 = aus der Zahl der Packs
+  // Bit 0–3 PV1–PV4, Bit 4 Akku: vom Nutzer eingetragen oder aus der App mitgeflasht (grün), sonst Vorgabe der
+  // Firmware (gelb) – Eugen 14.12.
+  uint8_t gesetzt = 0;
   int nachtHell = 20;                    // Prozent
   int zone = 0;
   int sprache = 0;
@@ -945,6 +948,21 @@ struct Oberflaeche {
   }
 
   // ===================== Einstellungen =====================
+  // Alles, was antippen ein Fenster öffnet, sieht gleich aus (Eugen 14.12.): Pille 30 px hoch.
+  // farbe = 0: neutraler Wert (weiß); sonst Status (grün/rot/gelb) als Schrift + Hauch. gefuellt: Pflichtangabe fehlt.
+  static const int PH = 30;
+  float wertPille(Leinwand &L, float bx, float py, float bw, const char *t, uint16_t farbe, bool gefuellt, bool grau,
+                  int knopfArt, int arg = 0) {
+    if (bw <= 0) bw = Leinwand::breite(t, R140) + 28;
+    if (gefuellt) { L.rund(bx, py, bw, PH, PH / 2, C_BAT); L.text(bx + bw / 2, py + 20, t, R140, C_ONBAT, 1); }
+    else {
+      L.rund(bx, py, bw, PH, PH / 2, C_CARD2);
+      if (farbe) L.hauch(bx, py, bw, PH, PH / 2, farbe, 40);
+      L.text(bx + bw / 2, py + 20, t, R140, grau ? C_MUTED2 : farbe ? farbe : C_TEXT, 1, true);
+    }
+    knopf(bx - 6, py - 8, bw + 12, PH + 16, (uint8_t)knopfArt, arg);
+    return bw;
+  }
   void einst(Leinwand &L, const Lage &g) {
     // Kopf wie auf den anderen Hauptseiten (Eugen, 25.11.); kein Zurück-Knopf
     kopf(L, g);
@@ -952,70 +970,63 @@ struct Oberflaeche {
     // Zwei Zeilen: oben Speicher (Knopf) und Zähler, unten WLAN (Knopf).
     // Speicher- und WLAN-Name sind selbst Knöpfe, wie die Buildnummer:
     // grün = verbunden, rot = keine Antwort; fehlt die Angabe, grün gefüllt.
-    float y = 50;
-    L.karte(20, y, 440, 118, 11, C_CARD, C_LINE2);
+    // Karten wie im Zustand (Eugen 14.12.): 12 px vom Displayrand, Breite 456, Rundung 12, Innenrand 12,
+    // 12 px zwischen den Karten, Beschriftungen R140
+    float y = 52;
+    L.karte(12, y, 456, 126, 12, C_CARD, C_LINE2);
     // pflicht = false: fehlende Angabe grau statt grün gefüllt (Zähler ist freiwillig)
     auto pille = [&](float bx, float py, const char *wert, const char *leer, bool da, bool ok, int knopfArt, bool pflicht = true) {
       char t[40]; snprintf(t, sizeof t, "%s", da ? wert : leer);
       while (Leinwand::breite(t, R140) > 190 && strlen(t) > 4) { size_t n = strlen(t); t[n - 4] = 0; strcat(t, "…"); }
-      uint16_t c = ok ? C_BAT : C_WARN;
-      float bw = Leinwand::breite(t, R140) + 26;
-      if (!da && pflicht) { L.rund(bx, py, bw, 26, 13, C_BAT); L.text(bx + bw / 2, py + 18, t, R140, C_ONBAT, 1); }
-      else if (!da) { L.rund(bx, py, bw, 26, 13, C_CARD2); L.text(bx + bw / 2, py + 18, t, R140, C_MUTED2, 1); }
-      else { L.rund(bx, py, bw, 26, 13, C_CARD2); L.hauch(bx, py, bw, 26, 13, c, 40); L.text(bx + bw / 2, py + 18, t, R140, c, 1); }
-      knopf(bx - 8, py - 25, bw + 16, 56, knopfArt);
+      wertPille(L, bx, py, 0, t, da ? (ok ? C_BAT : C_WARN) : 0, !da && pflicht, !da && !pflicht, knopfArt);
     };
     char name[40]; produktName(e->produkt[0] ? e->produkt : g.w.produkt, name, sizeof name);
     snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–");
-    L.text(34, y + 21, b, R130, C_MUTED);
+    L.text(24, y + 20, b, R140, C_MUTED);
     // Antippen sucht Speicher und Zähler zugleich
-    pille(28, y + 28, name, T(T_KEIN_SPEICHER), e->ip[0], g.alterS >= 0 && g.alterS <= 10, K_SP_AENDERN);
+    pille(18, y + 27, name, T(T_KEIN_SPEICHER), e->ip[0], g.alterS >= 0 && g.alterS <= 10, K_SP_AENDERN);
     // Zähler rechts daneben, ebenfalls als Knopf: startet dieselbe Suche
     // (z. B. wenn später ein Zähler nachgerüstet wird)
-    L.text(270, y + 21, T(T_ZAEHLER), R130, C_MUTED);
-    pille(264, y + 28, T(T_ZAEHLER_NAME), T(T_ZAEHLER_SUCHEN), e->zaehler[0], !isnan(g.zaehler), K_SP_AENDERN, false);
-    L.flaeche(34, (int)y + 59, 412, 1, C_LINE);
-    L.text(34, y + 80, T(T_WLAN), R130, C_MUTED);
-    pille(28, y + 87, e->ssid, T(T_KEIN_WLAN), e->ssid[0], g.wlanOk, K_WLAN_AENDERN);
+    L.text(270, y + 20, T(T_ZAEHLER), R140, C_MUTED);
+    pille(264, y + 27, T(T_ZAEHLER_NAME), T(T_ZAEHLER_SUCHEN), e->zaehler[0], !isnan(g.zaehler), K_SP_AENDERN, false);
+    L.flaeche(24, (int)y + 63, 432, 1, C_LINE);   // 6 px unter der Pille, oben wie unten gleich
+    L.text(24, y + 83, T(T_WLAN), R140, C_MUTED);
+    pille(18, y + 90, e->ssid, T(T_KEIN_WLAN), e->ssid[0], g.wlanOk, K_WLAN_AENDERN);
     // Rechts daneben die Firmware als Knopf: grün = aktuell, gelb = neues Build da
     // Während der Prüfung (beim Öffnen der Einstellungen) sieht man es hier (Eugen 6.12.)
-    if (g.updStatus == 1) { snprintf(b, sizeof b, "%s · %s", T(T_FIRMWARE), T(T_PRUEFE)); L.text(270, y + 80, b, R130, C_MUTED); }
-    else L.text(270, y + 80, T(T_FIRMWARE), R130, C_MUTED);
+    if (g.updStatus == 1) { snprintf(b, sizeof b, "%s · %s", T(T_FIRMWARE), T(T_PRUEFE)); L.text(270, y + 83, b, R140, C_MUTED); }
+    else L.text(270, y + 83, T(T_FIRMWARE), R140, C_MUTED);
     {
       bool neu = g.updBuild > g.build;
       char fw[20]; fwName(fw, sizeof fw, neu ? g.updBuild : g.build);
       if (neu) snprintf(b, sizeof b, T(T_UPD_PILLE), fw); else snprintf(b, sizeof b, "%s", fw);
-      uint16_t c = neu ? C_SOLAR : C_BAT;
-      float bw = Leinwand::breite(b, R140) + 26, bx = 264;
-      L.rund(bx, y + 87, bw, 26, 13, C_CARD2);
-      L.hauch(bx, y + 87, bw, 26, 13, c, 40);
-      L.text(bx + bw / 2, y + 105, b, R140, c, 1);
-      knopf(bx - 8, y + 62, bw + 16, 56, K_UPDATE);
+      wertPille(L, 264, y + 90, 0, b, neu ? C_SOLAR : C_BAT, false, false, K_UPDATE);
     }
     // Modulleistung und Kapazität
-    y = 176;
-    modulKarte(L, g, y);   // PV-Eingänge und Akku-Kapazität in einer Reihe (die PLZ wohnt jetzt beim Land)
+    y = 190;
+    modulKarte(L, g, y, 12, 456, true);   // PV-Eingänge und Akku-Kapazität in einer Reihe (die PLZ wohnt jetzt beim Land)
     // Sprache, Land mit PLZ, Helligkeit – erst das Land, dann die PLZ (wie in der App)
-    y = 284;
-    L.karte(20, y, 440, 176, 11, C_CARD, C_LINE2);
-    L.text(34, y + 31, T(T_SPRACHE), R130, C_MUTED);
-    blaetterKnopf(L, y + 10, SPRACHEN[sprache % SPRACHEN_ANZ], K_SPRACHE);
-    L.text(34, y + 71, T(T_ZEITZONE), R130, C_MUTED);
-    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, landName(z), K_LAND); }
+    y = 294;
+    L.karte(12, y, 456, 174, 12, C_CARD, C_LINE2);
+    L.text(24, y + 31, T(T_SPRACHE), R140, C_MUTED);
+    blaetterKnopf(L, y + 10, SPRACHEN[sprache % SPRACHEN_ANZ], K_SPRACHE, 456);
+    L.text(24, y + 71, T(T_ZEITZONE), R140, C_MUTED);
+    { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, landName(z), K_LAND, 456); }
     // PLZ direkt unter dem Land; rechts daneben, wie viele Stellen das Land hat
-    L.text(34, y + 113, T(T_PLZ_KURZ), R130, C_MUTED);
-    feld(L, 150, y + 90, 145, e->plz[0] ? e->plz : "–", K_FELD, 6, false);
-    L.text(446, y + 113, T(plzStellen(e->zone) == 4 ? T_PLZ_4 : T_PLZ_5), R120, C_DIM, 2);
-    L.text(34, y + 151, T(T_HELL_NACHT), R130, C_MUTED);
-    snprintf(b, sizeof b, T(T_HELL_FMT), e->nachtHell); L.text(446, y + 151, b, R140, C_MUTED2, 2);
-    L.rund(34, y + 162, 412, 6, 3, C_CARD2);
-    L.rund(34, y + 162, fmaxf(6, 412 * e->nachtHell / 100.0f), 6, 3, C_BAT);
-    knopf(24, y + 136, 432, 40, K_REGLER);
+    L.text(24, y + 113, T(T_PLZ_KURZ), R140, C_MUTED);
+    wertPille(L, 150, y + 94, 145, e->plz[0] ? e->plz : "–", e->plz[0] ? C_BAT : C_SOLAR, false, false, K_FELD, 6);   // wie PV: gelb = noch nicht eingetragen
+    L.text(456, y + 113, T(plzStellen(e->zone) == 4 ? T_PLZ_4 : T_PLZ_5), R120, C_DIM, 2);
+    L.text(24, y + 149, T(T_HELL_NACHT), R140, C_MUTED);
+    snprintf(b, sizeof b, T(T_HELL_FMT), e->nachtHell); L.text(456, y + 149, b, R140, C_MUTED2, 2);
+    L.rund(24, y + 160, 432, 6, 3, C_CARD2);
+    L.rund(24, y + 160, fmaxf(6, 432 * e->nachtHell / 100.0f), 6, 3, C_BAT);
+    knopf(14, y + 134, 452, 40, K_REGLER);
     reiter(L);
   }
   // Blätterknopf „‹ Name ›“ für Sprache und Land – beliebig viele Einträge
-  void blaetterKnopf(Leinwand &L, float ry, const char *name, int knopfArt) {
-    float bx = 150, bw = 296;
+  // rechts = rechte Kante: Einstellungen 456 (Karte wie im Zustand), Einrichtung 446
+  void blaetterKnopf(Leinwand &L, float ry, const char *name, int knopfArt, float rechts = 446) {
+    float bx = 150, bw = rechts - bx;
     L.rund(bx, ry, bw, 34, 8, C_LINE);
     L.rund(bx + 1, ry + 1, bw - 2, 32, 7, C_CARD2);
     L.text(bx + bw / 2, ry + 22, name, S150, C_TEXT, 1);
@@ -1138,25 +1149,29 @@ struct Oberflaeche {
   // Nach der Speicherwahl: Modulleistung je Eingang und Akku. Die Zahl der Eingänge
   // und die Akkugröße kommen, sobald der Speicher antwortet, aus seinem Bericht.
   // Karte Modulleistung je Eingang + Akku (Wh) – in den Einstellungen und in Schritt 5 der Einrichtung
-  void modulKarte(Leinwand &L, const Lage &g, float y) {
+  // x0/w: Einstellungen wie der Zustand (12/456), Einrichtung wie ihre übrigen Elemente (20/440)
+  void modulKarte(Leinwand &L, const Lage &g, float y, float x0 = 12, float bw = 456, bool pillen = false) {
     char b[24];
     Fluss f = rechneFluss(g.w);
     int n = g.w.da && f.pvAnz ? (f.pvAnz > 4 ? 4 : f.pvAnz) : 4;
-    L.karte(20, y, 440, 100, 11, C_CARD, C_LINE2);
-    L.text(34, y + 22, T(T_MODULLEISTUNG), R130, C_MUTED);
-    float fw = (412 - n * 8.0f) / (n + 1);
+    L.karte(x0, y, bw, pillen ? 92 : 100, 12, C_CARD, C_LINE2);   // wie im Zustand (Eugen 14.12.)
+    L.text(x0 + 12, y + (pillen ? 20 : 22), T(T_MODULLEISTUNG), R130, C_MUTED2);   // Kartenname wie im Zustand
+    float fw = (bw - 24 - n * 8.0f) / (n + 1);
     for (int i = 0; i <= n; i++) {
-      float x = 34 + i * (fw + 8);
-      if (i < n) { snprintf(b, sizeof b, T(T_MP_PV), i + 1); L.text(x, y + 46, b, R130, C_MUTED); snprintf(b, sizeof b, "%d", e->peaks[i]); }   // Einheit je Eingang (Eugen 6.12.)
-      else { L.text(x, y + 46, T(T_AKKU_WH), R130, C_MUTED); snprintf(b, sizeof b, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w)); }
-      feld(L, x, y + 52, fw, b, K_FELD, i < n ? i : 4, false);
+      float x = x0 + 12 + i * (fw + 8);
+      if (i < n) { snprintf(b, sizeof b, T(T_MP_PV), i + 1); L.text(x, y + (pillen ? 44 : 46), b, R130, C_MUTED); snprintf(b, sizeof b, "%d", e->peaks[i]); }   // Einheit je Eingang (Eugen 6.12.)
+      else { L.text(x, y + (pillen ? 44 : 46), T(T_AKKU_WH), R130, C_MUTED); snprintf(b, sizeof b, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w)); }
+      // grün = eingetragen bzw. aus der App, gelb = Vorgabe der Firmware (Eugen 14.12.)
+      bool ges = i < n ? (e->gesetzt >> i) & 1 : e->cap > 0;
+      if (pillen) wertPille(L, x, y + 50, fw, b, ges ? C_BAT : C_SOLAR, false, false, K_FELD, i < n ? i : 4);
+      else feld(L, x, y + 52, fw, b, K_FELD, i < n ? i : 4, false);
     }
   }
   void anlage(Leinwand &L, const Lage &g) {
     char s1[32]; snprintf(s1, sizeof s1, T(T_SCHRITT), 5);
     titel(L, T(T_ANLAGE_T), s1, false);
     float y = 92;
-    modulKarte(L, g, y);
+    modulKarte(L, g, y, 20, 440);
     umbruch(L, 34, 228, 412, T(T_ANLAGE_INFO), R140, C_MUTED);
     taste(L, 20, 412, 440, 52, T(T_FERTIG), S200, C_BAT, C_ONBAT, K_FERTIG, 0);
   }
@@ -1624,8 +1639,11 @@ struct Oberflaeche {
           neu = true; break;
         }
         case K_OK:
-          if (zahlFeld < 4) { int v = atoi(eingabe); if (v > 0 && v <= 3000) e->peaks[zahlFeld] = v; }
-          else if (zahlFeld == 4) { int v = atoi(eingabe); e->cap = v >= 0 && v <= 100000 ? v : e->cap; }
+          if (zahlFeld < 4) { int v = atoi(eingabe); if (v > 0 && v <= 3000) { e->peaks[zahlFeld] = v; e->gesetzt |= 1 << zahlFeld; } }
+          else if (zahlFeld == 4) {
+            int v = atoi(eingabe);
+            if (v >= 0 && v <= 100000) { e->cap = v; if (v > 0) e->gesetzt |= 0x10; else e->gesetzt &= ~0x10; }   // 0 = wieder aus den Packs
+          }
           else if (zahlFeld == 6) { snprintf(e->plz, sizeof e->plz, "%s", eingabe); wuensche |= W_ZONE; }   // Kanaren: andere Zeitzone
           else {
             snprintf(e->ip, sizeof e->ip, "%s", eingabe); e->host[0] = 0; e->produkt[0] = 0;
