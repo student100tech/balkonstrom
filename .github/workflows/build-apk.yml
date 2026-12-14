@@ -27,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Monitor nach WebAssembly uebersetzen
         run: |
@@ -63,8 +65,20 @@ jobs:
         run: |
           DATUM=$(TZ=Europe/Berlin date +%F)
           echo "DATUM=$DATUM" >> $GITHUB_ENV
-          echo "APKNAME=PV-Monitor_Test_${DATUM}_Build-${{ github.run_number }}.apk" >> $GITHUB_ENV
-          sed -i "s/__APPVERSION__/2.${{ github.run_number }} · Build ${{ github.run_number }} · ${DATUM}/g" www/index.html
+          # Test-App = unveroeffentlichte Unterversion der letzten Play-Version: 3.N.NN
+          # NN = Test-Builds seit play-v3.N (nach Commit-Zeit), dieser mitgezaehlt.
+          git fetch -q --tags --force origin
+          P=$(git tag -l 'play-v3.*' | sed 's/play-v3\.//' | sort -n | tail -1)
+          T0=$(git log -1 --format=%ct "play-v3.${P}" 2>/dev/null || echo 0)
+          U=1
+          for t in $(git tag -l 'build-*'); do
+            [ "$(git log -1 --format=%ct "$t")" -gt "$T0" ] && U=$((U+1))
+          done
+          TV=$(printf '3.%d.%02d' "${P:-0}" "$U")
+          echo "TV=$TV" >> $GITHUB_ENV
+          echo "APKNAME=PV-Monitor_Test_${TV}_${DATUM}.apk" >> $GITHUB_ENV
+          cp DATENSCHUTZ.md PRIVACY.md www/   # Datenschutz als Fenster in der App
+          sed -i "s/__APPVERSION__/${TV} Test · ${DATUM}/g" www/index.html
           sed -i "s/__BUILDNR__/${{ github.run_number }}/g" www/index.html
 
       - name: Android-Projekt erzeugen
@@ -109,7 +123,7 @@ jobs:
           GRADLE
           cp android-src/MainActivity.java android-src/UpdaterPlugin.java android-src/DiscoveryPlugin.java android-src/EspFlashPlugin.java android/app/src/main/java/de/elektroautonews/balkonstrom/
           cp android-src/file_paths.xml android/app/src/main/res/xml/file_paths.xml
-          sed -i 's/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "2.${{ github.run_number }}"/' android/app/build.gradle
+          sed -i 's/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "${{ env.TV }}"/' android/app/build.gradle
           # Symbol mit rotem TEST, damit sie neben der Play-App unterscheidbar ist
           cp assets-test/icon-foreground.png assets-test/icon-only.png assets/
           npx @capacitor/assets generate --android --iconBackgroundColor '#0f1420' --iconBackgroundColorDark '#0f1420' --splashBackgroundColor '#0f1420' --splashBackgroundColorDark '#0f1420'
@@ -148,16 +162,17 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk "../$APKNAME"
-          # Signatur muss der Upload-Schluessel sein, nicht der Debug-Schluessel
-          keytool -printcert -jarfile "../$APKNAME" | grep -i "Owner" | head -1
-          ! keytool -printcert -jarfile "../$APKNAME" | grep -q "CN=Android Debug"
+          # Signatur muss der Upload-Schluessel sein (APK ist nur v2/v3-signiert -> apksigner, nicht keytool)
+          AS=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
+          "$AS" verify --print-certs "../$APKNAME" | grep -i "DN:" | head -1
+          "$AS" verify --print-certs "../$APKNAME" | grep -q "O=PV-Monitor"
           rm -f "$RUNNER_TEMP/upload.jks"
 
       - name: Als Release veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: PV-Monitor Test – Build ${{ github.run_number }} (${{ env.DATUM }})
+          name: PV-Monitor Test ${{ env.TV }} (${{ env.DATUM }})
           body: |
             Test-App zum PV-Monitor (läuft neben der Play-Store-App, Symbol mit rotem TEST).
             Die normale App gibt es im Google Play Store.

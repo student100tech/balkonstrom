@@ -69,6 +69,7 @@ jobs:
           echo "VCODE=$VCODE" >> $GITHUB_ENV
           echo "VNAME=3.$N" >> $GITHUB_ENV
           echo "AABNAME=PV-Monitor_Play_v3.${N}_Code-${VCODE}_${DATUM}.aab" >> $GITHUB_ENV
+          cp DATENSCHUTZ.md PRIVACY.md www/   # Datenschutz als Fenster in der App
           sed -i "s/__APPVERSION__/3.${N} (${VCODE}) · ${DATUM}/g" www/index.html
           sed -i "s/__BUILDNR__/0/g" www/index.html
           sed -i "s/__PLAY__/1/g" www/index.html
