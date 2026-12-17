@@ -2,7 +2,7 @@
 
 *Deutsche Fassung: [DATENSCHUTZ.md](DATENSCHUTZ.md)*
 
-Last updated: 10 December 2026
+Last updated: 17 December 2026
 
 This policy applies to the Android app **PV-Monitor** (Google Play, package
 `de.elektroautonews.pvmonitor`, and the version from the GitHub releases)
@@ -48,6 +48,12 @@ GitHub releases also checks there whether a new app version is available.
 GitHub, Inc. technically processes your IP address for this; no other data
 are sent. GitHub's privacy statement:
 <https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement>
+
+The **Google Play** version (3.13 and later) asks the Play Store on your device
+at start and on request whether a new app version is available. According to
+Google, it processes device metadata, the app version and the installed modules
+to determine the update and its size. We receive none of this. Google's privacy
+policy: <https://policies.google.com/privacy>
 
 ## 6. USB access
 

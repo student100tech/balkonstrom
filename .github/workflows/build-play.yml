@@ -4,7 +4,7 @@ name: Play-Fassung bauen (AAB)
 #  - App Bundle (AAB), Release-Build, nicht debuggable
 #  - signiert mit dem Upload-Schluessel aus den Secrets
 #    PLAY_KEYSTORE (Base64 der upload.jks) und PLAY_KEY_PASSWORD
-#  - ohne Selbst-Update: kein downloadAndInstall, kein REQUEST_INSTALL_PACKAGES
+#  - Updates nur ueber den Play Store (In-App-Update): kein downloadAndInstall, kein REQUEST_INSTALL_PACKAGES
 #  - Flash-Bereich fuer alle offen
 #  - Paketkennung de.elektroautonews.pvmonitor (GitHub-APK: ...balkonstrom)
 # Ausloesen: Push auf den Branch play (Claude darf keine Tags pushen) oder
@@ -108,12 +108,13 @@ jobs:
 
           dependencies {
               implementation 'com.github.mik3y:usb-serial-for-android:3.7.0'
+              implementation 'com.google.android.play:app-update:2.1.0'
           }
           GRADLE
           D=android/app/src/main/java/de/elektroautonews/balkonstrom/
           cp android-src/MainActivity.java android-src/DiscoveryPlugin.java android-src/EspFlashPlugin.java $D
           cp android-src/play/UpdaterPlugin.java $D
-          ! grep -q downloadAndInstall $D/UpdaterPlugin.java
+          if grep -q downloadAndInstall $D/UpdaterPlugin.java; then echo "::error::Selbst-Update in der Play-Fassung"; exit 1; fi
           cp android-src/file_paths.xml android/app/src/main/res/xml/file_paths.xml
           sed -i "s/versionCode 1\$/versionCode $VCODE/; s/versionName \"1.0\"/versionName \"$VNAME\"/" android/app/build.gradle
           grep -q "versionCode $VCODE" android/app/build.gradle

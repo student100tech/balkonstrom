@@ -2,7 +2,7 @@
 
 *English version: [PRIVACY.md](PRIVACY.md)*
 
-Stand: 10. Dezember 2026
+Stand: 17. Dezember 2026
 
 Diese Erklärung gilt für die Android-App **PV-Monitor** (Google Play, Paket
 `de.elektroautonews.pvmonitor`, sowie die Fassung aus den GitHub-Freigaben)
@@ -49,6 +49,13 @@ den GitHub-Freigaben prüft dort außerdem, ob eine neue App-Version vorliegt.
 Dabei verarbeitet GitHub, Inc. technisch bedingt Ihre IP-Adresse; es werden
 keine weiteren Daten mitgeschickt. Datenschutzhinweise von GitHub:
 <https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement>
+
+Die Fassung aus **Google Play** (ab Version 3.13) fragt beim Start und auf
+Knopfdruck den Play Store auf Ihrem Gerät, ob eine neue App-Version vorliegt.
+Dabei verarbeitet Google laut eigener Angabe Gerätemetadaten, die App-Version
+und die installierten Module, um das Update und seine Größe zu bestimmen. Wir
+erhalten davon nichts. Datenschutzerklärung von Google:
+<https://policies.google.com/privacy>
 
 ## 6. USB-Zugriff
 

@@ -1144,7 +1144,7 @@
       tab_mon:'PV-Monitor', tab_bau:'Bauanleitung', mon_hint:'Tipp kurz auf das Bild: Unten erscheint das Menü mit Zustand, Verlauf und Einstellungen – dort richtest du den PV-Monitor ein. Hier läuft derselbe Code wie auf dem Display; wie du ihn baust, steht im Reiter „Bauanleitung“.', mon_demo_an:'Demomodus an', mon_demo_aus:'Demomodus aus', tab_info:'Info', mon_handywlan:'WLAN des Handys', mon_wlan_handy:'Das WLAN wählst du in den Einstellungen des Handys.', g_geraete:'Unterstützte Geräte', g_ok:'Bestätigt', g_vm:'Sollte laufen (ungetestet)', g_no:'Nicht möglich (keine lokale Schnittstelle)', g_hint:'Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.', g_info:'Info', inf_text:'PV-Monitor ist ein kleines Tischdisplay, das den Energiefluss deines ZENDURE-Balkonspeichers rund um die Uhr zeigt. Diese App ist der Begleiter dazu: Im Reiter „PV-Monitor“ siehst du vorab genau, was das Display zeigt – mit deinem Speicher oder im Demomodus. Im Reiter „Bauanleitung“ führt sie dich Schritt für Schritt durch den Bau. Es wird nur gelesen, nichts gesteuert – ohne Konto und ohne Cloud.', inf_ng:'(Alle Angaben ohne Gewähr.)', stand:'Stand', dev_err:'Störung', dev_cold:'Akku kalt', dev_heat:'Akku heizt', dev_derate:'gedrosselt', bat_kalib:'Akku kalibriert',
       d_title:'Einstellungen', p_sp:'Speicher', p_zl:'Zähler', p_sp_none:'Noch kein Speicher', p_zl_find:'Zähler suchen', p_manual:'IP-Adressen und Takt selbst einstellen', d_grp_look:'Anzeige', d_grp_conn:'Verbindung',
       d_grp_plant:'Meine Anlage', d_lang:'Sprache', d_app:'App', d_version:'Version __APPVERSION__',
-      check_update:'Nach Update suchen', update_to:n=>`Jetzt updaten auf Build ${n}`,
+      check_update:'Nach Update suchen', update_to:n=>`Jetzt updaten auf ${n}`,
       d_dev:'Gerät im WLAN', d_ip:'IP-Adresse des SolarFlow', d_search:'Suchen',
       d_cap:'Akku-Kapazität [Wh]', d_peak:'Modulleistung je Eingang',
       d_peak_sum:(w, n) => `Zusammen ${w} Wp an ${n} Eingängen. Daran füllt sich jeder Bogen im Solarkreis.`,
@@ -1192,13 +1192,16 @@
       share_unavail:'Teilen hier nicht möglich',
       share_fail:m=>`Teilen ging nicht (${m}) – bitte „Kopieren“ benutzen`,
       gh_down:s=>`GitHub antwortet nicht (HTTP ${s})`,
-      downloading:n=>`Lade Build ${n} herunter… (ca. 11 MB)`,
+      downloading:n=>`Lade Version ${n} herunter… (ca. 10 MB)`,
       app_only:'nur in der App möglich', no_updater:'Updater fehlt',
       dl_done:'Fertig geladen – bitte im Android-Fenster auf „Installieren“ tippen.',
       upd_manual:(m,u)=>`Automatisches Update ging nicht (${m}).<br><a href="${u}" style="color:var(--bat)">Hier herunterladen</a> und die Datei öffnen.`,
       checking:'Prüfe…',
-      upd_avail:(n,b)=>`Build ${n} ist verfügbar (du hast Build ${b}).`,
-      upd_latest:b=>`Du hast die neueste Version (Build ${b}).`,
+      upd_avail:(n,b)=>`Version ${n} ist verfügbar (du hast ${b}).`,
+      upd_latest:b=>`Du hast die neueste Version (${b}).`,
+      upd_neustart:n=>`Neu starten und ${n} installieren`, upd_store_laedt:p=>`Update wird geladen … ${p} %`,
+      upd_store_da:'Update geladen – zum Installieren hier unter Info antippen.',
+      upd_store_weg:'Der Play Store antwortet gerade nicht. Du kannst auch direkt dort nachsehen.',
       upd_failed:'Update-Prüfung fehlgeschlagen: ',
       zendure_dev:'Zendure-Gerät', find_app_only:'Die Suche funktioniert nur in der App auf dem Handy.',
       searching:'Suche läuft…', 
@@ -1305,7 +1308,7 @@
       tab_mon:'PV-Monitor', tab_bau:'Инструкция', mon_hint:'Коротко нажмите на изображение: внизу появится меню с состоянием, историей и настройками – там настраивается PV-Monitor. Здесь работает тот же код, что и на дисплее; как его собрать – во вкладке «Инструкция».', mon_demo_an:'Демо-режим вкл.', mon_demo_aus:'Демо-режим выкл.', tab_info:'Инфо', mon_handywlan:'WLAN телефона', mon_wlan_handy:'WLAN выбирается в настройках телефона.', g_geraete:'Поддерживаемые устройства', g_ok:'Проверено', g_vm:'Должно работать (не проверено)', g_no:'Невозможно (нет локального интерфейса)', g_hint:'Ваше устройство работает, но его нет в списке? Напишите нам – мы его добавим.', g_info:'Инфо', inf_text:'PV-Monitor – это небольшой настольный дисплей, который круглосуточно показывает поток энергии вашего балконного накопителя ZENDURE. Это приложение – помощник к нему: во вкладке «PV-Monitor» вы заранее видите, что покажет дисплей – с вашим накопителем или в демо-режиме. Во вкладке «Инструкция» оно шаг за шагом проведёт через сборку. Только чтение, без управления – без аккаунта и облака.', inf_ng:'(Все данные без гарантии.)', stand:'Обновлено', dev_err:'Неисправность', dev_cold:'АКБ холодный', dev_heat:'Подогрев АКБ', dev_derate:'Мощность снижена', bat_kalib:'АКБ калибруется',
       d_title:'Настройки', p_sp:'Накопитель', p_zl:'Счётчик', p_sp_none:'Накопитель не выбран', p_zl_find:'Найти счётчик', p_manual:'Задать IP-адреса и интервал вручную', d_grp_look:'Отображение', d_grp_conn:'Подключение',
       d_grp_plant:'Моя установка', d_lang:'Язык', d_app:'Приложение', d_version:'Версия __APPVERSION__',
-      check_update:'Проверить обновление', update_to:n=>`Обновить до сборки ${n}`,
+      check_update:'Проверить обновление', update_to:n=>`Обновить до версии ${n}`,
       d_dev:'Устройство в сети Wi-Fi', d_ip:'IP-адрес SolarFlow', d_search:'Найти',
       d_cap:'Ёмкость аккумулятора [Вт·ч]', d_peak:'Мощность модуля на каждом входе',
       d_peak_sum:(w, n) => `Всего ${w} Вт·п на ${n} входах. По этим значениям заполняется каждая дуга.`,
@@ -1353,13 +1356,16 @@
       share_unavail:'Здесь поделиться нельзя',
       share_fail:m=>`Не удалось поделиться (${m}) — нажмите «Копировать»`,
       gh_down:s=>`GitHub не отвечает (HTTP ${s})`,
-      downloading:n=>`Загрузка сборки ${n}… (ок. 11 МБ)`,
+      downloading:n=>`Загрузка версии ${n}… (около 10 МБ)`,
       app_only:'только в приложении', no_updater:'модуль обновления отсутствует',
       dl_done:'Загрузка завершена — нажмите «Установить» в окне Android.',
       upd_manual:(m,u)=>`Автоматическое обновление не удалось (${m}).<br><a href="${u}" style="color:var(--bat)">Скачать здесь</a> и открыть файл.`,
       checking:'Проверка…',
-      upd_avail:(n,b)=>`Доступна сборка ${n} (у вас сборка ${b}).`,
-      upd_latest:b=>`У вас последняя версия (сборка ${b}).`,
+      upd_avail:(n,b)=>`Доступна версия ${n} (у вас ${b}).`,
+      upd_latest:b=>`У вас последняя версия (${b}).`,
+      upd_neustart:n=>`Перезапустить и установить ${n}`, upd_store_laedt:p=>`Обновление загружается … ${p} %`,
+      upd_store_da:'Обновление загружено – нажмите в разделе «Инфо», чтобы установить.',
+      upd_store_weg:'Play Маркет сейчас не отвечает. Можно проверить прямо там.',
       upd_failed:'Не удалось проверить обновление: ',
       zendure_dev:'Устройство Zendure', find_app_only:'Поиск работает только в приложении на телефоне.',
       searching:'Идёт поиск…', 
@@ -1465,7 +1471,7 @@
       tab_mon:'PV-Monitor', tab_bau:'Build guide', mon_hint:'Tap the picture briefly: a menu with Status, History and Settings appears at the bottom – that is where you set up the PV-Monitor. The same code runs here as on the display; how to build it is in the “Build guide” tab.', mon_demo_an:'Demo mode on', mon_demo_aus:'Demo mode off', tab_info:'Info', mon_handywlan:'Phone Wi-Fi', mon_wlan_handy:'You choose the Wi-Fi in your phone settings.', g_geraete:'Supported devices', g_ok:'Confirmed', g_vm:'Should work (untested)', g_no:'Not possible (no local interface)', g_hint:'Does your device work although it is missing here? Write to us – then it goes on the list.', g_info:'Info', inf_text:'PV-Monitor is a small desk display that shows the energy flow of your ZENDURE balcony battery around the clock. This app is its companion: in the “PV-Monitor” tab you see in advance exactly what the display shows – with your battery or in demo mode. In the “Build guide” tab it guides you step by step through building it. It only reads, nothing is controlled – no account, no cloud.', inf_ng:'(All information without guarantee.)', stand:'Updated', dev_err:'Fault', dev_cold:'Battery cold', dev_heat:'Battery heating', dev_derate:'throttled', bat_kalib:'Battery calibrating',
       d_title:'Settings', p_sp:'Battery', p_zl:'Meter', p_sp_none:'No battery yet', p_zl_find:'Find meter', p_manual:'Set IP addresses and interval manually', d_grp_look:'Display', d_grp_conn:'Connection',
       d_grp_plant:'My system', d_lang:'Language', d_app:'App', d_version:'Version __APPVERSION__',
-      check_update:'Check for update', update_to:n=>`Update now to build ${n}`,
+      check_update:'Check for update', update_to:n=>`Update now to ${n}`,
       d_dev:'Device on Wi-Fi', d_ip:'IP address of the SolarFlow', d_search:'Search',
       d_cap:'Battery capacity [Wh]', d_peak:'Module power per input',
       d_peak_sum:(w, n) => `Together ${w} Wp on ${n} inputs. Each arc in the solar circle fills up to this.`,
@@ -1513,13 +1519,16 @@
       share_unavail:'Sharing not possible here',
       share_fail:m=>`Sharing failed (${m}) – please use “Copy”`,
       gh_down:s=>`GitHub is not responding (HTTP ${s})`,
-      downloading:n=>`Downloading build ${n}… (approx. 11 MB)`,
+      downloading:n=>`Downloading version ${n}… (about 10 MB)`,
       app_only:'only possible in the app', no_updater:'Updater missing',
       dl_done:'Download complete – please tap “Install” in the Android window.',
       upd_manual:(m,u)=>`Automatic update failed (${m}).<br><a href="${u}" style="color:var(--bat)">Download here</a> and open the file.`,
       checking:'Checking…',
-      upd_avail:(n,b)=>`Build ${n} is available (you have build ${b}).`,
-      upd_latest:b=>`You have the latest version (build ${b}).`,
+      upd_avail:(n,b)=>`Version ${n} is available (you have ${b}).`,
+      upd_latest:b=>`You have the latest version (${b}).`,
+      upd_neustart:n=>`Restart and install ${n}`, upd_store_laedt:p=>`Downloading update … ${p}%`,
+      upd_store_da:'Update downloaded – tap it here under Info to install.',
+      upd_store_weg:'The Play Store is not responding right now. You can also check there directly.',
       upd_failed:'Update check failed: ',
       zendure_dev:'Zendure device', find_app_only:'The search only works in the app on the phone.',
       searching:'Searching…', 
@@ -1625,7 +1634,7 @@
       tab_mon:'PV-Monitor', tab_bau:'Guide de montage', mon_hint:'Touchez brièvement l’image : le menu État, Historique et Réglages apparaît en bas. Vous pouvez y configurer le PV-Monitor. Le code exécuté ici est identique à celui de l’écran. Les instructions de fabrication se trouvent dans l’onglet « Guide de montage ».', mon_demo_an:'Mode démo activé', mon_demo_aus:'Mode démo désactivé', tab_info:'Info', mon_handywlan:'Wi-Fi du téléphone', mon_wlan_handy:'Vous choisissez le Wi-Fi dans les réglages du téléphone.', g_geraete:'Appareils pris en charge', g_ok:'Confirmés', g_vm:'Devraient fonctionner (non testés)', g_no:'Impossible (pas d’interface locale)', g_hint:'Votre appareil fonctionne alors qu’il manque ici ? Écrivez-nous – il rejoindra la liste.', g_info:'Info', inf_text:'Le PV-Monitor est un petit écran de bureau qui affiche en continu les flux d’énergie de votre système de stockage solaire pour balcon ZENDURE. Cette application l’accompagne : dans l’onglet « PV-Monitor », vous pouvez prévisualiser l’affichage avec votre batterie ou en mode démo. L’onglet « Guide de montage » vous accompagne pas à pas dans sa fabrication. L’application consulte uniquement les données, sans commander les appareils. Aucun compte ni service cloud n’est nécessaire.', inf_ng:'(Informations fournies sans garantie.)', stand:'Mis à jour', dev_err:'Défaut', dev_cold:'Batterie froide', dev_heat:'Chauffage de la batterie actif', dev_derate:'bridé', bat_kalib:'Batterie en étalonnage',
       d_title:'Réglages', p_sp:'Batterie', p_zl:'Compteur', p_sp_none:'Pas encore de batterie', p_zl_find:'Rechercher un compteur', p_manual:'Régler adresses IP et intervalle manuellement', d_grp_look:'Affichage', d_grp_conn:'Connexion',
       d_grp_plant:'Mon installation', d_lang:'Langue', d_app:'App', d_version:'Version __APPVERSION__',
-      check_update:'Rechercher une mise à jour', update_to:n=>`Mettre à jour vers le build ${n}`,
+      check_update:'Rechercher une mise à jour', update_to:n=>`Mettre à jour vers ${n}`,
       d_dev:'Appareil sur le Wi-Fi', d_ip:'Adresse IP du SolarFlow', d_search:'Chercher',
       d_cap:'Capacité de la batterie [Wh]', d_peak:'Puissance des modules par entrée',
       d_peak_sum:(w, n) => `Puissance totale : ${w} Wc sur ${n} entrées. Chaque arc du cercle solaire se remplit en fonction de cette puissance.`,
@@ -1673,13 +1682,16 @@
       share_unavail:'Partage impossible ici',
       share_fail:m=>`Échec du partage (${m}) – utilisez « Copier »`,
       gh_down:s=>`GitHub ne répond pas (HTTP ${s})`,
-      downloading:n=>`Téléchargement du build ${n}… (env. 11 Mo)`,
+      downloading:n=>`Téléchargement de la version ${n}… (env. 10 Mo)`,
       app_only:'possible uniquement dans l’app', no_updater:'Module de mise à jour absent',
       dl_done:'Téléchargement terminé – touchez « Installer » dans la fenêtre Android.',
       upd_manual:(m,u)=>`La mise à jour automatique a échoué (${m}).<br><a href="${u}" style="color:var(--bat)">Téléchargez ici</a> et ouvrez le fichier.`,
       checking:'Vérification…',
-      upd_avail:(n,b)=>`Le build ${n} est disponible (vous avez le build ${b}).`,
-      upd_latest:b=>`Vous avez la dernière version (build ${b}).`,
+      upd_avail:(n,b)=>`La version ${n} est disponible (vous avez la ${b}).`,
+      upd_latest:b=>`Vous avez la dernière version (${b}).`,
+      upd_neustart:n=>`Redémarrer et installer ${n}`, upd_store_laedt:p=>`Téléchargement de la mise à jour … ${p} %`,
+      upd_store_da:'Mise à jour téléchargée : touchez-la ici, sous Info, pour l’installer.',
+      upd_store_weg:'Le Play Store ne répond pas pour le moment. Vous pouvez aussi vérifier directement là-bas.',
       upd_failed:'Échec de la vérification : ',
       zendure_dev:'Appareil Zendure', find_app_only:'La recherche ne fonctionne que dans l’app sur le téléphone.',
       searching:'Recherche…', 
@@ -1761,7 +1773,7 @@
       tab_mon:'PV-Monitor', tab_bau:'Montaje', mon_hint:'Toca la imagen un momento: abajo aparece un menú con Estado, Historial y Ajustes – ahí configuras el PV-Monitor. Aquí se ejecuta el mismo código que en la pantalla; cómo montarla está en la pestaña «Montaje».', mon_demo_an:'Modo demo activado', mon_demo_aus:'Modo demo desactivado', tab_info:'Info', mon_handywlan:'Wi-Fi del móvil', mon_wlan_handy:'El Wi-Fi se elige en los ajustes del móvil.', g_geraete:'Dispositivos compatibles', g_ok:'Confirmados', g_vm:'Deberían funcionar (sin probar)', g_no:'No es posible (sin interfaz local)', g_hint:'¿Tu dispositivo funciona aunque no aparezca aquí? Escríbenos y lo añadimos a la lista.', g_info:'Info', inf_text:'PV-Monitor es una pequeña pantalla de sobremesa que muestra todo el día el flujo de energía de tu batería de balcón ZENDURE. Esta app la acompaña: en la pestaña «PV-Monitor» ves de antemano exactamente lo que muestra la pantalla, con tu batería o en modo demo. En la pestaña «Montaje» te guía paso a paso para construirla. Solo lee, no controla nada – sin cuenta, sin nube.', inf_ng:'(Toda la información sin garantía.)', stand:'Actualizado', dev_err:'Fallo', dev_cold:'Batería fría', dev_heat:'Batería calentando', dev_derate:'limitado', bat_kalib:'Batería calibrando',
       d_title:'Ajustes', p_sp:'Batería', p_zl:'Contador', p_sp_none:'Aún sin batería', p_zl_find:'Buscar contador', p_manual:'Fijar a mano direcciones IP e intervalo', d_grp_look:'Pantalla', d_grp_conn:'Conexión',
       d_grp_plant:'Mi instalación', d_lang:'Idioma', d_app:'App', d_version:'Versión __APPVERSION__',
-      check_update:'Buscar actualización', update_to:n=>`Actualizar ahora a la build ${n}`,
+      check_update:'Buscar actualización', update_to:n=>`Actualizar a ${n}`,
       d_ip:'Dirección IP del SolarFlow', d_search:'Buscar',
       d_cap:'Capacidad de la batería [Wh]', d_peak:'Potencia de paneles por entrada',
       d_peak_sum:(w, n) => `En total ${w} Wp en ${n} entradas. Cada arco del círculo solar se llena hasta este valor.`,
@@ -1803,13 +1815,16 @@
       share_unavail:'Aquí no se puede compartir',
       share_fail:m=>`Error al compartir (${m}) – usa «Copiar»`,
       gh_down:s=>`GitHub no responde (HTTP ${s})`,
-      downloading:n=>`Descargando la build ${n}… (aprox. 11 MB)`,
+      downloading:n=>`Descargando la versión ${n}… (aprox. 10 MB)`,
       app_only:'solo es posible en la app', no_updater:'Falta el actualizador',
       dl_done:'Descarga completa – toca «Instalar» en la ventana de Android.',
       upd_manual:(m,u)=>`La actualización automática falló (${m}).<br><a href="${u}" style="color:var(--bat)">Descárgala aquí</a> y abre el archivo.`,
       checking:'Comprobando…',
-      upd_avail:(n,b)=>`La build ${n} está disponible (tienes la build ${b}).`,
-      upd_latest:b=>`Tienes la versión más reciente (build ${b}).`,
+      upd_avail:(n,b)=>`La versión ${n} está disponible (tienes la ${b}).`,
+      upd_latest:b=>`Tienes la última versión (${b}).`,
+      upd_neustart:n=>`Reiniciar e instalar ${n}`, upd_store_laedt:p=>`Descargando la actualización … ${p} %`,
+      upd_store_da:'Actualización descargada: tócala aquí, en Info, para instalarla.',
+      upd_store_weg:'Play Store no responde ahora. También puedes mirar directamente allí.',
       upd_failed:'Error al buscar actualizaciones: ',
       zendure_dev:'Dispositivo Zendure', find_app_only:'La búsqueda solo funciona en la app del móvil.',
       searching:'Buscando…',
@@ -3155,10 +3170,9 @@
   $('btnNetzShare').onclick = () => teile('netzOut', 'PV-Monitor-Netzprüfung');
   // ---------- Updates (GitHub-Releases, öffentlich) ----------
   const BUILD = Number('__BUILDNR__') || 0;
-  // Play-Fassung: build-play.yml setzt hier 1. Selbst-Update ist in Play
-  // verboten, Updates kommen dann vom Store; der Flash-Bereich ist offen.
+  // Play-Fassung: build-play.yml setzt hier 1. Updates kommen dort nur vom Play Store
+  // (Googles In-App-Update, android-src/play/UpdaterPlugin.java), nie von GitHub.
   const PLAY = '__PLAY__' === '1';
-  if (PLAY) $('btnUpdate').style.display = 'none';
   // Unterstuetzung: Mail mit App-Version und Modell (keine IP, keine Seriennummer),
   // Bewerten nur in der Play-Fassung.
   // Ko-fi wie in der E-Auto-Maßstab-App (dort im Play Store so freigegeben)
@@ -3176,15 +3190,31 @@
     const d = String(nr), k = Number(d.slice(8));
     return d.slice(0,4) + '-' + d.slice(4,6) + '-' + d.slice(6,8) + (k > 1 ? '.' + k : '');
   }
-  let upd = null;   // {nr, url}
+  // Verglichen wird die interne Baunummer, gezeigt die Versionsnummer (3.12.01) – Eugen 17.12.
+  const VERSION = '__APPVERSION__'.split(' ')[0];
+  let upd = null;   // {nr, ver, url}
+  const updater = (was, opt = {}) => {
+    const cap = window.Capacitor, plug = cap?.Plugins?.Updater;
+    if (plug?.[was]) return plug[was](opt);
+    if (cap?.nativePromise) return cap.nativePromise('Updater', was, opt);
+    return Promise.reject(new Error(t('no_updater')));
+  };
+  let updAt = 0;
   async function checkUpdate(){
-    if (PLAY) return null;
+    updAt = Date.now();
+    if (PLAY) {
+      const i = await updater('storePruefen');
+      // Versionscode 1000 + N gehört zur Version 3.N (build-play.yml)
+      upd = i.stand === 'keins' ? null : {ver: '3.' + (i.code - 1000), geladen: i.stand === 'geladen'};
+      showUpdate();
+      return upd;
+    }
     const r = await http('https://api.github.com/repos/student100tech/balkonstrom/releases/latest', {headers: {'Accept': 'application/vnd.github+json'}}, 10000);
     if (!r.ok) throw new Error(t('gh_down', r.status));
     const j = await r.json();
     const nr = Number((j.tag_name || '').replace(/\D/g, '')) || 0;
     const apk = (j.assets || []).find(a => a.name.endsWith('.apk'));
-    upd = (nr > BUILD && apk) ? {nr, url: apk.browser_download_url} : null;
+    upd = (nr > BUILD && apk) ? {nr, ver: (apk.name.match(/_(\d+(?:\.\d+)+)_/) || [])[1] || String(nr), url: apk.browser_download_url} : null;
     showUpdate();
     return upd;
   }
@@ -3192,12 +3222,40 @@
     const btn = $('btnUpdate');
     $('btnInfo').classList.toggle('has-update', !!upd);
     btn.classList.toggle('update', !!upd);
-    $('updLbl').textContent = upd ? t('update_to', upd.nr) : t('check_update');
+    $('updLbl').textContent = upd ? t(upd.geladen ? 'upd_neustart' : 'update_to', upd.ver) : t('check_update');
+  }
+  // Play-Fassung: Google fragt nach und lädt im Hintergrund, danach genügt ein Tipp zum Neustart
+  async function storeUpdate(){
+    const info = $('updInfo'), btn = $('btnUpdate');
+    info.style.display = 'block'; info.style.color = 'var(--muted)'; btn.disabled = true;
+    try {
+      if (upd.geladen) { info.textContent = t('upd_neustart', upd.ver); await updater('storeFertig'); return; }
+      info.textContent = '';
+      const a = await updater('storeLaden');
+      if (a.ok && !upd.geladen) info.textContent = t('upd_store_laedt', 0);
+    } catch {
+      // Geht es nicht direkt, hilft die Store-Seite der App
+      info.style.color = 'var(--warn)'; info.textContent = t('upd_store_weg');
+      window.open($('lnkRate').href, '_blank');
+    } finally { btn.disabled = false; }
+  }
+  if (PLAY && isApp) {
+    try {
+      window.Capacitor?.Plugins?.Updater?.addListener?.('storeStand', e => {
+        const info = $('updInfo');
+        info.style.display = 'block'; info.style.color = e.stand === 'fehler' ? 'var(--warn)' : 'var(--muted)';
+        if (e.stand === 'geladen') { upd = {ver: upd?.ver || '', geladen: true}; showUpdate(); info.textContent = t('upd_store_da'); toast(t('upd_store_da'), 5000); }
+        else info.textContent = e.stand === 'laedt' ? t('upd_store_laedt', e.prozent) : e.stand === 'fehler' ? t('upd_store_weg') : '';
+      });
+    } catch {}
+    // Beim Zurückkehren nachsehen, höchstens stündlich
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - updAt > 3600000) checkUpdate().catch(() => {}); });
   }
   async function installUpdate(){
+    if (PLAY) return storeUpdate();
     const info = $('updInfo');
     info.style.display = 'block'; info.style.color = 'var(--muted)';
-    info.textContent = t('downloading', upd.nr);
+    info.textContent = t('downloading', upd.ver);
     const cap = window.Capacitor;
     try {
       if (!isApp) throw new Error(t('app_only'));
@@ -3218,8 +3276,8 @@
     const info = $('updInfo'), btn = $('btnUpdate');
     if (upd) return installUpdate();
     info.style.display = 'block'; info.style.color = 'var(--muted)'; info.textContent = t('checking'); btn.disabled = true;
-    try { info.textContent = (await checkUpdate()) ? t('upd_avail', upd.nr, BUILD) : t('upd_latest', BUILD); }
-    catch (e) { info.style.color = 'var(--warn)'; info.textContent = t('upd_failed') + e.message; }
+    try { info.textContent = (await checkUpdate()) ? t('upd_avail', upd.ver, VERSION) : t('upd_latest', VERSION); }
+    catch (e) { info.style.color = 'var(--warn)'; info.textContent = PLAY ? t('upd_store_weg') : t('upd_failed') + e.message; }
     finally { btn.disabled = false; }
   };
 
