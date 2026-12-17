@@ -2807,7 +2807,6 @@
     monSchreib(t('mon_handywlan')); MON.mon_text(0);
     monSchreib(cfg.meterIp || ''); MON.mon_text(3);
     MON.mon_sprache(Math.max(0, SPRACHCODES.indexOf(lang)));
-    MON.mon_build(BUILD, upd?.nr || 0);
   }
   function monBericht(d){
     if (!MON) return;
