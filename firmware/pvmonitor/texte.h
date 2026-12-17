@@ -21,7 +21,7 @@ enum Txt {
   T_WT_SO, T_ZAEHLER, T_KEIN_SPEICHER, T_KEIN_WLAN, T_ZAEHLER_NAME, T_ZAEHLER_SUCHEN, T_SPAETER, T_PLZ_4,
   T_PLZ_5, T_ZURUECKSETZEN, T_RS_VERLAUF, T_RS_VERLAUF_TXT, T_RS_ALLES, T_RS_ALLES_TXT, T_RS_SICHER, T_KEINE,
   T_KEINE_STUFE1, T_JA, T_DANKE_T, T_DANKE_1, T_DANKE_2, T_SCHLIESSEN, T_DREHEN, T_START_T, T_START_INFO,
-  T_ANLAGE_T, T_ANLAGE_INFO, T_FERTIG, T_GLEICH_WEITER, T_NEU_SEIT, T_UND_WEITERE, T_WAS_NEU, T_ZAEHLER_FEHLT,
+  T_ANLAGE_T, T_ANLAGE_INFO, T_FERTIG, T_GLEICH_WEITER, T_NEU_SEIT, T_UND_WEITERE, T_WAS_NEU, T_ZAEHLER_WAHL, T_ZAEHLER_FEHLT,
   T_SPEICHER_FEHLT,
   T_ANZ
 };
@@ -58,7 +58,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Das Land bestimmt die PLZ – daraus folgen Sonnenauf- und -untergang.", "Meine Anlage",
     "Leistung der Module je Eingang und Akku-Größe – für eine genaue Anzeige.", "Fertig",
     "Gefunden – es geht gleich weiter …", "Neu seit %s", "… und %d weitere", "Was ist neu? (%d Updates)",
-    "Smart Meter nicht gefunden", "Speicher nicht gefunden"
+    "Mehrere Smart Meter: den am Netzanschluss antippen", "Smart Meter nicht gefunden", "Speicher nicht gefunden"
   },
   { // Русский
     "Солнце", "Сеть", "Сеть → АКБ", "В дом", "Аккумулятор", "АКБ в покое", "АКБ заряжается", "АКБ разряжается",
@@ -89,7 +89,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Страна задаёт индекс – по нему считаются восход и закат.", "Моя установка",
     "Мощность панелей на каждый вход и ёмкость АКБ – для точной индикации.", "Готово",
     "Найдено – сейчас продолжим …", "Новое после %s", "… и ещё %d", "Что нового? (обновлений: %d)",
-    "Умный счётчик не найден", "Накопитель не найден"
+    "Несколько счётчиков: нажмите тот, что на вводе", "Умный счётчик не найден", "Накопитель не найден"
   },
   { // English
     "Solar", "Grid", "Grid → battery", "To home", "Battery", "Battery idle", "Battery charging",
@@ -119,7 +119,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "support it voluntarily via Ko-fi.", "Close", "Rotate 90° (stand / holder)", "Language and country",
     "The country sets the postcode – used for sunrise and sunset.", "My system",
     "Panel power per input and battery size – for an accurate display.", "Done", "Found – continuing in a moment …",
-    "New since %s", "… and %d more", "What's new? (%d updates)", "Smart meter not found", "Storage not found"
+    "New since %s", "… and %d more", "What's new? (%d updates)", "Several smart meters: tap the one at the grid connection", "Smart meter not found", "Storage not found"
   },
   { // Français
     "Solaire", "Réseau", "Réseau → batterie", "Vers la maison", "Batterie", "Batterie au repos",
@@ -154,7 +154,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Le pays détermine le format du code postal et les heures du soleil.", "Mon installation",
     "Puissance PV par entrée et capacité batterie : affichage précis.", "Terminé",
     "Trouvé – on continue dans un instant …", "Nouveau depuis %s", "… et %d de plus",
-    "Quoi de neuf ? (%d mises à jour)", "Compteur non trouvé", "Batterie non trouvée"
+    "Quoi de neuf ? (%d mises à jour)", "Plusieurs compteurs : touchez celui du raccordement", "Compteur non trouvé", "Batterie non trouvée"
   },
   { // Español (13.12.)
     "Solar", "Red", "Red → batería", "A la casa", "Batería", "Batería en reposo", "Batería cargando",
@@ -187,7 +187,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "El país define el código postal, usado para la salida y puesta del sol.", "Mi instalación",
     "Potencia por entrada y capacidad de la batería, para una vista exacta.", "Listo",
     "Encontrado – seguimos en un momento …", "Novedades desde %s", "… y %d más", "¿Qué hay de nuevo? (%d act.)",
-    "Smart Meter no encontrado", "Batería no encontrada"
+    "Varios Smart Meter: toca el de la conexión a la red", "Smart Meter no encontrado", "Batería no encontrada"
   }
 };
 

@@ -124,7 +124,10 @@ public class DiscoveryPlugin extends Plugin {
     // Jeden neuen Fund sofort an die App melden (Ereignis "fund"), damit die Liste
     // schon waehrend der Suche waechst (Eugen 7.12.).
     private void melde(Map<String, JSObject> found, String ip, JSObject o) {
-        boolean neu = !found.containsKey(ip);
+        JSObject alt = found.get(ip);
+        boolean neu = alt == null;
+        // Der Suchlauf fragt jedes Geraet erneut; ein per mDNS gelerntes Modell bleibt erhalten
+        if (!neu && o.optString("product", "").isEmpty()) o.put("product", alt.optString("product", ""));
         found.put(ip, o);
         if (neu) { try { notifyListeners("fund", o); } catch (Exception ignored) { } }
     }
@@ -159,6 +162,11 @@ public class DiscoveryPlugin extends Plugin {
                 if (!(host instanceof Inet4Address)) continue;
                 String ip = host.getHostAddress();
                 JSObject o = probe(ip);
+                // Das Smart Meter nennt sein Modell nicht im Bericht, wohl aber im Dienstnamen: Zendure-SmartMeter3CT-...
+                if (o != null && o.optString("product", "").isEmpty() && !o.has("art")) {
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("^Zendure-(.+)-[^-]+$").matcher(s.getServiceName());
+                    if (m.matches()) o.put("product", m.group(1));
+                }
                 if (o == null) { o = new JSObject(); o.put("ip", ip); }
                 o.put("name", s.getServiceName());
                 melde(found, ip, o);
@@ -207,11 +215,14 @@ public class DiscoveryPlugin extends Plugin {
     /** Fragt http://ip/properties/report ab – antwortet dort ein Zendure-Gerät, kommen IP, Seriennummer und Modell zurück. */
     private JSObject probe(String ip) {
         HttpURLConnection c = null;
+        boolean web = false;                             // dort antwortet ueberhaupt ein Webserver
         try {
             c = (HttpURLConnection) new URL("http://" + ip + "/properties/report").openConnection();
             c.setConnectTimeout(700);
             c.setReadTimeout(2500);
-            if (c.getResponseCode() != 200) throw new Exception("kein 200");
+            int code = c.getResponseCode();
+            web = code > 0;
+            if (code != 200) throw new Exception("kein 200");
             JSONObject j = new JSONObject(read(c.getInputStream()));
             // Das Smart Meter 3CT antwortet auf denselben Pfad, liefert aber eine ganz
             // andere Struktur: total_power und die drei Phasen, ohne properties, sn oder
@@ -226,7 +237,26 @@ public class DiscoveryPlugin extends Plugin {
             o.put("meter", j.has("total_power") || j.has("totalPower"));
             return o;
         } catch (Exception e) {
-            // Kein Zendure-Geraet. Vielleicht spricht dort aber Modbus TCP – so meldet
+            // Kein Zendure-Geraet. Zuerst die anderen Smart Meter - ein Shelly kann
+            // zusaetzlich Modbus sprechen und darf nicht als Fremdgeraet enden.
+            String art = web ? zaehlerArt(ip) : null;
+            if (art != null) {
+                JSObject o = new JSObject();
+                o.put("ip", ip);
+                o.put("sn", "");
+                o.put("product", "");
+                o.put("meter", true);
+                o.put("art", art);
+                if (art.startsWith("shelly")) {              // Modellkennung und eigener Name aus der Shelly-App
+                    JSONObject s = json(ip, "/shelly");
+                    if (s != null) {
+                        o.put("modell", s.optString("model", s.optString("type", "")));
+                        if (!s.isNull("name")) o.put("eigen", s.optString("name", ""));
+                    }
+                }
+                return o;
+            }
+            // Vielleicht spricht dort aber Modbus TCP – so meldet
             // sich z. B. ein GoodWe-Speicher am LAN-Dongle. Port 502 ist eindeutig
             // genug, im Heimnetz lauscht dort sonst praktisch nichts.
             int unit = modbusUnit(ip);
@@ -239,6 +269,33 @@ public class DiscoveryPlugin extends Plugin {
             o.put("modbus", true);
             o.put("unit", unit);
             return o;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    // ---------- Smart Meter anderer Hersteller ----------
+
+    /** Shelly Pro 3EM / 3EM Gen3, EcoTracker, Shelly 3EM (1. Generation) - dieselben Pfade wie ZAEHLER_ARTEN in index.html. */
+    private String zaehlerArt(String ip) {
+        JSONObject j = json(ip, "/rpc/EM.GetStatus?id=0");
+        if (j != null && j.has("total_act_power")) return "shelly";
+        j = json(ip, "/v1/json");
+        if (j != null && j.has("power") && (j.has("energyCounterIn") || j.has("powerAvg"))) return "ecotracker";
+        j = json(ip, "/status");
+        if (j != null && j.has("total_power") && j.has("emeters")) return "shelly3em";
+        return null;
+    }
+
+    private JSONObject json(String ip, String pfad) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL("http://" + ip + pfad).openConnection();
+            c.setConnectTimeout(700);
+            c.setReadTimeout(1500);
+            return c.getResponseCode() == 200 ? new JSONObject(read(c.getInputStream())) : null;
+        } catch (Exception e) {
+            return null;
         } finally {
             if (c != null) c.disconnect();
         }

@@ -100,7 +100,7 @@ static const unsigned VERLAUF_ALT = (unsigned)__builtin_offsetof(Verlauf, soc);
 struct Einst {
   char ssid[33] = "", pass[65] = "", ip[16] = "", host[48] = "", produkt[32] = "";
   char plz[6] = "";                      // Postleitzahl für Sonnenauf- und -untergang
-  char zaehler[16] = "";                 // IP des Smart Meters (3CT), leer = keiner
+  char zaehler[16] = "";                 // IP des Smart Meters (Zendure, Shelly, EcoTracker), leer = keiner
   int peaks[4] = {200, 200, 200, 200};
   int cap = 0;                           // Wh, 0 = aus der Zahl der Packs
   // Bit 0–3 PV1–PV4, Bit 4 Akku: vom Nutzer eingetragen oder aus der App mitgeflasht (grün), sonst Vorgabe der
@@ -122,11 +122,11 @@ struct Lage {
   float sonneF = -1;                     // Tageslauf 0..1 zwischen Auf- und Untergang, <0 = nachts/unbekannt
   Netz netze[24]; int netzAnz = 0; bool scanLaeuft = false;
   Fund funde[6]; int fundAnz = 0; bool sucheLaeuft = false;
-  char zaehlerFund[16] = "";             // bei der letzten Suche gefundener Smart Meter
+  ZFund zfunde[4]; int zfundAnz = 0;     // bei der letzten Suche gefundene Smart Meter
   int verbinden = 0;                     // 0 nichts, 1 läuft, 2 ok, 3 Fehler
   int build = 0;
   bool demo = false;                     // Demomodus: feste Werte mit allem gleichzeitig
-  float zaehler = NAN;                   // Smart Meter total_power (+ Bezug, − Einspeisung), NAN = keiner
+  float zaehler = NAN;                   // Smart Meter, Netzleistung (+ Bezug, − Einspeisung), NAN = keiner
   Verlauf *verlauf = nullptr;
   int verlTage = 1;                      // gespeicherte Tage (mit heute), höchstens 7
   // Update über WLAN
@@ -145,7 +145,7 @@ struct Lage {
 enum KnopfId {
   K_PILLE = 1, K_PUNKT, K_NETZ, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_ZONE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -187,7 +187,7 @@ enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEI
 // Wünsche an die Hardware
 enum { W_SCAN = 1, W_VERBINDEN = 2, W_SUCHE = 4, W_SICHERN = 8, W_GERAET = 16, W_HELL = 32, W_ZONE = 64,
        W_UPD_PRUEFEN = 128, W_UPD_LADEN = 256, W_LOGO = 512, W_VERL_TAG = 1024,
-       W_RESET_VERLAUF = 2048, W_RESET_ALLES = 4096, W_LAGE = 8192 };
+       W_RESET_VERLAUF = 2048, W_RESET_ALLES = 4096, W_LAGE = 8192, W_ZAEHLER = 16384 };
 
 // Eine Leitung im Flussdiagramm mit ihren laufenden Strichen
 struct Draht { float x0, y0, x1, y1; uint16_t farbe[3]; int anz; bool rueck; bool an; float dicke; };
@@ -1322,11 +1322,16 @@ struct Oberflaeche {
     // Liste: Speicher (antippbar) und darunter der Smart Meter, beides sobald gefunden.
     // Nach der Suche stehen Fehlende trotzdem da: Speicher rot, Smart Meter gelb (Eugen 7.12.)
     int zeile = 0;
-    auto zeileKarte = [&](const float *ik, uint16_t ikFarbe, const char *name, uint16_t nameFarbe, const char *rechts) {
+    auto zeileKarte = [&](const float *ik, uint16_t ikFarbe, const char *name, uint16_t nameFarbe, const char *rechts,
+                          const char *klein = nullptr, uint16_t rahmen = C_LINE2) {
       float y = 88 + zeile * 66;
-      L.karte(20, y, 440, 56, 11, C_CARD, C_LINE2);
+      L.karte(20, y, 440, 56, 11, C_CARD, rahmen);
       ikone(L, ik, 34, y + 16, 1.0f, 2.0f, ikFarbe);
-      L.text(68, y + 34, name, R160, nameFarbe);
+      float platz = 444 - 68 - 12 - (rechts ? L.breite(rechts, R140) : 0);
+      const Schrift &sn = L.breite(name, R160) <= platz ? R160 : L.breite(name, R150) <= platz ? R150 : R140;
+      bool zwei = klein && *klein;
+      L.text(68, y + (zwei ? 26 : 34), name, sn, nameFarbe);
+      if (zwei) L.text(68, y + 45, klein, R130, C_MUTED2);
       if (rechts) L.text(444, y + 34, rechts, R140, C_MUTED2, 2);
       zeile++;
     };
@@ -1338,7 +1343,16 @@ struct Oberflaeche {
     }
     bool fertig = !g.sucheLaeuft && g.sucheMdns >= 0;           // eine Suche ist wirklich gelaufen
     if (fertig && g.fundAnz == 0) zeileKarte(IK_AKKU, C_WARN, T(T_SPEICHER_FEHLT), C_WARN, nullptr);
-    if (g.zaehlerFund[0]) zeileKarte(IK_ZAEHLER, C_BAT, T(T_ZAEHLER_NAME), C_TEXT, g.zaehlerFund);
+    // Smart Meter mit Modell und eigenem Namen. Bei mehreren: antippen, der gewählte ist grün umrandet und steht oben
+    bool wahl = g.zfundAnz > 1 && !g.sucheLaeuft, gewaehlt = false;
+    for (int lauf = 0; lauf < 2; lauf++) for (int i = 0; i < g.zfundAnz && zeile < 4; i++) {
+      const ZFund &z = g.zfunde[i]; bool gew = !strcmp(z.ip, e->zaehler); gewaehlt |= gew;
+      if (gew != (lauf == 0)) continue;
+      const char *name = z.modell[0] ? z.modell : T(T_ZAEHLER_NAME);   // das Symbol sagt schon, dass es ein Smart Meter ist (Eugen 17.12.)
+      if (wahl) knopf(20, 88 + zeile * 66, 440, 56, K_ZAEHLER, i);
+      zeileKarte(IK_ZAEHLER, gew || !wahl ? C_BAT : C_MUTED, name, C_TEXT, z.ip, z.name, gew && wahl ? C_BAT : C_LINE2);
+    }
+    if (g.zfundAnz) ;
     else if (fertig && zeile < 4) zeileKarte(IK_ZAEHLER, C_SOLAR, T(T_ZAEHLER_FEHLT), C_SOLAR, nullptr);
     if (g.sucheLaeuft) {
       if (zeile == 0) L.text(240, 220, T(T_SUCHE_GERAETE), R150, C_MUTED, 1);
@@ -1346,7 +1360,8 @@ struct Oberflaeche {
     } else {
       if (!fertig && g.fundAnz == 0) L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
       // Beim Einrichten mit genau einem Speicher geht es gleich weiter, sonst Suchzahlen
-      if (einrichtung && g.fundAnz == 1) L.text(240, 352, T(T_GLEICH_WEITER), R150, C_BAT, 1);
+      if (wahl) { if (zeile < 4) L.text(240, 352, T(T_ZAEHLER_WAHL), R140, gewaehlt ? C_MUTED : C_SOLAR, 1); }
+      else if (einrichtung && g.fundAnz == 1) L.text(240, 352, T(T_GLEICH_WEITER), R150, C_BAT, 1);
       else if (g.sucheMdns >= 0) {
         char z[64]; snprintf(z, sizeof z, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort);
         L.text(240, 352, z, R125, C_DIM, 1);
@@ -1615,6 +1630,9 @@ struct Oberflaeche {
           snprintf(e->host, sizeof e->host, "%s", g.funde[k.arg].host);
           snprintf(e->produkt, sizeof e->produkt, "%s", g.funde[k.arg].produkt);
           wuensche |= W_GERAET | W_SICHERN; if (einrichtung) gehe(S_ANLAGE); else gehe(S_FLUSS); break;
+        case K_ZAEHLER:
+          if (k.arg < g.zfundAnz) { snprintf(e->zaehler, sizeof e->zaehler, "%s", g.zfunde[k.arg].ip); wuensche |= W_ZAEHLER | W_SICHERN; neu = true; }
+          break;
         case K_NEU_SUCHEN: wuensche |= W_SUCHE; neu = true; break;
         case K_IP: zahlStart(5, g); break;
         case K_SP_AENDERN: wuensche |= W_SUCHE; gehe(S_SPEICHER); break;

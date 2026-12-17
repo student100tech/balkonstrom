@@ -123,6 +123,37 @@ static bool leseBericht(const char *text, Werte &w) {
   return w.da;
 }
 
+// ---------- Smart Meter ----------
+// Alle liefern die Netzleistung in W: + Bezug, − Einspeisung. Nur lesen.
+//  Zendure 3CT/3CT-S/D0: gleicher Pfad wie der Speicher, flach, "total_power"
+//  Shelly Pro 3EM / 3EM Gen3: EM.GetStatus, "total_act_power"
+//  everHome EcoTracker: /v1/json, "power" (lokaler HTTP-Server muss an sein)
+//  Shelly 3EM (1. Generation): /status, "total_power" neben "emeters"
+enum ZaehlerArt { Z_KEINE = -1, Z_ZENDURE, Z_SHELLY, Z_ECOTRACKER, Z_SHELLY3EM, Z_ARTEN };
+static const char *const ZAEHLER_PFAD[Z_ARTEN] = { ZENDURE_PFAD, "/rpc/EM.GetStatus?id=0", "/v1/json", "/status" };
+static const char *const ZAEHLER_ART[Z_ARTEN] = { "Zendure", "Shelly", "EcoTracker", "Shelly 3EM" };
+// Bei mehreren Funden: Zendure und EcoTracker sitzen immer am Hauszähler, ein
+// Shelly kann auch die PV oder eine Wallbox messen.
+static const uint8_t ZAEHLER_RANG[Z_ARTEN] = { 3, 1, 2, 1 };
+
+static bool leseZaehler(int art, const char *text, float &tp) {
+  const char *feld = nullptr;
+  switch (art) {
+    case Z_ZENDURE:    if (!strstr(text, "\"properties\"")) feld = "\"total_power\""; break;
+    case Z_SHELLY:     feld = "\"total_act_power\""; break;
+    case Z_ECOTRACKER: if (strstr(text, "\"energyCounterIn\"") || strstr(text, "\"powerAvg\"")) feld = "\"power\""; break;
+    case Z_SHELLY3EM:  if (strstr(text, "\"emeters\"")) feld = "\"total_power\""; break;
+  }
+  const char *s = feld ? strstr(text, feld) : nullptr;
+  if (!s) return false;
+  s += strlen(feld);
+  while (*s == ' ' || *s == '\t' || *s == '\r' || *s == '\n') s++;
+  if (*s++ != ':') return false;
+  char *ende; float v = strtof(s, &ende);
+  if (ende == s || !(fabsf(v) <= 100000)) return false;   // fängt auch null, NaN und unendlich ab
+  tp = v; return true;
+}
+
 // "solarFlow800Pro2" -> "SolarFlow 800 Pro 2", wie prodName() in der App
 static void produktName(const char *p, char *aus, int max) {
   if (!p || !*p) { snprintf(aus, max, "SolarFlow"); return; }
@@ -146,6 +177,58 @@ static void produktName(const char *p, char *aus, int max) {
 
 static inline float tempC(float roh) {
   return (isnan(roh) || roh == 0) ? NAN : (roh - UM_TEMPOFFSETZEHNTELKELVIN) / (float)UM_TEMPTEILER;
+}
+
+// Gefundener Smart Meter: Modell, wenn das Gerät es nennt, und der eigene Name aus der Shelly-App
+struct ZFund { char ip[16] = ""; char modell[32] = ""; char name[32] = ""; int8_t art = Z_KEINE; };
+
+// Textfeld "schl":"…" aus einer JSON-Antwort; false bei null oder wenn es fehlt
+static bool textFeld(const char *text, const char *schl, char *ziel, int max) {
+  char k[24]; snprintf(k, sizeof k, "\"%s\"", schl);
+  const char *s = strstr(text, k); if (!s) return false;
+  s += strlen(k);
+  while (*s == ' ') s++;
+  if (*s++ != ':') return false;
+  while (*s == ' ') s++;
+  if (*s != '"') return false;
+  JsonLeser j; j.s = s; j.w = nullptr; j.kette(ziel, max);
+  if (j.fehler) ziel[0] = 0;
+  return ziel[0] != 0;
+}
+// Modellkennung aus /shelly -> Verkaufsname (Namen wie in aioshelly; gleich SHELLY_MODELL in index.html)
+static void shellyModell(const char *code, char *ziel, int max) {
+  static const char *const M[][2] = {
+    {"SHEM-3", "Shelly 3EM"}, {"SPEM-003CEBEU", "Shelly Pro 3EM"}, {"SPEM-003CEBEU120", "Shelly Pro 3EM"},
+    {"SPEM-003CEBEU400", "Shelly Pro 3EM-400"}, {"SPEM-003CEBEU63", "Shelly Pro 3EM 3CT63"}, {"S3EM-003CXCEU63", "Shelly 3EM-63 Gen3"}};
+  for (auto &m : M) if (!strcmp(code, m[0])) { snprintf(ziel, max, "%s", m[1]); return; }
+  snprintf(ziel, max, code[0] ? "Shelly %s" : "Shelly", code);      // neues Modell: wenigstens die Kennung
+}
+// "Zendure-SmartMeter3CT-A1B2C3D4E5F6" (mDNS) -> "Smart Meter 3CT"; leer, wenn der Name anders aussieht
+static void zendureModell(const char *host, char *ziel, int max) {
+  ziel[0] = 0;
+  if (strncmp(host, "Zendure-", 8)) return;
+  const char *p = host + 8, *ende = nullptr;
+  for (const char *q = p; *q; q++) if (*q == '-') ende = q;         // dahinter steht die Gerätenummer
+  if (!ende) return;
+  int n = 0;
+  for (const char *q = p; q < ende && n < max - 2; q++) {
+    char c = *q, v = q > p ? q[-1] : 0;
+    if (q == p && c >= 'a' && c <= 'z') c -= 32;
+    if (v >= 'a' && v <= 'z' && ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) ziel[n++] = ' ';
+    ziel[n++] = c;
+  }
+  ziel[n] = 0;
+}
+// Welchen Zähler nehmen? Der eingetragene bleibt, wenn er noch antwortet. Sonst der mit dem
+// höchsten Rang; stehen dort mehrere, wird nicht geraten (-1) – der Nutzer tippt ihn an.
+static int waehleZaehler(const ZFund *z, int anz, const char *bisher) {
+  int best = -1; bool mehrere = false;
+  for (int i = 0; i < anz; i++) {
+    if (bisher[0] && !strcmp(z[i].ip, bisher)) return i;
+    if (best < 0 || ZAEHLER_RANG[z[i].art] > ZAEHLER_RANG[z[best].art]) { best = i; mehrere = false; }
+    else if (ZAEHLER_RANG[z[i].art] == ZAEHLER_RANG[z[best].art]) mehrere = true;
+  }
+  return mehrere ? -1 : best;
 }
 
 // Alles, was das Flussdiagramm zeigt - dieselben Rechnungen wie render() in der App.

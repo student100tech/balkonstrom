@@ -35,13 +35,16 @@ Die aktuellen Links stehen in der App (Reiter Bauanleitung). Sie kommen aus
 Bestätigt: Zendure **SolarFlow 800 Plus**, **SolarFlow 800 Pro 2**,
 **Smart Meter 3CT-S**. Weitere Zendure-Modelle mit lokaler Schnittstelle
 sollten laufen (SolarFlow 800, 800 Pro, 1600 AC+, 2400 AC/AC+/Pro,
-3000/4000 Mix, Smart Meter 3CT und D0). Ohne lokale Schnittstelle und damit
+3000/4000 Mix, Smart Meter 3CT und D0), ebenso die Smart Meter
+Shelly Pro 3EM, Shelly 3EM und everHome EcoTracker. Ohne lokale Schnittstelle und damit
 nicht möglich: Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500.
 
 ## Woher die Daten kommen
 
 `GET http://<IP>/properties/report` am Speicher (Zendure zenSDK), alle paar
-Sekunden; das Smart Meter antwortet auf demselben Pfad unter eigener IP.
+Sekunden; das Zendure Smart Meter antwortet auf demselben Pfad unter eigener
+IP, ein Shelly auf `/rpc/EM.GetStatus?id=0` (1. Generation: `/status`), der
+EcoTracker auf `/v1/json`.
 Gefunden werden beide per mDNS und durch Abklopfen des eigenen /24-Netzes.
 
 ## Aufbau des Repos

@@ -115,9 +115,9 @@ int main(int argc, char **argv) {
   g.updBuild = 99; g.build = 35; g.updStatus = 0; o.seite = S_EINST; o.zeichne(L, g); sichern(ziel + "_einst_upd2.ppm");
   sprache = 1; o.zeichne(L, g); sichern(ziel + "_einst_upd2_ru.ppm"); sprache = 0;
   g.updStatus = 1; o.zeichne(L, g); sichern(ziel + "_einst_pruefe.ppm"); g.updStatus = 0;
-  { Oberflaeche s3; s3.e = &e; s3.einrichtung = true; s3.gehe(S_SPEICHER); g.sucheLaeuft = true; g.fundAnz = 1; g.zaehlerFund[0] = 0;
+  { Oberflaeche s3; s3.e = &e; s3.einrichtung = true; s3.gehe(S_SPEICHER); g.sucheLaeuft = true; g.fundAnz = 1; g.zfundAnz = 0;
     s3.zeichne(L, g); Oberflaeche::suchPunkte(L, 500); sichern(ziel + "_speicher_live.ppm");
-    snprintf(g.zaehlerFund, 16, "192.168.1.60"); g.sucheLaeuft = false; g.sucheMdns = 1; s3.zeichne(L, g); sichern(ziel + "_speicher_fertig.ppm"); g.zaehlerFund[0] = 0; }
+    snprintf(g.zfunde[0].ip, 16, "192.168.178.60"); snprintf(g.zfunde[0].modell, 32, "Smart Meter 3CT"); g.zfundAnz = 1; snprintf(e.zaehler, 16, "192.168.178.60"); g.sucheLaeuft = false; g.sucheMdns = 1; s3.zeichne(L, g); sichern(ziel + "_speicher_fertig.ppm"); g.zfundAnz = 0; }
   { // Zurück-Knopf hervorgehoben, wie beim Antippen am Board
     Seite sn[] = {S_UPDATE, S_NETZE, S_ZAHL, S_TASTATUR, S_RESET, S_SPEICHER}; const char *nm[] = {"upd", "netze", "zahl", "tast", "reset", "speicher"};
     for (int i = 0; i < 6; i++) { Oberflaeche s4; s4.e = &e; s4.gehe(sn[i]); g.updStatus = 0; s4.zeichne(L, g);
@@ -135,9 +135,18 @@ int main(int argc, char **argv) {
     s5.zeichne(L, g); sichern(ziel + "_update_neu.ppm");
     s5.gehe(S_NEU); s5.zeichne(L, g); sichern(ziel + "_neu1.ppm"); s5.neuSeite = 1; s5.zeichne(L, g); sichern(ziel + "_neu2.ppm");
     sprache = 1; s5.neuSeite = 0; s5.zeichne(L, g); sichern(ziel + "_neu_ru.ppm"); sprache = 0; g.neuAnz = 0; }
-  { Oberflaeche s6; s6.e = &e; s6.gehe(S_SPEICHER); g.zaehlerFund[0] = 0;
+  { Oberflaeche s6; s6.e = &e; s6.gehe(S_SPEICHER); g.zfundAnz = 0;
     g.sucheLaeuft = false; g.sucheMdns = 1; g.fundAnz = 1; s6.zeichne(L, g); sichern(ziel + "_liste_ohne_zaehler.ppm");
     g.fundAnz = 0; s6.zeichne(L, g); sichern(ziel + "_liste_nichts.ppm"); g.fundAnz = 1; }
+  { // Smart Meter anderer Hersteller, mit Modell, eigenem Namen und Auswahl (17.12.)
+    Oberflaeche s7; s7.e = &e; s7.gehe(S_SPEICHER); g.fundAnz = 1; g.zfundAnz = 1; g.zfunde[0] = ZFund();
+    auto z = [&](int i, const char *ip, const char *m, const char *n) { snprintf(g.zfunde[i].ip, 16, "%s", ip); snprintf(g.zfunde[i].modell, 32, "%s", m); snprintf(g.zfunde[i].name, 32, "%s", n); };
+    z(0, "192.168.178.60", "Shelly Pro 3EM", "Keller"); s7.zeichne(L, g); sichern(ziel + "_zaehler1.ppm");
+    z(0, "192.168.178.160", "Shelly Pro 3EM 3CT63", "Zählerschrank"); z(1, "192.168.178.161", "Shelly 3EM", ""); g.zfundAnz = 2;
+    e.zaehler[0] = 0; s7.zeichne(L, g); sichern(ziel + "_zaehler2.ppm");
+    snprintf(e.zaehler, 16, "192.168.178.160"); s7.zeichne(L, g); sichern(ziel + "_zaehler3.ppm");
+    const char *sn[] = {"_ru", "_en", "_fr", "_es"}; for (int i = 1; i < 5; i++) { sprache = i; s7.zeichne(L, g); sichern(ziel + "_zaehler3" + sn[i - 1] + ".ppm"); } sprache = 0;
+    e.zaehler[0] = 0; g.zfundAnz = 0; }
   printf("fertig\n");
   return 0;
 }

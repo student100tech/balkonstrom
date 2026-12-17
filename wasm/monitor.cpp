@@ -72,7 +72,7 @@ EXPORT void mon_text(int was) {
 EXPORT int mon_e(int i) { return i < 4 ? e.peaks[i] : i == 4 ? e.cap : i == 5 ? e.zone : e.sprache; }
 EXPORT char *mon_plz() { return e.plz; }
 // Speichersuche der App in die Suchseite des Monitors
-EXPORT void mon_suche(int laeuft) { g.sucheLaeuft = laeuft; if (laeuft) { g.fundAnz = 0; g.zaehlerFund[0] = 0; g.sucheMdns = -1; } basisNeu = true; }
+EXPORT void mon_suche(int laeuft) { g.sucheLaeuft = laeuft; if (laeuft) { g.fundAnz = 0; g.zfundAnz = 0; g.sucheMdns = -1; } basisNeu = true; }
 EXPORT void mon_fund(int i) {                    // Puffer: "host\tip\tprodukt"
   if (i < 0 || i >= 6) return;
   Fund &f = g.funde[i]; char *a = puffer, *b = strchr(a, '\t'); if (!b) return; *b++ = 0;
@@ -80,8 +80,15 @@ EXPORT void mon_fund(int i) {                    // Puffer: "host\tip\tprodukt"
   snprintf(f.host, sizeof f.host, "%s", a); snprintf(f.ip, sizeof f.ip, "%s", b); snprintf(f.produkt, sizeof f.produkt, "%s", c);
   if (g.fundAnz < i + 1) g.fundAnz = i + 1; basisNeu = true;
 }
-EXPORT void mon_suche_fertig(int geraete) { g.sucheLaeuft = false; g.sucheMdns = geraete; g.suchePort = 0; g.sucheAntwort = geraete;
-  snprintf(g.zaehlerFund, sizeof g.zaehlerFund, "%s", puffer); basisNeu = true; }
+EXPORT void mon_suche_fertig(int geraete) { g.sucheLaeuft = false; g.sucheMdns = geraete; g.suchePort = 0; g.sucheAntwort = geraete; basisNeu = true; }
+EXPORT void mon_zfund(int i) {                   // Smart Meter, Puffer: "ip\tmodell\tname"
+  if (i < 0 || i >= 4) return;
+  ZFund &z = g.zfunde[i]; char *a = puffer, *b = strchr(a, '\t'); if (!b) return; *b++ = 0;
+  char *c = strchr(b, '\t'); if (!c) return; *c++ = 0;
+  snprintf(z.ip, sizeof z.ip, "%s", a); snprintf(z.modell, sizeof z.modell, "%s", b); snprintf(z.name, sizeof z.name, "%s", c);
+  if (g.zfundAnz < i + 1) g.zfundAnz = i + 1; basisNeu = true;
+}
+EXPORT char *mon_zip() { return e.zaehler; }
 EXPORT char *mon_ip() { return e.ip; }
 EXPORT int mon_seite() { return o.seite; }
 EXPORT void mon_gehe(int s) { o.gehe((Seite)s); basisNeu = true; }

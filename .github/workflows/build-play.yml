@@ -5,7 +5,7 @@ name: Play-Fassung bauen (AAB)
 #  - signiert mit dem Upload-Schluessel aus den Secrets
 #    PLAY_KEYSTORE (Base64 der upload.jks) und PLAY_KEY_PASSWORD
 #  - ohne Selbst-Update: kein downloadAndInstall, kein REQUEST_INSTALL_PACKAGES
-#  - Flash-Bereich fuer alle offen (kein Code 9669)
+#  - Flash-Bereich fuer alle offen
 #  - Paketkennung de.elektroautonews.pvmonitor (GitHub-APK: ...balkonstrom)
 # Ausloesen: Push auf den Branch play (Claude darf keine Tags pushen) oder
 # von Hand unter Actions. N = laufende Nummer dieses Ablaufs.

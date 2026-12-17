@@ -562,41 +562,70 @@ static bool holeText(HTTPClient &http, String &b) {
   return http.writeToStream(&k) > 0;
 }
 
-// Eine Antwort von http://<ip>/properties/report holen (Speicher und Smart Meter antworten unter demselben Pfad).
-static bool holeAntwort(const char *ip, int timeoutMs, String &b) {
+// Eine Antwort von http://<ip><pfad> holen. Ergebnis: HTTP-Code, 200 nur mit
+// vollständig gelesenem Text; ≤ 0 = keine Verbindung oder keine Antwort.
+static int holeAntwort(const char *ip, const char *pfad, int timeoutMs, String &b) {
   HTTPClient http;
-  char url[64]; snprintf(url, sizeof url, "http://%s%s", ip, ZENDURE_PFAD);
+  char url[64]; snprintf(url, sizeof url, "http://%s%s", ip, pfad);
   http.setConnectTimeout(timeoutMs); http.setTimeout(timeoutMs);
-  if (!http.begin(url)) return false;
-  bool ok = http.GET() == 200 && holeText(http, b);
+  if (!http.begin(url)) return 0;
+  int code = http.GET();
+  if (code == 200 && !holeText(http, b)) code = 0;
   http.end();
-  return ok;
+  return code;
 }
 
-// Smart Meter (Zendure 3CT): gleicher Pfad, aber flacher Bericht ohne
-// "properties", dafür "total_power" (+ Bezug, − Einspeisung; belegt 21.11.).
-static bool zaehlerText(const String &b, float &tp) {
-  if (b.indexOf("\"properties\"") >= 0) return false;
-  int i = b.indexOf("\"total_power\"");
-  if (i < 0) return false;
-  i = b.indexOf(':', i); if (i < 0) return false;
-  const char *s = b.c_str() + i + 1; char *ende;
-  float v = strtof(s, &ende);
-  if (ende == s || !(fabsf(v) <= 100000)) return false;   // fängt auch NaN und unendlich ab
-  tp = v; return true;
-}
 // Ein Bericht vom Speicher. Gibt true zurück, wenn es einer war.
 static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
-  String b; return holeAntwort(ip, timeoutMs, b) && leseBericht(b.c_str(), w);
+  String b; return holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b) == 200 && leseBericht(b.c_str(), w);
 }
+// Welcher Zähler spricht dort? ab = erste Art, die probiert wird.
+static int zaehlerArt(const char *ip, int ab, float &tp, int timeoutMs) {
+  for (int art = ab; art < Z_ARTEN; art++) {
+    String b; int code = holeAntwort(ip, ZAEHLER_PFAD[art], timeoutMs, b);
+    if (code <= 0) return Z_KEINE;                         // antwortet gar nicht – nicht weiter warten
+    if (code == 200 && leseZaehler(art, b.c_str(), tp)) return art;
+  }
+  return Z_KEINE;
+}
+// Zähler abfragen. Die Art wird beim ersten Mal erkannt und gemerkt, nach
+// mehreren Fehlschlägen neu bestimmt (z. B. Zähler getauscht).
 static bool holeZaehler(const char *ip, float &tp, int timeoutMs) {
-  String b; return holeAntwort(ip, timeoutMs, b) && zaehlerText(b, tp);
+  static char fuer[16] = ""; static int art = Z_KEINE, fehler = 0;
+  if (strcmp(fuer, ip)) { snprintf(fuer, sizeof fuer, "%s", ip); art = Z_KEINE; fehler = 0; }
+  if (art == Z_KEINE) {
+    art = zaehlerArt(ip, Z_ZENDURE, tp, timeoutMs); fehler = 0;
+    if (art != Z_KEINE) Serial.printf("Smart Meter: %s\n", ZAEHLER_ART[art]);
+    return art != Z_KEINE;
+  }
+  String b;
+  if (holeAntwort(ip, ZAEHLER_PFAD[art], timeoutMs, b) == 200 && leseZaehler(art, b.c_str(), tp)) { fehler = 0; return true; }
+  if (++fehler >= 10) art = Z_KEINE;
+  return false;
 }
-// Was antwortet unter dieser Adresse? 1 = Speicher, 2 = Zähler, 0 = nichts davon
-static int frage(const char *ip, Werte &w, int timeoutMs) {
+// Was antwortet unter dieser Adresse? 1 = Speicher, 2 = Zähler (art), 0 = nichts davon.
+// code: Antwort auf den Zendure-Pfad; 404 heißt sicher „kein Zendure-Gerät“.
+static int frage(const char *ip, Werte &w, int timeoutMs, int &art, int &code) {
   String b; float tp;
-  if (!holeAntwort(ip, timeoutMs, b)) return 0;
-  return leseBericht(b.c_str(), w) ? 1 : zaehlerText(b, tp) ? 2 : 0;
+  code = holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b); art = Z_KEINE;
+  if (code == 200 && leseBericht(b.c_str(), w)) return 1;
+  if (code == 200 && leseZaehler(Z_ZENDURE, b.c_str(), tp)) { art = Z_ZENDURE; return 2; }
+  return 0;
+}
+// Modell und eigener Name eines gefundenen Zählers; was das Gerät nicht nennt, bleibt leer
+static void zaehlerName(ZFund &z, const char *host, const char *produkt) {
+  if (z.art == Z_ZENDURE) {
+    char h[56]; snprintf(h, sizeof h, "Zendure-%s-", produkt);       // nennt der Bericht das Modell, gilt das
+    zendureModell(produkt[0] ? h : host, z.modell, sizeof z.modell);
+  } else if (z.art == Z_ECOTRACKER) snprintf(z.modell, sizeof z.modell, "EcoTracker");
+  else {
+    String b; char code[24] = "";
+    if (holeAntwort(z.ip, "/shelly", 2000, b) == 200) {
+      if (!textFeld(b.c_str(), "model", code, sizeof code)) textFeld(b.c_str(), "type", code, sizeof code);   // 1. Generation: "type"
+      textFeld(b.c_str(), "name", z.name, sizeof z.name);
+    }
+    shellyModell(code, z.modell, sizeof z.modell);
+  }
 }
 static float zaehlerW = NAN; static uint32_t zaehlerZeit = 0;   // letzter Zählerwert
 
@@ -649,21 +678,25 @@ static void sucheSpeicher() {
   // Bis zu dreimal fragen, mit Geduld: Kleine Webserver wie der im SolarFlow
   // brauchen nach einer kurz geöffneten und gleich wieder geschlossenen
   // Verbindung (dem Anklopfen) einen Moment, bevor sie wieder antworten.
-  char zfund[16] = "";                             // gefundener Smart Meter
-  sperren(); lage.zaehlerFund[0] = 0; freigeben();
+  ZFund zf[4]; int zanz = 0;                       // gefundene Smart Meter
+  sperren(); lage.zfundAnz = 0; freigeben();
   auto aufnehmen = [&](const char *host, const char *ip) {
     for (int k = 0; k < anz; k++) if (!strcmp(tmp[k].ip, ip)) return;
+    for (int k = 0; k < zanz; k++) if (!strcmp(zf[k].ip, ip)) return;
     if (anz >= 6) return;
-    int art = 0;
-    for (int v = 0; v < 3 && !art; v++) { if (v) delay(600); art = frage(ip, probe, 3500); }
-    if (art == 2) {
-      if (!zfund[0]) {
-        snprintf(zfund, sizeof zfund, "%s", ip);
-        sperren(); snprintf(lage.zaehlerFund, sizeof lage.zaehlerFund, "%s", zfund); freigeben(); listeNeu = true;
+    int was = 0, art = Z_KEINE, code = 0;
+    for (int v = 0; v < 3 && !was && code != 404; v++) { if (v) delay(600); was = frage(ip, probe, 3500, art, code); }
+    // Kein Zendure-Gerät, aber ein Webserver: vielleicht Shelly oder EcoTracker
+    if (!was && code > 0) { float tp; art = zaehlerArt(ip, Z_ZENDURE + 1, tp, 2000); if (art != Z_KEINE) was = 2; }
+    if (was == 2) {
+      if (zanz < 4) {
+        ZFund &z = zf[zanz]; z.art = art; snprintf(z.ip, sizeof z.ip, "%s", ip);
+        zaehlerName(z, host, art == Z_ZENDURE ? probe.produkt : ""); zanz++;
+        sperren(); for (int i = 0; i < zanz; i++) lage.zfunde[i] = zf[i]; lage.zfundAnz = zanz; freigeben(); listeNeu = true;
       }
-      Serial.println("Suche: Smart Meter gefunden"); return;
+      Serial.printf("Suche: Smart Meter gefunden (%s)\n", ZAEHLER_ART[art]); return;
     }
-    if (art != 1) return;
+    if (was != 1) return;
     antworten++;
     Fund &f = tmp[anz++];
     snprintf(f.host, sizeof f.host, "%s", host);
@@ -688,14 +721,16 @@ static void sucheSpeicher() {
     char ip[16]; snprintf(ip, sizeof ip, "%d.%d.%d.%d", ich[0], ich[1], ich[2], offen[i]);
     aufnehmen("", ip);
   }
+  // Smart Meter übernehmen, bevor die Suche als fertig gilt; ohne eindeutigen Fund bleibt der
+  // bisherige Eintrag stehen, bei mehreren tippt der Nutzer den richtigen an
+  sperren(); int zw = waehleZaehler(zf, zanz, ein.zaehler);
+  if (zw >= 0) snprintf(ein.zaehler, sizeof ein.zaehler, "%s", zf[zw].ip);
+  freigeben();
+  if (zw >= 0) einstSichern();
   sperren();
   memcpy(lage.funde, tmp, sizeof(Fund) * anz); lage.fundAnz = anz; lage.sucheLaeuft = false;
-  snprintf(lage.zaehlerFund, sizeof lage.zaehlerFund, "%s", zfund);
   lage.sucheMdns = n; lage.suchePort = k; lage.sucheAntwort = antworten;
   freigeben();
-  // Smart Meter gleich übernehmen (es gibt höchstens einen je Haushalt);
-  // ohne Fund bleibt ein früher eingetragener stehen
-  if (zfund[0]) { sperren(); snprintf(ein.zaehler, sizeof ein.zaehler, "%s", zfund); freigeben(); einstSichern(); }
   sucheFertig = true; listeNeu = true;
   Serial.printf("Suche: %d Speicher gefunden\n", anz);
 }
@@ -1445,7 +1480,8 @@ void loop() {
     if (w & W_SICHERN) einstSichern();
     if (w & W_SCAN) { sperren(); lage.scanLaeuft = true; freigeben(); anfrage(A_SCAN); }
     if (w & W_VERBINDEN) anfrage(A_VERBINDEN);
-    if (w & W_SUCHE) { sperren(); lage.sucheLaeuft = true; lage.fundAnz = 0; freigeben(); anfrage(A_SUCHE); }
+    if (w & W_SUCHE) { sperren(); lage.sucheLaeuft = true; lage.fundAnz = lage.zfundAnz = 0; freigeben(); anfrage(A_SUCHE); }
+    if (w & W_ZAEHLER) zaehlerZeit = 0;                              // Wert des vorigen Zählers gilt nicht mehr
     if (w & W_GERAET) { sperren(); lage.w.leeren(); freigeben(); letzteOk = 0; }
     if (w & W_ZONE) anfrage(A_ZEIT);
     if (w & W_HELL) lichtJetzt = -1;
@@ -1498,7 +1534,7 @@ void loop() {
       // Speicher schon bekannt (z. B. beim Flashen aus der App mitgegeben): gleich zum Fluss
       if (!ein.ip[0]) {
         ui.einrichtung = true;
-        sperren(); lage.sucheLaeuft = true; lage.fundAnz = 0; freigeben();
+        sperren(); lage.sucheLaeuft = true; lage.fundAnz = lage.zfundAnz = 0; freigeben();
         anfrage(A_SUCHE); ui.gehe(S_SPEICHER);
       } else { ui.einrichtung = false; ui.gehe(S_FLUSS); }
     } else ui.zeigeMeldung(T(T_VERB_FEHLER), true);
@@ -1513,8 +1549,12 @@ void loop() {
   // „Meine Anlage“. Bei mehreren wählt man selbst (Eugen 6.12.).
   {
     static uint32_t fundSeit = 0;
-    sperren(); int n = lage.fundAnz; Fund f0 = lage.funde[0]; bool laeuft = lage.sucheLaeuft; freigeben();
-    if (ui.einrichtung && ui.seite == S_SPEICHER && n >= 1 && !laeuft) {
+    sperren(); int n = lage.fundAnz; Fund f0 = lage.funde[0]; bool laeuft = lage.sucheLaeuft;
+    // Mehrere Smart Meter und noch keiner gewählt: warten, bis einer angetippt ist
+    bool offen = lage.zfundAnz > 1;
+    for (int i = 0; i < lage.zfundAnz; i++) if (!strcmp(lage.zfunde[i].ip, ein.zaehler)) offen = false;
+    freigeben();
+    if (ui.einrichtung && ui.seite == S_SPEICHER && n >= 1 && !laeuft && !offen) {
       if (!fundSeit) fundSeit = jetzt;
       else if (jetzt - fundSeit > 3000 && n == 1) {
         snprintf(ein.ip, sizeof ein.ip, "%s", f0.ip); snprintf(ein.host, sizeof ein.host, "%s", f0.host);
