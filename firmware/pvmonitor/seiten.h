@@ -99,6 +99,8 @@ static const unsigned VERLAUF_ALT = (unsigned)__builtin_offsetof(Verlauf, soc);
 
 struct Einst {
   char ssid[33] = "", pass[65] = "", ip[16] = "", host[48] = "", produkt[32] = "";
+  // Weitere Speicher, deren Werte dazugerechnet werden (Eugen 17.12.)
+  Fund mehr[SP_MAX - 1] = {}; int mehrAnz = 0;
   char plz[6] = "";                      // Postleitzahl für Sonnenauf- und -untergang
   char zaehler[16] = "";                 // IP des Smart Meters (Zendure, Shelly, EcoTracker), leer = keiner
   int peaks[4] = {200, 200, 200, 200};
@@ -114,6 +116,8 @@ struct Einst {
 
 struct Lage {
   Werte w;
+  Werte einzel[SP_MAX];                  // bei mehreren: jeder Speicher für sich (Zustand), .da = antwortet gerade
+  int spDa = 1;                          // so viele der gewählten Speicher antworten gerade
   int alterS = -1;                       // Sekunden seit dem letzten Bericht, -1 = noch keiner
   bool uhr = false; int hh = 0, mm = 0, ss = 0;
   int monat = 0, tag = 0;                // Datum (für die Weihnachtsmütze im Dezember)
@@ -145,7 +149,7 @@ struct Lage {
 enum KnopfId {
   K_PILLE = 1, K_PUNKT, K_NETZ, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_ZONE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -221,6 +225,8 @@ static void ikone(Leinwand &L, const float *ik, float dx, float dy, float s, flo
 
 struct Oberflaeche {
   Seite seite = S_FLUSS;
+  int zustNr = 0, zustAnz = 1;           // Zustand: gezeigte Seite (bei mehreren Speichern 0 = Gesamt) und Zahl der Seiten
+  int zustModul = -1;                    // angetipptes Akkumodul, -1 = Übersicht
   int verlTag = 0;                       // Verlauf: 0 = heute, 1 = gestern … 6
   int resetScharf = 0;                   // Zurücksetzen: 1/2 = erster Tipp erfolgt, zweiter löst aus
   Knopf kn[96]; int knAnz = 0;
@@ -245,7 +251,7 @@ struct Oberflaeche {
   void knopf(float x, float y, float w, float h, uint8_t id, int arg = 0) {
     if (knAnz < 96) kn[knAnz++] = {(int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h, id, (int16_t)arg};
   }
-  void gehe(Seite s) { if (s == S_VERLAUF && seite != S_VERLAUF) verlTag = 0; seite = s; neu = true; }
+  void gehe(Seite s) { if (seite != S_ZUSTAND || s != S_ZUSTAND) zustModul = -1; if (s == S_VERLAUF && seite != S_VERLAUF) verlTag = 0; seite = s; neu = true; }
 
   // ===================== gemeinsame Teile =====================
   bool tabs = false;                  // Reiterleiste eingeblendet (setzt die Hardware)
@@ -526,12 +532,16 @@ struct Oberflaeche {
       char name[40]; produktName(w.produkt[0] ? w.produkt : e->produkt, name, sizeof name);
       char *rest = strchr(name, ' ');
       if (rest) *rest++ = 0;
+      // Mehrere Speicher: statt des Modells ihre Zahl; fehlt einer, steht das vor jedem anderen Hinweis
+      char mz[32]; int soll = g.demo ? 1 : 1 + e->mehrAnz; bool fehlt = soll > 1 && g.spDa < soll;
+      if (soll > 1) { if (fehlt) snprintf(mz, sizeof mz, T(T_N_VON_M), g.spDa, soll); else snprintf(mz, sizeof mz, T(T_N_SPEICHER), soll); rest = mz; }
       float tpk = tempC(w.pk[P_MAXTEMP]);
       int hinweis = (w.n(F_ISERR) || w.n(F_FAULT) >= SCHWELLE_FAULTLEVELSTOERUNGAB) ? T_DEV_ERR
                   : w.n(F_HEAT) ? T_DEV_HEAT : (!isnan(tpk) && tpk < 0) ? T_DEV_COLD
                   : w.n(F_DERATE) ? T_DEV_DERATE : -1;
       L.text(AX(167), AY(139), name, S150, C_TEXT, 1);
-      if (hinweis >= 0) L.text(AX(167), AY(154), T(hinweis), R140, C_TEXT, 1);
+      if (fehlt) L.text(AX(167), AY(154), mz, R140, C_WARN, 1);
+      else if (hinweis >= 0) L.text(AX(167), AY(154), T(hinweis), R140, C_TEXT, 1);
       else if (rest) L.text(AX(167), AY(154), rest, R140, C_MUTED, 1);
       wlanBalken(L, AX(204), AY(141.1f), rssiStufe((int)w.n(F_RSSI)), 0.8f, false);
     }
@@ -589,7 +599,7 @@ struct Oberflaeche {
     L.text(AX(216), AY(224), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_MUTED);
     fmtW(b, sizeof b, f.batW); wertFest(L, AX(216), AY(248), b, S261, S233, f.batW > 2 ? C_BAT : C_MUTED, false);
     // Unter der Akkuleistung: wie lange noch
-    int cap = kapazitaet(w);
+    int cap = kapazitaet(w, g);
     char unten[64], kw[16];
     fmtKomma(kw, sizeof kw, cap * f.soc / 100 / 1000, 2);
     snprintf(unten, sizeof unten, T(T_GESPEICHERT_FMT), kw);
@@ -629,9 +639,13 @@ struct Oberflaeche {
     int h = min / 60, mi = min % 60;
     if (h) snprintf(b, n, T(hm), h, mi); else snprintf(b, n, T(m), mi);
   }
-  int kapazitaet(const Werte &w) {
-    if (e->cap > 0) return e->cap;
-    return w.n(F_PACKNUM) > 0 ? (int)w.f[F_PACKNUM] * 1920 : 0;
+  // Größe in Wh. Eingetragen ist die ganze Anlage: ein einzelner Speicher (oder der Rest, wenn einer
+  // nicht antwortet) bekommt seinen Anteil. Ohne Eintrag aus den erkannten Akkumodulen.
+  int kapazitaet(const Werte &w, const Lage &g) {
+    if (e->cap <= 0) return w.wh;
+    float alle = 0;
+    if (e->mehrAnz && !g.demo) for (int i = 0; i <= e->mehrAnz; i++) alle += g.einzel[i].wh;
+    return alle > 0 && w.wh > 0 ? (int)lroundf(e->cap * w.wh / alle) : e->cap;
   }
   // Bereich, den ein Draht samt Strichen braucht (für das Teil-Neuzeichnen)
   static void drahtRahmen(const Draht &d, int &x, int &y, int &w, int &h) {
@@ -725,103 +739,191 @@ struct Oberflaeche {
     fe = k && Leinwand::einheitAb(v) > 0 ? k : &f;
     return true;
   }
-  void zustand(Leinwand &L, const Lage &g) {
-    const Werte &w = g.w;
-    kopf(L, g);
-    if (!w.da) { L.text(240, 250, T(g.alterS < 0 ? T_WARTE : T_KEINE_DATEN), R180, C_MUTED, 1); reiter(L); return; }
-    Fluss f = rechneFluss(w);
-    char kopf[64]; Zeile z[6]; int n;
-    float x0 = 12, bw = (456 - 12) / 2.0f, y = 52;   // Rand zum Display 12 statt 20 (Eugen 13.12.)
-    // Grenzen statt PV-Eingänge (die stehen im Flussdiagramm, Eugen 25.11.)
-    n = 0;
-    z[n].l = T(T_LADEN_BIS);
-    if (w.hat(F_SOCSET)) snprintf(z[n].v, 24, "%d %%", (int)(w.f[F_SOCSET] / 10)); else snprintf(z[n].v, 24, "–");
-    z[n++].c = C_TEXT;
-    z[n].l = T(T_ENTLADEN_BIS);
-    if (w.hat(F_MINSOC)) snprintf(z[n].v, 24, "%d %%", (int)(w.f[F_MINSOC] / 10)); else snprintf(z[n].v, 24, "–");
-    z[n++].c = C_TEXT;
-    z[n].l = T(T_MAX_LADEN); fmtW(z[n].v, 24, w.hat(F_CHGMAX) ? w.f[F_CHGMAX] : NAN); z[n++].c = C_TEXT;
-    z[n].l = T(T_MAX_ABGABE); fmtW(z[n].v, 24, w.hat(F_INVMAX) ? w.f[F_INVMAX] : NAN); z[n++].c = C_TEXT;
-    float h1 = zKarte(L, x0, y, bw, T(T_GRENZEN), z, n, sprache == 1 ? "\xD0\xBC\xD0\x92" : "mV");
-    // Akku
-    int packs = (int)w.n(F_PACKNUM), cap = kapazitaet(w);
-    if (sprache == 1) snprintf(kopf, sizeof kopf, "АКБ · %d %s", packs, ruZahl(packs, "блок", "блока", "блоков"));
-    else if (sprache == 2) snprintf(kopf, sizeof kopf, "Battery · %d pack%s", packs, packs == 1 ? "" : "s");
-    else if (sprache == 3) snprintf(kopf, sizeof kopf, "Batterie · %d pack%s", packs, packs == 1 ? "" : "s");
-    else if (sprache == 4) snprintf(kopf, sizeof kopf, "Batería · %d pack%s", packs, packs == 1 ? "" : "s");
-    else snprintf(kopf, sizeof kopf, "Akku · %d Pack%s", packs, packs == 1 ? "" : "s");
-    n = 0; char t[24];
-    z[n].l = T(T_GESPEICHERT); fmtKomma(t, sizeof t, cap * f.soc / 100000.0f, 2);
-    snprintf(z[n].v, 24, "%s %s", t, T(T_KWH)); z[n++].c = C_TEXT;
-    float volt = !isnan(w.pk[P_TOTALVOL]) && w.pk[P_TOTALVOL] ? w.pk[P_TOTALVOL] : w.f[F_BATVOLT];
-    z[n].l = T(T_PACKSPANNUNG);
-    if (isnan(volt)) snprintf(z[n].v, 24, "–"); else { fmtKomma(t, sizeof t, volt / UM_SPANNUNGTEILER, 2); snprintf(z[n].v, 24, "%s V", t); }
-    z[n++].c = C_TEXT;
-    z[n].l = T(T_AKKUSTROM);
-    if (isnan(w.pk[P_BATCUR])) snprintf(z[n].v, 24, "–");
-    else {
-      float roh = w.pk[P_BATCUR]; if (roh > UM_VORZEICHEN16BITGRENZE) roh -= UM_VORZEICHEN16BITABZUG;
-      fmtKomma(t, sizeof t, roh / UM_STROMTEILER, 1); snprintf(z[n].v, 24, "%s A", t);
-    }
-    z[n++].c = C_TEXT;
-    // Störung (Eugen 4.12.): Stufe 1 ist bei vielen Geräten der Normalzustand
-    if (w.hat(F_FAULT) || w.hat(F_ISERR)) {
-      int stufe = (int)w.n(F_FAULT);
-      bool stoer = w.n(F_ISERR) > 0 || stufe >= SCHWELLE_FAULTLEVELSTOERUNGAB;
-      // Stufe 2 ohne is_error: Bedeutung unklar (9.12. bei laufendem Gerät nach Kalibrierung) → gelb, kein Alarm
-      bool hinw = !stoer && stufe >= SCHWELLE_FAULTLEVELHINWEISAB;
-      z[n].l = T(T_DEV_ERR);
-      if ((stoer || hinw) && stufe >= 2) snprintf(z[n].v, 24, T(T_STUFE), stufe);
-      else snprintf(z[n].v, 24, "%s", T(stoer ? T_JA : stufe == 1 ? T_KEINE_STUFE1 : T_KEINE));
-      z[n++].c = stoer ? C_WARN : hinw ? C_SOLAR : C_OK;
-    }
-    float h2 = zKarte(L, x0 + bw + 12, y, bw, kopf, z, n, sprache == 1 ? "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87" : "kWh");
-    y += fmaxf(h1, h2) + 12;
-    // Zellen
-    n = 0;
-    float mx = w.pk[P_MAXVOL], mn = w.pk[P_MINVOL];
-    z[n].l = T(T_HOECHSTE); if (isnan(mx)) snprintf(z[n].v, 24, "–"); else { fmtKomma(t, sizeof t, mx / 100, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
-    z[n].l = T(T_NIEDRIGSTE); if (isnan(mn)) snprintf(z[n].v, 24, "–"); else { fmtKomma(t, sizeof t, mn / 100, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
-    z[n].l = T(T_SPREIZUNG);
-    if (isnan(mx) || isnan(mn) || mx <= 0) { snprintf(z[n].v, 24, "–"); z[n].c = C_TEXT; }
-    else {
-      int sp = (int)lroundf(mx - mn);
-      snprintf(z[n].v, 24, "%d %s", sp * 10, sprache == 1 ? "мВ" : "mV");
-      z[n].c = sp <= 3 ? C_OK : sp <= 7 ? C_TEXT : C_WARN;
-    }
+  // Ein einzelnes Akkumodul: nur, was das Modul selbst meldet
+  void zustandModul(Leinwand &L, const Lage &g, const Werte &w, int nr, float y) {
+    const Pack &p = w.pack[nr]; Zeile z[6]; int n = 0; char t[24], kopf[64];
+    const float x0 = 12, bw = (456 - 12) / 2.0f;
+    const char *eL = sprache == 1 ? "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87" : "kWh", *eR = sprache == 1 ? "\xD0\xBC\xD0\x92" : "mV";
+    float wh = p.wh; if (e->cap > 0 && w.wh > 0) wh = kapazitaet(w, g) * (float)p.wh / w.wh;
+    fmtKomma(t, sizeof t, wh / 1000, 2); snprintf(kopf, sizeof kopf, "%s · %s %s", T(T_AKKU), t, T(T_KWH));
+    auto strich = [&](int i, float v) { if (isnan(v)) snprintf(z[i].v, 24, "–"); return !isnan(v); };
+    z[n].l = T(T_LADESTAND); if (strich(n, p.v[P_SOC])) snprintf(z[n].v, 24, "%d %%", (int)p.v[P_SOC]); z[n++].c = C_TEXT;
+    z[n].l = T(T_GESPEICHERT); if (strich(n, p.v[P_SOC])) { fmtKomma(t, sizeof t, wh * p.v[P_SOC] / 100000, 2); snprintf(z[n].v, 24, "%s %s", t, T(T_KWH)); } z[n++].c = C_TEXT;
+    z[n].l = T(T_LEISTUNG); fmtW(z[n].v, 24, p.v[P_POWER]); z[n++].c = C_TEXT;
+    z[n].l = T(T_PACKSPANNUNG); if (strich(n, p.v[P_TOTALVOL])) { fmtKomma(t, sizeof t, p.v[P_TOTALVOL] / UM_SPANNUNGTEILER, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
+    float a = p.v[P_BATCUR]; if (a > UM_VORZEICHEN16BITGRENZE) a -= UM_VORZEICHEN16BITABZUG;
+    z[n].l = T(T_AKKUSTROM); if (strich(n, a)) { fmtKomma(t, sizeof t, a / UM_STROMTEILER, 1); snprintf(z[n].v, 24, "%s A", t); } z[n++].c = C_TEXT;
+    zKarte(L, x0, y, bw, kopf, z, n, eL);
+    n = 0; float mx = p.v[P_MAXVOL], mn = p.v[P_MINVOL];
+    z[n].l = T(T_HOECHSTE); if (strich(n, mx)) { fmtKomma(t, sizeof t, mx / 100, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
+    z[n].l = T(T_NIEDRIGSTE); if (strich(n, mn)) { fmtKomma(t, sizeof t, mn / 100, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
+    z[n].l = T(T_SPREIZUNG); z[n].c = C_TEXT;
+    if (strich(n, mx - mn)) { int s = (int)lroundf(mx - mn); snprintf(z[n].v, 24, "%d %s", s * 10, eR); z[n].c = s <= 3 ? C_OK : s <= 7 ? C_TEXT : C_WARN; }
     n++;
-    int zellen = 0;
-    if (!isnan(mx) && !isnan(mn) && !isnan(w.pk[P_TOTALVOL]) && mx + mn > 0) zellen = (int)lroundf(w.pk[P_TOTALVOL] / ((mx + mn) / 2));
-    if (zellen >= 4 && zellen <= 32) { char r[32]; snprintf(r, sizeof r, T(T_IN_REIHE), zellen); snprintf(kopf, sizeof kopf, "%s · %s", T(T_ZELLEN), r); }
-    else snprintf(kopf, sizeof kopf, "%s", T(T_ZELLEN));
-    float h3 = zKarte(L, x0, y, bw, kopf, z, n, sprache == 1 ? "\xD0\xBC\xD0\x92" : "mV");
-    // Temperatur
-    n = 0;
-    float te = tempC(w.f[F_TEMP]), tp = tempC(w.pk[P_MAXTEMP]);
-    z[n].l = T(T_WECHSELRICHTER); if (isnan(te)) snprintf(z[n].v, 24, "– °C"); else snprintf(z[n].v, 24, "%d °C", (int)lroundf(te)); z[n++].c = C_TEXT;
-    z[n].l = T(T_AKKU); if (isnan(tp)) snprintf(z[n].v, 24, "– °C"); else snprintf(z[n].v, 24, "%d °C", (int)lroundf(tp)); z[n++].c = C_TEXT;
-    if (w.hat(F_FANMODE) || w.hat(F_FANSPEED)) {
-      z[n].l = T(T_LUEFTER);
-      if (w.n(F_FANSPEED) > 0) snprintf(z[n].v, 24, T(T_STUFE), (int)w.f[F_FANSPEED]); else snprintf(z[n].v, 24, "%s", T(T_AUS));
-      z[n++].c = C_TEXT;
-    } else if (w.hat(F_HEAT)) {
-      z[n].l = T(T_HEIZUNG); snprintf(z[n].v, 24, "%s", T(w.f[F_HEAT] ? T_AN : T_AUS));
-      z[n++].c = w.f[F_HEAT] ? C_WARN : C_TEXT;
+    float h = zKarte(L, x0 + bw + 12, y, bw, T(T_ZELLEN), z, n, eR);
+    n = 0; float te = tempC(p.v[P_MAXTEMP]);
+    z[n].l = T(T_AKKU); if (isnan(te)) snprintf(z[n].v, 24, "– °C"); else snprintf(z[n].v, 24, "%d °C", (int)lroundf(te)); z[n++].c = C_TEXT;
+    if (!isnan(p.v[P_HEIZ])) { z[n].l = T(T_HEIZUNG); snprintf(z[n].v, 24, "%s", T(p.v[P_HEIZ] ? T_AN : T_AUS)); z[n++].c = p.v[P_HEIZ] ? C_WARN : C_TEXT; }
+    zKarte(L, x0 + bw + 12, y + h + 12, bw, T(T_TEMPERATUR), z, n, eR);
+  }
+  // Name eines Moduls; kennt die Seriennummer keinen, „Akku 2“
+  void modulName(const Werte &w, int nr, char *t, int max) {
+    const char *m = nr < w.packs ? packModell(w.pack[nr].sn, w.pack[nr].v[P_TYP], w.produkt) : "";
+    if (*m) snprintf(t, max, "%s", m);
+    else if (w.packs > 1) snprintf(t, max, "%s %d", T(T_AKKU), nr + 1);
+    else snprintf(t, max, "%s", T(T_AKKU));
+  }
+  void kwhText(float wh, char *t, int max) { char z[16]; fmtKomma(z, sizeof z, wh / 1000, 2); snprintf(t, max, "%s %s", z, T(T_KWH)); }
+  // Zeile der Geräteliste: Symbol, Name, Ladebalken, Prozent, darunter zwei Angaben
+  struct ZListe { char name[40], klein[48], status[48]; float soc; uint16_t c; int8_t arg; };
+  void listenZeile(Leinwand &L, const ZListe &z, float y, float rh, float x, bool ast, bool letzte) {
+    const float m = y + rh / 2; const bool eng = rh < 48;                // ab fünf Modulen einzeilig
+    if (ast) { L.flaeche(34, (int)y, 2, (int)(letzte ? rh / 2 + 1 : rh), C_LINE3); L.flaeche(34, (int)m, 14, 2, C_LINE3); }
+    ikone(L, IK_AKKU, x, m - 13, 1.0f, 2.0f, isnan(z.soc) ? C_MUTED : C_BAT);
+    const float tx = x + 36, bx = 236, bw = eng ? 70 : 104, by = eng ? m - 4 : m - 5;
+    L.text(tx, eng ? m + 6 : m - 4, z.name, S160, C_TEXT);
+    if (!isnan(z.soc)) {
+      L.rund(bx, by, bw, 8, 4, C_BATLN); if (z.soc > 0) L.rund(bx, by, fmaxf(8, bw * klemm(z.soc, 0, 100) / 100), 8, 4, C_BAT);
+      char t[12]; snprintf(t, sizeof t, "%d %%", (int)z.soc); L.text(456, eng ? m + 6 : m - 4, t, S180, C_TEXT, 2, true);
     }
-    float h4 = zKarte(L, x0 + bw + 12, y, bw, T(T_TEMPERATUR), z, n, sprache == 1 ? "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87" : "kWh");
-    y += fmaxf(h3, h4) + 12;
-    // Untere Karte: Modus, Ausgangslimit, WLAN
-    L.karte(x0, y, 456, 62, 12, C_CARD, C_LINE2);
-    const char *modus = w.n(F_ACMODE) == 1 ? T(T_MODUS_NETZ) : w.n(F_ACMODE) == 2 ? T(T_MODUS_HAUS) : "–";
-    L.text(x0 + 12, y + 24, T(T_MODUS), R140, C_MUTED);
-    L.text(x0 + 12, y + 49, modus, S180, C_TEXT);
-    char v[24];
-    L.text(x0 + 278, y + 24, T(T_AUSGANGSLIMIT), R140, C_MUTED, 2);
-    fmtW(v, sizeof v, w.hat(F_OUTLIMIT) ? w.f[F_OUTLIMIT] : NAN); L.text(x0 + 278, y + 49, v, S180, C_TEXT, 2, true);
-    // Der Verlust steht seit 25.11. nicht mehr im Diagramm, sondern hier.
-    L.text(x0 + 444, y + 24, T(T_VERLUST), R140, C_MUTED, 2);
-    if (!isnan(f.verlust)) { char z[16]; fmtW(z, sizeof z, f.verlust); snprintf(v, sizeof v, "\xE2\x88\x92%s", z); } else snprintf(v, sizeof v, "–");
-    L.text(x0 + 444, y + 49, v, S180, C_TEXT, 2, true);
+    auto es = Leinwand::einheitSchrift; Leinwand::einheitSchrift = nullptr;   // Nebenzeile: Einheiten nicht verkleinern
+    if (eng) L.text(400, m + 5, z.status, R130, z.c, 2);
+    else {
+      const Schrift *f = &R150; const float platz = 456 - tx - 12;
+      if (L.breite(z.klein, *f) + L.breite(z.status, *f) > platz) f = &R140;
+      if (L.breite(z.klein, *f) + L.breite(z.status, *f) > platz) f = &R130;
+      const float u = m + (rh < 60 ? 15 : 18);
+      L.text(tx, u, z.klein, *f, C_MUTED); L.text(456, u, z.status, *f, z.c, 2);
+    }
+    Leinwand::einheitSchrift = es;
+    if (z.arg >= 0) knopf(12, y, 456, rh, K_MODUL, z.arg);
+  }
+  // Karte mit zwei Spalten Beschriftung/Wert
+  void werteKarte(Leinwand &L, float y, const Zeile *z, int n) {
+    L.karte(12, y, 456, 16 + (n + 1) / 2 * 32, 12, C_CARD, C_LINE2);
+    for (int i = 0; i < n; i++) {
+      const float x0 = i % 2 ? 252 : 24, x1 = i % 2 ? 456 : 228, zy = y + 8 + i / 2 * 32;
+      if (i > 1) L.flaeche((int)x0, (int)zy, (int)(x1 - x0), 1, C_LINE);
+      const float platz = x1 - x0 - 8 - L.breite(z[i].v, S160, true);
+      L.text(x0, zy + 21, z[i].l, L.breite(z[i].l, R140) <= platz ? R140 : R130, C_MUTED);
+      L.text(x1, zy + 21, z[i].v, S160, z[i].c, 2, true);
+    }
+  }
+  // Eine Karte = ein Gerät: oben der Wechselrichter, darunter alle seine Akkumodule, eingebaute wie
+  // angesteckte (Eugen 17.12.). Ein Modul antippen zeigt seine Einzelwerte. Bei mehreren Speichern blättert
+  // man im Kreis: Gesamt (je Speicher eine Zeile), dann jedes Gerät.
+  void zustand(Leinwand &L, const Lage &g) {
+    kopf(L, g);
+    const int anzSp = g.demo ? 1 : 1 + e->mehrAnz;
+    zustAnz = anzSp > 1 ? 1 + anzSp : 1;
+    if (zustNr >= zustAnz || zustNr < 0) zustNr = 0;
+    const int sp = anzSp > 1 ? zustNr - 1 : 0;                            // -1 = Gesamt
+    const Werte &w = anzSp > 1 && sp >= 0 ? g.einzel[sp] : g.w;
+    if (sp < 0 || zustModul >= w.packs || !w.da) zustModul = -1;
+    char t[72], nm[40]; float y = 52;
+    auto geraet = [&](int i, char *ziel, int max) {
+      const Werte &x = anzSp > 1 ? g.einzel[i] : g.w;
+      produktName(x.produkt[0] ? x.produkt : !i ? e->produkt : e->mehr[i - 1].produkt, ziel, max);
+    };
+    auto pfeil = [&](bool rechts) {
+      float x = rechts ? 422 : 58, d = rechts ? 8 : -8; float p[6] = {x, 56, x + d, 64, x, 72};
+      L.polylinie(p, 3, 2.5f, C_MUTED2, false);
+    };
+    if (zustModul >= 0) {                                                 // Einzelwerte eines Moduls, Pfeil = zurück
+      modulName(w, zustModul, nm, sizeof nm);
+      if (w.packs > 1 && strncmp(nm, T(T_AKKU), strlen(T(T_AKKU)))) { char v[32]; snprintf(v, sizeof v, T(T_MODUL_N), zustModul + 1, w.packs); snprintf(t, sizeof t, "%s · %s", nm, v); }
+      else snprintf(t, sizeof t, "%s", nm);
+      L.text(240, 70, t, S150, C_TEXT, 1); pfeil(false);
+      knopf(12, 44, 456, 42, K_MODUL, -1);
+      zustandModul(L, g, w, zustModul, 88); reiter(L); return;
+    }
+    if (anzSp > 1 && g.w.da) {
+      const bool weg = sp < 0 ? g.spDa < anzSp : !w.da;
+      if (sp < 0) { snprintf(nm, sizeof nm, T(weg ? T_N_VON_M : T_N_SPEICHER), weg ? g.spDa : anzSp, anzSp); snprintf(t, sizeof t, "%s · %s", T(T_GESAMT), nm); }
+      else if (weg) { geraet(sp, nm, sizeof nm); snprintf(t, sizeof t, "%s", nm); }       // sonst steht der Name schon in der Karte
+      else { snprintf(nm, sizeof nm, T(T_N_VON_M), sp + 1, anzSp); snprintf(t, sizeof t, "%s %s", T(T_SPEICHER), nm); }
+      L.text(240, 70, t, S150, weg ? C_WARN : C_TEXT, 1); pfeil(false); pfeil(true);
+      knopf(12, 44, 110, 42, K_ZUST_SP, -1); knopf(358, 44, 110, 42, K_ZUST_SP, 1);
+      y = 88;
+    }
+    if (!w.da) { L.text(240, 250, T(g.alterS < 0 ? T_WARTE : T_KEINE_DATEN), R180, C_MUTED, 1); reiter(L); return; }
+
+    const Fluss f = rechneFluss(w);
+    ZListe z[PACK_MAX]; int n = 0; float kopfH;
+    // Störung: Stufe 1 ist bei vielen Geräten der Normalzustand, Stufe 2 ohne is_error nur ein Hinweis (gelb)
+    auto stoerung = [&](const Werte &x, char *ziel, int max, uint16_t &c) {
+      const int stufe = (int)x.n(F_FAULT); c = C_WARN;
+      if (x.n(F_ISERR) > 0 || stufe >= SCHWELLE_FAULTLEVELSTOERUNGAB || stufe >= SCHWELLE_FAULTLEVELHINWEISAB) {
+        if (!(x.n(F_ISERR) > 0) && stufe < SCHWELLE_FAULTLEVELSTOERUNGAB) c = C_SOLAR;
+        if (stufe >= 2) { char v[24]; snprintf(v, sizeof v, T(T_STUFE), stufe); snprintf(ziel, max, "%s: %s", T(T_DEV_ERR), v); }
+        else snprintf(ziel, max, "%s", T(T_DEV_ERR));
+        return true;
+      }
+      if (x.n(F_DERATE)) { c = C_SOLAR; snprintf(ziel, max, "%s", T(T_DEV_DERATE)); return true; }
+      return false;
+    };
+    char wert[24];
+    if (sp < 0) {                                                         // Gesamt: je Speicher eine Zeile
+      kopfH = 4;
+      for (int i = 0; i < anzSp; i++) {
+        const Werte &x = g.einzel[i]; ZListe &r = z[n++];
+        geraet(i, nm, sizeof nm); snprintf(r.name, sizeof r.name, "%s", !strncmp(nm, "SolarFlow ", 10) ? nm + 10 : nm);
+        r.arg = 100 + i; r.klein[0] = 0; r.soc = x.da ? x.f[F_SOC] : NAN;
+        if (x.wh) kwhText(kapazitaet(x, g), r.klein, sizeof r.klein);
+        if (x.packs > 1) { char v[24]; snprintf(v, sizeof v, T(T_N_MODULE), x.packs); size_t l = strlen(r.klein); snprintf(r.klein + l, sizeof r.klein - l, " · %s", v); }
+        if (!x.da) { r.c = C_WARN; snprintf(r.status, sizeof r.status, "%s", T(T_KEINE_DATEN)); }
+        else if (!stoerung(x, r.status, sizeof r.status, r.c)) {
+          const Fluss q = rechneFluss(x); r.c = C_MUTED; fmtW(wert, sizeof wert, q.batW);
+          if (q.batZustand) snprintf(r.status, sizeof r.status, T(q.batZustand == 1 ? T_LAEDT_W : T_ENTLAEDT_W), wert);
+          else snprintf(r.status, sizeof r.status, "%s", T(T_RUHT));
+        }
+      }
+    } else {                                                              // ein Gerät mit seinen Modulen
+      kopfH = 66;
+      const float wh = kapazitaet(w, g);
+      for (int i = 0; i < (w.packs ? w.packs : 1); i++) {
+        ZListe &r = z[n++]; modulName(w, i, r.name, sizeof r.name); r.status[0] = r.klein[0] = 0; r.c = C_TEXT;
+        if (!w.packs) { r.soc = w.f[F_SOC]; r.arg = -1; if (wh > 0) kwhText(wh, r.klein, sizeof r.klein); continue; }
+        const Pack &p = w.pack[i]; r.arg = (int8_t)i; r.soc = isnan(p.v[P_SOC]) && w.packs == 1 ? w.f[F_SOC] : p.v[P_SOC];
+        kwhText(w.wh > 0 ? wh * p.wh / w.wh : p.wh, r.klein, sizeof r.klein);
+        const float tp = tempC(p.v[P_MAXTEMP]); size_t l = strlen(r.klein);
+        if (!isnan(tp)) snprintf(r.klein + l, sizeof r.klein - l, " · %d °C", (int)lroundf(tp));
+        const float mx = p.v[P_MAXVOL], mn = p.v[P_MINVOL];
+        if (mx > 0 && mn > 0) {
+          const int s = (int)lroundf(mx - mn); const char *mv = sprache == 1 ? "мВ" : "mV";
+          if (w.packs > 4) snprintf(r.status, sizeof r.status, "%d %s", s * 10, mv); else snprintf(r.status, sizeof r.status, "%s %d %s", T(T_SPREIZUNG), s * 10, mv);
+          r.c = s <= 3 ? C_OK : s <= 7 ? C_TEXT : C_WARN;
+        }
+      }
+    }
+    const float rh = n <= 3 ? 66 : n == 4 ? 50 : 40, h = kopfH + n * rh + 4;
+    L.karte(12, y, 456, h, 12, C_CARD, C_LINE2);
+    if (sp >= 0) {
+      geraet(sp, nm, sizeof nm); L.text(24, y + 29, nm, S200, C_TEXT);
+      const float te = tempC(w.f[F_TEMP]); uint16_t c; char st[48];
+      if (isnan(te)) snprintf(t, sizeof t, "%s", T(T_WECHSELRICHTER)); else snprintf(t, sizeof t, "%s · %d °C", T(T_WECHSELRICHTER), (int)lroundf(te));
+      if (!stoerung(w, st, sizeof st, c)) { st[0] = 0; c = C_OK; if (w.hat(F_FAULT) || w.hat(F_ISERR)) snprintf(st, sizeof st, "%s", T(T_KEINE_STOERUNG)); }
+      auto es = Leinwand::einheitSchrift; Leinwand::einheitSchrift = nullptr;
+      L.text(24, y + 53, t, R150, C_MUTED); L.text(456, y + 53, st, R150, c, 2);
+      Leinwand::einheitSchrift = es;
+    }
+    for (int i = 0; i < n; i++) {
+      const float ry = y + kopfH + i * rh;
+      if (i || sp >= 0) L.flaeche(sp >= 0 && i ? 58 : 24, (int)ry, sp >= 0 && i ? 398 : 432, 1, C_LINE);
+      listenZeile(L, z[i], ry, rh, sp >= 0 ? 54 : 24, sp >= 0, i == n - 1);
+    }
+    y += h + 12;
+    Zeile v[4]; int m = 0;
+    v[m].l = T(T_GESPEICHERT); if (w.hat(F_SOC) && kapazitaet(w, g) > 0) kwhText(kapazitaet(w, g) * f.soc / 100, v[m].v, 24); else snprintf(v[m].v, 24, "–"); v[m++].c = C_TEXT;
+    v[m].l = T(T_VERLUST); fmtW(v[m].v, 24, f.verlust); v[m++].c = C_TEXT;
+    if (sp < 0) { v[m].l = T(T_MAX_ABGABE); fmtW(v[m].v, 24, w.f[F_INVMAX]); v[m++].c = C_TEXT; }
+    else {
+      v[m].l = T(T_LADEBEREICH); v[m].c = C_TEXT;
+      if (w.hat(F_MINSOC) && w.hat(F_SOCSET)) snprintf(v[m].v, 24, "%d–%d %%", (int)(w.f[F_MINSOC] / 10), (int)(w.f[F_SOCSET] / 10)); else snprintf(v[m].v, 24, "–");
+      m++;
+    }
+    v[m].l = T(T_AUSGANGSLIMIT); fmtW(v[m].v, 24, w.f[F_OUTLIMIT]); v[m++].c = C_TEXT;
+    werteKarte(L, y, v, y + 80 <= 470 ? 4 : 2);                           // bei sechs Modulen bleibt nur Platz für eine Reihe
     reiter(L);
   }
 
@@ -981,10 +1083,12 @@ struct Oberflaeche {
       wertPille(L, bx, py, 0, t, da ? (ok ? C_BAT : C_WARN) : 0, !da && pflicht, !da && !pflicht, knopfArt);
     };
     char name[40]; produktName(e->produkt[0] ? e->produkt : g.w.produkt, name, sizeof name);
-    snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–");
+    bool alleDa = e->mehrAnz == 0 || g.demo || g.spDa > e->mehrAnz;
+    if (e->mehrAnz) { snprintf(name, sizeof name, T(alleDa ? T_N_SPEICHER : T_N_VON_M), alleDa ? 1 + e->mehrAnz : g.spDa, 1 + e->mehrAnz); snprintf(b, sizeof b, "%s", T(T_SPEICHER)); }
+    else snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–");
     L.text(24, y + 20, b, R140, C_MUTED);
     // Antippen sucht Speicher und Zähler zugleich
-    pille(18, y + 27, name, T(T_KEIN_SPEICHER), e->ip[0], g.alterS >= 0 && g.alterS <= 10, K_SP_AENDERN);
+    pille(18, y + 27, name, T(T_KEIN_SPEICHER), e->ip[0], alleDa && g.alterS >= 0 && g.alterS <= 10, K_SP_AENDERN);
     // Zähler rechts daneben, ebenfalls als Knopf: startet dieselbe Suche
     // (z. B. wenn später ein Zähler nachgerüstet wird)
     L.text(270, y + 20, T(T_ZAEHLER), R140, C_MUTED);
@@ -1160,7 +1264,7 @@ struct Oberflaeche {
     for (int i = 0; i <= n; i++) {
       float x = x0 + 12 + i * (fw + 8);
       if (i < n) { snprintf(b, sizeof b, T(T_MP_PV), i + 1); L.text(x, y + (pillen ? 44 : 46), b, R130, C_MUTED); snprintf(b, sizeof b, "%d", e->peaks[i]); }   // Einheit je Eingang (Eugen 6.12.)
-      else { L.text(x, y + (pillen ? 44 : 46), T(T_AKKU_WH), R130, C_MUTED); snprintf(b, sizeof b, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w)); }
+      else { L.text(x, y + (pillen ? 44 : 46), T(T_AKKU_WH), R130, C_MUTED); snprintf(b, sizeof b, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w, g)); }
       // grün = eingetragen bzw. aus der App, gelb = Vorgabe der Firmware (Eugen 14.12.)
       bool ges = i < n ? (e->gesetzt >> i) & 1 : e->cap > 0;
       if (pillen) wertPille(L, x, y + 50, fw, b, ges ? C_BAT : C_SOLAR, false, false, K_FELD, i < n ? i : 4);
@@ -1313,6 +1417,43 @@ struct Oberflaeche {
   }
 
   // ===================== Speicher suchen =====================
+  // Platz eines gewählten Speichers: 0 = erster, 1.. = weitere, -1 = nicht gewählt
+  int spNr(const char *ip) const {
+    if (!ip[0]) return -1;
+    if (!strcmp(e->ip, ip)) return 0;
+    for (int i = 0; i < e->mehrAnz; i++) if (!strcmp(e->mehr[i].ip, ip)) return i + 1;
+    return -1;
+  }
+  void spWeg(int nr) {
+    if (nr == 0) {
+      if (!e->mehrAnz) { e->ip[0] = e->host[0] = e->produkt[0] = 0; return; }
+      snprintf(e->ip, sizeof e->ip, "%s", e->mehr[0].ip); snprintf(e->host, sizeof e->host, "%s", e->mehr[0].host);
+      snprintf(e->produkt, sizeof e->produkt, "%s", e->mehr[0].produkt); nr = 1;
+    }
+    for (int i = nr; i < e->mehrAnz; i++) e->mehr[i - 1] = e->mehr[i];
+    e->mehrAnz--;
+  }
+  void spDazu(const Fund &f) {
+    if (!e->ip[0]) { snprintf(e->ip, sizeof e->ip, "%s", f.ip); snprintf(e->host, sizeof e->host, "%s", f.host); snprintf(e->produkt, sizeof e->produkt, "%s", f.produkt); }
+    else if (e->mehrAnz < SP_MAX - 1) e->mehr[e->mehrAnz++] = f;
+  }
+  // Antippen schaltet um. Gewählt ist danach genau, was grün umrandet ist: Adressen, die die Suche
+  // nicht mehr gefunden hat (altes Gerät, neue IP), fallen weg. Einer bleibt immer gewählt.
+  void spTippe(const Lage &g, int nr) {
+    const Fund f = g.funde[nr];
+    int vorher = e->ip[0] ? 1 + e->mehrAnz : 0;
+    for (int i = e->mehrAnz; i >= 0; i--) {
+      const char *ip = i ? e->mehr[i - 1].ip : e->ip; bool da = false;
+      for (int k = 0; k < g.fundAnz && k < SP_MAX; k++) if (!strcmp(g.funde[k].ip, ip)) da = true;
+      if (!da) spWeg(i);
+    }
+    int i = spNr(f.ip);
+    if (g.fundAnz == 1) { while (e->mehrAnz) spWeg(e->mehrAnz); spWeg(0); spDazu(f); }
+    else if (i < 0) spDazu(f);
+    else if (e->mehrAnz) spWeg(i);
+    // Andere Zahl an Speichern: die eingetragene Akku-Größe stimmt nicht mehr, wieder aus den Packs rechnen
+    if (vorher && vorher != 1 + e->mehrAnz) { e->cap = 0; e->gesetzt &= ~0x10; }
+  }
   void speicher(Leinwand &L, const Lage &g) {
     char unter[64], s1[32], s2[32];
     snprintf(s1, sizeof s1, T(T_SCHRITT), 4);
@@ -1335,11 +1476,14 @@ struct Oberflaeche {
       if (rechts) L.text(444, y + 34, rechts, R140, C_MUTED2, 2);
       zeile++;
     };
-    for (int i = 0; i < g.fundAnz && i < 3; i++) {
+    bool spWahl = g.fundAnz > 1 && !g.sucheLaeuft; int spGew = 0;   // mehrere Speicher: alle antippen, die zur Anlage gehören
+    for (int i = 0; i < g.fundAnz && i < SP_MAX; i++) {
       const Fund &fd = g.funde[i];
       char name[40]; produktName(fd.produkt, name, sizeof name);
-      knopf(20, 88 + zeile * 66, 440, 56, K_GERAET, i);
-      zeileKarte(IK_AKKU, C_BAT, fd.produkt[0] ? name : fd.host, C_TEXT, fd.ip);
+      // Solange gesucht wird, ist die Liste unvollständig: dann nur wie bisher den einen Fund antippen lassen
+      if (!g.sucheLaeuft || (g.fundAnz == 1 && !e->mehrAnz)) knopf(20, 88 + zeile * 66, 440, 56, K_GERAET, i);
+      bool gew = spNr(fd.ip) >= 0; spGew += gew;
+      zeileKarte(IK_AKKU, gew || !spWahl ? C_BAT : C_MUTED, fd.produkt[0] ? name : fd.host, C_TEXT, fd.ip, nullptr, gew && spWahl ? C_BAT : C_LINE2);
     }
     bool fertig = !g.sucheLaeuft && g.sucheMdns >= 0;           // eine Suche ist wirklich gelaufen
     if (fertig && g.fundAnz == 0) zeileKarte(IK_AKKU, C_WARN, T(T_SPEICHER_FEHLT), C_WARN, nullptr);
@@ -1360,7 +1504,8 @@ struct Oberflaeche {
     } else {
       if (!fertig && g.fundAnz == 0) L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
       // Beim Einrichten mit genau einem Speicher geht es gleich weiter, sonst Suchzahlen
-      if (wahl) { if (zeile < 4) L.text(240, 352, T(T_ZAEHLER_WAHL), R140, gewaehlt ? C_MUTED : C_SOLAR, 1); }
+      if (spWahl) { L.text(240, zeile < 4 ? 352 : 361, T(T_WAHL_ALLE), R140, spGew ? C_MUTED : C_SOLAR, 1); }
+      else if (wahl) { if (zeile < 4) L.text(240, 352, T(T_ZAEHLER_WAHL), R140, gewaehlt ? C_MUTED : C_SOLAR, 1); }
       else if (einrichtung && g.fundAnz == 1) L.text(240, 352, T(T_GLEICH_WEITER), R150, C_BAT, 1);
       else if (g.sucheMdns >= 0) {
         char z[64]; snprintf(z, sizeof z, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort);
@@ -1368,6 +1513,7 @@ struct Oberflaeche {
       }
     }
     taste(L, 20, 372, 215, 52, T(T_NEU_SUCHEN), R150, C_CARD, g.sucheLaeuft ? C_DIM : C_MUTED2, g.sucheLaeuft ? 0 : K_NEU_SUCHEN, 0);
+    if (spWahl) { taste(L, 245, 372, 215, 52, T(einrichtung ? T_WEITER : T_FERTIG), R150, spGew ? C_BAT : C_CARD, spGew ? C_ONBAT : C_DIM, spGew ? K_SP_FERTIG : 0, 0); return; }
     taste(L, 245, 372, 215, 52, T(T_IP_EINTIPPEN), R150, C_CARD, C_MUTED2, K_IP, 0);
   }
 
@@ -1563,7 +1709,7 @@ struct Oberflaeche {
     zahlFeld = feldNr;
     zahlZurueck = seite == S_START || seite == S_ANLAGE ? seite : S_EINST;
     if (feldNr < 4) snprintf(eingabe, sizeof eingabe, "%d", e->peaks[feldNr]);
-    else if (feldNr == 4) snprintf(eingabe, sizeof eingabe, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w));
+    else if (feldNr == 4) snprintf(eingabe, sizeof eingabe, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w, g));
     else if (feldNr == 6) snprintf(eingabe, sizeof eingabe, "%s", e->plz);
     else snprintf(eingabe, sizeof eingabe, "%s", e->ip);
     gehe(S_ZAHL);
@@ -1604,6 +1750,8 @@ struct Oberflaeche {
           if (resetScharf != k.arg) resetScharf = k.arg;               // erster Tipp: scharf machen
           else { wuensche |= k.arg == 1 ? W_RESET_VERLAUF : W_RESET_ALLES; resetScharf = 0; if (k.arg == 1) gehe(S_VERLAUF); }
           neu = true; break;
+        case K_MODUL: if (k.arg >= 100) zustNr = k.arg - 99; else zustModul = k.arg; neu = true; break;   // ab 100: Speicher in „Gesamt“
+        case K_ZUST_SP: zustNr = (zustNr + k.arg + zustAnz) % zustAnz; neu = true; break;
         case K_VERL_TAG: verlTag += k.arg; if (verlTag < 0) verlTag = 0; if (verlTag > 6) verlTag = 6; wuensche |= W_VERL_TAG; neu = true; break;
         case K_NETZ:
           snprintf(zielSsid, sizeof zielSsid, "%s", g.netze[k.arg].ssid);
@@ -1626,10 +1774,11 @@ struct Oberflaeche {
           else gehe(einrichtung ? S_NETZE : S_EINST);
           break;
         case K_GERAET:
-          snprintf(e->ip, sizeof e->ip, "%s", g.funde[k.arg].ip);
-          snprintf(e->host, sizeof e->host, "%s", g.funde[k.arg].host);
-          snprintf(e->produkt, sizeof e->produkt, "%s", g.funde[k.arg].produkt);
-          wuensche |= W_GERAET | W_SICHERN; if (einrichtung) gehe(S_ANLAGE); else gehe(S_FLUSS); break;
+          if (k.arg >= g.fundAnz) break;
+          spTippe(g, k.arg); wuensche |= W_GERAET | W_SICHERN;
+          if (g.fundAnz > 1) { neu = true; break; }                    // mehrere: erst „Fertig“ geht weiter
+          if (einrichtung) gehe(S_ANLAGE); else gehe(S_FLUSS); break;
+        case K_SP_FERTIG: if (einrichtung) gehe(S_ANLAGE); else gehe(S_FLUSS); break;
         case K_ZAEHLER:
           if (k.arg < g.zfundAnz) { snprintf(e->zaehler, sizeof e->zaehler, "%s", g.zfunde[k.arg].ip); wuensche |= W_ZAEHLER | W_SICHERN; neu = true; }
           break;
@@ -1664,7 +1813,7 @@ struct Oberflaeche {
           }
           else if (zahlFeld == 6) { snprintf(e->plz, sizeof e->plz, "%s", eingabe); wuensche |= W_ZONE; }   // Kanaren: andere Zeitzone
           else {
-            snprintf(e->ip, sizeof e->ip, "%s", eingabe); e->host[0] = 0; e->produkt[0] = 0;
+            snprintf(e->ip, sizeof e->ip, "%s", eingabe); e->host[0] = 0; e->produkt[0] = 0; e->mehrAnz = 0;
             wuensche |= W_GERAET | W_SICHERN;
             if (einrichtung) gehe(S_ANLAGE); else gehe(S_FLUSS); break;
           }

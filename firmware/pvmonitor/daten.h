@@ -6,6 +6,7 @@
 // Anzeige "nicht gemeldet" von "gemeldet: 0" unterscheiden, wie die App auch.
 
 #include <math.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -26,35 +27,69 @@ static const char *const FELD_NAMEN[F_ANZ] = {
   "chargeMaxLimit", "rssi", "packNum", "packState", "faultLevel", "is_error", "heatState", "derateFlag",
   "gridOffMode", "gridOffPower", "Fanmode", "Fanspeed", "socStatus"
 };
-enum PackFeld { P_MAXTEMP, P_MAXVOL, P_MINVOL, P_TOTALVOL, P_BATCUR, P_POWER, P_SOFT, P_ANZ };
+enum PackFeld { P_MAXTEMP, P_MAXVOL, P_MINVOL, P_TOTALVOL, P_BATCUR, P_POWER, P_SOFT, P_SOC, P_STATE, P_HEIZ, P_TYP, P_ANZ };
 static const char *const PACK_NAMEN[P_ANZ] = {
-  "maxTemp", "maxVol", "minVol", "totalVol", "batcur", "power", "softVersion"
+  "maxTemp", "maxVol", "minVol", "totalVol", "batcur", "power", "softVersion", "socLevel", "state", "heatState", "packType"
 };
+
+// Akkumodule eines Speichers: das eingebaute und jedes angesteckte (z. B. AB2000L) ist ein eigener
+// Eintrag in "packData", mit eigenem Ladestand und eigenen Zellen. Höchstens 6 (Datenblätter).
+static const int PACK_MAX = 6;
+struct Pack { float v[P_ANZ]; char sn[6]; int wh; };
+// Größe eines Moduls aus dem Anfang seiner Seriennummer, wie in Zendures eigener Integration (Zendure-HA,
+// device.py). Unbekannt: 1920 Wh, das häufigste. Gleich packWh() in www/index.html.
+static int packWh(const char *sn, float typ, const char *produkt) {
+  switch (sn[0]) {
+    case 'A': return strlen(sn) > 3 && sn[3] == '3' ? 2400 : 960;                      // AIO 2400 / AB1000
+    case 'B': return typ == 70 && strstr(produkt, "4000") ? 8000 : 960;                // 4000 Mix (intern) / AB1000S
+    case 'F': case 'G': return 2880;                                                   // AB3000, AB3000L
+    case 'J': return 2400;                                                             // 2400 AC+, 2400 Pro (intern)
+  }
+  return 1920;                                                                         // C: AB2000, S, X, L
+}
+
+// Verkaufsname eines Moduls, ebenfalls aus der Seriennummer (Zendure-HA; CO4A = AB2000L aus der Zendure-App,
+// 17.12.2026). Leer, wenn unbekannt oder fest eingebaut ohne eigenen Namen: dann heißt es einfach „Akku n“.
+static inline const char *packModell(const char *sn, float typ, const char *produkt) {
+  char v = strlen(sn) > 3 ? sn[3] : 0;
+  switch (sn[0]) {
+    case 'A': return v == '3' ? "AIO 2400" : "AB1000";
+    case 'B': return packWh(sn, typ, produkt) == 8000 ? "" : "AB1000S";
+    case 'C': return v == 'A' ? "AB2000L" : v == 'E' ? "AB2000X" : v == 'F' ? "AB2000S" : "AB2000";
+    case 'F': return "AB3000";
+    case 'G': return "AB3000L";
+  }
+  return "";
+}
 
 struct Werte {
   bool da = false;
   char produkt[32] = "";
   char sn[40] = "";
   float f[F_ANZ];
-  float pk[P_ANZ];
+  float pk[P_ANZ];                       // alle Module zusammen, siehe verdichte()
+  Pack pack[PACK_MAX]; int packs = 0; int wh = 0;   // Module einzeln, Gesamtgröße in Wh
   void leeren() {
     da = false; produkt[0] = sn[0] = 0;
     for (int i = 0; i < F_ANZ; i++) f[i] = NAN;
     for (int i = 0; i < P_ANZ; i++) pk[i] = NAN;
+    packs = wh = 0;
+    for (Pack &p : pack) { for (float &x : p.v) x = NAN; p.sn[0] = 0; p.wh = 0; }
   }
   Werte() { leeren(); }
   bool hat(int i) const { return !isnan(f[i]); }
+  float n2(int i) const { return isnan(pk[i]) ? 0 : pk[i]; }
   float n(int i) const { return isnan(f[i]) ? 0 : f[i]; }   // wie "?? 0" in der App
 };
 
 // ---------- kleiner JSON-Leser ----------
 // Liest nur, was gebraucht wird: product, sn, alle Zahlen unter "properties"
-// und unter dem ersten Eintrag von "packData". Alles andere wird überlesen.
+// und je Eintrag von "packData". Alles andere wird überlesen.
 struct JsonLeser {
-  const char *s; Werte *w; bool fehler = false; int tiefe = 0;
+  const char *s; Werte *w; bool fehler = false; int tiefe = 0, packNr = 0;
   // Schutz gegen tief verschachtelte Antworten fremder Geräte (Stapelüberlauf) – Prüfung 6.12.
   struct Ebene { int &t; Ebene(int &x) : t(x) { t++; } ~Ebene() { t--; } };
-  enum { OBEN, EIGENSCH, PACKLISTE, PACK0, SONST };
+  enum { OBEN, EIGENSCH, PACKLISTE, PACK, SONST };
   void leer() { while (*s == ' ' || *s == '\n' || *s == '\r' || *s == '\t') s++; }
   bool zeichen(char c) { leer(); if (*s == c) { s++; return true; } return false; }
   void kette(char *ziel, int max) {
@@ -76,7 +111,7 @@ struct JsonLeser {
       s++;
       int innen = SONST;
       if (ort == OBEN && schluessel && !strcmp(schluessel, "properties")) innen = EIGENSCH;
-      if (ort == PACKLISTE && schluessel && !strcmp(schluessel, "#0")) innen = PACK0;
+      if (ort == PACKLISTE && packNr < PACK_MAX) { innen = PACK; w->packs = packNr + 1; }
       if (ort == -1) innen = OBEN;
       if (zeichen('}')) return;
       do {
@@ -91,11 +126,12 @@ struct JsonLeser {
       int innen = (ort == OBEN && schluessel && !strcmp(schluessel, "packData")) ? PACKLISTE : SONST;
       if (zeichen(']')) return;
       int i = 0;
-      do { wert(innen, i == 0 ? "#0" : "#n"); i++; if (fehler) return; } while (zeichen(','));
+      do { if (innen == PACKLISTE) packNr = i; wert(innen, "#"); i++; if (fehler) return; } while (zeichen(','));
       if (!zeichen(']')) fehler = true;
     } else if (*s == '"') {
       if (ort == OBEN && !strcmp(schluessel, "product")) kette(w->produkt, sizeof w->produkt);
       else if (ort == OBEN && !strcmp(schluessel, "sn")) kette(w->sn, sizeof w->sn);
+      else if (ort == PACK && !strcmp(schluessel, "sn")) kette(w->pack[packNr].sn, sizeof w->pack[packNr].sn);
       else kette(nullptr, 0);
     } else {
       float v = NAN;
@@ -106,12 +142,30 @@ struct JsonLeser {
       if (!isfinite(v) || fabsf(v) > 1e7f) v = NAN;   // unsinnige Werte nicht zeichnen
       if (ort == EIGENSCH) {
         for (int i = 0; i < F_ANZ; i++) if (!strcmp(schluessel, FELD_NAMEN[i])) { w->f[i] = v; break; }
-      } else if (ort == PACK0) {
-        for (int i = 0; i < P_ANZ; i++) if (!strcmp(schluessel, PACK_NAMEN[i])) { w->pk[i] = v; break; }
+      } else if (ort == PACK) {
+        for (int i = 0; i < P_ANZ; i++) if (!strcmp(schluessel, PACK_NAMEN[i])) { w->pack[packNr].v[i] = v; break; }
       }
     }
   }
 };
+// Alle Module eines Speichers zu einem Satz Werte: Zellen vom Modul mit der größten Spreizung,
+// Temperatur unter 0 °C die kälteste, sonst die wärmste, Strom und Leistung addiert.
+static void verdichte(Werte &w) {
+  float spr = -1, warm = NAN, kalt = NAN; w.wh = 0;
+  for (int i = 0; i < w.packs; i++) {
+    Pack &p = w.pack[i]; const float *v = p.v;
+    p.wh = packWh(p.sn, v[P_TYP], w.produkt); w.wh += p.wh;
+    if (v[P_MAXVOL] - v[P_MINVOL] > spr) { spr = v[P_MAXVOL] - v[P_MINVOL]; w.pk[P_MAXVOL] = v[P_MAXVOL]; w.pk[P_MINVOL] = v[P_MINVOL]; w.pk[P_TOTALVOL] = v[P_TOTALVOL]; }
+    else if (isnan(w.pk[P_TOTALVOL])) w.pk[P_TOTALVOL] = v[P_TOTALVOL];
+    if (v[P_MAXTEMP] > 0) { warm = fmaxf(warm, v[P_MAXTEMP]); kalt = fminf(kalt, v[P_MAXTEMP]); }
+    float a = v[P_BATCUR] > UM_VORZEICHEN16BITGRENZE ? v[P_BATCUR] - UM_VORZEICHEN16BITABZUG : v[P_BATCUR];
+    if (!isnan(a)) w.pk[P_BATCUR] = w.n2(P_BATCUR) + a;
+    if (!isnan(v[P_POWER])) w.pk[P_POWER] = w.n2(P_POWER) + v[P_POWER];
+  }
+  w.pk[P_MAXTEMP] = kalt < UM_TEMPOFFSETZEHNTELKELVIN ? kalt : warm;
+  // Meldet der Speicher mehr Module als Einträge, zählen die übrigen mit der üblichen Größe
+  if (w.n(F_PACKNUM) > w.packs && w.f[F_PACKNUM] <= 16) w.wh += ((int)w.f[F_PACKNUM] - w.packs) * 1920;
+}
 // true, wenn der Text ein Bericht eines Speichers war (mit "properties").
 static bool leseBericht(const char *text, Werte &w) {
   w.leeren();
@@ -120,7 +174,70 @@ static bool leseBericht(const char *text, Werte &w) {
   bool eigensch = false;
   for (int i = 0; i < F_ANZ; i++) if (w.hat(i)) eigensch = true;
   w.da = !j.fehler && eigensch;
+  if (w.da) verdichte(w);
   return w.da;
+}
+
+// ---------- mehrere Speicher ----------
+// Alle gewählten Speicher werden zu einem Bericht zusammengerechnet; Fluss, Zustand und Verlauf
+// merken davon nichts. Gleiche Rechnung wie fasseZusammen() in www/index.html.
+//  Leistungen: Summe, Laden und Entladen gegeneinander verrechnet
+//  Ladestand und Grenzen in %: nach Größe (Wh) gewichtet
+//  Temperatur, Zellen, Störung, WLAN: der kritischste Speicher
+// da[i] = false: antwortet gerade nicht. Seine PV-Eingänge behalten ihren Platz (Strich statt Zahl),
+// sonst würde PV3 plötzlich zu PV1. capWh = eingetragene Gesamtkapazität, 0 = aus den Packs.
+static const int SP_MAX = 3;
+static int fasseZusammen(const Werte *w, const bool *da, int n, float capWh, Werte &aus) {
+  aus.leeren();
+  int anz = 0; float summe = 0;
+  auto groesse = [&](int i) { return (float)(w[i].wh > 0 ? w[i].wh : 1920); };
+  for (int i = 0; i < n; i++) if (da[i]) { if (!anz++) { memcpy(aus.produkt, w[i].produkt, sizeof aus.produkt); memcpy(aus.sn, w[i].sn, sizeof aus.sn); } summe += groesse(i); aus.wh += w[i].wh; }
+  if (!anz) return 0;
+  aus.da = true;
+  auto rechne = [&](int feld, char art) {
+    float e = NAN, gew = 0;
+    for (int i = 0; i < n; i++) if (da[i] && w[i].hat(feld)) {
+      float v = w[i].f[feld], p = groesse(i);
+      if (art == 'g') { e = (isnan(e) ? 0 : e) + v * p; gew += p; }
+      else if (isnan(e)) e = v;
+      else if (art == '+') e += v;
+      else if (art == '>') e = fmaxf(e, v);
+      else if (art == '<') e = fminf(e, v);
+      else if (e != v) e = -1;                        // '=': uneinig
+    }
+    aus.f[feld] = art == 'g' ? floorf(e / gew + 0.5f) : art == '=' && e == -1 ? NAN : e;
+  };
+  static const uint8_t SUMME[] = {F_SOLAR, F_HOME, F_GRID, F_LADEN, F_ENTLADEN, F_INLIMIT, F_OUTLIMIT, F_INVMAX, F_CHGMAX, F_PACKNUM, F_OFFPOWER}; for (int f : SUMME) rechne(f, '+');
+  static const uint8_t MITTEL[] = {F_SOC, F_SOCSET, F_MINSOC}; for (int f : MITTEL) rechne(f, 'g');
+  static const uint8_t HOECHST[] = {F_TEMP, F_FAULT, F_ISERR, F_HEAT, F_DERATE, F_OFFMODE, F_FANMODE, F_FANSPEED, F_SOCSTATUS}; for (int f : HOECHST) rechne(f, '>');
+  rechne(F_RSSI, '<'); rechne(F_ACMODE, '=');
+  // Ein Speicher lädt, der andere entlädt: es zählt, was unterm Strich bleibt
+  float netto = aus.n(F_LADEN) - aus.n(F_ENTLADEN);
+  if (aus.hat(F_LADEN)) aus.f[F_LADEN] = fmaxf(0, netto);
+  if (aus.hat(F_ENTLADEN)) aus.f[F_ENTLADEN] = fmaxf(0, -netto);
+  // PV-Eingänge durchzählen; passen nicht alle in PV1–PV6, bleibt nur die Summe
+  int platz = 0;
+  for (int i = 0; i < n; i++) {
+    int letzter = -1;
+    for (int k = 0; k < 6; k++) if (w[i].hat(F_PV1 + k)) letzter = k;
+    for (int k = 0; k <= letzter; k++, platz++) if (platz < 6 && da[i]) aus.f[F_PV1 + platz] = w[i].f[F_PV1 + k];
+  }
+  if (platz > 6) for (int k = 0; k < 6; k++) aus.f[F_PV1 + k] = NAN;
+  // Restzeit selbst rechnen: Inhalt über der Entladegrenze durch die gesamte Entladeleistung
+  if (aus.n(F_ENTLADEN) > 0) {
+    float wh = 0, mal = capWh > 0 && anz == n ? capWh / summe : 1;
+    for (int i = 0; i < n; i++) if (da[i]) wh += fmaxf(0, w[i].n(F_SOC) - w[i].n(F_MINSOC) / 10) / 100 * mal * groesse(i);
+    aus.f[F_REST] = floorf(wh / aus.f[F_ENTLADEN] * 60);
+  }
+  // Zellen: der Pack mit der größten Spreizung. Packtemperatur: unter 0 °C die kälteste, sonst die wärmste
+  float spr = -1, warm = NAN, kalt = NAN;
+  for (int i = 0; i < n; i++) if (da[i]) {
+    const float *p = w[i].pk;
+    if (p[P_MAXVOL] - p[P_MINVOL] > spr) { spr = p[P_MAXVOL] - p[P_MINVOL]; static const uint8_t ZELLE[] = {P_MAXVOL, P_MINVOL, P_TOTALVOL}; for (int k : ZELLE) aus.pk[k] = p[k]; }
+    if (!isnan(p[P_MAXTEMP]) && p[P_MAXTEMP] > 0) { warm = isnan(warm) ? p[P_MAXTEMP] : fmaxf(warm, p[P_MAXTEMP]); kalt = isnan(kalt) ? p[P_MAXTEMP] : fminf(kalt, p[P_MAXTEMP]); }
+  }
+  aus.pk[P_MAXTEMP] = kalt < UM_TEMPOFFSETZEHNTELKELVIN ? kalt : warm;
+  return anz;
 }
 
 // ---------- Smart Meter ----------

@@ -10,6 +10,8 @@ Die **Android-App** ist die Begleit-App zum Bau:
 - **Bauanleitung** – Bauteile mit Links, Zusammenbau mit Video
 - **Flashen** – Board per USB-C ans Handy, Firmware aufspielen, ohne PC und
   ohne Treiber; auf Wunsch mit den Einstellungen aus der App
+- **Mehrere Speicher** – bis zu drei Geräte werden zusammengerechnet, unter „Zustand“
+  einzeln mit allen Akkumodulen (ungetestet an echten Anlagen, Rückmeldung willkommen)
 - **Vorschau** – derselbe Code wie auf dem Display, mit dem eigenen Speicher
   oder im Demomodus; so siehst du vor dem Bau, was du bekommst
 - **Einrichtung** – Sprache, Land und PLZ, Gerätesuche im WLAN, Modulleistung

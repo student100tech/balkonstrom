@@ -225,6 +225,9 @@ static void einstLaden() {
   prefs.getString("prod", ein.produkt, sizeof ein.produkt);
   prefs.getString("plz", ein.plz, sizeof ein.plz);
   prefs.getString("zip", ein.zaehler, sizeof ein.zaehler);
+  ein.mehrAnz = 0;
+  if (prefs.isKey("mehr")) { size_t l = prefs.getBytesLength("mehr"); if (l && l <= sizeof ein.mehr && l % sizeof(Fund) == 0) { prefs.getBytes("mehr", ein.mehr, l); ein.mehrAnz = l / sizeof(Fund); } }
+  for (int i = 0; i < ein.mehrAnz; i++) { Fund &f = ein.mehr[i]; f.ip[sizeof f.ip - 1] = f.host[sizeof f.host - 1] = f.produkt[sizeof f.produkt - 1] = 0; }
   if (prefs.getBytesLength("peaks") == sizeof ein.peaks) prefs.getBytes("peaks", ein.peaks, sizeof ein.peaks);
   ein.cap = prefs.getInt("cap", 0);
   // Was eingetragen ist (grün) und was Vorgabe (gelb). Ältere Boards kennen das noch nicht: dort gilt alles,
@@ -271,7 +274,14 @@ static bool konfigAnwenden(const char *z) {
       auto setz = [&](char *ziel, size_t n) { snprintf(ziel, n, "%s", v); etwas = true; };
       // Adressen nur übernehmen, wenn es echte IPv4-Adressen sind (Prüfung 6.12.)
       auto ipOk = [&]() { IPAddress a; return !v[0] || a.fromString(v); };
-      if (!strcmp(k, "ip")) { if (ipOk()) setz(ein.ip, sizeof ein.ip); }
+      if (!strcmp(k, "ip")) { if (ipOk()) { setz(ein.ip, sizeof ein.ip); ein.mehrAnz = 0; } }
+      else if (!strcmp(k, "m")) {                          // weitere Speicher: IPs mit Komma, steht hinter "ip"
+        ein.mehrAnz = 0;
+        for (char *q = strtok(v, ","); q && ein.mehrAnz < SP_MAX - 1; q = strtok(nullptr, ",")) {
+          IPAddress a; if (!a.fromString(q)) continue;
+          ein.mehr[ein.mehrAnz] = Fund(); snprintf(ein.mehr[ein.mehrAnz++].ip, sizeof(Fund::ip), "%s", q); etwas = true;
+        }
+      }
       else if (!strcmp(k, "h")) setz(ein.host, sizeof ein.host);
       else if (!strcmp(k, "pr")) setz(ein.produkt, sizeof ein.produkt);
       else if (!strcmp(k, "z")) { if (ipOk()) setz(ein.zaehler, sizeof ein.zaehler); }
@@ -318,6 +328,7 @@ static void einstSichern() {
   prefs.begin("pvm", false);
   prefs.putString("ssid", ein.ssid); prefs.putString("pass", ein.pass);
   prefs.putString("ip", ein.ip); prefs.putString("host", ein.host); prefs.putString("prod", ein.produkt); prefs.putString("plz", ein.plz); prefs.putString("zip", ein.zaehler);
+  if (ein.mehrAnz) prefs.putBytes("mehr", ein.mehr, ein.mehrAnz * sizeof(Fund)); else if (prefs.isKey("mehr")) prefs.remove("mehr");
   prefs.putBytes("peaks", ein.peaks, sizeof ein.peaks);
   prefs.putInt("cap", ein.cap); prefs.putUChar("gs", ein.gesetzt); prefs.putInt("hell", ein.nachtHell);
   prefs.putInt("zone", ein.zone); prefs.putInt("spr", ein.sprache); prefs.putInt("lage", ein.lage);
@@ -707,8 +718,8 @@ static void sucheSpeicher() {
     listeNeu = true;
   };
   // Der Speicher, der gerade Daten liefert, gehört immer dazu
-  char akt[16]; sperren(); snprintf(akt, sizeof akt, "%s", ein.ip); freigeben();
-  if (akt[0]) aufnehmen("", akt);
+  char akt[SP_MAX][16] = {}; sperren(); snprintf(akt[0], 16, "%s", ein.ip); for (int i = 0; i < ein.mehrAnz; i++) snprintf(akt[i + 1], 16, "%s", ein.mehr[i].ip); freigeben();
+  for (auto &a : akt) if (a[0]) aufnehmen("", a);
   int n = mdnsLaeuft ? MDNS.queryService("zendure", "tcp") : 0;
   for (int i = 0; i < n; i++) aufnehmen(MDNS.hostname(i).c_str(), MDNS.IP(i).toString().c_str());
   Serial.printf("Suche: mDNS %d Treffer\n", n);
@@ -938,7 +949,7 @@ static void netzTask(void *) {
   WiFi.setHostname("PV-Monitor");
   if (ein.ssid[0]) { Serial.println("WLAN: verbinde"); WiFi.begin(ein.ssid, ein.pass); }
   bool warVerbunden = false, zeitAngestossen = false, zeitGemeldet = false;
-  uint32_t letzteAbfrage = 0; int fehler = 0; bool ersteAntwort = true;
+  uint32_t letzteAbfrage = 0; bool ersteAntwort = true;
   for (;;) {
     uint32_t a = holeAnfragen();
     if (a & A_SCAN) scanNetze();
@@ -1004,31 +1015,65 @@ static void netzTask(void *) {
       if (millis() - letzteAbfrage >= ZENDURE_ABSTAND_S * 1000UL) {
         letzteAbfrage = millis();
         static Werte dw;
-        if (demoBericht(dw)) { sperren(); lage.w = dw; freigeben(); letzteOk = millis(); datenNeu = true; }
+        if (demoBericht(dw)) { sperren(); lage.w = dw; lage.spDa = 1; freigeben(); letzteOk = millis(); datenNeu = true; }
       }
     } else if (verbunden && ip[0] && millis() - letzteAbfrage >= ZENDURE_ABSTAND_S * 1000UL) {
       letzteAbfrage = millis();
-      static Werte w;
-      if (holeBericht(ip, w, 2500)) {
-        if (ersteAntwort || fehler >= 5) Serial.printf("Speicher: Antwort ok nach %lu ms\n", (unsigned long)millis());
-        ersteAntwort = false; fehler = 0;
+      // Alle gewählten Speicher nacheinander. Antwortet einer nicht, gilt sein letzter Wert noch
+      // 10 s (ein einzelner Aussetzer), danach läuft die Anzeige ohne ihn weiter: „1 von 2“.
+      static Werte sw[SP_MAX], w; static char sip[SP_MAX][16] = {}, shost[SP_MAX][48];
+      static uint32_t szeit[SP_MAX] = {}, sversuch[SP_MAX] = {}; static int sfehler[SP_MAX] = {};
+      char jetztIp[SP_MAX][16] = {}; int soll; float cap;
+      sperren();
+      soll = 1 + ein.mehrAnz; cap = ein.cap;
+      for (int i = 0; i < soll; i++) { snprintf(jetztIp[i], 16, "%s", i ? ein.mehr[i - 1].ip : ein.ip); snprintf(shost[i], sizeof shost[i], "%s", i ? ein.mehr[i - 1].host : ein.host); }
+      freigeben();
+      bool frisch = false;
+      for (int i = 0; i < soll; i++) {
+        if (strcmp(sip[i], jetztIp[i])) { snprintf(sip[i], 16, "%s", jetztIp[i]); sw[i].leeren(); szeit[i] = 0; sfehler[i] = 0; }
+        // Dauerhaft stumm und andere liefern: nur noch alle 15 s fragen, sonst bremst das Warten die Anzeige
+        if (soll > 1 && sfehler[i] >= 5 && millis() - sversuch[i] < 15000) continue;
+        sversuch[i] = millis();
+        static Werte neuW;
+        if (holeBericht(sip[i], neuW, 2500)) {
+          if (ersteAntwort || sfehler[i] >= 5) Serial.printf("Speicher %d: Antwort ok nach %lu ms\n", i + 1, (unsigned long)millis());
+          ersteAntwort = false; sfehler[i] = 0; sw[i] = neuW; szeit[i] = millis(); frisch = true;
+        } else if (++sfehler[i] == 5 || sfehler[i] % 20 == 0) {
+          Serial.printf("Speicher %d: keine Antwort (%d)\n", i + 1, sfehler[i]);
+          // Neue Adresse vom Router? Über den mDNS-Namen nachschlagen.
+          if (shost[i][0] && mdnsLaeuft) {
+            IPAddress neu = MDNS.queryHost(shost[i], 2000);
+            String ns = neu.toString();
+            if (neu != IPAddress(0, 0, 0, 0) && strcmp(ns.c_str(), sip[i])) {
+              bool ok = false;
+              sperren();
+              // nur, wenn an diesem Platz noch derselbe Speicher eingetragen ist (Auswahl inzwischen geändert?)
+              char *ziel = i == 0 ? ein.ip : i <= ein.mehrAnz ? ein.mehr[i - 1].ip : nullptr;
+              if (ziel && !strcmp(ziel, sip[i])) { snprintf(ziel, 16, "%s", ns.c_str()); ok = true; }
+              freigeben();
+              if (ok) { einstSichern(); Serial.println("Speicher: neue Adresse uebernommen"); }
+            }
+          }
+        }
+      }
+      if (frisch) {
+        bool da[SP_MAX]; int anz = 0;
+        for (int i = 0; i < soll; i++) { da[i] = szeit[i] && millis() - szeit[i] < 10000; anz += da[i]; }
+        if (soll == 1) w = sw[0]; else fasseZusammen(sw, da, soll, cap, w);
         // Smart Meter direkt danach abfragen, damit beide Werte zusammenpassen
         char zip[16]; sperren(); snprintf(zip, sizeof zip, "%s", ein.zaehler); freigeben();
         if (zip[0]) { float tp; if (holeZaehler(zip, tp, 1500)) { zaehlerW = tp; zaehlerZeit = millis(); } }
         bool zOk = zip[0] && zaehlerZeit && millis() - zaehlerZeit < 15000;
-        sperren(); lage.w = w; freigeben();
-        letzteOk = millis(); datenNeu = true;
-        verlaufBuchen(w, zOk ? zaehlerW : NAN);
-      } else if (++fehler == 5 || fehler % 20 == 0) {
-        Serial.printf("Speicher: keine Antwort (%d)\n", fehler);
-        // Neue Adresse vom Router? Über den mDNS-Namen nachschlagen.
-        char host[48]; sperren(); snprintf(host, sizeof host, "%s", ein.host); freigeben();
-        if (host[0] && mdnsLaeuft) {
-          IPAddress neu = MDNS.queryHost(host, 2000);
-          if (neu != IPAddress(0, 0, 0, 0) && strcmp(neu.toString().c_str(), ip)) {
-            sperren(); snprintf(ein.ip, sizeof ein.ip, "%s", neu.toString().c_str()); freigeben();
-            einstSichern(); Serial.println("Speicher: neue Adresse uebernommen");
-          }
+        // Hat der Nutzer während der Abfrage anders gewählt, gehört das Ergebnis zur alten Auswahl
+        sperren();
+        bool gilt = 1 + ein.mehrAnz == soll && !strcmp(ein.ip, sip[0]);
+        for (int i = 1; gilt && i < soll; i++) gilt = !strcmp(ein.mehr[i - 1].ip, sip[i]);
+        if (gilt) { lage.w = w; lage.spDa = anz; if (soll > 1) for (int i = 0; i < soll; i++) { lage.einzel[i] = sw[i]; lage.einzel[i].da = da[i]; } }
+        freigeben();
+        if (gilt) {
+          letzteOk = millis(); datenNeu = true;
+          // Fehlt ein Speicher, wird nichts gebucht: eine Lücke ist ehrlicher als eine zu kleine Summe
+          if (anz == soll) verlaufBuchen(w, zOk ? zaehlerW : NAN);
         }
       }
     }

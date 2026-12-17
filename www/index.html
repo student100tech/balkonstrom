@@ -976,6 +976,7 @@
   };
   let cfg = {
     ip: store.get('ip', ''),
+    mehr: store.get('mehr', '').split(',').filter(Boolean).slice(0, 2),   // weitere Speicher, deren Werte dazugerechnet werden
     meterIp: store.get('meterIp', ''),
     cap: Number(store.get('cap', 1920)),
     plz: store.get('plz', ''), land: Math.min(6, Math.max(0, Number(store.get('land', '0')) || 0)),
@@ -1206,7 +1207,8 @@
       zendure_dev:'Zendure-Gerät', find_app_only:'Die Suche funktioniert nur in der App auf dem Handy.',
       searching:'Suche läuft…', 
       find_none:'Kein Gerät gefunden. Ist der Speicher eingeschaltet und im WLAN? Ist dein Handy im selben WLAN (nicht mobile Daten oder Gäste-WLAN)?',
-      find_many:'Mehrere Geräte gefunden – bitte antippen:', find_zwahl:'Mehrere Smart Meter gefunden – bitte den am Netzanschluss antippen:',
+      find_alle:'Alles antippen, was zu deiner Anlage gehört. Mehrere Speicher werden zusammengerechnet:', find_ok:'Weiter', sp_n:n=>`${n} Speicher`, sp_von:(a,b)=>`${a} von ${b}`, sp_max:n=>`Höchstens ${n} Speicher`,
+      find_zwahl:'Mehrere Smart Meter gefunden – bitte den am Netzanschluss antippen:',
       found_at:(p,ip)=>`${p} gefunden: ${ip}`,
       
       
@@ -1370,7 +1372,8 @@
       zendure_dev:'Устройство Zendure', find_app_only:'Поиск работает только в приложении на телефоне.',
       searching:'Идёт поиск…', 
       find_none:'Устройства не найдены. Накопитель включён и подключён к Wi-Fi? Телефон в той же сети (не мобильный интернет и не гостевая сеть)?',
-      find_many:'Найдено несколько устройств — нажмите нужное:', find_zwahl:'Найдено несколько счётчиков – нажмите тот, что стоит на вводе в дом:',
+      find_alle:'Отметьте всё, что относится к вашей системе. Значения накопителей складываются:', find_ok:'Далее', sp_n:n=>`${n} накопителя`, sp_von:(a,b)=>`${a} из ${b}`, sp_max:n=>`Не больше ${n} накопителей`,
+      find_zwahl:'Найдено несколько счётчиков – нажмите тот, что стоит на вводе в дом:',
       found_at:(p,ip)=>`${p} найден: ${ip}`,
       
       
@@ -1533,7 +1536,8 @@
       zendure_dev:'Zendure device', find_app_only:'The search only works in the app on the phone.',
       searching:'Searching…', 
       find_none:'No device found. Is the storage switched on and on Wi-Fi? Is your phone on the same Wi-Fi (not mobile data or guest Wi-Fi)?',
-      find_many:'Several devices found – please tap one:', find_zwahl:'Several smart meters found – please tap the one at the grid connection:',
+      find_alle:'Tap everything that belongs to your system. Several batteries are added up:', find_ok:'Continue', sp_n:n=>`${n} batteries`, sp_von:(a,b)=>`${a} of ${b}`, sp_max:n=>`${n} batteries at most`,
+      find_zwahl:'Several smart meters found – please tap the one at the grid connection:',
       found_at:(p,ip)=>`${p} found: ${ip}`,
       
       
@@ -1696,7 +1700,8 @@
       zendure_dev:'Appareil Zendure', find_app_only:'La recherche ne fonctionne que dans l’app sur le téléphone.',
       searching:'Recherche…', 
       find_none:'Aucun appareil trouvé. La batterie est-elle allumée et sur le Wi-Fi ? Votre téléphone est-il sur le même Wi-Fi (pas de données mobiles ni de Wi-Fi invité) ?',
-      find_many:'Plusieurs appareils trouvés – touchez-en un :', find_zwahl:'Plusieurs compteurs trouvés – touchez celui du raccordement au réseau :',
+      find_alle:'Touchez tout ce qui fait partie de l’installation. Les batteries sont additionnées :', find_ok:'Continuer', sp_n:n=>`${n} batteries`, sp_von:(a,b)=>`${a} sur ${b}`, sp_max:n=>`${n} batteries au maximum`,
+      find_zwahl:'Plusieurs compteurs trouvés – touchez celui du raccordement au réseau :',
       found_at:(p,ip)=>`${p} trouvé : ${ip}`,
       
       
@@ -1829,7 +1834,8 @@
       zendure_dev:'Dispositivo Zendure', find_app_only:'La búsqueda solo funciona en la app del móvil.',
       searching:'Buscando…',
       find_none:'No se encontró ningún dispositivo. ¿Está la batería encendida y en el Wi-Fi? ¿Está tu móvil en el mismo Wi-Fi (no datos móviles ni Wi-Fi de invitados)?',
-      find_many:'Se encontraron varios dispositivos – toca uno:', find_zwahl:'Varios Smart Meter encontrados: toca el de la conexión a la red:',
+      find_alle:'Toca todo lo que pertenece a tu instalación. Las baterías se suman:', find_ok:'Continuar', sp_n:n=>`${n} baterías`, sp_von:(a,b)=>`${a} de ${b}`, sp_max:n=>`Máximo ${n} baterías`,
+      find_zwahl:'Varios Smart Meter encontrados: toca el de la conexión a la red:',
       found_at:(p,ip)=>`${p} encontrado: ${ip}`,
       prov:'provisional',
       peak:w=>`Pico ${w}`
@@ -1915,6 +1921,90 @@
     const txt = await r.text();
     if (txt.length > 65536) throw new Error('Antwort zu groß');   // Speicher liefert ~3 KB
     return JSON.parse(txt);
+  }
+  // ---------- mehrere Speicher ----------
+  const SP_MAX = 3;                                   // wie in firmware/pvmonitor/daten.h
+  const spIps = () => cfg.ip ? [cfg.ip, ...cfg.mehr] : [];
+  let spEinzel = [], spStand = {}, spDa = 1;                         // letzter Bericht je IP; so viele antworten gerade
+  // Auswahl setzen. Ändert sich die Zahl der Speicher, stimmt die eingetragene Akku-Größe nicht
+  // mehr: dann wieder aus den Packs rechnen (render(), sobald alle geantwortet haben).
+  function setzeSpeicher(ips){
+    const neu = [...new Set(ips.filter(Boolean))].slice(0, SP_MAX), vorher = spIps();
+    if (!neu.length) return;
+    cfg.ip = neu[0]; cfg.mehr = neu.slice(1);
+    store.set('ip', cfg.ip); store.set('mehr', cfg.mehr.join(','));
+    if (vorher.length && vorher.length !== neu.length)
+      store.set('gesetzt', String((Number(store.get('gesetzt', '0')) || 0) & ~0x10));
+    spDa = neu.length;
+  }
+  const capHand = () => !!(Number(store.get('gesetzt', '0')) & 0x10);   // Akku-Größe selbst eingetragen
+  // Größe eines Akkumoduls in Wh, gleich packWh() in daten.h – dort steht, woher die Zuordnung stammt
+  function packWh(x, produkt){
+    const sn = String(x.sn || '');
+    switch (sn[0]) {
+      case 'A': return sn[3] === '3' ? 2400 : 960;
+      case 'B': return Number(x.packType) === 70 && /4000/.test(produkt || '') ? 8000 : 960;
+      case 'F': case 'G': return 2880;
+      case 'J': return 2400;
+    }
+    return 1920;
+  }
+  function berichtWh(d){
+    const l = (d?.packData || []).slice(0, 6), n = Number(d?.properties?.packNum) || 0;
+    return l.reduce((a, x) => a + packWh(x, d.product), 0) + (n > l.length && n <= 16 ? (n - l.length) * 1920 : 0);
+  }
+  async function holeSpeicher(){
+    if (demo || !cfg.mehr.length) { spDa = 1; return fetchReport(); }
+    const ips = spIps();
+    const erg = await Promise.allSettled(ips.map(ip => fetchReport(ip)));
+    const jetzt = Date.now(), gilt = Math.max(10000, cfg.interval * 2500);   // ein einzelner Aussetzer zählt noch nicht
+    erg.forEach((e, i) => { if (e.status === 'fulfilled' && e.value?.properties) spStand[ips[i]] = { d: e.value, zeit: jetzt }; });
+    if (!erg.some(e => e.status === 'fulfilled' && e.value?.properties)) throw erg[0].reason || new Error('kein Bericht');
+    const da = ips.map(ip => !!spStand[ip] && jetzt - spStand[ip].zeit < gilt);
+    spDa = da.filter(Boolean).length;
+    spEinzel = ips.map((ip, i) => da[i] ? spStand[ip].d : null);   // für „Zustand“: jeder Speicher für sich
+    return fasseZusammen(ips.map(ip => spStand[ip]?.d || null), da, capHand() ? cfg.cap : 0);
+  }
+  // Aus mehreren Berichten einen machen – gleiche Rechnung wie fasseZusammen() in daten.h, dort steht auch, warum.
+  function fasseZusammen(b, da, capWh){
+    const zahl = v => v === true ? 1 : v === false ? 0 : v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
+    const P = b.map(x => x?.properties || {}), w = (i, k) => zahl(P[i][k]);
+    const an = b.map((_, i) => i).filter(i => da[i]);
+    if (!an.length) return null;
+    const pk = i => berichtWh(b[i]) || 1920;
+    const summe = an.reduce((a, i) => a + pk(i), 0), p = {};
+    const setz = (namen, f) => namen.forEach(k => {
+      const l = an.filter(i => w(i, k) != null); if (l.length) { const v = f(l.map(i => w(i, k)), l); if (v != null) p[k] = v; }
+    });
+    setz(['solarInputPower', 'outputHomePower', 'gridInputPower', 'outputPackPower', 'packInputPower', 'inputLimit', 'outputLimit',
+      'inverseMaxPower', 'chargeMaxLimit', 'packNum', 'gridOffPower'], v => v.reduce((a, x) => a + x, 0));
+    setz(['electricLevel', 'socSet', 'minSoc'], (v, l) => Math.floor(v.reduce((a, x, n) => a + x * pk(l[n]), 0) / l.reduce((a, i) => a + pk(i), 0) + 0.5));
+    setz(['hyperTmp', 'faultLevel', 'is_error', 'heatState', 'derateFlag', 'gridOffMode', 'Fanmode', 'Fanspeed', 'socStatus'], v => Math.max(...v));
+    setz(['rssi'], v => Math.min(...v));
+    setz(['acMode'], v => v.every(x => x === v[0]) ? v[0] : null);
+    const netto = (p.outputPackPower ?? 0) - (p.packInputPower ?? 0);
+    if (p.outputPackPower != null) p.outputPackPower = Math.max(0, netto);
+    if (p.packInputPower != null) p.packInputPower = Math.max(0, -netto);
+    const pv = [];
+    b.forEach((_, i) => {
+      let letzter = 0; for (let k = 1; k <= 6; k++) if (w(i, 'solarPower' + k) != null) letzter = k;
+      for (let k = 1; k <= letzter; k++) pv.push(da[i] ? w(i, 'solarPower' + k) : null);
+    });
+    if (pv.length <= 6) pv.forEach((v, i) => { if (v != null) p['solarPower' + (i + 1)] = v; });
+    if (p.packInputPower > 0) {
+      const mal = capWh > 0 && an.length === b.length ? capWh / summe : 1;
+      const wh = an.reduce((a, i) => a + Math.max(0, (w(i, 'electricLevel') ?? 0) - (w(i, 'minSoc') ?? 0) / 10) / 100 * mal * pk(i), 0);
+      p.remainOutTime = Math.floor(wh / p.packInputPower * 60);
+    }
+    const q = {};
+    let spr = -1; const tp = [];
+    an.forEach(i => (b[i].packData || []).slice(0, 6).forEach(x => {
+      const mx = zahl(x.maxVol), mn = zahl(x.minVol), tm = zahl(x.maxTemp);
+      if (mx != null && mn != null && mx - mn > spr) { spr = mx - mn; q.maxVol = mx; q.minVol = mn; if (zahl(x.totalVol) != null) q.totalVol = zahl(x.totalVol); else delete q.totalVol; }
+      if (tm > 0) tp.push(tm);
+    }));
+    if (tp.length) { const kalt = Math.min(...tp); q.maxTemp = kalt < MODELL.umrechnung.tempOffsetZehntelKelvin ? kalt : Math.max(...tp); }
+    return { product: b[an[0]].product, sn: b[an[0]].sn, properties: p, packData: [q], wh: an.reduce((a, i) => a + berichtWh(b[i]), 0) };
   }
   // Demo-Szenen: jede beschreibt eine vollstaendige Anlage, damit sich jeder
   // Zustand der Oberflaeche ansehen laesst, ohne auf Wetter und Tageszeit zu warten.
@@ -2180,12 +2270,15 @@
     last = d;
     monBericht(d);
     const p = d.properties || {};
-    // Der Bericht nennt keine Kapazitaet, aber die Zahl der Packs. Beim ersten Mal
-    // daraus einen Vorschlag machen (1,92 kWh je Pack); eigene Eingabe bleibt unberuehrt.
-    if (!store.get('cap', '') && Number(p.packNum) > 0) {
-      cfg.cap = Number(p.packNum) * 1920;
+    // Die Akku-Groesse folgt den erkannten Modulen (auch wenn spaeter eins dazukommt), solange
+    // niemand selbst eine eingetragen hat.
+    const alleDa = demo || spDa >= 1 + cfg.mehr.length, wh = d.wh ?? berichtWh(d);
+    if (wh > 0 && wh !== cfg.cap && (demo ? !store.get('cap', '') : alleDa && !capHand())) {
+      cfg.cap = wh;
       if (wizOffen && wizStufe === 3 && !$('wzCap').dataset.hand) $('wzCap').value = cfg.cap;
-      store.set('cap', cfg.cap);
+      if (!demo) store.set('cap', cfg.cap);
+      monEinst();
+      if ($('inCap')) $('inCap').value = cfg.cap;
     }
     const solar = p.solarInputPower ?? 0, home = p.outputHomePower ?? 0, grid = p.gridInputPower ?? 0;
     const charge = p.outputPackPower ?? 0, discharge = p.packInputPower ?? 0, soc = p.electricLevel ?? 0;
@@ -2221,8 +2314,8 @@
                   : p.derateFlag ? t('dev_derate') : '';
     $('batHeat').setAttribute('display', p.heatState ? 'inline' : 'none');
     $('tDev1').textContent = nm[0];
-    $('tDev2').textContent = hinweis || nm.slice(1).join(' ');
-    $('tDev2').classList.toggle('hinweis', !!hinweis);
+    $('tDev2').textContent = !alleDa ? t('sp_von', spDa, 1 + cfg.mehr.length) : hinweis || (cfg.mehr.length && !demo ? t('sp_n', 1 + cfg.mehr.length) : nm.slice(1).join(' '));
+    $('tDev2').classList.toggle('hinweis', !!hinweis || !alleDa);
     const dlvl = rssiStufe(p.rssi);
     $('devBars').querySelectorAll('rect').forEach((r, i) => r.classList.toggle('on', i < dlvl));
     void verlust;   // der Verlust steht nur noch in der Ansicht Zustand
@@ -2444,19 +2537,21 @@
     if (tickLaeuft) return;          // langsame Antwort: keine zweite Abfrage parallel
     tickLaeuft = true;
     try {
-      render(await fetchReport());
+      const wahl = spIps().join(), bericht = await holeSpeicher();
+      if (!demo && wahl !== spIps().join()) { setTimeout(tick, 50); return; }   // inzwischen anders gewählt: alter Wert zählt nicht
+      render(bericht);
       fails = 0; showMsg('');
       lastOk = new Date();
       if (document.getElementById('vSet').classList.contains('active')) zeigePills();
       setStatus(demo ? 'demo' : 'ok', (demo ? t('demo_pfx') : t('stand') + ' ') + lastOk.toLocaleTimeString(LOC(), {hour:'2-digit', minute:'2-digit', second:'2-digit'}));
       $('foot').textContent = demo ? t('foot_demo') + ' · ' + t('dz_' + demoNr)
-                                   : t('foot_live', cfg.ip, cfg.interval);
+                                   : t('foot_live', spIps().join(', '), cfg.interval);
       holeMeter();   // zweites Geraet nebenher, ein Fehler dort stoert die Live-Werte nicht
     } catch (e) {
       fails++; setStatus('err', lastOk ? t('offline') + ' ' + hm(lastOk) : t('offline'));
       if (fails === 2) autoSuche('verloren');
       if (fails >= 2 && !$('msgFind')) {
-        showMsg(t('no_conn_html', String(cfg.ip).replace(/[<>&"']/g, '')));
+        showMsg(t('no_conn_html', spIps().join(', ').replace(/[<>&"']/g, '')));
         $('msgFind').onclick = () => { showMsg(''); $('setup').style.display = 'flex'; window.scrollTo(0, 0); runFind($('btnFind'), $('findResult'), useIp); };
       }
     } finally { tickLaeuft = false; }
@@ -2708,6 +2803,7 @@
     MON.mon_einst(pk[0], pk[1], pk[2], pk[3], cfg.cap || 0, cfg.land || 0, ges);
     monSchreib(cfg.plz || ''); MON.mon_text(2);
     monSchreib(cfg.ip || ''); MON.mon_text(1);
+    monSchreib(cfg.mehr.join(',')); MON.mon_text(4); MON.mon_da(spDa);
     monSchreib(t('mon_handywlan')); MON.mon_text(0);
     monSchreib(cfg.meterIp || ''); MON.mon_text(3);
     MON.mon_sprache(Math.max(0, SPRACHCODES.indexOf(lang)));
@@ -2717,7 +2813,8 @@
     if (!MON) return;
     const n = monSchreib(JSON.stringify(d)); MON.mon_bericht(n);
     const zw = lastMeter && Number.isFinite(Number(lastMeter.total_power)) ? Number(lastMeter.total_power) : NaN;
-    MON.mon_zaehler(zw); MON.mon_demo(demo ? 1 : 0);
+    MON.mon_zaehler(zw); MON.mon_demo(demo ? 1 : 0); MON.mon_da(spDa);
+    if (cfg.mehr.length && !demo) spEinzel.forEach((b, i) => MON.mon_einzel(i, b ? monSchreib(JSON.stringify(b)) : 0));
   }
   function monZeit(){
     const j = new Date(), a = lastOk ? Math.round((j - lastOk) / 1000) : -1, o = lastOk || j;
@@ -2729,6 +2826,7 @@
   }
   function monUebernehmen(){
     // Am Monitor geaenderte Werte (Module, Akku, Land, PLZ, Sprache) in die App holen
+    felderAktuell();
     for (let i = 0; i < 4; i++) { const el = $('inPeak' + i); if (el) el.value = MON.mon_e(i); }
     if (MON.mon_e(4) > 0) $('inCap').value = MON.mon_e(4);
     const land = MON.mon_e(5); if (land !== cfg.land) { cfg.land = land; landGeaendert = true; zeigeLand(); }
@@ -2774,7 +2872,7 @@
     let devs = [];
     try { devs = await discover(); if (devs.length) merkeListe(devs); }
     catch (e) { toast(esc(e?.message || e), 3500); }
-    const sp = devs.filter(istSpeicher), m = merkeZweites(devs);
+    const sp = devs.filter(istSpeicher).sort((a, b) => spIps().includes(b.ip) - spIps().includes(a.ip)), m = merkeZweites(devs);   // gewählte zuerst
     sp.slice(0, 6).forEach((d, i) => { monSchreib(`${d.host || d.ip}\t${d.ip}\t${d.product || ''}`); MON.mon_fund(i); });
     devs.filter(istMeter).slice(0, 4).forEach((d, i) => { monSchreib([d.ip, zModell(d), d.eigen || ''].map(x => x.replace(/\t/g, ' ')).join('\t')); MON.mon_zfund(i); });
     if (m) { monSchreib(cfg.meterIp); MON.mon_text(3); }
@@ -2784,9 +2882,9 @@
   function monGeraet(){
     const ip = monLies(MON.mon_ip());
     if (!ip) return;
-    cfg.ip = ip; store.set('ip', cfg.ip); demo = false; fails = 0;
-    $('setup').style.display = 'none'; showMsg('');
-    toast(t('found_at', 'SolarFlow', ip), 2200);
+    setzeSpeicher([ip, monLies(MON.mon_mehr(0)), monLies(MON.mon_mehr(1))]); demo = false; fails = 0;
+    $('setup').style.display = 'none'; showMsg(''); monEinst();
+    if (!cfg.mehr.length) toast(t('found_at', 'SolarFlow', ip), 2200);
     start();
   }
   function monFrame(ms){
@@ -2822,10 +2920,11 @@
   function zeigePills(){
     const jetzt = Date.now(), frisch = t0 => t0 && (jetzt - t0) <= 10000;
     const sp = $('pSpeicher'), zl = $('pZaehler');
-    $('pSpLbl').textContent = t('p_sp') + (cfg.ip ? ' · ' + cfg.ip : '');
+    $('pSpLbl').textContent = t('p_sp') + (cfg.ip ? ' · ' + spIps().join(', ') : '');
     if (!cfg.ip && !demo) { sp.textContent = t('p_sp_none'); sp.className = 'pill need'; }
-    else { sp.textContent = last?.product ? prodName(last.product, last) : (cfg.ip || 'Demo');
-           sp.className = 'pill ' + (frisch(lastOk) ? 'ok' : 'warn'); }
+    else { const soll = demo ? 1 : 1 + cfg.mehr.length;
+           sp.textContent = soll > 1 ? (spDa < soll ? t('sp_von', spDa, soll) : t('sp_n', soll)) : last?.product ? prodName(last.product, last) : (cfg.ip || 'Demo');
+           sp.className = 'pill ' + (frisch(lastOk) && spDa >= soll ? 'ok' : 'warn'); }
     if (cfg.meterIp || (demo && lastMeter)) { zl.textContent = 'Smart Meter'; zl.className = 'pill ' + (frisch(meterOk) || (demo && lastMeter) ? 'ok' : 'warn'); }
     else { zl.textContent = t('p_zl_find'); zl.className = 'pill'; }
   }
@@ -2842,12 +2941,16 @@
   }
   // Kein Speichern-Knopf: jedes Feld wird uebernommen, sobald man es verlaesst.
   // Sprache, Darstellung und Schriftgroesse wirken ohnehin schon sofort.
+  // Die Felder der (meist geschlossenen) Einstellungen auf den aktuellen Stand bringen, bevor andere Stellen
+  // uebernehmen() aufrufen. Sonst löschte das leere Feld den eben gefundenen Smart Meter (Fehler 7.12.–17.12.).
+  const felderAktuell = () => { $('inIp').value = cfg.ip; $('inMeterIp').value = cfg.meterIp; $('inInt').value = cfg.interval; };
   function uebernehmen(){
     const alteIp = cfg.ip, altesIntervall = cfg.interval;
     // Nur Adresse oder Name zulassen (kein Pfad, keine Zeichen fuer HTML) – Pruefung 6.12.
     const adr = v => /^[A-Za-z0-9.\-]{1,63}(:\d{1,5})?$/.test(v);
     const neuIp = ($('inIp').value || '').trim();
     cfg.ip = adr(neuIp) ? neuIp : cfg.ip;
+    if (cfg.ip !== alteIp && cfg.mehr.length) { const i = cfg.ip; cfg.ip = alteIp; setzeSpeicher([i]); }   // Adresse von Hand: nur dieser eine
     $('inIp').value = cfg.ip;
     const neuZ = ($('inMeterIp').value || '').trim();
     cfg.meterIp = !neuZ || adr(neuZ) ? neuZ : cfg.meterIp;
@@ -2973,6 +3076,8 @@
     if (v && typeof v === 'object') {
       const o = {};
       for (const [k, w] of Object.entries(v)) o[k] = redigiere(w, k);
+      // Akkumodul: die ersten vier Zeichen der Nummer sind die Modellkennung (AB2000L …), keine Gerätenummer
+      if ('packType' in v && v.sn) o.typ = String(v.sn).slice(0, 4);
       return o;
     }
     if (schluessel && GEHEIM.test(schluessel)) return cut(v);
@@ -3026,7 +3131,7 @@
     zeig();
     try {
       if (!cfg.ip) log('\n== Speicher: keine IP eingetragen (Einstellungen → Gerät im WLAN)');
-      else { await berichte(log, 'Speicher', cfg.ip); zeig(); }
+      else { for (const ip of spIps()) { await berichte(log, 'Speicher', ip); zeig(); } }
 
       schritt(1, t('dg_2'));
       const at = Number(store.get('devsAt', 0));
@@ -3054,7 +3159,7 @@
 
       // Jedes gefundene Geraet auslesen, nicht nur Speicher und Meter
       schritt(2, t('dg_3'));
-      const schon = new Set([cfg.ip]);
+      const schon = new Set(spIps());
       const liste = devs.map(d => d.ip);
       if (cfg.meterIp && !liste.includes(cfg.meterIp)) liste.push(cfg.meterIp);
       for (const ip of liste) {
@@ -3331,7 +3436,7 @@
   function boardKonfig(){
     const k = [], z = [];
     const add = (key, v) => { if (v !== '' && v != null) k.push(key + '=' + encodeURIComponent(String(v))); };
-    if (cfg.ip) { add('ip', cfg.ip); const pr = last?.product ? prodName(last.product, last) : ''; add('pr', pr); z.push(t('cfg_sp') + ': ' + (pr ? pr + ' · ' : '') + cfg.ip); }
+    if (cfg.ip) { add('ip', cfg.ip); if (cfg.mehr.length) add('m', cfg.mehr.join(',')); const pr = last?.product ? prodName(last.product, last) : ''; add('pr', pr); z.push(t('cfg_sp') + ': ' + (cfg.mehr.length ? '' : pr ? pr + ' · ' : '') + spIps().join(', ')); }
     if (cfg.meterIp) { add('z', cfg.meterIp); z.push(t('cfg_zl') + ': ' + cfg.meterIp); }
     add('zo', cfg.land); if (cfg.plz) add('plz', cfg.plz);
     z.push(t('cfg_ort') + ': ' + (cfg.plz ? cfg.plz + ', ' : '') + (LAENDER[lang] || LAENDER.de)[cfg.land || 0]);
@@ -3556,6 +3661,8 @@
   const ZAEHLER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>';
   const geraetZeile = (d, i, ok) =>
     `<button class="devbtn${ok ? ' fest' : ''}" data-i="${i}"><span class="di">${istMeter(d) ? ZAEHLER_ICON : DEV_ICON}</span><span><b>${esc(prodName(d.product, d))}</b><small>${d.eigen ? esc(d.eigen) + ' · ' : ''}${esc(d.ip)}${d.sn ? ' · SN …' + esc(String(d.sn).slice(-5)) : ''}</small></span>${ok ? '<span class="ok">✓</span>' : ''}</button>`;
+  // Antwortet bei mehreren gewählten Speichern nur einer, bleibt die Auswahl trotzdem bestehen
+  const behalte = d => spIps().includes(d.ip) ? spIps() : [d.ip];
   async function runFind(btn, out, onPick){
     const label = btn.querySelector('span'), old = label.textContent, ico = btn.querySelector('svg');
     btn.disabled = true; label.textContent = t('searching'); ico.style.display = 'none';
@@ -3595,23 +3702,35 @@
           out.innerHTML = geraetZeile(wahl, 0, true) + `<div class="hint">${t('find_zwahl')}</div>` + zaehler.map((d, i) => geraetZeile(d, i, false)).join('');
           out.querySelectorAll('.devbtn:not(.fest)').forEach(b => b.onclick = () => {
             cfg.meterIp = zaehler[Number(b.dataset.i)].ip; store.set('meterIp', cfg.meterIp);
-            out.innerHTML = ''; onPick(wahl, devs);
+            out.innerHTML = ''; onPick(wahl, devs, behalte(wahl));
           });
           return;
         }
         out.innerHTML = geraetZeile(wahl, 0, true) + devs.filter(d => d !== wahl).map((d, i) => geraetZeile(d, i + 1, true)).join('') + keinZ + `<div class="weiterhin">${t('find_weiter')}</div>`;
         await new Promise(r => setTimeout(r, 3000));
         out.innerHTML = '';
-        onPick(wahl, devs);
+        onPick(wahl, devs, behalte(wahl));
       } else {
-        out.innerHTML = `<div class="hint">${t('find_many')}</div>` + devs.map((d, i) => geraetZeile(d, i, !istSpeicher(d) && !istMeter(d))).join('') + keinZ;
+        // Mehrere Speicher: alle antippen, die zur Anlage gehören, ihre Werte werden zusammengerechnet (Eugen 17.12.)
+        let gew = speicher.filter(d => spIps().includes(d.ip)).map(d => d.ip);
+        out.innerHTML = `<div class="hint">${t('find_alle')}</div>` + devs.map((d, i) => geraetZeile(d, i, !istSpeicher(d) && !istMeter(d))).join('') + keinZ
+          + `<button class="btn primary" id="findWeiter" style="margin-top:8px"><span>${t('find_ok')}</span></button>`;
+        const knopf = out.querySelector('#findWeiter');
+        const zeig = () => {
+          out.querySelectorAll('.devbtn[data-i]').forEach(x => { const d = devs[Number(x.dataset.i)], an = istSpeicher(d) ? gew.includes(d.ip) : istMeter(d) && d.ip === cfg.meterIp; x.style.borderColor = an ? 'var(--bat)' : ''; x.setAttribute('aria-pressed', an); });
+          knopf.disabled = !gew.length; knopf.style.opacity = gew.length ? '' : .4;
+        };
+        merkeZweites(devs); zeig();
         out.querySelectorAll('.devbtn[data-i]:not(.fest)').forEach(b => b.onclick = () => {
           const d = devs[Number(b.dataset.i)];
-          if (istSpeicher(d)) { out.innerHTML = ''; onPick(d, devs); return; }
-          // Ein Smart Meter ist kein Speicher: nur als Zähler merken, den Speicher wählt man danach
-          cfg.meterIp = d.ip; store.set('meterIp', cfg.meterIp);
-          out.querySelectorAll('.devbtn[data-i]').forEach(x => { if (istMeter(devs[Number(x.dataset.i)])) x.style.borderColor = x === b ? 'var(--bat)' : ''; });
+          if (istSpeicher(d)) {
+            if (gew.includes(d.ip)) gew = gew.filter(x => x !== d.ip);
+            else if (gew.length < SP_MAX) gew.push(d.ip);
+            else toast(t('sp_max', SP_MAX), 3000);
+          } else { cfg.meterIp = d.ip; store.set('meterIp', cfg.meterIp); }   // Smart Meter: nur als Zähler merken
+          zeig();
         });
+        knopf.onclick = () => { out.innerHTML = ''; onPick(speicher.find(d => d.ip === gew[0]), devs, gew); };
       }
     } catch (e) {
       clearInterval(takt);
@@ -3655,8 +3774,8 @@
     if (m) { cfg.meterIp = m.ip; store.set('meterIp', cfg.meterIp); }
     return m;
   }
-  function useIp(d, devs){
-    cfg.ip = d.ip; store.set('ip', cfg.ip); demo = false; fails = 0;
+  function useIp(d, devs, ips){
+    setzeSpeicher(ips || [d.ip]); monEinst(); demo = false; fails = 0;
     if (wizOffen) wizGehe(3); else $('setup').style.display = 'none';
     showMsg('');
     const m = devs ? merkeZweites(devs) : null;
@@ -3709,6 +3828,7 @@
   $('wzLandZ').onclick = () => wizLand(-1); $('wzLandV').onclick = () => wizLand(1);
   $('wzCap').oninput = () => { $('wzCap').dataset.hand = '1'; };
   $('wz1Weiter').onclick = () => {
+    felderAktuell();
     $('inPlz').value = String($('wzPlz').value || '').replace(/\D/g, '').slice(0, plzStellen(cfg.land));
     landGeaendert = true; uebernehmen();
     store.set('wz1', '1');
@@ -3720,6 +3840,7 @@
   $('wzFertig').onclick = () => {
     const n = pvN || 4;
     for (let i = 0; i < 4; i++) { const el = $('wzPv' + i); $('inPeak' + i).value = el && i < n ? el.value : cfg.peaks[i]; }
+    felderAktuell();
     $('inCap').value = $('wzCap').value || cfg.cap;
     uebernehmen();
     wizOffen = false; delete $('wzCap').dataset.hand; store.set('wzFertig', '1');
@@ -3733,10 +3854,11 @@
     window.scrollTo(0, 0);
   };
   $('btnManual').onclick = () => { if (MON) { MON.mon_gehe(6); window.scrollTo(0, 0); } else $('btnSettings').click(); };
-  $('btnFindDlg').onclick = () => runFind($('btnFindDlg'), $('findResultDlg'), (d, devs) => {
-    $('inIp').value = d.ip;
-    const m = devs ? (devs.filter(x => x !== d && !istSpeicher(x))[0] || null) : null;
-    if (m) $('inMeterIp').value = m.ip;
+  $('btnFindDlg').onclick = () => runFind($('btnFindDlg'), $('findResultDlg'), (d, devs, ips) => {
+    setzeSpeicher(ips || [d.ip]); demo = false; start();
+    $('inIp').value = cfg.ip;
+    const m = devs ? merkeZweites(devs) : null;
+    $('inMeterIp').value = cfg.meterIp;
     uebernehmen();
     $('findResultDlg').innerHTML = `<div class="hint">${t('found_at', esc(prodName(d.product, d)), esc(d.ip))}`
       + (m ? '<br>' + t('found_meter', esc(prodName(m.product, m)), esc(m.ip)) : '') + '</div>';

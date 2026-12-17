@@ -64,6 +64,15 @@ EXPORT void mon_einst(int p0, int p1, int p2, int p3, int cap, int zone, int ges
 }
 // Texte (WLAN-Name, IP, PLZ, Smart Meter): Wert steht im Puffer
 EXPORT void mon_text(int was) {
+  if (was == 4) {                                  // weitere Speicher: IPs mit Komma
+    e.mehrAnz = 0;
+    for (char *a = puffer; *a && e.mehrAnz < SP_MAX - 1;) {
+      char *k = strchr(a, ','); if (k) *k = 0;
+      if (*a) { Fund &f = e.mehr[e.mehrAnz++]; f = Fund(); snprintf(f.ip, sizeof f.ip, "%s", a); }
+      if (!k) break; a = k + 1;
+    }
+    basisNeu = true; return;
+  }
   char *z = was == 0 ? e.ssid : was == 1 ? e.ip : was == 2 ? e.plz : e.zaehler;
   int n = was == 0 ? sizeof e.ssid : was == 1 ? sizeof e.ip : was == 2 ? sizeof e.plz : sizeof e.zaehler;
   snprintf(z, n, "%s", puffer); basisNeu = true;
@@ -90,6 +99,13 @@ EXPORT void mon_zfund(int i) {                   // Smart Meter, Puffer: "ip\tmo
 }
 EXPORT char *mon_zip() { return e.zaehler; }
 EXPORT char *mon_ip() { return e.ip; }
+EXPORT char *mon_mehr(int i) { static char leer[1] = ""; return i >= 0 && i < e.mehrAnz ? e.mehr[i].ip : leer; }
+EXPORT void mon_einzel(int i, int n) {           // Bericht eines einzelnen Speichers; n = 0: antwortet nicht
+  if (i < 0 || i >= SP_MAX) return;
+  if (n <= 0) { g.einzel[i].da = false; basisNeu = true; return; }
+  puffer[n < (int)sizeof puffer ? n : (int)sizeof puffer - 1] = 0; leseBericht(puffer, g.einzel[i]); basisNeu = true;
+}
+EXPORT void mon_da(int n) { g.spDa = n; basisNeu = true; }                // so viele Speicher antworten gerade
 EXPORT int mon_seite() { return o.seite; }
 EXPORT void mon_gehe(int s) { o.gehe((Seite)s); basisNeu = true; }
 EXPORT int mon_tabs() { return o.tabs; }
