@@ -81,6 +81,12 @@ EXPORT void mon_text(int was) {
 }
 // Einstellungen zurück an die App (nach W_SICHERN): 0-3 Module, 4 Akku, 5 Land, 6 Sprache
 EXPORT int mon_e(int i) { return i < 4 ? e.peaks[i] : i == 4 ? e.cap : i == 5 ? e.zone : e.sprache; }
+// Modulleistung je Speicher s (0 = erster): k 0–3 Wp, 4 = Bits wie Einst::gesetzt
+EXPORT int mon_m(int s, int k) { return s < 0 || s >= SP_MAX ? 0 : k < 4 ? e.wp(s)[k] : e.ges(s); }
+EXPORT void mon_modul(int s, int p0, int p1, int p2, int p3, int ges) {
+  if (s < 1 || s >= SP_MAX) return;
+  int *w = e.wp(s); w[0] = p0; w[1] = p1; w[2] = p2; w[3] = p3; e.ges(s) = (uint8_t)ges; basisNeu = true;
+}
 EXPORT char *mon_plz() { return e.plz; }
 // Speichersuche der App in die Suchseite des Monitors
 EXPORT void mon_suche(int laeuft) { g.sucheLaeuft = laeuft; if (laeuft) { g.fundAnz = 0; g.zfundAnz = 0; g.sucheMdns = -1; } basisNeu = true; }

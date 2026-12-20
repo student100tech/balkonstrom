@@ -35,10 +35,10 @@ Die aktuellen Links stehen in der App (Reiter Bauanleitung). Sie kommen aus
 ## Unterstützte Geräte
 
 Bestätigt: Zendure **SolarFlow 800 Plus**, **800 Pro**, **800 Pro 2**,
-**2400 AC+**, **Smart Meter 3CT-S** und **D0**, everHome **EcoTracker**.
+**1600 AC+**, **2400 AC+**, **Smart Meter 3CT-S** und **D0**, everHome **EcoTracker** und **IOmeter**.
 Weitere Zendure-Modelle mit lokaler Schnittstelle sollten laufen
-(SolarFlow 800, 1600 AC+, 2400 AC, 2400 Pro, 3000/4000 Mix, Smart Meter 3CT),
-ebenso Shelly Pro 3EM und Shelly 3EM. Ohne lokale Schnittstelle und damit
+(SolarFlow 800, 2400 AC, 2400 Pro, 3000/4000 Mix, Smart Meter 3CT),
+ebenso Shelly 3EM, 3EM-63 Gen3 und Pro 3EM (120 A, 3CT63, 400). Ohne lokale Schnittstelle und damit
 nicht möglich: Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500.
 
 ## Woher die Daten kommen

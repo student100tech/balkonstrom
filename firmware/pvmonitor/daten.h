@@ -429,7 +429,7 @@ static Fluss rechneFluss(const Werte &w) {
   if (f.laden > 0) { f.batW = f.laden; f.batZustand = 1; }
   else if (f.entladen > 0) { f.batW = f.entladen; f.batZustand = 2; }
   f.hatOff = w.hat(F_OFFPOWER) || w.hat(F_OFFMODE);
-  f.offW = w.n(F_OFFPOWER); f.offBereit = w.n(F_OFFMODE) != 0;
+  f.offW = w.n(F_OFFPOWER); f.offBereit = w.n(F_OFFMODE) != 2;   // zenSDK: 0 Standard, 1 Sparbetrieb, 2 aus (Andre, Forum 20.12.)
   f.minSoc = (w.hat(F_MINSOC) ? w.f[F_MINSOC] : 100) / 10;
   f.maxSoc = (w.hat(F_SOCSET) ? w.f[F_SOCSET] : 1000) / 10;
   f.restMin = (f.entladen > 0 && w.n(F_REST) > 0 && w.n(F_REST) < 59000) ? (int)w.f[F_REST] : -1;

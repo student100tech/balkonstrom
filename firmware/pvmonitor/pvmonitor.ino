@@ -229,6 +229,8 @@ static void einstLaden() {
   if (prefs.isKey("mehr")) { size_t l = prefs.getBytesLength("mehr"); if (l && l <= sizeof ein.mehr && l % sizeof(Fund) == 0) { prefs.getBytes("mehr", ein.mehr, l); ein.mehrAnz = l / sizeof(Fund); } }
   for (int i = 0; i < ein.mehrAnz; i++) { Fund &f = ein.mehr[i]; f.ip[sizeof f.ip - 1] = f.host[sizeof f.host - 1] = f.produkt[sizeof f.produkt - 1] = 0; }
   if (prefs.getBytesLength("peaks") == sizeof ein.peaks) prefs.getBytes("peaks", ein.peaks, sizeof ein.peaks);
+  if (prefs.getBytesLength("mwp") == sizeof ein.mehrWp) prefs.getBytes("mwp", ein.mehrWp, sizeof ein.mehrWp);   // weitere Speicher (20.12.)
+  if (prefs.getBytesLength("mgs") == sizeof ein.mehrGes) prefs.getBytes("mgs", ein.mehrGes, sizeof ein.mehrGes);
   ein.cap = prefs.getInt("cap", 0);
   // Was eingetragen ist (grün) und was Vorgabe (gelb). Ältere Boards kennen das noch nicht: dort gilt alles,
   // was von der Vorgabe 200 Wp abweicht, als eingetragen.
@@ -276,7 +278,7 @@ static bool konfigAnwenden(const char *z) {
       auto ipOk = [&]() { IPAddress a; return !v[0] || a.fromString(v); };
       if (!strcmp(k, "ip")) { if (ipOk()) { setz(ein.ip, sizeof ein.ip); ein.mehrAnz = 0; } }
       else if (!strcmp(k, "m")) {                          // weitere Speicher: IPs mit Komma, steht hinter "ip"
-        ein.mehrAnz = 0;
+        ein.mehrAnz = 0; for (int i = 0; i < SP_MAX - 1; i++) ein.mehrLeer(i);
         for (char *q = strtok(v, ","); q && ein.mehrAnz < SP_MAX - 1; q = strtok(nullptr, ",")) {
           IPAddress a; if (!a.fromString(q)) continue;
           ein.mehr[ein.mehrAnz] = Fund(); snprintf(ein.mehr[ein.mehrAnz++].ip, sizeof(Fund::ip), "%s", q); etwas = true;
@@ -288,6 +290,14 @@ static bool konfigAnwenden(const char *z) {
       else if (!strcmp(k, "plz")) setz(ein.plz, sizeof ein.plz);
       else if (!strcmp(k, "zo")) { int x = atoi(v); if (x >= 0 && x < ZONEN_ANZ) { ein.zone = x; etwas = true; } }
       else if (!strcmp(k, "sp")) { int x = atoi(v); if (x >= 0 && x < SPRACHEN_ANZ) { ein.sprache = x; etwas = true; } }
+      else if (k[0] == 'w' && k[1] >= '1' && k[1] < '0' + SP_MAX && !k[2]) {   // weiterer Speicher: Bits, dann 4 × Wp, mit Komma
+        int s = k[1] - '0', i = -1;
+        for (char *q = strtok(v, ","); q && i < 4; q = strtok(nullptr, ","), i++) {
+          int x = atoi(q); if (i < 0) ein.ges(s) = x & (0x0F | SOLAR_AUS); else if (x > 0 && x <= 5000) ein.wp(s)[i] = x;
+        }
+        etwas = true;
+      }
+      else if (!strcmp(k, "so")) { if (atoi(v)) ein.gesetzt &= ~SOLAR_AUS; else ein.gesetzt |= SOLAR_AUS; etwas = true; }
       else if (!strcmp(k, "ro")) { ein.lage = atoi(v) ? 1 : 0; etwas = true; }
       else if (!strcmp(k, "cap")) { int x = atoi(v); if (x >= 0 && x <= 100000) { ein.cap = x; if (x > 0) ein.gesetzt |= 0x10; etwas = true; } }
       else if (k[0] == 'p' && k[1] >= '0' && k[1] <= '3' && !k[2]) { int x = atoi(v); if (x > 0 && x <= 5000) { ein.peaks[k[1] - '0'] = x; ein.gesetzt |= 1 << (k[1] - '0'); etwas = true; } }
@@ -330,6 +340,8 @@ static void einstSichern() {
   prefs.putString("ip", ein.ip); prefs.putString("host", ein.host); prefs.putString("prod", ein.produkt); prefs.putString("plz", ein.plz); prefs.putString("zip", ein.zaehler);
   if (ein.mehrAnz) prefs.putBytes("mehr", ein.mehr, ein.mehrAnz * sizeof(Fund)); else if (prefs.isKey("mehr")) prefs.remove("mehr");
   prefs.putBytes("peaks", ein.peaks, sizeof ein.peaks);
+  if (ein.mehrAnz) { prefs.putBytes("mwp", ein.mehrWp, sizeof ein.mehrWp); prefs.putBytes("mgs", ein.mehrGes, sizeof ein.mehrGes); }
+  else if (prefs.isKey("mwp")) { prefs.remove("mwp"); prefs.remove("mgs"); }
   prefs.putInt("cap", ein.cap); prefs.putUChar("gs", ein.gesetzt); prefs.putInt("hell", ein.nachtHell);
   prefs.putInt("zone", ein.zone); prefs.putInt("spr", ein.sprache); prefs.putInt("lage", ein.lage);
   prefs.end();
@@ -652,8 +664,11 @@ static void zaehlerName(ZFund &z, const char *host, const char *produkt) {
   if (z.art == Z_ZENDURE) {
     char h[56]; snprintf(h, sizeof h, "Zendure-%s-", produkt);       // nennt der Bericht das Modell, gilt das
     zendureModell(produkt[0] ? h : host, z.modell, sizeof z.modell);
-  } else if (z.art == Z_ECOTRACKER) snprintf(z.modell, sizeof z.modell, "EcoTracker");
-  else {
+  } else if (z.art == Z_ECOTRACKER) {
+    // Der IOmeter liefert dasselbe Format (/v1/json); nur er kennt /v1/status mit "iometer.status.v1"
+    String b; bool io = holeAntwort(z.ip, "/v1/status", 2000, b) == 200 && strstr(b.c_str(), "iometer");
+    snprintf(z.modell, sizeof z.modell, io ? "IOmeter" : "EcoTracker");
+  } else {
     String b; char code[24] = "";
     if (holeAntwort(z.ip, "/shelly", 2000, b) == 200) {
       if (!textFeld(b.c_str(), "model", code, sizeof code)) textFeld(b.c_str(), "type", code, sizeof code);   // 1. Generation: "type"
@@ -1646,7 +1661,7 @@ void loop() {
   if (listeNeu) { listeNeu = false; if (ui.seite == S_NETZE || ui.seite == S_SPEICHER || ui.seite == S_UPDATE || ui.seite == S_EINST) ui.neu = true; }
 
   // Neuerungen nur noch über den Knopf „Was ist neu?“, nicht mehr von selbst (Eugen 9.12.)
-  if (datenNeu) { datenNeu = false; if (ui.hauptseite() || ui.seite == S_EINST || ui.seite == S_ANLAGE) ui.neu = true; }
+  if (datenNeu) { datenNeu = false; if (ui.hauptseite() || ui.seite == S_MODULE || ui.seite == S_ANLAGE) ui.neu = true; }
 
   // ---- Einmalig: Dank mit QR-Code zu Ko-fi, 5 Minuten nach dem Start ----
   // Nur auf dem Fluss und wenn niemand gerade tippt; einmal weggetippt, kommt er nie wieder.

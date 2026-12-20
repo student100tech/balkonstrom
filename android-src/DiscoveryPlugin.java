@@ -254,6 +254,10 @@ public class DiscoveryPlugin extends Plugin {
                         if (!s.isNull("name")) o.put("eigen", s.optString("name", ""));
                     }
                 }
+                if (art.equals("ecotracker")) {              // der IOmeter liefert dasselbe Format, nur er kennt /v1/status
+                    JSONObject s = json(ip, "/v1/status");
+                    if (s != null && s.optString("__typename", "").startsWith("iometer")) o.put("modell", "IOmeter");
+                }
                 return o;
             }
             // Vielleicht spricht dort aber Modbus TCP – so meldet

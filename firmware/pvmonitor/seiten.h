@@ -97,6 +97,7 @@ struct Verlauf {
 // Größe einer Tagesdatei vor Firmware 46 (alles vor soc)
 static const unsigned VERLAUF_ALT = (unsigned)__builtin_offsetof(Verlauf, soc);
 
+static const uint8_t SOLAR_AUS = 0x20;
 struct Einst {
   char ssid[33] = "", pass[65] = "", ip[16] = "", host[48] = "", produkt[32] = "";
   // Weitere Speicher, deren Werte dazugerechnet werden (Eugen 17.12.)
@@ -107,7 +108,14 @@ struct Einst {
   int cap = 0;                           // Wh, 0 = aus der Zahl der Packs
   // Bit 0–3 PV1–PV4, Bit 4 Akku: vom Nutzer eingetragen oder aus der App mitgeflasht (grün), sonst Vorgabe der
   // Firmware (gelb) – Eugen 14.12.
+  // Bit 5 (SOLAR_AUS): Solar ausgeblendet, Speicher ohne Module (DerRenz, Forum 20.12.)
   uint8_t gesetzt = 0;
+  // Dasselbe für die weiteren Speicher (Bit 0–3 und 5). Gehört zum Speicher: spWeg()/spDazu() nehmen es mit (Eugen 20.12.)
+  int mehrWp[SP_MAX - 1][4]; uint8_t mehrGes[SP_MAX - 1];
+  void mehrLeer(int i) { for (int &x : mehrWp[i]) x = 200; mehrGes[i] = 0; }
+  Einst() { for (int i = 0; i < SP_MAX - 1; i++) mehrLeer(i); }
+  int *wp(int s) { return s ? mehrWp[s - 1] : peaks; }
+  uint8_t &ges(int s) { return s ? mehrGes[s - 1] : gesetzt; }
   int nachtHell = 20;                    // Prozent
   int zone = 0;
   int sprache = 0;
@@ -150,7 +158,7 @@ struct Lage {
 enum KnopfId {
   K_PILLE = 1, K_PUNKT, K_NETZ, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_ZONE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -187,7 +195,7 @@ static const int SPRACH_REIHE[] = {0, 2, 4, 3, 1};   // Deutsch, English, Españ
 
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
 
-enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET, S_DANKE, S_START, S_ANLAGE, S_NEU };
+enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET, S_DANKE, S_START, S_ANLAGE, S_NEU, S_MODULE };
 
 // Wünsche an die Hardware
 enum { W_SCAN = 1, W_VERBINDEN = 2, W_SUCHE = 4, W_SICHERN = 8, W_GERAET = 16, W_HELL = 32, W_ZONE = 64,
@@ -242,7 +250,7 @@ struct Oberflaeche {
   int tastModus = 0;                  // 0 klein, 1 groß, 2 Zeichen, 3 Zeichen 2
   int tastZweck = 0;                  // 0 Passwort, 1 Netzname
   char zielSsid[33] = "";
-  int zahlFeld = 0;                   // 0..3 PV, 4 Kapazität, 5 IP
+  int zahlFeld = 0; int zahlSp = 0;                   // 0..3 PV, 4 Kapazität, 5 IP
   Seite zahlZurueck = S_EINST;        // wohin nach der Zahleneingabe
   int neuSeite = 0, neuGezeigt = 0;   // Fenster „Neu seit Build“: Blattseite, zuletzt gezeigt für Build
   bool suchAnim = false;              // Suchpunkte laufen (zeichnet die Hardware als Teilbild)
@@ -466,9 +474,49 @@ struct Oberflaeche {
   }
 
   // ===================== Fluss =====================
+  // ---------- Solareingänge je Speicher (Eugen 20.12.) ----------
+  int spAnz(const Lage &g) const { return g.demo ? 1 : 1 + e->mehrAnz; }
+  const Werte &quelle(const Lage &g, int s) const { return spAnz(g) > 1 ? g.einzel[s] : g.w; }
+  // Eingänge, die ein Speicher meldet: 0 = technisch keine (AC-Speicher), 4 = noch kein Bericht da
+  static bool stummNeu(const Werte &w) { return !w.hat(F_SOC) && !w.hat(F_SOLAR); }
+  static int pvZahl(const Werte &w) {
+    if (stummNeu(w)) return 4;
+    int n = 0; for (int i = 0; i < 6; i++) if (w.hat(F_PV1 + i)) n = i + 1;
+    return !n && !w.hat(F_SOLAR) ? 0 : n < 2 ? 2 : n;
+  }
+  bool solarWeg(int s) const { return e->ges(s) & SOLAR_AUS; }
+  // Sichtbare Eingänge eines Speichers. Ausgeblendet wird nie echter Ertrag: ab 2 W ist Solar wieder da.
+  int pvSicht(const Lage &g, int s) const { const Werte &w = quelle(g, s); return (solarWeg(s) && w.n(F_SOLAR) <= 2) || (stummNeu(w) && spAnz(g) > 1) ? 0 : pvZahl(w); }
+  int pvAlle(const Lage &g) const { int n = 0; for (int s = 0; s < spAnz(g); s++) n += pvSicht(g, s); return n; }
+  static const int PV_EINZELN = 4;        // mehr Eingänge: ungeteilter Ring, nur die Summe (Eugen 20.12.)
+  // Nummer des ersten Eingangs eines Speichers, wie im Fluss. Steht dort nur die Summe, zählt jeder Speicher für sich.
+  int pvAb(const Lage &g, int s) const {
+    if (pvAlle(g) > PV_EINZELN) return 1;
+    int n = 1; for (int i = 0; i < s; i++) n += pvSicht(g, i); return n;
+  }
+  int wpVon(int s, int k) const { return e->wp(s)[k < 4 ? k : 3]; }
+  // Rechnung fürs Diagramm, pvWp[] = Modulleistung zu pv[]; pvAnz 1 = nur die Summe
+  Fluss flussVon(const Lage &g, float *pvWp) const {
+    Fluss f = rechneFluss(g.w);
+    int n = pvAlle(g), k = 0;
+    if (!g.w.da || f.ohnePv) return f;
+    if (!n && f.solar <= 2) { f.ohnePv = true; f.pvAnz = 0; return f; }
+    if (!n || n > PV_EINZELN) {
+      f.pvAnz = 1; pvWp[0] = 0;
+      for (int s = 0; s < spAnz(g); s++) for (int i = 0; i < pvSicht(g, s); i++) pvWp[0] += wpVon(s, i);
+      return f;
+    }
+    for (int s = 0; s < spAnz(g); s++) {
+      const Werte &w = quelle(g, s); int m = pvSicht(g, s); float summe = 0;
+      for (int i = 0; i < m; i++) summe += w.n(F_PV1 + i);
+      bool stumm = !w.da || (summe == 0 && w.n(F_SOLAR) > 2);      // unter etwa 10 W je Eingang kommt nur die Summe
+      for (int i = 0; i < m; i++, k++) { f.pv[k] = stumm || !w.hat(F_PV1 + i) ? NAN : w.f[F_PV1 + i]; pvWp[k] = wpVon(s, i); }
+    }
+    f.pvAnz = n; return f;
+  }
   void fluss(Leinwand &L, const Lage &g) {
     const Werte &w = g.w;
-    Fluss f = rechneFluss(w);
+    float pvWp[6] = {}; Fluss f = flussVon(g, pvWp);
     char b[48];
     if (weihnacht == 1 && weihnachtszeit(g)) tanne(L);
     kopf(L, g);
@@ -492,7 +540,7 @@ struct Oberflaeche {
     };
     if (!f.ohnePv) grundLinie(175, 70, 175, 122, f.solar);
     grundLinie(72, 142, 125, 142, netzW); grundLinie(225, 142, 278, 142, hausW); grundLinie(175, 162, 175, 220, f.batW);
-    if (f.hatOff) grundLinie(144, 248, 66, 248, f.offW);
+    if (f.hatOff) grundLinie(144, 248, 66, 248, fabsf(f.offW));
 
     // Solar
     if (!f.ohnePv) {
@@ -502,16 +550,16 @@ struct Oberflaeche {
       L.scheibe(AX(175), AY(42), 30.5f * K, C_SOLARBG);
       int n = f.pvAnz; float gap = n == 2 ? 12 : 10;
       for (int i = 0; i < n; i++) {
-        float a0 = i * 360.0f / n + gap / 2, a1 = (i + 1) * 360.0f / n - gap / 2;
+        float a0 = n == 1 ? 0 : i * 360.0f / n + gap / 2, a1 = n == 1 ? 360 : (i + 1) * 360.0f / n - gap / 2;
         L.bogen(AX(175), AY(42), 28 * K, 5 * K, a0, a1, C_SOLARLN);
-        float pk = i < 4 ? e->peaks[i] : 0;
-        float v = isnan(f.pv[i]) ? 0 : f.pv[i];
+        float pk = pvWp[i];
+        float v = n == 1 ? f.solar : isnan(f.pv[i]) ? 0 : f.pv[i];
         float q = klemm(v / fmaxf(25, pk), 0, 1);
         if (q > 0.012f) L.bogen(AX(175), AY(42), 28 * K, 5 * K, a0, a0 + q * (a1 - a0), C_SOLAR);
       }
       ikone(L, IK_SOLAR, AX(160), AY(27), 1.25f * K, 1.6f * 1.25f * K, C_SOLAR);
       // Beschriftung der Eingänge wie PV_POS / pvStellen() in der App
-      for (int i = 0; i < n; i++) {
+      for (int i = 0; n > 1 && i < n; i++) {
         float x, y; int anker;
         static const float P2[2][3] = {{213, 46, 0}, {137, 46, 2}};
         static const float P4[4][3] = {{213, 22, 0}, {213, 70, 0}, {137, 70, 2}, {137, 22, 2}};
@@ -580,11 +628,13 @@ struct Oberflaeche {
       L.scheibe(AX(40), AY(248), 22 * K, C_HOMEBG);
       L.ring(AX(40), AY(248), 22 * K, 5 * K, C_HOMELN);
       // Füllstand: die Dose hat eine echte Grenze, 1000 W Dauerleistung (Datenblatt 800 Pro)
-      { float q = klemm(f.offW / OFFGRID_MAX_W, 0, 1); if (q > 0.004f) L.bogen(AX(40), AY(248), 22 * K, 5 * K, 0, q * 360, C_HOME); }
+      // Negativ: ein Wechselrichter an der Dose speist ein (so rechnet auch Zendures HA-Anbindung; am Gerät noch nicht gesehen)
+      bool speist = f.offW < -2; float offB = fabsf(f.offW);
+      { float q = klemm(offB / OFFGRID_MAX_W, 0, 1); if (q > 0.004f) L.bogen(AX(40), AY(248), 22 * K, 5 * K, 0, q * 360, speist ? C_SOLAR : C_HOME); }
       ikone(L, IK_DOSE, AX(29), AY(237), K, 2 * K, C_HOME);
       L.text(AX(70), AY(234), T(T_OFFGRID), R165, C_MUTED);
-      if (f.offW > 0) fmtW(b, sizeof b, f.offW); else snprintf(b, sizeof b, "%s", T(f.offBereit ? T_BEREIT : T_AUS));
-      wertFest(L, AX(70), AY(270), b, S233, S233, f.offW > 0 ? C_TEXT : C_MUTED, false);
+      if (f.offW > 0 || speist) fmtW(b, sizeof b, offB); else snprintf(b, sizeof b, "%s", T(f.offBereit ? T_BEREIT : T_AUS));
+      wertFest(L, AX(70), AY(270), b, S233, S233, speist ? C_SOLAR : f.offW > 0 ? C_TEXT : C_MUTED, false);
     }
     // Akku
     knoten(175, 248, 28, C_BATBG, C_BATLN, C_BAT, f.soc / 100);
@@ -616,7 +666,7 @@ struct Oberflaeche {
 
     // Laufende Striche: Farbe der Quelle, wie setWire() in der App
     uint16_t q[3]; int qn = 0;
-    struct QW { float w; uint16_t c; } qs[3] = {{f.solar, C_SOLAR}, {bezug, C_GRID}, {f.entladen, C_BAT}};
+    struct QW { float w; uint16_t c; } qs[3] = {{f.solar + fmaxf(0, -f.offW), C_SOLAR}, {bezug, C_GRID}, {f.entladen, C_BAT}};
     for (int i = 0; i < 3; i++) for (int j = i + 1; j < 3; j++) if (qs[j].w > qs[i].w) { QW t = qs[i]; qs[i] = qs[j]; qs[j] = t; }
     for (int i = 0; i < 3; i++) if (qs[i].w > 2) q[qn++] = qs[i].c;
     uint16_t ohneAkku[3]; int on = 0;
@@ -634,7 +684,7 @@ struct Oberflaeche {
     // stammt sie von einer anderen PV-Anlage: Wert ja, Striche nein (2400 AC+, 18.12.)
     if (einsp > 2) neuerDraht(72, 142, 125, 142, fminf(einsp, f.home), true, qn ? q : &C_SOLAR, qn ? qn : 1);
     else neuerDraht(72, 142, 125, 142, netzW, false, &C_GRID, 1);
-    if (f.hatOff) neuerDraht(144, 248, 66, 248, f.offW, false, &C_BAT, 1);
+    if (f.hatOff) neuerDraht(144, 248, 66, 248, fabsf(f.offW), f.offW < 0, f.offW < 0 ? &C_SOLAR : &C_BAT, 1);
     if (f.entladen > 0) neuerDraht(175, 162, 175, 220, f.batW, true, &C_BAT, 1);
     else if (on) neuerDraht(175, 162, 175, 220, f.batW, false, ohneAkku, on);
     else neuerDraht(175, 162, 175, 220, f.batW, false, &C_BAT, 1);
@@ -961,16 +1011,17 @@ struct Oberflaeche {
   // ===================== Verlauf =====================
   void verlauf(Leinwand &L, const Lage &g) {
     kopf(L, g);
+    const Verlauf *v = g.verlauf;
+    float egal[6]; bool ohneSol = g.w.da && flussVon(g, egal).ohnePv && !(v && v->whSolar >= 5);   // Tage mit echtem Ertrag bleiben vollständig
     // Legende
     float lx = 20;
     // links die Linien an der W-Skala, rechts der Akku an seiner %-Skala (Eugen 9.12.)
     struct { uint16_t c; int t; } leg[3] = {{C_SOLAR, T_SOLAR}, {C_HOME, T_HAUS}, {C_GRID, T_NETZ}};
-    for (int i = 0; i < 3; i++) {
+    for (int i = ohneSol; i < 3; i++) {
       L.rund(lx, 46, 9, 9, 3, leg[i].c);
       lx += 15 + L.text(lx + 15, 56, T(leg[i].t), N150, C_MUTED2) + 16;
     }
     { float bw = L.text(460, 56, T(T_AKKU_KURZ), N150, C_MUTED2, 2); L.rund(460 - bw - 15, 46, 9, 9, 3, C_BAT); }
-    const Verlauf *v = g.verlauf;
     if (verlTag > g.verlTage - 1) verlTag = g.verlTage - 1 < 0 ? 0 : g.verlTage - 1;
     bool heute = verlTag == 0;
     int jetzt = !heute ? SLOTS : g.uhr ? (g.hh * 60 + g.mm) / 5 : -1;   // Vortage: ganzer Tag
@@ -1006,7 +1057,7 @@ struct Oberflaeche {
     auto sx = [&](float slot) { return X0 + (X1 - X0) * slot / SLOTS; };
     auto sy = [&](float watt) { return Y1 - (Y1 - Y0) * watt / (schritt * 4.0f); };
     // Nacht: vor dem ersten und nach dem letzten Solarwert
-    if (v && v->tag) {
+    if (v && v->tag && !ohneSol) {
       int auf = -1, unter = -1;
       for (int i = 0; i < SLOTS; i++) if (v->solar[i] > 5) { if (auf < 0) auf = i; unter = i; }
       if (auf < 0 && jetzt >= 0) L.flaeche((int)X0, (int)Y0, (int)(sx(jetzt) - X0), (int)(Y1 - Y0), C_NACHT);
@@ -1036,7 +1087,7 @@ struct Oberflaeche {
         int xa = (int)sx(i), xb = (int)sx(i + 1);
         L.flaeche(xa, (int)ya, xb - xa, (int)(Y1 - ya), flaeche);
       }
-      kurve(L, v->solar, sx, sy, C_SOLAR);
+      if (!ohneSol) kurve(L, v->solar, sx, sy, C_SOLAR);
       kurve(L, v->haus, sx, sy, C_HOME);
       kurve(L, v->netz, sx, sy, C_GRID);
       if (heute && jetzt >= 0) {
@@ -1051,9 +1102,9 @@ struct Oberflaeche {
     struct { int t; float wh; uint16_t c; } bil[4] = {
       {T_PV_ERTRAG, v ? v->whSolar : 0, C_SOLAR}, {T_EIGENVERBRAUCH, v ? v->whHaus : 0, C_HOME},
       {T_EINSPEISUNG, v ? v->whEinsp : -1, C_BAT}, {T_AUS_NETZ, v ? v->whNetz : 0, C_GRID}};
-    float kb = (440 - 3 * 8) / 4.0f;
-    for (int i = 0; i < 4; i++) {
-      float x = 20 + i * (kb + 8);
+    float kb = ohneSol ? (440 - 2 * 8) / 3.0f : (440 - 3 * 8) / 4.0f;
+    for (int i = ohneSol; i < 4; i++) {
+      float x = 20 + (i - ohneSol) * (kb + 8);
       L.karte(x, 396, kb, 58, 10, C_CARD, C_LINE2);
       L.text(x + 10, 417, T(bil[i].t), R125, C_MUTED);
       char t[24], z[16];
@@ -1285,13 +1336,38 @@ struct Oberflaeche {
   // und die Akkugröße kommen, sobald der Speicher antwortet, aus seinem Bericht.
   // Karte Modulleistung je Eingang + Akku (Wh) – in den Einstellungen und in Schritt 5 der Einrichtung
   // x0/w: Einstellungen wie der Zustand (12/456), Einrichtung wie ihre übrigen Elemente (20/440)
+  // Pille „Solar: an/aus“, rechte Kante rx, 26 px hoch; gibt ihre Breite zurück
+  float solarPille(Leinwand &L, float rx, float y, int s) {
+    char b[32]; bool aus = solarWeg(s);
+    snprintf(b, sizeof b, "%s: %s", T(T_SOLAR), T(aus ? T_AUS : T_AN));
+    float pw = Leinwand::breite(b, R130) + 24, px = rx - pw;
+    L.rund(px, y, pw, 26, 13, C_CARD2);
+    if (!aus) L.hauch(px, y, pw, 26, 13, C_BAT, 40);
+    L.text(px + pw / 2, y + 17.5f, b, R130, aus ? C_MUTED2 : C_BAT, 1);
+    knopf(px - 10, y - 8, pw + 20, 42, K_SOLAR, s);
+    return pw;
+  }
   void modulKarte(Leinwand &L, const Lage &g, float y, float x0 = 12, float bw = 456, bool pillen = false) {
-    char b[24];
-    Fluss f = rechneFluss(g.w);
-    int n = g.w.da && f.pvAnz ? (f.pvAnz > 4 ? 4 : f.pvAnz) : 4;
+    char b[48], c[24];
     L.karte(x0, y, bw, pillen ? 92 : 100, 12, C_CARD, C_LINE2);   // wie im Zustand (Eugen 14.12.)
-    L.text(x0 + 12, y + (pillen ? 20 : 22), T(T_MODULLEISTUNG), R130, C_MUTED2);   // Kartenname wie im Zustand
-    float fw = (bw - 24 - n * 8.0f) / (n + 1);
+    if (spAnz(g) > 1) {                                           // mehrere Speicher: eigene Seite, je Speicher eine Karte
+      int wp = 0; bool alle = true;
+      for (int s = 0; s < spAnz(g); s++) for (int i = 0; i < pvSicht(g, s); i++) { wp += wpVon(s, i); if (i < 4 && !((e->ges(s) >> i) & 1)) alle = false; }
+      L.text(x0 + 12, y + (pillen ? 20 : 22), T(T_ANLAGE_T), R130, C_MUTED2);
+      L.text(x0 + 12, y + (pillen ? 44 : 46), T(T_MODULLEISTUNG), R130, C_MUTED);
+      snprintf(c, sizeof c, T(T_N_SPEICHER), spAnz(g));
+      if (wp) snprintf(b, sizeof b, "%d %s · %s", wp, wpEinheit(), c); else snprintf(b, sizeof b, "%s: %s", T(T_SOLAR), T(T_AUS));
+      float w2 = (bw - 24 - 12) / 2;
+      wertPille(L, x0 + 12, y + 50, w2 + 20, b, wp ? (alle ? C_BAT : C_SOLAR) : 0, false, !wp, K_MODULE);
+      L.text(x0 + bw - 12 - (w2 - 20), y + (pillen ? 44 : 46), T(T_AKKU_WH), R130, C_MUTED);
+      snprintf(b, sizeof b, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w, g));
+      wertPille(L, x0 + bw - 12 - (w2 - 20), y + 50, w2 - 20, b, e->cap > 0 ? C_BAT : C_SOLAR, false, false, K_FELD, 4);
+      return;
+    }
+    int z = pvZahl(g.w), n = pvAlle(g) ? (z > 4 ? 4 : z) : 0;
+    L.text(x0 + 12, y + (pillen ? 20 : 22), T(n ? T_MODULLEISTUNG : T_ANLAGE_T), R130, C_MUTED2);   // Kartenname wie im Zustand
+    if (z) solarPille(L, x0 + bw - 12, y + 4, 0);                // AC-Speicher: nichts zu schalten
+    float fw = n ? (bw - 24 - n * 8.0f) / (n + 1) : 120;
     for (int i = 0; i <= n; i++) {
       float x = x0 + 12 + i * (fw + 8);
       if (i < n) { snprintf(b, sizeof b, T(T_MP_PV), i + 1); L.text(x, y + (pillen ? 44 : 46), b, R130, C_MUTED); snprintf(b, sizeof b, "%d", e->peaks[i]); }   // Einheit je Eingang (Eugen 6.12.)
@@ -1300,6 +1376,39 @@ struct Oberflaeche {
       bool ges = i < n ? (e->gesetzt >> i) & 1 : e->cap > 0;
       if (pillen) wertPille(L, x, y + 50, fw, b, ges ? C_BAT : C_SOLAR, false, false, K_FELD, i < n ? i : 4);
       else feld(L, x, y + 52, fw, b, K_FELD, i < n ? i : 4, false);
+    }
+  }
+  // „Wp“ / „Вт“ / „Wc“ aus der Feldbeschriftung „PV%d [Wp]“
+  static const char *wpEinheit() {
+    static char z[8]; const char *a = strchr(T(T_MP_PV), '['); snprintf(z, sizeof z, "%s", a ? a + 1 : "Wp");
+    char *e2 = strchr(z, ']'); if (e2) *e2 = 0; return z;
+  }
+  // Modulleistung bei mehreren Speichern: je Speicher eine Karte mit seinen Eingängen. Aktuelle Wattzahl und IP
+  // helfen, gleiche Modelle auseinanderzuhalten (Eugen 20.12.)
+  void moduleSeite(Leinwand &L, const Lage &g) {
+    titel(L, T(T_MODULLEISTUNG), nullptr, true);
+    char b[64], c[40];
+    for (int s = 0; s < spAnz(g); s++) {
+      const Werte &w = quelle(g, s); float y = 92 + s * 112;
+      int z = pvZahl(w), n = pvSicht(g, s) || (stummNeu(w) && !solarWeg(s)) ? (z > 4 ? 4 : z) : 0;
+      L.karte(12, y, 456, 100, 12, C_CARD, C_LINE2);
+      const char *pr = w.produkt[0] ? w.produkt : s ? e->mehr[s - 1].produkt : e->produkt;
+      produktName(pr, c, sizeof c); snprintf(b, sizeof b, "%d · %s", s + 1, c);
+      float bis = 456 - (z ? solarPille(L, 456, y + 8, s) + 10 : 0);
+      float x = 24 + L.text(24, y + 26, b, S150, C_TEXT) + 10;
+      const char *ip = s ? e->mehr[s - 1].ip : e->ip;
+      if (x + Leinwand::breite(ip, R130) <= bis) L.text(x, y + 26, ip, R130, C_MUTED);
+      if (!n) { L.text(24, y + 72, T(z ? T_SOLAR_WEG : T_KEIN_PV), R140, C_MUTED); continue; }
+      float fw = (432 - (n - 1) * 8.0f) / n, sum = 0;
+      for (int i = 0; i < z; i++) sum += w.n(F_PV1 + i);
+      for (int i = 0; i < n; i++) {
+        x = 24 + i * (fw + 8);
+        snprintf(b, sizeof b, "PV%d", pvAb(g, s) + i); L.text(x, y + 52, b, R130, C_MUTED);
+        fmtW(b, sizeof b, !w.da || !w.hat(F_PV1 + i) || (sum == 0 && w.n(F_SOLAR) > 2) ? NAN : w.f[F_PV1 + i]);
+        L.text(x + fw, y + 52, b, R130, C_SOLAR, 2);
+        snprintf(b, sizeof b, "%d %s", e->wp(s)[i], wpEinheit());
+        wertPille(L, x, y + 60, fw, b, (e->ges(s) >> i) & 1 ? C_BAT : C_SOLAR, false, false, K_FELD, s * 16 + i);
+      }
     }
   }
   void anlage(Leinwand &L, const Lage &g) {
@@ -1455,18 +1564,28 @@ struct Oberflaeche {
     for (int i = 0; i < e->mehrAnz; i++) if (!strcmp(e->mehr[i].ip, ip)) return i + 1;
     return -1;
   }
+  // Modulleistung und Solar-Schalter abgewählter Speicher, falls man sie gleich wieder antippt
+  struct Merk { char ip[16]; int wp[4]; uint8_t ges; } merk[4] = {}; int merkNr = 0;
   void spWeg(int nr) {
+    { Merk &m = merk[merkNr++ % 4]; snprintf(m.ip, sizeof m.ip, "%s", nr ? e->mehr[nr - 1].ip : e->ip);
+      memcpy(m.wp, e->wp(nr), sizeof m.wp); m.ges = e->ges(nr) & ~0x10; }
     if (nr == 0) {
       if (!e->mehrAnz) { e->ip[0] = e->host[0] = e->produkt[0] = 0; return; }
       snprintf(e->ip, sizeof e->ip, "%s", e->mehr[0].ip); snprintf(e->host, sizeof e->host, "%s", e->mehr[0].host);
-      snprintf(e->produkt, sizeof e->produkt, "%s", e->mehr[0].produkt); nr = 1;
+      snprintf(e->produkt, sizeof e->produkt, "%s", e->mehr[0].produkt);
+      memcpy(e->peaks, e->mehrWp[0], sizeof e->peaks); e->gesetzt = (e->gesetzt & 0x10) | e->mehrGes[0]; nr = 1;
     }
-    for (int i = nr; i < e->mehrAnz; i++) e->mehr[i - 1] = e->mehr[i];
-    e->mehrAnz--;
+    for (int i = nr; i < e->mehrAnz; i++) { e->mehr[i - 1] = e->mehr[i]; memcpy(e->mehrWp[i - 1], e->mehrWp[i], sizeof e->mehrWp[0]); e->mehrGes[i - 1] = e->mehrGes[i]; }
+    e->mehrLeer(--e->mehrAnz);
   }
   void spDazu(const Fund &f) {
     if (!e->ip[0]) { snprintf(e->ip, sizeof e->ip, "%s", f.ip); snprintf(e->host, sizeof e->host, "%s", f.host); snprintf(e->produkt, sizeof e->produkt, "%s", f.produkt); }
-    else if (e->mehrAnz < SP_MAX - 1) e->mehr[e->mehrAnz++] = f;
+    else if (e->mehrAnz < SP_MAX - 1) { e->mehr[e->mehrAnz] = f; e->mehrLeer(e->mehrAnz++); }
+    else return;
+    int s = e->mehrAnz;                                          // frisch gewählt; als einziger behält er die bisherigen Werte
+    for (int i = merkNr - 1; i >= 0 && i >= merkNr - 4; i--) if (!strcmp(merk[i % 4].ip, f.ip)) {
+      memcpy(e->wp(s), merk[i % 4].wp, sizeof merk[0].wp); e->ges(s) = (e->ges(s) & 0x10) | merk[i % 4].ges; break;
+    }
   }
   // Antippen schaltet um. Gewählt ist danach genau, was grün umrandet ist: Adressen, die die Suche
   // nicht mehr gefunden hat (altes Gerät, neue IP), fallen weg. Einer bleibt immer gewählt.
@@ -1550,7 +1669,10 @@ struct Oberflaeche {
   // ===================== Zahleneingabe =====================
   void zahl(Leinwand &L, const Lage &g) {
     char t[48];
-    if (zahlFeld < 4) snprintf(t, sizeof t, T(T_MP_PV), zahlFeld + 1);
+    if (zahlFeld < 4) {
+      int n = 0; if (spAnz(g) > 1) n = snprintf(t, sizeof t, "%s %d · ", T(T_SPEICHER), zahlSp + 1);
+      snprintf(t + n, sizeof t - n, T(T_MP_PV), pvAb(g, zahlSp) + zahlFeld);
+    }
     else snprintf(t, sizeof t, "%s", T(zahlFeld == 4 ? T_KAPAZITAET : zahlFeld == 6 ? T_PLZ : T_IP_ADRESSE));
     kopfZurueck(L, t);
     L.rund(20, 60, 440, 54, 10, C_BAT); L.rund(21, 61, 438, 52, 9, C_CARD);
@@ -1569,7 +1691,6 @@ struct Oberflaeche {
     ikone(L, IK_LOESCHEN, 20 + 2 * (kw + 10) + kw / 2 - 13, y + kh / 2 - 13, 26 / 24.0f, 2.2f, C_MUTED2);
     knopf(20 + 2 * (kw + 10), y, kw, kh, K_ZAHL, 8);
     taste(L, 20, 412, 440, 52, T(T_UEBERNEHMEN), S200, C_BAT, C_ONBAT, K_OK, 0);
-    (void)g;
   }
 
   // ===================== Meldung =====================
@@ -1724,6 +1845,7 @@ struct Oberflaeche {
       case S_TASTATUR: tastatur(L, g); break;
       case S_SPEICHER: speicher(L, g); break;
       case S_ZAHL: zahl(L, g); break;
+      case S_MODULE: moduleSeite(L, g); break;
       case S_MELDUNG: meldungSeite(L, g); break;
       case S_UPDATE: update(L, g); break;
       case S_NEU: neuFenster(L, g); break;
@@ -1736,9 +1858,9 @@ struct Oberflaeche {
   // Seiten mit Reiterleiste: Fluss, Zustand, Verlauf, Einstellungen
   bool hauptseite() const { return seite <= S_EINST; }
   void zahlStart(int feldNr, const Lage &g) {
-    zahlFeld = feldNr;
-    zahlZurueck = seite == S_START || seite == S_ANLAGE ? seite : S_EINST;
-    if (feldNr < 4) snprintf(eingabe, sizeof eingabe, "%d", e->peaks[feldNr]);
+    zahlSp = feldNr / 16; feldNr %= 16; zahlFeld = feldNr;       // Modulleistung: 16 × Speicher + Eingang
+    zahlZurueck = seite == S_START || seite == S_ANLAGE || seite == S_MODULE ? seite : S_EINST;
+    if (feldNr < 4) snprintf(eingabe, sizeof eingabe, "%d", e->wp(zahlSp)[feldNr]);
     else if (feldNr == 4) snprintf(eingabe, sizeof eingabe, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w, g));
     else if (feldNr == 6) snprintf(eingabe, sizeof eingabe, "%s", e->plz);
     else snprintf(eingabe, sizeof eingabe, "%s", e->ip);
@@ -1765,6 +1887,8 @@ struct Oberflaeche {
         case K_HAUS: weihnacht = (weihnacht + 1) % 3; neu = true; break;
         case K_SPAETER: if (seite == S_START) { netzSeite = 0; gehe(S_NETZE); break; } einrichtung = false; gehe(S_FLUSS); break;
         case K_DANKE_ZU: gehe(S_FLUSS); break;
+        case K_MODULE: gehe(S_MODULE); break;
+        case K_SOLAR: e->ges(k.arg) ^= SOLAR_AUS; wuensche |= W_SICHERN; neu = true; break;
         case K_DREHEN: e->lage = !e->lage; wuensche |= W_SICHERN | W_LAGE; neu = true; break;
         case K_LAND: {      // blättern: arg 0 = zurück, 1 = vor
           int neuL = (e->zone + (k.arg ? 1 : ZONEN_ANZ - 1)) % ZONEN_ANZ;
@@ -1799,6 +1923,7 @@ struct Oberflaeche {
           if (seite == S_EINST) gehe(S_FLUSS);
           else if (seite == S_UPDATE) gehe(S_EINST);
           else if (seite == S_RESET) gehe(S_UPDATE);
+          else if (seite == S_MODULE) gehe(einrichtung ? S_ANLAGE : S_EINST);
           else if (seite == S_TASTATUR) gehe(S_NETZE);
           else if (seite == S_ZAHL) gehe(zahlFeld == 5 ? S_SPEICHER : zahlZurueck);
           else gehe(einrichtung ? S_NETZE : S_EINST);
@@ -1836,7 +1961,7 @@ struct Oberflaeche {
           neu = true; break;
         }
         case K_OK:
-          if (zahlFeld < 4) { int v = atoi(eingabe); if (v > 0 && v <= 3000) { e->peaks[zahlFeld] = v; e->gesetzt |= 1 << zahlFeld; } }
+          if (zahlFeld < 4) { int v = atoi(eingabe); if (v > 0 && v <= 3000) { e->wp(zahlSp)[zahlFeld] = v; e->ges(zahlSp) |= 1 << zahlFeld; } }
           else if (zahlFeld == 4) {
             int v = atoi(eingabe);
             if (v >= 0 && v <= 100000) { e->cap = v; if (v > 0) e->gesetzt |= 0x10; else e->gesetzt &= ~0x10; }   // 0 = wieder aus den Packs
