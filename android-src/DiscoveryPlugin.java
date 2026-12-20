@@ -291,8 +291,8 @@ public class DiscoveryPlugin extends Plugin {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL("http://" + ip + pfad).openConnection();
-            c.setConnectTimeout(700);
-            c.setReadTimeout(1500);
+            c.setConnectTimeout(1500);                    // EcoTracker fehlte am 19.12. einmal in der Suche
+            c.setReadTimeout(2500);
             return c.getResponseCode() == 200 ? new JSONObject(read(c.getInputStream())) : null;
         } catch (Exception e) {
             return null;

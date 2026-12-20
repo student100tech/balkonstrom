@@ -47,6 +47,8 @@ EXPORT int mon_bericht(int n) {                 // Bericht des Speichers (JSON) 
   if (ok && !e.produkt[0] && g.w.produkt[0]) snprintf(e.produkt, sizeof e.produkt, "%s", g.w.produkt);
   basisNeu = true; return ok;
 }
+// Akku-Größe aus den Modulen: der zusammengerechnete Bericht enthält die einzelnen Module nicht mehr
+EXPORT void mon_wh(int wh) { if (wh > 0) g.w.wh = wh; basisNeu = true; }
 EXPORT void mon_leer() { g.w.leeren(); g.alterS = -1; basisNeu = true; }
 EXPORT void mon_zeit(int hh, int mm, int ss, int alterS, int okHH, int okMM, int okSS) {
   if (g.mm != mm || g.alterS != alterS) basisNeu = true;

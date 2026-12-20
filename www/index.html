@@ -742,9 +742,9 @@
   <div class="devhead" data-i18n="g_geraete">Unterstützte Geräte</div>
   <div class="card setgrp geraete">
     <div class="gstat ok"><span class="gdot"></span><span data-i18n="g_ok">Bestätigt</span></div>
-    <div class="glist">SolarFlow&nbsp;800&nbsp;Plus · SolarFlow&nbsp;800&nbsp;Pro&nbsp;2 · Smart&nbsp;Meter&nbsp;3CT-S</div>
+    <div class="glist">SolarFlow&nbsp;800&nbsp;Plus · 800&nbsp;Pro · 800&nbsp;Pro&nbsp;2 · 2400&nbsp;AC+ · Smart&nbsp;Meter&nbsp;3CT-S · Smart&nbsp;Meter&nbsp;D0 · EcoTracker</div>
     <div class="gstat vm"><span class="gdot"></span><span data-i18n="g_vm">Sollte laufen (ungetestet)</span></div>
-    <div class="glist">SolarFlow&nbsp;800 · 800&nbsp;Pro · 1600&nbsp;AC+ · 2400&nbsp;AC · 2400&nbsp;AC+ · 2400&nbsp;Pro · 3000&nbsp;Mix&nbsp;AC+ · 4000&nbsp;Mix&nbsp;AC+ · 4000&nbsp;Mix&nbsp;Pro · Smart&nbsp;Meter&nbsp;3CT · Smart&nbsp;Meter&nbsp;D0 · Shelly&nbsp;Pro&nbsp;3EM · Shelly&nbsp;3EM · EcoTracker</div>
+    <div class="glist">SolarFlow&nbsp;800 · 1600&nbsp;AC+ · 2400&nbsp;AC · 2400&nbsp;Pro · 3000&nbsp;Mix&nbsp;AC+ · 4000&nbsp;Mix&nbsp;AC+ · 4000&nbsp;Mix&nbsp;Pro · Smart&nbsp;Meter&nbsp;3CT · Shelly&nbsp;Pro&nbsp;3EM · Shelly&nbsp;3EM</div>
     <div class="gstat no"><span class="gdot"></span><span data-i18n="g_no">Nicht möglich (keine lokale Schnittstelle)</span></div>
     <div class="glist">Hyper&nbsp;2000 · Hub&nbsp;1200 · Hub&nbsp;2000 · AIO&nbsp;2400 · Ace&nbsp;1500</div>
     <div class="hint" style="margin-top:10px" data-i18n="g_hint">Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.</div>
@@ -1953,12 +1953,18 @@
     const l = (d?.packData || []).slice(0, 6), n = Number(d?.properties?.packNum) || 0;
     return l.reduce((a, x) => a + packWh(x, d.product), 0) + (n > l.length && n <= 16 ? (n - l.length) * 1920 : 0);
   }
+  // AC-gekoppelte Speicher haben keinen Solareingang, melden ihn aber mit 0 – gleich acOhneSolar() in daten.h
+  function acOhneSolar(d){
+    const p = d?.properties, k = ['solarInputPower', 1, 2, 3, 4, 5, 6].map(x => x > 0 ? 'solarPower' + x : x);
+    if (p && /ac(?!e)/i.test(d.product || '') && k.every(x => !Number(p[x]))) k.forEach(x => delete p[x]);
+    return d;
+  }
   async function holeSpeicher(){
-    if (demo || !cfg.mehr.length) { spDa = 1; return fetchReport(); }
+    if (demo || !cfg.mehr.length) { spDa = 1; return acOhneSolar(await fetchReport()); }
     const ips = spIps();
     const erg = await Promise.allSettled(ips.map(ip => fetchReport(ip)));
     const jetzt = Date.now(), gilt = Math.max(10000, cfg.interval * 2500);   // ein einzelner Aussetzer zählt noch nicht
-    erg.forEach((e, i) => { if (e.status === 'fulfilled' && e.value?.properties) spStand[ips[i]] = { d: e.value, zeit: jetzt }; });
+    erg.forEach((e, i) => { if (e.status === 'fulfilled' && e.value?.properties) spStand[ips[i]] = { d: acOhneSolar(e.value), zeit: jetzt }; });
     if (!erg.some(e => e.status === 'fulfilled' && e.value?.properties)) throw erg[0].reason || new Error('kein Bericht');
     const da = ips.map(ip => !!spStand[ip] && jetzt - spStand[ip].zeit < gilt);
     spDa = da.filter(Boolean).length;
@@ -2292,7 +2298,9 @@
     const einsp = hatMeter ? Math.max(0, -mNetz) : 0;
     // Was das Haus zieht: Abgabe des Speichers plus was ueber den Zaehler hereinkommt,
     // minus was hinausgeht. Das Netzladen laeuft am Haus vorbei und faellt weg.
-    const hausW = hatMeter ? Math.max(0, home + mNetz - grid) : home;
+    // Deutlich negativ: eine andere PV-Anlage speist ein, der Verbrauch ist unbekannt – gleich hausVerbrauch() in daten.h
+    const hausZahl = !hatMeter ? home : home + mNetz - grid < -20 ? null : Math.max(0, home + mNetz - grid);
+    const hausW = hausZahl ?? 0;
     const netzW = hatMeter ? Math.max(bezug, einsp) : grid;
     // Was im Geraet bleibt: was hineingeht minus was herauskommt. Gegengerechnet
     // an vier Berichten - 40/30, 51/41, 118/106 und 859/799 beim Vater.
@@ -2346,7 +2354,7 @@
       zeigePv(stumm ? eing.map(() => null) : eing, peaks.slice(0, eing.length));
       if (pvN !== eing.length) { pvN = eing.length; fuellePeaks(); if (wizOffen && wizStufe === 3) wizAnlage(); }
     }
-    $('tHome').textContent = fmtW(hausW);
+    $('tHome').textContent = fmtW(hausZahl);
     $('tGrid').textContent = fmtW(netzW);
     $('tGrid').style.fill = netzW > 2 ? '' : 'var(--muted)';
     // Am Bildrand ist der Platz knapp: vierstellige Werte eine Stufe kleiner.
@@ -2390,14 +2398,17 @@
       {w: bezug,     c: 'var(--grid)'},    // aus dem Netz
       {w: discharge, c: 'var(--bat)'}      // aus dem Akku
     ].filter(x => x.w > 2).sort((a, b) => b.w - a.w).map(x => x.c);
-    const ausHaus = quellen.length ? quellen.slice(0, 3) : ['var(--home)'];
+    // Netzstrom laedt den Akku nur beim Netzladen; ins Haus gehen Solar- und Akkustrom nur, wenn der Speicher abgibt.
+    const insHaus = quellen.filter(c => c === 'var(--grid)' ? bezug - grid > 2 : home > 2);
+    const ausHaus = insHaus.length ? insHaus : ['var(--home)'];
     // Beim Laden kommt der Strom von Sonne oder Netz, nie aus dem Akku selbst.
-    const ausLaden = quellen.filter(c => c !== 'var(--bat)').slice(0, 2);
+    const ausLaden = quellen.filter(c => c !== 'var(--bat)' && (c !== 'var(--grid)' || grid > 2)).slice(0, 2);
     setWire(['wSolar'], solar, false, 'var(--solar)');
     // Einspeisung kommt aus Sonne oder Akku und laeuft nach aussen, darum rueckwaerts
     // und in der Farbe der Quelle; Bezug laeuft nach innen und ist netzfarben.
-    setWire(['wGrid', 'wGrid2'], netzW, einsp > 2,
-            einsp > 2 ? (ausLaden.length ? ausLaden : ['var(--bat)']) : 'var(--grid)');
+    // Striche nur fuer das, was dieser Speicher selbst abgibt – der Rest kommt von einer anderen PV-Anlage.
+    setWire(['wGrid', 'wGrid2'], einsp > 2 ? Math.min(einsp, home) : netzW, einsp > 2,
+            einsp > 2 ? (quellen.length ? quellen : ['var(--solar)']) : 'var(--grid)');
     // Die Dose zieht aus dem Akku, darum laufen ihre Striche in Akkufarbe.
     const offW = Number(p.gridOffPower || 0);
     const hatOff = p.gridOffPower != null || p.gridOffMode != null;
@@ -2811,6 +2822,7 @@
   function monBericht(d){
     if (!MON) return;
     const n = monSchreib(JSON.stringify(d)); MON.mon_bericht(n);
+    if (d.wh > 0) MON.mon_wh(d.wh);
     const zw = lastMeter && Number.isFinite(Number(lastMeter.total_power)) ? Number(lastMeter.total_power) : NaN;
     MON.mon_zaehler(zw); MON.mon_demo(demo ? 1 : 0); MON.mon_da(spDa);
     if (cfg.mehr.length && !demo) spEinzel.forEach((b, i) => MON.mon_einzel(i, b ? monSchreib(JSON.stringify(b)) : 0));
@@ -3166,7 +3178,11 @@
         schon.add(ip);
         const d = devs.find(x => x.ip === ip);
         if (d && d.modbus) await modbusBericht(log, d);
-        else await berichte(log, 'Weiteres Gerät', ip, ZAEHLER_ARTEN[{ shelly:1, ecotracker:2, shelly3em:3 }[d?.art] || 0].pfad);
+        else {
+          // Fehlt der eingetragene Zähler diesmal in der Suche, gilt die Art aus der laufenden Abfrage (EcoTracker, 19.12.)
+          const nr = { shelly:1, ecotracker:2, shelly3em:3 }[d?.art] ?? (!d && zArt.ip === ip && zArt.nr > 0 ? zArt.nr : 0);
+          await berichte(log, 'Weiteres Gerät', ip, ZAEHLER_ARTEN[nr].pfad);
+        }
         zeig();
       }
       if (schon.size === 1) log('\n== Kein weiteres Gerät zum Auslesen ==');
@@ -3644,8 +3660,9 @@
     if (m) return ('SolarFlow ' + m[1].replace(/(\d)([A-Za-z])/g, '$1 $2')
       .replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([A-Za-z])(\d)/g, '$1 $2')).trim();
     // andere Zendure-Geraete, z. B. smartMeter3CT -> Smart Meter 3CT
-    return (p.charAt(0).toUpperCase() + p.slice(1))
+    const n = (p.charAt(0).toUpperCase() + p.slice(1))
       .replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2').trim();
+    return n === 'Meter Reader' ? 'Smart Meter D0' : n;                    // so meldet sich das D0 (Forum 19.12.)
   }
   const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   async function discover(){

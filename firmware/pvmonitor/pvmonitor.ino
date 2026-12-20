@@ -345,7 +345,7 @@ static void wlanAusSpeicher(char *ssid, char *pass) {
 // =====================================================================
 // Verlauf: 5-Minuten-Mittel und Tagesenergie, alle 15 min gesichert
 // =====================================================================
-static int slotAkt = -1; static float sumS = 0, sumH = 0, sumL = 0, sumN2 = 0; static int sumN = 0;
+static int slotAkt = -1; static float sumS = 0, sumH = 0, sumL = 0, sumN2 = 0; static int sumN = 0, sumHn = 0;
 // Auf- und Untergang lernt der Monitor aus dem eigenen Verlauf: erste und
 // letzte Minute mit Solarleistung des Vortags. Er kennt keinen Standort, und
 // so braucht es keine weitere Einstellung. Am ersten Tag ist die Sonne nicht zu sehen.
@@ -452,6 +452,28 @@ static void verlaufSichern() {
   uint32_t t[32]; int n = tageListe(t, 32);
   for (int i = TAGE; i < n; i++) { tagPfad(p, sizeof p, t[i]); LittleFS.remove(p); }
 }
+// Letzte Vollladung je Akkumodul (NVS "voll", ein fester Block)
+static VollListe vollListe; static bool vollNeu = false;   // vollNeu: erster Start mit dieser Funktion
+static uint32_t datumHeute() { time_t j = time(nullptr); struct tm t; localtime_r(&j, &t); return t.tm_year < 124 ? 0 : (t.tm_year + 1900) * 10000 + (t.tm_mon + 1) * 100 + t.tm_mday; }
+static void vollLaden() {
+  Preferences p; p.begin("voll", true);
+  vollNeu = p.getBytesLength("l") != sizeof vollListe; if (!vollNeu) p.getBytes("l", &vollListe, sizeof vollListe);
+  p.end();
+}
+static void vollSichern() { Preferences p; p.begin("voll", false); p.putBytes("l", &vollListe, sizeof vollListe); p.end(); }
+// Beim ersten Mal die gespeicherte Woche nachholen. Sie kennt nur den Gesamt-Ladestand: bei einem einzigen Modul
+// ist das dessen eigener, bei mehreren waren erst bei vollen 100 % alle voll.
+static void vollNachholen(const Werte *w, int n) {
+  int module = 0; for (int i = 0; i < n; i++) module += w[i].packs;
+  static Verlauf v; uint32_t t[32]; int tage = tageListe(t, 32);
+  for (int k = 0; k < tage; k++) {
+    if (!tagLesen(t[k], v)) continue;
+    int16_t hoch = -1; for (int s = 0; s < SLOTS; s++) if (v.soc[s] > hoch) hoch = v.soc[s];
+    if (hoch < (module == 1 ? VOLL_AB : 100)) continue;
+    for (int i = 0; i < n; i++) for (int m = 0; m < w[i].packs; m++) if (w[i].pack[m].sn[0]) vollListe.merke(w[i].pack[m].sn, t[k]);
+    return;                                        // neuester zuerst: der erste Treffer genügt
+  }
+}
 static Verlauf verlAlt;                  // ein Vortag für die Anzeige
 static uint32_t verlAltTag = 0;
 static void verlaufBuchen(const Werte &w, float z) {
@@ -465,15 +487,15 @@ static void verlaufBuchen(const Werte &w, float z) {
     verl.leeren(tag); slotAkt = -1;
   }
   int slot = (t.tm_hour * 60 + t.tm_min) / 5;
-  if (slot != slotAkt) { slotAkt = slot; sumS = sumH = sumL = sumN2 = 0; sumN = 0; }
+  if (slot != slotAkt) { slotAkt = slot; sumS = sumH = sumL = sumN2 = 0; sumN = sumHn = 0; }
   float solar = w.n(F_SOLAR), haus = w.n(F_HOME), laden = w.n(F_LADEN), netz = w.n(F_GRID), einsp = 0;
   float eigen = haus;   // Eigenverbrauch = was vom Speicher im Haus bleibt (ohne Zähler: die ganze Abgabe)
   // Mit Smart Meter wie in der App: Haus = Abgabe + Zähler − Netzladen,
   // Netz = Bezug, dazu Einspeisung
-  if (!isnan(z)) { haus = fmaxf(0, haus + z - netz); netz = fmaxf(0, z); einsp = fmaxf(0, -z); eigen = fmaxf(0, eigen - einsp); if (verl.whEinsp < 0) verl.whEinsp = 0; }
-  sumS += solar; sumH += haus; sumL += laden; sumN2 += netz; sumN++;
+  if (!isnan(z)) { haus = hausVerbrauch(haus, z, netz); netz = fmaxf(0, z); einsp = fmaxf(0, -z); eigen = fmaxf(0, eigen - einsp); if (verl.whEinsp < 0) verl.whEinsp = 0; }
+  sumS += solar; if (!isnan(haus)) { sumH += haus; sumHn++; } sumL += laden; sumN2 += netz; sumN++;
   verl.solar[slot] = (int16_t)lroundf(sumS / sumN);
-  verl.haus[slot] = (int16_t)lroundf(sumH / sumN);
+  if (sumHn) verl.haus[slot] = (int16_t)lroundf(sumH / sumHn);   // unbekannt: Lücke in der Kurve
   verl.laden[slot] = (int16_t)lroundf(sumL / sumN);
   verl.netz[slot] = (int16_t)lroundf(sumN2 / sumN);
   { float soc = w.f[F_SOC]; if (!isnan(soc) && soc >= 0 && soc <= 100) verl.soc[slot] = (int16_t)lroundf(soc); }   // Rohwert: fehlend bleibt NaN, nicht 0 %
@@ -588,7 +610,9 @@ static int holeAntwort(const char *ip, const char *pfad, int timeoutMs, String &
 
 // Ein Bericht vom Speicher. Gibt true zurück, wenn es einer war.
 static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
-  String b; return holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b) == 200 && leseBericht(b.c_str(), w);
+  String b; 
+  if (holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b) != 200 || !leseBericht(b.c_str(), w)) return false;
+  acOhneSolar(w); return true;
 }
 // Welcher Zähler spricht dort? ab = erste Art, die probiert wird.
 static int zaehlerArt(const char *ip, int ab, float &tp, int timeoutMs) {
@@ -1059,6 +1083,14 @@ static void netzTask(void *) {
       if (frisch) {
         bool da[SP_MAX]; int anz = 0;
         for (int i = 0; i < soll; i++) { da[i] = szeit[i] && millis() - szeit[i] < 10000; anz += da[i]; }
+        { // letzte Vollladung je Modul; unter der Sperre, weil „Verlauf löschen“ die Liste leert
+          uint32_t ht = datumHeute(); bool sichern = false;
+          sperren();
+          if (vollNeu && ht && anz == soll) { vollNachholen(sw, soll); vollNeu = false; sichern = true; }
+          for (int i = 0; i < soll; i++) if (da[i]) sichern |= vollPruefen(sw[i], vollListe, ht);
+          freigeben();
+          if (sichern) vollSichern();
+        }
         if (soll == 1) w = sw[0]; else fasseZusammen(sw, da, soll, cap, w);
         // Smart Meter direkt danach abfragen, damit beide Werte zusammenpassen
         char zip[16]; sperren(); snprintf(zip, sizeof zip, "%s", ein.zaehler); freigeben();
@@ -1292,6 +1324,7 @@ static void lageHolen() {
   zeichenLage.uhr = t.tm_year >= 124;
   zeichenLage.hh = t.tm_hour; zeichenLage.mm = t.tm_min; zeichenLage.ss = t.tm_sec;
   zeichenLage.monat = zeichenLage.uhr ? t.tm_mon + 1 : 0; zeichenLage.tag = t.tm_mday;
+  zeichenLage.datum = datumHeute();
   if (zeichenLage.alterS >= 0) {
     time_t z = j - zeichenLage.alterS; struct tm u; localtime_r(&z, &u);
     zeichenLage.okHH = u.tm_hour; zeichenLage.okMM = u.tm_min; zeichenLage.okSS = u.tm_sec;
@@ -1430,6 +1463,7 @@ void setup() {
   Serial.printf("Dateibereich: %s\n", fsOk ? "ok" : "FEHLER");
   aufraeumen();
   verlaufLaden();
+  vollLaden();
   { Preferences p; p.begin("sonne", true); sonneAuf = p.getInt("auf", -1); sonneUnter = p.getInt("unter", -1); p.end(); }
   ui.e = &ein;
   if (!ein.ssid[0]) {
@@ -1542,6 +1576,7 @@ void loop() {
       for (int i = 0; i < n; i++) { tagPfad(p, sizeof p, t[i]); LittleFS.remove(p); }
       uint32_t tag = verl.tag; verl.leeren(tag);
       slotAkt = -1; letzteBuchung = 0;
+      vollListe = VollListe(); vollNeu = false; vollSichern();
       freigeben();
       verlAltTag = 0;
       { Preferences pr; pr.begin("sonne", false); pr.clear(); pr.end(); }
@@ -1553,7 +1588,7 @@ void loop() {
       // vom WLAN-Treiber gemerkte Netz löschen, neu starten
       Serial.println("Zurücksetzen: alles");
       if (fsOk) LittleFS.format();
-      const char *ns[] = {"pvm", "sonne", "verlauf"};
+      const char *ns[] = {"pvm", "sonne", "verlauf", "voll"};
       for (const char *n : ns) { Preferences pr; pr.begin(n, false); pr.clear(); pr.end(); }
       WiFi.disconnect(true, true);
       delay(300);

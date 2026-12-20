@@ -11,7 +11,7 @@ Die **Android-App** ist die Begleit-App zum Bau:
 - **Flashen** – Board per USB-C ans Handy, Firmware aufspielen, ohne PC und
   ohne Treiber; auf Wunsch mit den Einstellungen aus der App
 - **Mehrere Speicher** – bis zu drei Geräte werden zusammengerechnet, unter „Zustand“
-  einzeln mit allen Akkumodulen (ungetestet an echten Anlagen, Rückmeldung willkommen)
+  einzeln mit allen Akkumodulen
 - **Vorschau** – derselbe Code wie auf dem Display, mit dem eigenen Speicher
   oder im Demomodus; so siehst du vor dem Bau, was du bekommst
 - **Einrichtung** – Sprache, Land und PLZ, Gerätesuche im WLAN, Modulleistung
@@ -34,11 +34,11 @@ Die aktuellen Links stehen in der App (Reiter Bauanleitung). Sie kommen aus
 
 ## Unterstützte Geräte
 
-Bestätigt: Zendure **SolarFlow 800 Plus**, **SolarFlow 800 Pro 2**,
-**Smart Meter 3CT-S**. Weitere Zendure-Modelle mit lokaler Schnittstelle
-sollten laufen (SolarFlow 800, 800 Pro, 1600 AC+, 2400 AC/AC+/Pro,
-3000/4000 Mix, Smart Meter 3CT und D0), ebenso die Smart Meter
-Shelly Pro 3EM, Shelly 3EM und everHome EcoTracker. Ohne lokale Schnittstelle und damit
+Bestätigt: Zendure **SolarFlow 800 Plus**, **800 Pro**, **800 Pro 2**,
+**2400 AC+**, **Smart Meter 3CT-S** und **D0**, everHome **EcoTracker**.
+Weitere Zendure-Modelle mit lokaler Schnittstelle sollten laufen
+(SolarFlow 800, 1600 AC+, 2400 AC, 2400 Pro, 3000/4000 Mix, Smart Meter 3CT),
+ebenso Shelly Pro 3EM und Shelly 3EM. Ohne lokale Schnittstelle und damit
 nicht möglich: Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500.
 
 ## Woher die Daten kommen

@@ -17,7 +17,7 @@ enum Feld {
   F_HOME, F_GRID, F_LADEN, F_ENTLADEN, F_SOC, F_REST, F_TEMP, F_BATVOLT,
   F_ACMODE, F_INLIMIT, F_OUTLIMIT, F_SOCSET, F_MINSOC, F_INVMAX, F_CHGMAX,
   F_RSSI, F_PACKNUM, F_PACKSTATE, F_FAULT, F_ISERR, F_HEAT, F_DERATE,
-  F_OFFMODE, F_OFFPOWER, F_FANMODE, F_FANSPEED, F_SOCSTATUS,
+  F_OFFMODE, F_OFFPOWER, F_FANMODE, F_FANSPEED, F_SOCSTATUS, F_SOCLIMIT,
   F_ANZ
 };
 static const char *const FELD_NAMEN[F_ANZ] = {
@@ -25,7 +25,7 @@ static const char *const FELD_NAMEN[F_ANZ] = {
   "outputHomePower", "gridInputPower", "outputPackPower", "packInputPower", "electricLevel", "remainOutTime",
   "hyperTmp", "BatVolt", "acMode", "inputLimit", "outputLimit", "socSet", "minSoc", "inverseMaxPower",
   "chargeMaxLimit", "rssi", "packNum", "packState", "faultLevel", "is_error", "heatState", "derateFlag",
-  "gridOffMode", "gridOffPower", "Fanmode", "Fanspeed", "socStatus"
+  "gridOffMode", "gridOffPower", "Fanmode", "Fanspeed", "socStatus", "socLimit"
 };
 enum PackFeld { P_MAXTEMP, P_MAXVOL, P_MINVOL, P_TOTALVOL, P_BATCUR, P_POWER, P_SOFT, P_SOC, P_STATE, P_HEIZ, P_TYP, P_ANZ };
 static const char *const PACK_NAMEN[P_ANZ] = {
@@ -35,7 +35,8 @@ static const char *const PACK_NAMEN[P_ANZ] = {
 // Akkumodule eines Speichers: das eingebaute und jedes angesteckte (z. B. AB2000L) ist ein eigener
 // Eintrag in "packData", mit eigenem Ladestand und eigenen Zellen. Höchstens 6 (Datenblätter).
 static const int PACK_MAX = 6;
-struct Pack { float v[P_ANZ]; char sn[6]; int wh; };
+// vollTag = wann zuletzt voll (JJJJMMTT, weiß nur der PV-Monitor): 0 = noch nie gesehen, −1 = nicht anzeigen (App-Vorschau)
+struct Pack { float v[P_ANZ]; char sn[24]; int wh; int32_t vollTag; };
 // Größe eines Moduls aus dem Anfang seiner Seriennummer, wie in Zendures eigener Integration (Zendure-HA,
 // device.py). Unbekannt: 1920 Wh, das häufigste. Gleich packWh() in www/index.html.
 static int packWh(const char *sn, float typ, const char *produkt) {
@@ -74,7 +75,7 @@ struct Werte {
     for (int i = 0; i < F_ANZ; i++) f[i] = NAN;
     for (int i = 0; i < P_ANZ; i++) pk[i] = NAN;
     packs = wh = 0;
-    for (Pack &p : pack) { for (float &x : p.v) x = NAN; p.sn[0] = 0; p.wh = 0; }
+    for (Pack &p : pack) { for (float &x : p.v) x = NAN; p.sn[0] = 0; p.wh = 0; p.vollTag = -1; }
   }
   Werte() { leeren(); }
   bool hat(int i) const { return !isnan(f[i]); }
@@ -176,6 +177,18 @@ static bool leseBericht(const char *text, Werte &w) {
   w.da = !j.fehler && eigensch;
   if (w.da) verdichte(w);
   return w.da;
+}
+
+// AC-gekoppelte Speicher (2400 AC/AC+, 1600 AC+, Mix AC+) haben keinen Solareingang, melden die
+// Felder aber trotzdem, immer mit 0 (2400 AC+, Bericht vom 18.12.2026). Dann so tun, als fehlten sie:
+// kein leerer Solarzweig, und beim Zusammenrechnen nehmen sie den echten Eingängen keinen Platz weg.
+// Meldet so ein Gerät doch einmal Solarleistung, bleibt alles stehen. Gleich acOhneSolar() in www/index.html.
+static void acOhneSolar(Werte &w) {
+  bool ac = false;
+  for (const char *s = w.produkt; *s; s++) if ((s[0] | 32) == 'a' && (s[1] | 32) == 'c' && (s[2] | 32) != 'e') ac = true;
+  if (!ac) return;
+  for (int i = F_SOLAR; i <= F_PV6; i++) if (w.n(i) != 0) return;
+  for (int i = F_SOLAR; i <= F_PV6; i++) w.f[i] = NAN;
 }
 
 // ---------- mehrere Speicher ----------
@@ -335,6 +348,7 @@ static void zendureModell(const char *host, char *ziel, int max) {
     ziel[n++] = c;
   }
   ziel[n] = 0;
+  if (!strcmp(ziel, "Meter Reader")) snprintf(ziel, max, "Smart Meter D0");   // so meldet sich das D0 (Forum 19.12.)
 }
 // Welchen Zähler nehmen? Der eingetragene bleibt, wenn er noch antwortet. Sonst der mit dem
 // höchsten Rang; stehen dort mehrere, wird nicht geraten (-1) – der Nutzer tippt ihn an.
@@ -346,6 +360,41 @@ static int waehleZaehler(const ZFund *z, int anz, const char *bisher) {
     else if (ZAEHLER_RANG[z[i].art] == ZAEHLER_RANG[z[best].art]) mehrere = true;
   }
   return mehrere ? -1 : best;
+}
+
+// ---------- wann war ein Akkumodul zuletzt voll? ----------
+// Der Speicher meldet nur den Ladestand, nicht den Tag der letzten Vollladung (19.12.). Also merkt ihn sich der
+// PV-Monitor je Modul. Feste Größe, wächst nicht; die Seriennummer steht nur als Prüfzahl darin.
+// Voll ab 99 %: an der Ladegrenze 100 % bleibt der 800 Plus bei 99 % stehen (9.12.).
+static const int VOLL_AB = 99, VOLL_MAX = SP_MAX * PACK_MAX;
+struct VollListe {
+  struct { uint32_t id, tag; } e[VOLL_MAX] = {};
+  static uint32_t kennung(const char *sn) { uint32_t h = 2166136261u; for (; *sn; sn++) h = (h ^ (uint8_t)*sn) * 16777619u; return h ? h : 1; }
+  uint32_t lies(const char *sn) const { uint32_t k = kennung(sn); for (auto &x : e) if (x.id == k) return x.tag; return 0; }
+  // true, wenn sich etwas geändert hat (also höchstens einmal am Tag je Modul)
+  bool merke(const char *sn, uint32_t tag) {
+    uint32_t k = kennung(sn); int ziel = 0;
+    for (int i = 0; i < VOLL_MAX; i++) { if (e[i].id == k) { if (e[i].tag >= tag) return false; e[i].tag = tag; return true; } if (e[i].tag < e[ziel].tag) ziel = i; }
+    e[ziel].id = k; e[ziel].tag = tag; return true;                        // freier oder ältester Platz
+  }
+};
+// Module eines Berichts eintragen und ihr Datum in den Bericht schreiben
+static bool vollPruefen(Werte &w, VollListe &l, uint32_t heute) {
+  bool neu = false;
+  for (int i = 0; i < w.packs; i++) {
+    Pack &p = w.pack[i]; if (!p.sn[0]) continue;                           // ohne Seriennummer nicht zuzuordnen
+    if (heute && p.v[P_SOC] >= VOLL_AB && p.v[P_SOC] <= 100) neu |= l.merke(p.sn, heute);
+    p.vollTag = l.lies(p.sn);
+  }
+  return neu;
+}
+
+// Hausverbrauch mit Smart Meter: Abgabe + Zähler − Netzladen. Deutlich negativ geht nur, wenn noch eine andere
+// PV-Anlage einspeist, die wir nicht kennen: dann unbekannt (NAN, „–“) statt 0 (Eugen 18.12.). Bis −20 W ist es nur
+// der Zeitversatz zwischen Speicher und Zähler, also echte 0. Gleich hausVerbrauch() in www/index.html.
+static float hausVerbrauch(float abgabe, float zaehler, float netzladen) {
+  float h = abgabe + zaehler - netzladen;
+  return h < -20 ? NAN : fmaxf(0, h);
 }
 
 // Alles, was das Flussdiagramm zeigt - dieselben Rechnungen wie render() in der App.

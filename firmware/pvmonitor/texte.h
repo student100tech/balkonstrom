@@ -22,7 +22,7 @@ enum Txt {
   T_PLZ_5, T_ZURUECKSETZEN, T_RS_VERLAUF, T_RS_VERLAUF_TXT, T_RS_ALLES, T_RS_ALLES_TXT, T_RS_SICHER, T_KEINE,
   T_KEINE_STUFE1, T_JA, T_DANKE_T, T_DANKE_1, T_DANKE_2, T_SCHLIESSEN, T_DREHEN, T_START_T, T_START_INFO,
   T_ANLAGE_T, T_ANLAGE_INFO, T_FERTIG, T_GLEICH_WEITER, T_NEU_SEIT, T_UND_WEITERE, T_WAS_NEU, T_ZAEHLER_WAHL, T_ZAEHLER_FEHLT,
-  T_SPEICHER_FEHLT, T_N_SPEICHER, T_N_VON_M, T_WAHL_ALLE, T_GESAMT, T_N_MODULE, T_MODUL_N, T_LADESTAND, T_LEISTUNG, T_KEINE_STOERUNG, T_LADEBEREICH, T_LAEDT_W, T_ENTLAEDT_W, T_RUHT,
+  T_SPEICHER_FEHLT, T_N_SPEICHER, T_N_VON_M, T_WAHL_ALLE, T_GESAMT, T_N_MODULE, T_MODUL_N, T_LADESTAND, T_LEISTUNG, T_KEINE_STOERUNG, T_LADEBEREICH, T_LAEDT_W, T_ENTLAEDT_W, T_RUHT, T_ZULETZT_VOLL, T_VOR_TAGEN, T_KAPAZITAET_AKKU, T_AKKU_VOLL, T_HINWEIS,
   T_ANZ
 };
 
@@ -30,7 +30,7 @@ static const char *const TEXTE[5][T_ANZ] = {
   { // Deutsch
     "Solar", "Netz", "Netz → Akku", "Ins Haus", "Akku", "Akku ruht", "Akku lädt", "Akku entlädt", "noch %d h %d min",
     "noch %d min", "voll in %d h %d min", "voll in %d min", "%s kWh gespeichert", "Off-Grid", "aus", "an", "bereit",
-    "kWh", "Zustand", "Gespeichert", "Packspannung", "Akkustrom", "Entladen bis", "Zellen", "%d in Reihe", "Höchste",
+    "kWh", "Zustand", "Gespeichert", "Spannung", "Strom", "Entladen bis", "Zellen", "%d in Reihe", "Höchste",
     "Niedrigste", "Spreizung", "Temperatur", "Wechselrichter", "Lüfter", "Stufe %d", "Heizung", "Modus",
     "Laden aus Netz", "Abgabe ins Haus", "Ausgangslimit", "WLAN", "Verlust im Gerät", "Heute", "Netzbezug",
     "Der Verlauf beginnt, sobald Daten und Uhrzeit da sind.", "Einstellungen", "Speicher",
@@ -59,12 +59,12 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Leistung der Module je Eingang und Akku-Größe – für eine genaue Anzeige.", "Fertig",
     "Gefunden – es geht gleich weiter …", "Neu seit %s", "… und %d weitere", "Was ist neu? (%d Updates)",
     "Mehrere Smart Meter: den am Netzanschluss antippen", "Smart Meter nicht gefunden", "Speicher nicht gefunden",
-    "%d Speicher", "%d von %d", "Alles antippen, was zu deiner Anlage gehört", "Gesamt", "%d Akkus", "Akku %d von %d", "Ladestand", "Leistung", "keine Störung", "Ladebereich", "lädt %s", "entlädt %s", "ruht"
+    "%d Speicher", "%d von %d", "Alles antippen, was zu deiner Anlage gehört", "Gesamt", "%d Akkus", "Akku %d von %d", "Ladestand", "Leistung", "keine Störung", "Ladebereich", "lädt %s", "entlädt %s", "ruht", "Zuletzt voll", "vor %d Tagen", "Kapazität", "Akku voll", "Hinweis"
   },
   { // Русский
     "Солнце", "Сеть", "Сеть → АКБ", "В дом", "Аккумулятор", "АКБ в покое", "АКБ заряжается", "АКБ разряжается",
     "ещё %d ч %d мин", "ещё %d мин", "полный через %d ч %d мин", "полный через %d мин", "накоплено %s кВт·ч",
-    "Розетка", "выкл.", "вкл.", "готова", "кВт·ч", "Состояние", "Накоплено", "Напряжение", "Ток батареи",
+    "Розетка", "выкл.", "вкл.", "готова", "кВт·ч", "Состояние", "Накоплено", "Напряжение", "Ток",
     "Разряжать до", "Ячейки", "%d посл.", "Максимальная", "Минимальная", "Разброс", "Температура", "Инвертор",
     "Вентилятор", "ступень %d", "Подогрев", "Режим", "Зарядка от сети", "Выдача в дом", "Лимит выдачи", "Wi-Fi",
     "Потери в устройстве", "Сегодня", "Из сети", "Журнал начнётся, когда будут данные и время.", "Настройки",
@@ -91,12 +91,12 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Мощность панелей на каждый вход и ёмкость АКБ – для точной индикации.", "Готово",
     "Найдено – сейчас продолжим …", "Новое после %s", "… и ещё %d", "Что нового? (обновлений: %d)",
     "Несколько счётчиков: нажмите тот, что на вводе", "Умный счётчик не найден", "Накопитель не найден",
-    "%d накопителя", "%d из %d", "Отметьте всё, что относится к вашей системе", "Всего", "АКБ: %d", "АКБ %d из %d", "Заряд", "Мощность", "неисправностей нет", "Диапазон", "заряд %s", "разряд %s", "в покое"
+    "%d накопителя", "%d из %d", "Отметьте всё, что относится к вашей системе", "Всего", "АКБ: %d", "АКБ %d из %d", "Заряд", "Мощность", "неисправностей нет", "Диапазон", "заряд %s", "разряд %s", "в покое", "Полный заряд", "%d дн. назад", "Ёмкость", "АКБ заряжен", "Инфо"
   },
   { // English
     "Solar", "Grid", "Grid → battery", "To home", "Battery", "Battery idle", "Battery charging",
     "Battery discharging", "%d h %d min left", "%d min left", "full in %d h %d min", "full in %d min",
-    "%s kWh stored", "Off-grid", "off", "on", "ready", "kWh", "Status", "Stored", "Pack voltage", "Battery current",
+    "%s kWh stored", "Off-grid", "off", "on", "ready", "kWh", "Status", "Stored", "Voltage", "Current",
     "Discharge to", "Cells", "%d in series", "Highest", "Lowest", "Spread", "Temperature", "Inverter", "Fan",
     "Level %d", "Heating", "Mode", "Charging from grid", "Output to home", "Output limit", "Wi-Fi", "Loss in device",
     "Today", "From grid", "History starts as soon as data and time are available.", "Settings", "Battery",
@@ -122,13 +122,13 @@ static const char *const TEXTE[5][T_ANZ] = {
     "The country sets the postcode – used for sunrise and sunset.", "My system",
     "Panel power per input and battery size – for an accurate display.", "Done", "Found – continuing in a moment …",
     "New since %s", "… and %d more", "What's new? (%d updates)", "Several smart meters: tap the one at the grid connection", "Smart meter not found", "Storage not found",
-    "%d batteries", "%d of %d", "Tap everything that belongs to your system", "Total", "%d packs", "Pack %d of %d", "Charge level", "Power", "no fault", "Charge range", "charging %s", "discharging %s", "idle"
+    "%d batteries", "%d of %d", "Tap everything that belongs to your system", "Total", "%d packs", "Pack %d of %d", "Charge level", "Power", "no fault", "Charge range", "charging %s", "discharging %s", "idle", "Last full", "%d days ago", "Capacity", "Battery full", "Note"
   },
   { // Français
     "Solaire", "Réseau", "Réseau → batterie", "Vers la maison", "Batterie", "Batterie au repos",
     "Batterie en charge", "Batterie en décharge", "encore %d h %d min", "encore %d min", "pleine dans %d h %d min",
     "pleine dans %d min", "%s kWh stockés", "Hors réseau", "arrêt", "marche", "prête", "kWh", "État", "Stocké",
-    "Tension du pack", "Courant de batterie", "Décharge jusqu'à", "Cellules", "%d en série", "Maximale", "Minimale",
+    "Tension", "Courant", "Décharge jusqu'à", "Cellules", "%d en série", "Maximale", "Minimale",
     "Écart", "Température", "Onduleur", "Ventilateur", "Niveau %d", "Chauffage", "Mode", "Charge depuis le réseau",
     "Vers la maison", "Limite de sortie", "Wi-Fi", "Pertes internes", "Aujourd'hui", "Du réseau",
     "L'historique démarre dès que les données et l'heure sont disponibles.", "Réglages", "Batterie",
@@ -158,13 +158,13 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Puissance PV par entrée et capacité batterie : affichage précis.", "Terminé",
     "Trouvé – on continue dans un instant …", "Nouveau depuis %s", "… et %d de plus",
     "Quoi de neuf ? (%d mises à jour)", "Plusieurs compteurs : touchez celui du raccordement", "Compteur non trouvé", "Batterie non trouvée",
-    "%d batteries", "%d sur %d", "Touchez tout ce qui fait partie de l’installation", "Total", "%d packs", "Pack %d sur %d", "Charge", "Puissance", "aucun défaut", "Plage de charge", "charge %s", "décharge %s", "au repos"
+    "%d batteries", "%d sur %d", "Touchez tout ce qui fait partie de l’installation", "Total", "%d packs", "Pack %d sur %d", "Charge", "Puissance", "aucun défaut", "Plage de charge", "charge %s", "décharge %s", "au repos", "Pleine charge", "il y a %d j", "Capacité", "Batterie pleine", "Info"
   },
   { // Español (13.12.)
     "Solar", "Red", "Red → batería", "A la casa", "Batería", "Batería en reposo", "Batería cargando",
     "Batería descargando", "quedan %d h %d min", "quedan %d min", "llena en %d h %d min", "llena en %d min",
     "%s kWh almacenados", "Off-grid", "apagado", "encendido", "lista", "kWh", "Estado", "Almacenado",
-    "Tensión del pack", "Corriente", "Descargar hasta", "Celdas", "%d en serie", "Máxima", "Mínima", "Diferencia",
+    "Tensión", "Corriente", "Descargar hasta", "Celdas", "%d en serie", "Máxima", "Mínima", "Diferencia",
     "Temperatura", "Inversor", "Ventilador", "Nivel %d", "Calefacción", "Modo", "Carga desde la red", "A la casa",
     "Límite de salida", "Wi-Fi", "Pérdidas internas", "Hoy", "De la red",
     "El historial empieza en cuanto haya datos y hora.", "Ajustes", "Batería", "Potencia de paneles por entrada",
@@ -192,7 +192,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Potencia por entrada y capacidad de la batería, para una vista exacta.", "Listo",
     "Encontrado – seguimos en un momento …", "Novedades desde %s", "… y %d más", "¿Qué hay de nuevo? (%d act.)",
     "Varios Smart Meter: toca el de la conexión a la red", "Smart Meter no encontrado", "Batería no encontrada",
-    "%d baterías", "%d de %d", "Toca todo lo que pertenece a tu instalación", "Total", "%d packs", "Pack %d de %d", "Carga", "Potencia", "sin fallos", "Rango de carga", "carga %s", "descarga %s", "en reposo"
+    "%d baterías", "%d de %d", "Toca todo lo que pertenece a tu instalación", "Total", "%d packs", "Pack %d de %d", "Carga", "Potencia", "sin fallos", "Rango de carga", "carga %s", "descarga %s", "en reposo", "Carga completa", "hace %d días", "Capacidad", "Batería llena", "Aviso"
   }
 };
 

@@ -120,6 +120,7 @@ struct Lage {
   int spDa = 1;                          // so viele der gewählten Speicher antworten gerade
   int alterS = -1;                       // Sekunden seit dem letzten Bericht, -1 = noch keiner
   bool uhr = false; int hh = 0, mm = 0, ss = 0;
+  int32_t datum = 0;                     // heute als JJJJMMTT, 0 = Uhr noch nicht gestellt
   int monat = 0, tag = 0;                // Datum (für die Weihnachtsmütze im Dezember)
   int okHH = 0, okMM = 0, okSS = 0;      // Uhrzeit des letzten guten Berichts
   bool wlanOk = false; int wlanRssi = 0; // WLAN des Monitors selbst
@@ -480,7 +481,8 @@ struct Oberflaeche {
     // Mit Zähler wie in der App: Haus = Abgabe + Zähler − Netzladen
     bool zl = !isnan(g.zaehler);
     float bezug = zl ? fmaxf(0, g.zaehler) : f.grid, einsp = zl ? fmaxf(0, -g.zaehler) : 0;
-    float hausW = zl ? fmaxf(0, f.home + g.zaehler - f.grid) : f.home;
+    float hausZahl = zl ? hausVerbrauch(f.home, g.zaehler, f.grid) : f.home;   // NAN = unbekannt
+    float hausW = isnan(hausZahl) ? 0 : hausZahl;                              // für Leitung und Striche
     float netzW = zl ? fmaxf(bezug, einsp) : f.grid;
     // Leitungen (Grund)
     // Leitungen nur leicht nach Leistung: 2,5 in Ruhe bis 4 ab 800 W (wie die App)
@@ -569,7 +571,7 @@ struct Oberflaeche {
       knopf((int)AX(304) - 40, (int)AY(142) - 52, 80, 92, K_HAUS);   // Haus antippen: Mütze -> Tanne -> nichts -> Mütze
     }
     knotenText(304, T(hausW > 2 ? T_INS_HAUS : T_HAUS));   // ruht: nur "Haus"
-    fmtW(b, sizeof b, hausW);
+    fmtW(b, sizeof b, hausZahl);
     wertFest(L, AX(304), AY(192), b, S261, S233, C_TEXT, true);
     if (weihnachtszeit(g) && weihnacht != 2) muetze(L);   // zuletzt: darf Beschriftung verdecken
 
@@ -618,19 +620,25 @@ struct Oberflaeche {
     for (int i = 0; i < 3; i++) for (int j = i + 1; j < 3; j++) if (qs[j].w > qs[i].w) { QW t = qs[i]; qs[i] = qs[j]; qs[j] = t; }
     for (int i = 0; i < 3; i++) if (qs[i].w > 2) q[qn++] = qs[i].c;
     uint16_t ohneAkku[3]; int on = 0;
-    for (int i = 0; i < qn; i++) if (q[i] != C_BAT && on < 2) ohneAkku[on++] = q[i];
+    // Netzstrom lädt den Akku nur, wenn der Speicher wirklich aus dem Netz lädt. Ins Haus gehen Solar- und Akkustrom
+    // nur, wenn der Speicher etwas abgibt, Netzstrom nur, soweit er nicht in den Akku geht (Video vom Vater, 19.12.)
+    for (int i = 0; i < qn; i++) if (q[i] != C_BAT && (q[i] != C_GRID || f.grid > 2) && on < 2) ohneAkku[on++] = q[i];
+    uint16_t insHaus[3]; int hn = 0;
+    for (int i = 0; i < qn; i++) if (q[i] == C_GRID ? bezug - f.grid > 2 : f.home > 2) insHaus[hn++] = q[i];
     auto neuerDraht = [&](float x0, float y0, float x1, float y1, float watt, bool rueck, const uint16_t *c, int n) {
       Draht &d = draht[drahtAnz++];
       d = {AX(x0), AY(y0), AX(x1), AY(y1), {c[0], n > 1 ? c[1] : c[0], n > 2 ? c[2] : c[0]}, n, rueck, watt > FLUSS_MINWATT, dicke(watt)};
     };
     if (!f.ohnePv) neuerDraht(175, 70, 175, 122, f.solar, false, &C_SOLAR, 1);
-    if (einsp > 2) neuerDraht(72, 142, 125, 142, netzW, true, &C_SOLAR, 1);   // Einspeisung: rückwärts in Quellfarbe
+    // Einspeisung: rückwärts in Quellfarbe, aber nur, was dieser Speicher selbst abgibt. Gibt er nichts ab,
+    // stammt sie von einer anderen PV-Anlage: Wert ja, Striche nein (2400 AC+, 18.12.)
+    if (einsp > 2) neuerDraht(72, 142, 125, 142, fminf(einsp, f.home), true, qn ? q : &C_SOLAR, qn ? qn : 1);
     else neuerDraht(72, 142, 125, 142, netzW, false, &C_GRID, 1);
     if (f.hatOff) neuerDraht(144, 248, 66, 248, f.offW, false, &C_BAT, 1);
     if (f.entladen > 0) neuerDraht(175, 162, 175, 220, f.batW, true, &C_BAT, 1);
     else if (on) neuerDraht(175, 162, 175, 220, f.batW, false, ohneAkku, on);
     else neuerDraht(175, 162, 175, 220, f.batW, false, &C_BAT, 1);
-    if (qn) neuerDraht(225, 142, 278, 142, hausW, false, q, qn);
+    if (hn) neuerDraht(225, 142, 278, 142, hausW, false, insHaus, hn);
     else neuerDraht(225, 142, 278, 142, hausW, false, &C_HOME, 1);
     reiter(L);
   }
@@ -689,7 +697,7 @@ struct Oberflaeche {
   float zKarte(Leinwand &L, float x, float y, float w, const char *kopf, Zeile *z, int n, const char *breitesteEinheit) {
     float h = 10 + 18 + 4 + n * 30 + 6;
     L.karte(x, y, w, h, 12, C_CARD, C_LINE2);
-    L.text(x + 12, y + 24, kopf, R130, C_MUTED2);   // Kartenname heller als die Zeilen (Eugen 13.12.)
+    L.text(x + 12, y + 24, kopf, S150, C_MUTED2);   // Kartenname heller als die Zeilen (Eugen 13.12.)
     static const Schrift *const STUFEN[4][2] = {{&R140, &S160}, {&R140, &S150}, {&R130, &S150}, {&R130, &R130}};
     // Breite der Einheiten-Spalte: je Spalte der Seite gleich (Eugen 13.12.) – links Grenzen + Zellen (breiteste
     // Einheit mV), rechts Akku + Temperatur (kWh). So stehen Einheiten untereinander, ohne unnötigen Rand rechts.
@@ -734,37 +742,55 @@ struct Oberflaeche {
     for (const char *p = sp + 1; *p; p++) if (*p >= '0' && *p <= '9') return false;
     int nz = (int)(sp - v); if (nz >= n) return false;
     memcpy(zahl, v, nz); zahl[nz] = 0;
+    if (strchr(v, ' ') != sp) return false;                               // „10 days ago“ ist Text, keine Einheit
     einh = sp + 1;
     const Schrift *k = Leinwand::einheitSchrift ? Leinwand::einheitSchrift(f) : nullptr;
     fe = k && Leinwand::einheitAb(v) > 0 ? k : &f;
     return true;
   }
-  // Ein einzelnes Akkumodul: nur, was das Modul selbst meldet
+  // „Heute“, „Gestern“ oder „vor 9 Tagen“ (Eugen 19.12.: Tage statt Datum), 0 = unbekannt
+  static long tagNr(int32_t d) { int j = d / 10000, m = d / 100 % 100, t = d % 100; j -= m <= 2; long a = j / 400, y = j - a * 400, n = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + t - 1; return a * 146097 + y * 365 + y / 4 - y / 100 + n; }
+  static void tagText(char *t, int max, int32_t d, int32_t heute) {
+    long vor = heute ? tagNr(heute) - tagNr(d) : -1;
+    if (!d) snprintf(t, max, "–");
+    else if (vor == 0 || vor == 1) snprintf(t, max, "%s", T(vor ? T_GESTERN : T_HEUTE));
+    else if (vor > 1) snprintf(t, max, T(T_VOR_TAGEN), (int)vor);
+    else snprintf(t, max, "–");                                            // Uhr noch nicht gestellt
+  }
+  // Ein einzelnes Akkumodul: was das Modul selbst meldet, dazu der Tag der letzten Vollladung
   void zustandModul(Leinwand &L, const Lage &g, const Werte &w, int nr, float y) {
-    const Pack &p = w.pack[nr]; Zeile z[6]; int n = 0; char t[24], kopf[64];
+    const Pack &p = w.pack[nr]; Zeile z[9]; int n = 0; char t[24];
     const float x0 = 12, bw = (456 - 12) / 2.0f;
     const char *eL = sprache == 1 ? "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87" : "kWh", *eR = sprache == 1 ? "\xD0\xBC\xD0\x92" : "mV";
     float wh = p.wh; if (e->cap > 0 && w.wh > 0) wh = kapazitaet(w, g) * (float)p.wh / w.wh;
-    fmtKomma(t, sizeof t, wh / 1000, 2); snprintf(kopf, sizeof kopf, "%s · %s %s", T(T_AKKU), t, T(T_KWH));
+    fmtKomma(t, sizeof t, wh / 1000, 2);
     auto strich = [&](int i, float v) { if (isnan(v)) snprintf(z[i].v, 24, "–"); return !isnan(v); };
-    z[n].l = T(T_LADESTAND); if (strich(n, p.v[P_SOC])) snprintf(z[n].v, 24, "%d %%", (int)p.v[P_SOC]); z[n++].c = C_TEXT;
+    // Links der Akku als Ganzes, rechts seine Zellen (Eugen 19.12.)
+    z[n].l = T(T_KAPAZITAET_AKKU); snprintf(z[n].v, 24, "%s %s", t, T(T_KWH)); z[n++].c = C_TEXT;
     z[n].l = T(T_GESPEICHERT); if (strich(n, p.v[P_SOC])) { fmtKomma(t, sizeof t, wh * p.v[P_SOC] / 100000, 2); snprintf(z[n].v, 24, "%s %s", t, T(T_KWH)); } z[n++].c = C_TEXT;
-    z[n].l = T(T_LEISTUNG); fmtW(z[n].v, 24, p.v[P_POWER]); z[n++].c = C_TEXT;
+    z[n].l = T(T_LADESTAND); if (strich(n, p.v[P_SOC])) snprintf(z[n].v, 24, "%d %%", (int)p.v[P_SOC]); z[n++].c = C_TEXT;
+    float te = tempC(p.v[P_MAXTEMP]);
+    z[n].l = T(T_TEMPERATUR); if (isnan(te)) snprintf(z[n].v, 24, "– °C"); else snprintf(z[n].v, 24, "%d °C", (int)lroundf(te)); z[n++].c = C_TEXT;
+    if (!isnan(p.v[P_HEIZ])) { z[n].l = T(T_HEIZUNG); snprintf(z[n].v, 24, "%s", T(p.v[P_HEIZ] ? T_AN : T_AUS)); z[n++].c = p.v[P_HEIZ] ? C_WARN : C_TEXT; }
+    // Die Leistung kommt immer positiv: erst „lädt“ oder „entlädt“ sagt, wohin (Eugen 19.12.)
+    z[n].l = T(T_LEISTUNG); fmtW(t, sizeof t, p.v[P_POWER]); { const int st = isnan(p.v[P_STATE]) ? -1 : (int)p.v[P_STATE];
+      if (st == 0 && !(p.v[P_POWER] > 0)) snprintf(z[n].v, 24, "%s", T(T_RUHT));
+      else if (st == 1 || st == 2) snprintf(z[n].v, 24, T(st == 1 ? T_LAEDT_W : T_ENTLAEDT_W), t);
+      else snprintf(z[n].v, 24, "%s", t); } z[n++].c = C_TEXT;
     z[n].l = T(T_PACKSPANNUNG); if (strich(n, p.v[P_TOTALVOL])) { fmtKomma(t, sizeof t, p.v[P_TOTALVOL] / UM_SPANNUNGTEILER, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
     float a = p.v[P_BATCUR]; if (a > UM_VORZEICHEN16BITGRENZE) a -= UM_VORZEICHEN16BITABZUG;
     z[n].l = T(T_AKKUSTROM); if (strich(n, a)) { fmtKomma(t, sizeof t, a / UM_STROMTEILER, 1); snprintf(z[n].v, 24, "%s A", t); } z[n++].c = C_TEXT;
-    zKarte(L, x0, y, bw, kopf, z, n, eL);
+    if (p.vollTag >= 0) {                                                  // nur am PV-Monitor, die App läuft nicht dauernd mit
+      z[n].l = T(T_ZULETZT_VOLL); tagText(z[n].v, 24, p.vollTag, g.datum); z[n++].c = C_TEXT;
+    }
+    zKarte(L, x0, y, bw, T(T_AKKU), z, n, eL);
     n = 0; float mx = p.v[P_MAXVOL], mn = p.v[P_MINVOL];
     z[n].l = T(T_HOECHSTE); if (strich(n, mx)) { fmtKomma(t, sizeof t, mx / 100, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
     z[n].l = T(T_NIEDRIGSTE); if (strich(n, mn)) { fmtKomma(t, sizeof t, mn / 100, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
     z[n].l = T(T_SPREIZUNG); z[n].c = C_TEXT;
     if (strich(n, mx - mn)) { int s = (int)lroundf(mx - mn); snprintf(z[n].v, 24, "%d %s", s * 10, eR); z[n].c = s <= 3 ? C_OK : s <= 7 ? C_TEXT : C_WARN; }
     n++;
-    float h = zKarte(L, x0 + bw + 12, y, bw, T(T_ZELLEN), z, n, eR);
-    n = 0; float te = tempC(p.v[P_MAXTEMP]);
-    z[n].l = T(T_AKKU); if (isnan(te)) snprintf(z[n].v, 24, "– °C"); else snprintf(z[n].v, 24, "%d °C", (int)lroundf(te)); z[n++].c = C_TEXT;
-    if (!isnan(p.v[P_HEIZ])) { z[n].l = T(T_HEIZUNG); snprintf(z[n].v, 24, "%s", T(p.v[P_HEIZ] ? T_AN : T_AUS)); z[n++].c = p.v[P_HEIZ] ? C_WARN : C_TEXT; }
-    zKarte(L, x0 + bw + 12, y + h + 12, bw, T(T_TEMPERATUR), z, n, eR);
+    zKarte(L, x0 + bw + 12, y, bw, T(T_ZELLEN), z, n, eR);
   }
   // Name eines Moduls; kennt die Seriennummer keinen, „Akku 2“
   void modulName(const Werte &w, int nr, char *t, int max) {
@@ -853,8 +879,13 @@ struct Oberflaeche {
     // Störung: Stufe 1 ist bei vielen Geräten der Normalzustand, Stufe 2 ohne is_error nur ein Hinweis (gelb)
     auto stoerung = [&](const Werte &x, char *ziel, int max, uint16_t &c) {
       const int stufe = (int)x.n(F_FAULT); c = C_WARN;
-      if (x.n(F_ISERR) > 0 || stufe >= SCHWELLE_FAULTLEVELSTOERUNGAB || stufe >= SCHWELLE_FAULTLEVELHINWEISAB) {
-        if (!(x.n(F_ISERR) > 0) && stufe < SCHWELLE_FAULTLEVELSTOERUNGAB) c = C_SOLAR;
+      // Stufe 2 melden die Speicher, wenn sie voll sind (socLimit 1): keine Störung (3 Speicher, 9. und 19.12.)
+      if (stufe == 2 && !(x.n(F_ISERR) > 0)) {
+        char v[24]; snprintf(v, sizeof v, T(T_STUFE), stufe); const bool voll = x.n(F_SOCLIMIT) == 1;
+        if (voll) snprintf(ziel, max, "%s", T(T_AKKU_VOLL)); else snprintf(ziel, max, "%s: %s", T(T_HINWEIS), v);
+        c = voll ? C_OK : C_SOLAR; return true;
+      }
+      if (x.n(F_ISERR) > 0 || stufe >= SCHWELLE_FAULTLEVELSTOERUNGAB) {
         if (stufe >= 2) { char v[24]; snprintf(v, sizeof v, T(T_STUFE), stufe); snprintf(ziel, max, "%s: %s", T(T_DEV_ERR), v); }
         else snprintf(ziel, max, "%s", T(T_DEV_ERR));
         return true;
@@ -1458,7 +1489,7 @@ struct Oberflaeche {
     char unter[64], s1[32], s2[32];
     snprintf(s1, sizeof s1, T(T_SCHRITT), 4);
     if (g.sucheLaeuft) snprintf(unter, sizeof unter, "%s · %s", s1, T(T_SUCHE_GERAETE));
-    else { snprintf(s2, sizeof s2, T(T_N_GEFUNDEN), g.fundAnz); snprintf(unter, sizeof unter, "%s · %s", s1, s2); }
+    else { snprintf(s2, sizeof s2, T(T_N_GEFUNDEN), g.fundAnz + g.zfundAnz); snprintf(unter, sizeof unter, "%s · %s", s1, s2); }
     titel(L, T(T_SPEICHER_SUCHEN), unter, !einrichtung);
     // Liste: Speicher (antippbar) und darunter der Smart Meter, beides sobald gefunden.
     // Nach der Suche stehen Fehlende trotzdem da: Speicher rot, Smart Meter gelb (Eugen 7.12.)
@@ -1473,8 +1504,7 @@ struct Oberflaeche {
       bool zwei = klein && *klein;
       L.text(68, y + (zwei ? 26 : 34), name, sn, nameFarbe);
       if (zwei) L.text(68, y + 45, klein, R130, C_MUTED2);
-      if (rechts) L.text(444, y + 34, rechts, R140, C_MUTED2, 2);
-      zeile++;
+        zeile++;
     };
     bool spWahl = g.fundAnz > 1 && !g.sucheLaeuft; int spGew = 0;   // mehrere Speicher: alle antippen, die zur Anlage gehören
     for (int i = 0; i < g.fundAnz && i < SP_MAX; i++) {
