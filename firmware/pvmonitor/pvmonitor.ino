@@ -229,8 +229,12 @@ static void einstLaden() {
   if (prefs.isKey("mehr")) { size_t l = prefs.getBytesLength("mehr"); if (l && l <= sizeof ein.mehr && l % sizeof(Fund) == 0) { prefs.getBytes("mehr", ein.mehr, l); ein.mehrAnz = l / sizeof(Fund); } }
   for (int i = 0; i < ein.mehrAnz; i++) { Fund &f = ein.mehr[i]; f.ip[sizeof f.ip - 1] = f.host[sizeof f.host - 1] = f.produkt[sizeof f.produkt - 1] = 0; }
   if (prefs.getBytesLength("peaks") == sizeof ein.peaks) prefs.getBytes("peaks", ein.peaks, sizeof ein.peaks);
-  if (prefs.getBytesLength("mwp") == sizeof ein.mehrWp) prefs.getBytes("mwp", ein.mehrWp, sizeof ein.mehrWp);   // weitere Speicher (20.12.)
-  if (prefs.getBytesLength("mgs") == sizeof ein.mehrGes) prefs.getBytes("mgs", ein.mehrGes, sizeof ein.mehrGes);
+  // Weitere Speicher (20.12.). Kürzer ist erlaubt: bis Firmware 2026-12-20.2 waren es höchstens drei Speicher, der Rest bleibt Vorgabe
+  { size_t l = prefs.isKey("mwp") ? prefs.getBytesLength("mwp") : 0; if (l && l <= sizeof ein.mehrWp && l % sizeof ein.mehrWp[0] == 0) prefs.getBytes("mwp", ein.mehrWp, l); }
+  { size_t l = prefs.isKey("mgs") ? prefs.getBytesLength("mgs") : 0; if (l && l <= sizeof ein.mehrGes) prefs.getBytes("mgs", ein.mehrGes, l); }
+  ein.shAnz = 0;                                               // Shellys als zweite Solarquelle
+  { size_t l = prefs.isKey("sh") ? prefs.getBytesLength("sh") : 0; if (l && l <= sizeof ein.sh && l % sizeof(Einst::Sh) == 0) { prefs.getBytes("sh", ein.sh, l); ein.shAnz = l / sizeof(Einst::Sh); } }
+  for (int i = 0; i < ein.shAnz; i++) ein.sh[i].ip[sizeof ein.sh[i].ip - 1] = ein.sh[i].name[sizeof ein.sh[i].name - 1] = 0;
   ein.cap = prefs.getInt("cap", 0);
   // Was eingetragen ist (grün) und was Vorgabe (gelb). Ältere Boards kennen das noch nicht: dort gilt alles,
   // was von der Vorgabe 200 Wp abweicht, als eingetragen.
@@ -297,6 +301,15 @@ static bool konfigAnwenden(const char *z) {
         }
         etwas = true;
       }
+      else if (k[0] == 'x' && k[1] >= '0' && k[1] < '0' + SH_MAX && !k[2]) {   // Shelly mit Solar: IP,Bits,Wp,Name – x0 fängt die Liste neu an
+        if (k[1] == '0') ein.shAnz = 0;
+        char *t[4] = {v, nullptr, nullptr, nullptr}; int n = 1;
+        for (char *q = v; *q && n < 4; q++) if (*q == ',') { *q = 0; t[n++] = q + 1; }
+        IPAddress a;
+        if (n == 4 && a.fromString(t[0]) && ein.shNr(t[0]) < 0 && ein.shTippe(t[0], t[3])) {
+          Einst::Sh &s = ein.sh[ein.shAnz - 1]; int x = atoi(t[2]); if (x > 0 && x <= 5000) s.wp = x; s.ges = atoi(t[1]) & 1; etwas = true;
+        }
+      }
       else if (!strcmp(k, "so")) { if (atoi(v)) ein.gesetzt &= ~SOLAR_AUS; else ein.gesetzt |= SOLAR_AUS; etwas = true; }
       else if (!strcmp(k, "ro")) { ein.lage = atoi(v) ? 1 : 0; etwas = true; }
       else if (!strcmp(k, "cap")) { int x = atoi(v); if (x >= 0 && x <= 100000) { ein.cap = x; if (x > 0) ein.gesetzt |= 0x10; etwas = true; } }
@@ -308,7 +321,7 @@ static bool konfigAnwenden(const char *z) {
 }
 static void einstSichern();
 static void konfigEmpfangen(uint32_t ms) {
-  static char zeile[600]; size_t n = 0; uint32_t bytes = 0;
+  static char zeile[1000]; size_t n = 0; uint32_t bytes = 0;
   while (Serial.available()) Serial.read();   // Reste aus dem Start verwerfen
   // Die App wartet auf dieses Zeichen und schickt ihre Zeile erst danach -
   // vorher lief der Empfangspuffer während des Starts über (Eugen 11.12.).
@@ -342,6 +355,7 @@ static void einstSichern() {
   prefs.putBytes("peaks", ein.peaks, sizeof ein.peaks);
   if (ein.mehrAnz) { prefs.putBytes("mwp", ein.mehrWp, sizeof ein.mehrWp); prefs.putBytes("mgs", ein.mehrGes, sizeof ein.mehrGes); }
   else if (prefs.isKey("mwp")) { prefs.remove("mwp"); prefs.remove("mgs"); }
+  if (ein.shAnz) prefs.putBytes("sh", ein.sh, ein.shAnz * sizeof(Einst::Sh)); else if (prefs.isKey("sh")) prefs.remove("sh");
   prefs.putInt("cap", ein.cap); prefs.putUChar("gs", ein.gesetzt); prefs.putInt("hell", ein.nachtHell);
   prefs.putInt("zone", ein.zone); prefs.putInt("spr", ein.sprache); prefs.putInt("lage", ein.lage);
   prefs.end();
@@ -469,7 +483,8 @@ static VollListe vollListe; static bool vollNeu = false;   // vollNeu: erster St
 static uint32_t datumHeute() { time_t j = time(nullptr); struct tm t; localtime_r(&j, &t); return t.tm_year < 124 ? 0 : (t.tm_year + 1900) * 10000 + (t.tm_mon + 1) * 100 + t.tm_mday; }
 static void vollLaden() {
   Preferences p; p.begin("voll", true);
-  vollNeu = p.getBytesLength("l") != sizeof vollListe; if (!vollNeu) p.getBytes("l", &vollListe, sizeof vollListe);
+  size_t l = p.isKey("l") ? p.getBytesLength("l") : 0;         // kürzer: aus der Zeit mit höchstens drei Speichern, bleibt gültig
+  vollNeu = !l || l > sizeof vollListe || l % sizeof vollListe.e[0]; if (!vollNeu) p.getBytes("l", &vollListe, l);
   p.end();
 }
 static void vollSichern() { Preferences p; p.begin("voll", false); p.putBytes("l", &vollListe, sizeof vollListe); p.end(); }
@@ -488,7 +503,8 @@ static void vollNachholen(const Werte *w, int n) {
 }
 static Verlauf verlAlt;                  // ein Vortag für die Anzeige
 static uint32_t verlAltTag = 0;
-static void verlaufBuchen(const Werte &w, float z) {
+// extra: Ertrag einer zweiten Solaranlage am Shelly (0 = keine)
+static void verlaufBuchen(const Werte &w, float z, float extra) {
   time_t jetzt = time(nullptr); struct tm t; localtime_r(&jetzt, &t);
   if (t.tm_year < 124) return;                       // Uhr noch nicht gestellt
   uint32_t tag = (t.tm_year + 1900) * 10000 + (t.tm_mon + 1) * 100 + t.tm_mday;
@@ -500,11 +516,13 @@ static void verlaufBuchen(const Werte &w, float z) {
   }
   int slot = (t.tm_hour * 60 + t.tm_min) / 5;
   if (slot != slotAkt) { slotAkt = slot; sumS = sumH = sumL = sumN2 = 0; sumN = sumHn = 0; }
-  float solar = w.n(F_SOLAR), haus = w.n(F_HOME), laden = w.n(F_LADEN), netz = w.n(F_GRID), einsp = 0;
-  float eigen = haus;   // Eigenverbrauch = was vom Speicher im Haus bleibt (ohne Zähler: die ganze Abgabe)
+  float solar = w.n(F_SOLAR) + extra, haus = w.n(F_HOME), laden = w.n(F_LADEN), netz = w.n(F_GRID), einsp = 0;
+  float xRest = extra - fminf(extra, netz);   // lädt der Speicher über AC, kommt das zuerst von der zweiten Anlage
+  float eigen = haus + xRest;   // Eigenverbrauch = was vom Speicher im Haus bleibt (ohne Zähler: die ganze Abgabe)
   // Mit Smart Meter wie in der App: Haus = Abgabe + Zähler − Netzladen,
   // Netz = Bezug, dazu Einspeisung
-  if (!isnan(z)) { haus = hausVerbrauch(haus, z, netz); netz = fmaxf(0, z); einsp = fmaxf(0, -z); eigen = fmaxf(0, eigen - einsp); if (verl.whEinsp < 0) verl.whEinsp = 0; }
+  if (!isnan(z)) { haus = hausVerbrauch(haus, z, netz, extra); netz = fmaxf(0, z); einsp = fmaxf(0, -z); eigen = fmaxf(0, eigen - einsp); if (verl.whEinsp < 0) verl.whEinsp = 0; }
+  else { netz -= extra - xRest; haus += xRest; }
   sumS += solar; if (!isnan(haus)) { sumH += haus; sumHn++; } sumL += laden; sumN2 += netz; sumN++;
   verl.solar[slot] = (int16_t)lroundf(sumS / sumN);
   if (sumHn) verl.haus[slot] = (int16_t)lroundf(sumH / sumHn);   // unbekannt: Lücke in der Kurve
@@ -679,6 +697,29 @@ static void zaehlerName(ZFund &z, const char *host, const char *produkt) {
 }
 static float zaehlerW = NAN; static uint32_t zaehlerZeit = 0;   // letzter Zählerwert
 
+// ---------- Shelly als zweite Solarquelle (nur lesen) ----------
+static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs) {   // welche Bauart? -1 = keine Messung
+  for (int i = 0; i < SH_PFADE; i++) {
+    String b; int code = holeAntwort(ip, SH_PFAD[i], timeoutMs, b);
+    if (code <= 0) return -1;
+    if (code == 200 && leseShelly(b.c_str(), w, speist)) return i;
+  }
+  return -1;
+}
+// Gewählten Shelly abfragen. Schweigt er, nur alle 15 s wieder fragen, damit der Speicher nicht warten muss.
+static float shellyW[SH_MAX] = {NAN, NAN}; static uint32_t shellyZeit[SH_MAX] = {};
+static void holeShelly(int nr, const char *ip) {
+  static char fuer[SH_MAX][16] = {}; static int pfad[SH_MAX], fehler[SH_MAX] = {}; static uint32_t wann[SH_MAX] = {};
+  if (strcmp(fuer[nr], ip)) { snprintf(fuer[nr], sizeof fuer[nr], "%s", ip); pfad[nr] = -1; fehler[nr] = 0; shellyZeit[nr] = 0; }
+  if (fehler[nr] >= 2 && millis() - wann[nr] < 15000) return;
+  wann[nr] = millis();
+  float w = 0; bool speist; String b; bool ok;
+  if (pfad[nr] < 0) ok = (pfad[nr] = shellyPfad(ip, w, speist, 1500)) >= 0;
+  else ok = holeAntwort(ip, SH_PFAD[pfad[nr]], 1500, b) == 200 && leseShelly(b.c_str(), w, speist);
+  if (ok) { shellyW[nr] = w; shellyZeit[nr] = millis(); fehler[nr] = 0; }
+  else if (++fehler[nr] % 10 == 0) pfad[nr] = -1;
+}
+
 // Alle Adressen des eigenen /24-Netzes auf Port 80 abklopfen, je 8 zugleich.
 // Gibt die letzte Stelle jeder Adresse zurück, die eine Verbindung annimmt.
 static int klopfeNetz(uint8_t *offen, int max) {
@@ -729,10 +770,12 @@ static void sucheSpeicher() {
   // brauchen nach einer kurz geöffneten und gleich wieder geschlossenen
   // Verbindung (dem Anklopfen) einen Moment, bevor sie wieder antworten.
   ZFund zf[4]; int zanz = 0;                       // gefundene Smart Meter
-  sperren(); lage.zfundAnz = 0; freigeben();
+  static ShFund sf[12]; int sanz = 0;              // Shellys mit Messung, an denen Solar hängen könnte
+  sperren(); lage.zfundAnz = lage.shfundAnz = 0; freigeben();
   auto aufnehmen = [&](const char *host, const char *ip) {
     for (int k = 0; k < anz; k++) if (!strcmp(tmp[k].ip, ip)) return;
     for (int k = 0; k < zanz; k++) if (!strcmp(zf[k].ip, ip)) return;
+    for (int k = 0; k < sanz; k++) if (!strcmp(sf[k].ip, ip)) return;
     if (anz >= 6) return;
     int was = 0, art = Z_KEINE, code = 0;
     for (int v = 0; v < 3 && !was && code != 404; v++) { if (v) delay(600); was = frage(ip, probe, 3500, art, code); }
@@ -745,6 +788,15 @@ static void sucheSpeicher() {
         sperren(); for (int i = 0; i < zanz; i++) lage.zfunde[i] = zf[i]; lage.zfundAnz = zanz; freigeben(); listeNeu = true;
       }
       Serial.printf("Suche: Smart Meter gefunden (%s)\n", ZAEHLER_ART[art]); return;
+    }
+    if (!was && code > 0 && sanz < 12) {           // ein anderer Webserver: vielleicht ein messender Shelly
+      ShFund f; String b; char kennung[24] = "";
+      if (holeAntwort(ip, "/shelly", 2000, b) == 200 && strstr(b.c_str(), "\"mac\"") && shellyPfad(ip, f.w, f.speist, 2000) >= 0) {
+        if (!textFeld(b.c_str(), "model", kennung, sizeof kennung)) textFeld(b.c_str(), "type", kennung, sizeof kennung);
+        textFeld(b.c_str(), "name", f.name, sizeof f.name); shellyModell(kennung, f.modell, sizeof f.modell);
+        snprintf(f.ip, sizeof f.ip, "%s", ip); sf[sanz++] = f;
+        Serial.println("Suche: Shelly mit Messung gefunden");
+      }
     }
     if (was != 1) return;
     antworten++;
@@ -759,17 +811,28 @@ static void sucheSpeicher() {
   // Der Speicher, der gerade Daten liefert, gehört immer dazu
   char akt[SP_MAX][16] = {}; sperren(); snprintf(akt[0], 16, "%s", ein.ip); for (int i = 0; i < ein.mehrAnz; i++) snprintf(akt[i + 1], 16, "%s", ein.mehr[i].ip); freigeben();
   for (auto &a : akt) if (a[0]) aufnehmen("", a);
+  // Der eingetragene Smart Meter auch: ihn direkt fragen, statt sich aufs Anklopfen zu verlassen (beim Vater verpasst, 20.12.)
+  { char z[16]; sperren(); snprintf(z, sizeof z, "%s", ein.zaehler); freigeben(); if (z[0]) aufnehmen("", z); }
+  for (int i = 0; i < SH_MAX; i++) { char z[16] = ""; sperren(); if (i < ein.shAnz) snprintf(z, sizeof z, "%s", ein.sh[i].ip); freigeben(); if (z[0]) aufnehmen("", z); }
   int n = mdnsLaeuft ? MDNS.queryService("zendure", "tcp") : 0;
   for (int i = 0; i < n; i++) aufnehmen(MDNS.hostname(i).c_str(), MDNS.IP(i).toString().c_str());
   Serial.printf("Suche: mDNS %d Treffer\n", n);
-  uint8_t offen[40];
-  int k = klopfeNetz(offen, 40);
-  Serial.printf("Suche: %d Geraete mit Port 80\n", k);
-  delay(1500);                                   // den Geräten Zeit geben, sich zu fangen
-  IPAddress ich = WiFi.localIP();
-  for (int i = 0; i < k; i++) {
-    char ip[16]; snprintf(ip, sizeof ip, "%d.%d.%d.%d", ich[0], ich[1], ich[2], offen[i]);
-    aufnehmen("", ip);
+  // Zweiter Durchgang, wenn Speicher oder Smart Meter fehlt: bei schwachem WLAN geht eine Anfrage leicht verloren.
+  // Beim Vater antwortete so nur ein einziges Gerät, nicht einmal der Router (20.12.). Die App sucht ebenso zweimal.
+  uint8_t offen[40]; int k = 0;
+  for (int lauf = 0; lauf < 2 && (lauf == 0 || !anz || !zanz); lauf++) {
+    uint8_t jetzt[40]; int kj = klopfeNetz(jetzt, 40), neu = 0;
+    for (int i = 0; i < kj; i++) {
+      bool da = false; for (int m = 0; m < k; m++) if (offen[m] == jetzt[i]) da = true;
+      if (!da && k < 40) { offen[k++] = jetzt[i]; neu++; }
+    }
+    Serial.printf("Suche: Durchgang %d, %d Geraete mit Port 80, %d neu\n", lauf + 1, kj, neu);
+    delay(1500);                                 // den Geräten Zeit geben, sich zu fangen
+    IPAddress ich = WiFi.localIP();
+    for (int i = lauf ? 0 : k - neu; i < k; i++) {   // im zweiten Durchgang alle noch einmal fragen; Bekannte überspringt aufnehmen()
+      char ip[16]; snprintf(ip, sizeof ip, "%d.%d.%d.%d", ich[0], ich[1], ich[2], offen[i]);
+      aufnehmen("", ip);
+    }
   }
   // Smart Meter übernehmen, bevor die Suche als fertig gilt; ohne eindeutigen Fund bleibt der
   // bisherige Eintrag stehen, bei mehreren tippt der Nutzer den richtigen an
@@ -779,6 +842,7 @@ static void sucheSpeicher() {
   if (zw >= 0) einstSichern();
   sperren();
   memcpy(lage.funde, tmp, sizeof(Fund) * anz); lage.fundAnz = anz; lage.sucheLaeuft = false;
+  for (int i = 0; i < sanz; i++) lage.shfunde[i] = sf[i]; lage.shfundAnz = sanz;
   lage.sucheMdns = n; lage.suchePort = k; lage.sucheAntwort = antworten;
   freigeben();
   sucheFertig = true; listeNeu = true;
@@ -1111,16 +1175,23 @@ static void netzTask(void *) {
         char zip[16]; sperren(); snprintf(zip, sizeof zip, "%s", ein.zaehler); freigeben();
         if (zip[0]) { float tp; if (holeZaehler(zip, tp, 1500)) { zaehlerW = tp; zaehlerZeit = millis(); } }
         bool zOk = zip[0] && zaehlerZeit && millis() - zaehlerZeit < 15000;
+        // Danach die Shellys mit weiteren Solaranlagen
+        char shIp[SH_MAX][16] = {}; int shn; sperren(); shn = ein.shAnz; for (int i = 0; i < shn; i++) snprintf(shIp[i], 16, "%s", ein.sh[i].ip); freigeben();
+        float extra = 0; bool shOk = true;
+        for (int i = 0; i < shn; i++) {
+          holeShelly(i, shIp[i]);
+          if (shellyZeit[i] && millis() - shellyZeit[i] < 20000) extra += shellyW[i]; else shOk = false;
+        }
         // Hat der Nutzer während der Abfrage anders gewählt, gehört das Ergebnis zur alten Auswahl
         sperren();
         bool gilt = 1 + ein.mehrAnz == soll && !strcmp(ein.ip, sip[0]);
         for (int i = 1; gilt && i < soll; i++) gilt = !strcmp(ein.mehr[i - 1].ip, sip[i]);
-        if (gilt) { lage.w = w; lage.spDa = anz; if (soll > 1) for (int i = 0; i < soll; i++) { lage.einzel[i] = sw[i]; lage.einzel[i].da = da[i]; } }
+        if (gilt) { for (int i = 0; i < SH_MAX; i++) lage.shW[i] = i < shn && shellyZeit[i] && millis() - shellyZeit[i] < 20000 ? shellyW[i] : NAN; lage.w = w; lage.spDa = anz; if (soll > 1) for (int i = 0; i < soll; i++) { lage.einzel[i] = sw[i]; lage.einzel[i].da = da[i]; } }
         freigeben();
         if (gilt) {
           letzteOk = millis(); datenNeu = true;
           // Fehlt ein Speicher, wird nichts gebucht: eine Lücke ist ehrlicher als eine zu kleine Summe
-          if (anz == soll) verlaufBuchen(w, zOk ? zaehlerW : NAN);
+          if (anz == soll && shOk) verlaufBuchen(w, zOk ? zaehlerW : NAN, extra);
         }
       }
     }
@@ -1574,7 +1645,7 @@ void loop() {
     if (w & W_SICHERN) einstSichern();
     if (w & W_SCAN) { sperren(); lage.scanLaeuft = true; freigeben(); anfrage(A_SCAN); }
     if (w & W_VERBINDEN) anfrage(A_VERBINDEN);
-    if (w & W_SUCHE) { sperren(); lage.sucheLaeuft = true; lage.fundAnz = lage.zfundAnz = 0; freigeben(); anfrage(A_SUCHE); }
+    if (w & W_SUCHE) { sperren(); lage.sucheLaeuft = true; lage.fundAnz = lage.zfundAnz = lage.shfundAnz = 0; freigeben(); anfrage(A_SUCHE); }
     if (w & W_ZAEHLER) zaehlerZeit = 0;                              // Wert des vorigen Zählers gilt nicht mehr
     if (w & W_GERAET) { sperren(); lage.w.leeren(); freigeben(); letzteOk = 0; }
     if (w & W_ZONE) anfrage(A_ZEIT);
@@ -1654,11 +1725,11 @@ void loop() {
       else if (jetzt - fundSeit > 3000 && n == 1) {
         snprintf(ein.ip, sizeof ein.ip, "%s", f0.ip); snprintf(ein.host, sizeof ein.host, "%s", f0.host);
         snprintf(ein.produkt, sizeof ein.produkt, "%s", f0.produkt);
-        einstSichern(); ui.gehe(S_ANLAGE); fundSeit = 0;
+        einstSichern(); ui.nachSpeicher(lage); fundSeit = 0;
       }
     } else fundSeit = 0;
   }
-  if (listeNeu) { listeNeu = false; if (ui.seite == S_NETZE || ui.seite == S_SPEICHER || ui.seite == S_UPDATE || ui.seite == S_EINST) ui.neu = true; }
+  if (listeNeu) { listeNeu = false; if (ui.seite == S_NETZE || ui.seite == S_SHELLY || ui.seite == S_MODULE || ui.seite == S_SPEICHER || ui.seite == S_UPDATE || ui.seite == S_EINST) ui.neu = true; }
 
   // Neuerungen nur noch über den Knopf „Was ist neu?“, nicht mehr von selbst (Eugen 9.12.)
   if (datenNeu) { datenNeu = false; if (ui.hauptseite() || ui.seite == S_MODULE || ui.seite == S_ANLAGE) ui.neu = true; }

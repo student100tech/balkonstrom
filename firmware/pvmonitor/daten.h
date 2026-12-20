@@ -199,7 +199,7 @@ static void acOhneSolar(Werte &w) {
 //  Temperatur, Zellen, Störung, WLAN: der kritischste Speicher
 // da[i] = false: antwortet gerade nicht. Seine PV-Eingänge behalten ihren Platz (Strich statt Zahl),
 // sonst würde PV3 plötzlich zu PV1. capWh = eingetragene Gesamtkapazität, 0 = aus den Packs.
-static const int SP_MAX = 3;
+static const int SP_MAX = 4;                              // JoJo hat vier 800 Plus (Forum 20.12.); gleich in www/index.html
 static int fasseZusammen(const Werte *w, const bool *da, int n, float capWh, Werte &aus) {
   aus.leeren();
   int anz = 0; float summe = 0;
@@ -325,11 +325,37 @@ static bool textFeld(const char *text, const char *schl, char *ziel, int max) {
   if (j.fehler) ziel[0] = 0;
   return ziel[0] != 0;
 }
+// ---------- Shelly als zweite Solarquelle (Alexander, ZenUser106TV48S, 20.12.) ----------
+// Ein messender Shelly (1PM, Plug S …) vor einem fremden Wechselrichter. Nur lesen. Ob wirklich Solar daran hängt,
+// weiß er nicht: der Nutzer tippt ihn an. Geprüft mit echten Antworten: Switch.GetStatus von 1PM und Plug S Gen3.
+static const int SH_MAX = 2, SH_PFADE = 3;
+static const char *const SH_PFAD[SH_PFADE] = { "/rpc/Switch.GetStatus?id=0", "/rpc/PM1.GetStatus?id=0", "/meter/0" };
+struct ShFund { char ip[16] = ""; char modell[32] = ""; char name[32] = ""; float w = 0; bool speist = false; };
+// Zahl hinter "schl": ab der Stelle s; NAN, wenn sie fehlt
+static float zahlNach(const char *s, const char *schl) {
+  s = s ? strstr(s, schl) : nullptr; if (!s) return NAN;
+  s += strlen(schl); while (*s == ' ' || *s == ':') s++;
+  char *ende; float v = strtof(s, &ende); return ende == s || !(fabsf(v) <= 1e9f) ? NAN : v;
+}
+// Erzeugung in W, nie negativ. Das Vorzeichen hängt vom Einbau ab: Ist fast alles Gezählte zurückgeflossen
+// (ret_aenergy), heißt negativ Erzeugung. Nur der Betrag wäre falsch, nachts verbraucht der Wechselrichter selbst.
+static bool leseShelly(const char *text, float &watt, bool &speist) {
+  float p = zahlNach(text, "\"apower\"");
+  if (isnan(p)) { if (!strstr(text, "\"is_valid\"")) return false; p = zahlNach(text, "\"power\""); }   // 1. Generation: /meter/0
+  if (isnan(p) || fabsf(p) > 100000) return false;
+  float ges = zahlNach(strstr(text, "\"aenergy\""), "\"total\""), rueck = zahlNach(strstr(text, "\"ret_aenergy\""), "\"total\"");
+  speist = !isnan(rueck) && (ges >= 1 ? rueck > ges / 2 : p < -5);
+  watt = speist ? -p : p; if (watt < 3) watt = 0;
+  return true;
+}
 // Modellkennung aus /shelly -> Verkaufsname (Namen wie in aioshelly; gleich SHELLY_MODELL in index.html)
 static void shellyModell(const char *code, char *ziel, int max) {
   static const char *const M[][2] = {
     {"SHEM-3", "Shelly 3EM"}, {"SPEM-003CEBEU", "Shelly Pro 3EM"}, {"SPEM-003CEBEU120", "Shelly Pro 3EM"},
-    {"SPEM-003CEBEU400", "Shelly Pro 3EM-400"}, {"SPEM-003CEBEU63", "Shelly Pro 3EM 3CT63"}, {"S3EM-003CXCEU63", "Shelly 3EM-63 Gen3"}};
+    {"SPEM-003CEBEU400", "Shelly Pro 3EM-400"}, {"SPEM-003CEBEU63", "Shelly Pro 3EM 3CT63"}, {"S3EM-003CXCEU63", "Shelly 3EM-63 Gen3"},
+    {"S3PL-00112EU", "Shelly Plug S Gen3"}, {"S3PL-20112EU", "Shelly Outdoor Plug S Gen3"}, {"SNPL-00112EU", "Shelly Plus Plug S"},
+    {"SHPLG-S", "Shelly Plug S"}, {"SHSW-PM", "Shelly 1PM"}, {"SNSW-001P16EU", "Shelly Plus 1PM"}, {"S3SW-001P16EU", "Shelly 1PM Gen3"},
+    {"SNPM-001PCEU16", "Shelly Plus PM Mini"}, {"S3PM-001PCEU16", "Shelly PM Mini Gen3"}};
   for (auto &m : M) if (!strcmp(code, m[0])) { snprintf(ziel, max, "%s", m[1]); return; }
   snprintf(ziel, max, code[0] ? "Shelly %s" : "Shelly", code);      // neues Modell: wenigstens die Kennung
 }
@@ -392,8 +418,9 @@ static bool vollPruefen(Werte &w, VollListe &l, uint32_t heute) {
 // Hausverbrauch mit Smart Meter: Abgabe + Zähler − Netzladen. Deutlich negativ geht nur, wenn noch eine andere
 // PV-Anlage einspeist, die wir nicht kennen: dann unbekannt (NAN, „–“) statt 0 (Eugen 18.12.). Bis −20 W ist es nur
 // der Zeitversatz zwischen Speicher und Zähler, also echte 0. Gleich hausVerbrauch() in www/index.html.
-static float hausVerbrauch(float abgabe, float zaehler, float netzladen) {
-  float h = abgabe + zaehler - netzladen;
+// extra = zweite PV-Anlage am Shelly, speist neben dem Speicher ins Hausnetz.
+static float hausVerbrauch(float abgabe, float zaehler, float netzladen, float extra = 0) {
+  float h = abgabe + zaehler - netzladen + extra;
   return h < -20 ? NAN : fmaxf(0, h);
 }
 
