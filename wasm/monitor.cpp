@@ -89,7 +89,7 @@ EXPORT void mon_modul(int s, int p0, int p1, int p2, int p3, int ges) {
 }
 EXPORT char *mon_plz() { return e.plz; }
 // Speichersuche der App in die Suchseite des Monitors
-EXPORT void mon_suche(int laeuft) { g.sucheLaeuft = laeuft; if (laeuft) { g.fundAnz = 0; g.zfundAnz = 0; g.sucheMdns = -1; } basisNeu = true; }
+EXPORT void mon_suche(int laeuft) { g.sucheLaeuft = laeuft; if (laeuft) { g.fundAnz = 0; g.zfundAnz = 0; g.shfundAnz = 0; g.sucheMdns = -1; } basisNeu = true; }
 EXPORT void mon_fund(int i) {                    // Puffer: "host\tip\tprodukt"
   if (i < 0 || i >= 6) return;
   Fund &f = g.funde[i]; char *a = puffer, *b = strchr(a, '\t'); if (!b) return; *b++ = 0;
@@ -105,6 +105,28 @@ EXPORT void mon_zfund(int i) {                   // Smart Meter, Puffer: "ip\tmo
   snprintf(z.ip, sizeof z.ip, "%s", a); snprintf(z.modell, sizeof z.modell, "%s", b); snprintf(z.name, sizeof z.name, "%s", c);
   if (g.zfundAnz < i + 1) g.zfundAnz = i + 1; basisNeu = true;
 }
+// Shellys mit Messung: gefundene (Puffer "ip\tmodell\tname"), gewählte (Puffer "ip\tname") und ihre Erzeugung (NAN = schweigt)
+EXPORT void mon_shfund(int i, float w, int speist) {
+  if (i < 0 || i >= 12) return;
+  ShFund &f = g.shfunde[i]; char *a = puffer, *b = strchr(a, '\t'); if (!b) return; *b++ = 0;
+  char *c = strchr(b, '\t'); if (!c) return; *c++ = 0;
+  snprintf(f.ip, sizeof f.ip, "%s", a); snprintf(f.modell, sizeof f.modell, "%s", b); snprintf(f.name, sizeof f.name, "%s", c);
+  f.w = w; f.speist = speist; if (g.shfundAnz < i + 1) g.shfundAnz = i + 1; basisNeu = true;
+}
+EXPORT void mon_sh(int i, int wp, int ges) {     // i = 0 fängt die Auswahl neu an, i < 0: keine
+  if (i <= 0) e.shAnz = 0;
+  char *b = strchr(puffer, '\t'); if (i < 0 || !b) { basisNeu = true; return; }
+  *b++ = 0; if (e.shTippe(puffer, b)) { e.sh[e.shAnz - 1].wp = wp; e.sh[e.shAnz - 1].ges = (uint8_t)ges; } basisNeu = true;
+}
+static bool shSpeist = false;
+EXPORT float mon_shlies() { float w; shSpeist = false; return leseShelly(puffer, w, shSpeist) ? w : NAN; }   // Antwort im Puffer -> Erzeugung
+EXPORT int mon_shspeist() { return shSpeist; }
+EXPORT int mon_shanz() { return e.shAnz; }
+EXPORT char *mon_ship(int i) { static char leer[1] = ""; return i >= 0 && i < e.shAnz ? e.sh[i].ip : leer; }
+EXPORT char *mon_shname(int i) { static char leer[1] = ""; return i >= 0 && i < e.shAnz ? e.sh[i].name : leer; }
+EXPORT int mon_shwp(int i) { return i >= 0 && i < e.shAnz ? e.sh[i].wp : 0; }
+EXPORT int mon_shges(int i) { return i >= 0 && i < e.shAnz ? e.sh[i].ges : 0; }
+EXPORT void mon_shw(int i, float w) { if (i >= 0 && i < SH_MAX) { g.shW[i] = w; basisNeu = true; } }
 EXPORT char *mon_zip() { return e.zaehler; }
 EXPORT char *mon_ip() { return e.ip; }
 EXPORT char *mon_mehr(int i) { static char leer[1] = ""; return i >= 0 && i < e.mehrAnz ? e.mehr[i].ip : leer; }

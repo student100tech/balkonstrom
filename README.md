@@ -10,7 +10,7 @@ Die **Android-App** ist die Begleit-App zum Bau:
 - **Bauanleitung** – Bauteile mit Links, Zusammenbau mit Video
 - **Flashen** – Board per USB-C ans Handy, Firmware aufspielen, ohne PC und
   ohne Treiber; auf Wunsch mit den Einstellungen aus der App
-- **Mehrere Speicher** – bis zu drei Geräte werden zusammengerechnet, unter „Zustand“
+- **Mehrere Speicher** – bis zu vier Geräte werden zusammengerechnet, unter „Zustand“
   einzeln mit allen Akkumodulen
 - **Vorschau** – derselbe Code wie auf dem Display, mit dem eigenen Speicher
   oder im Demomodus; so siehst du vor dem Bau, was du bekommst
@@ -40,6 +40,9 @@ Weitere Zendure-Modelle mit lokaler Schnittstelle sollten laufen
 (SolarFlow 800, 2400 AC, 2400 Pro, 3000/4000 Mix, Smart Meter 3CT),
 ebenso Shelly 3EM, 3EM-63 Gen3 und Pro 3EM (120 A, 3CT63, 400). Ohne lokale Schnittstelle und damit
 nicht möglich: Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500.
+
+Eine weitere Solaranlage zählt mit, wenn sie hinter einem messenden Shelly hängt (1PM, Plug S, PM Mini,
+auch Plus/Gen3): bei der Einrichtung auswählen, der Ertrag kommt zum Solarkreis dazu.
 
 ## Woher die Daten kommen
 

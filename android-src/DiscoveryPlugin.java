@@ -61,6 +61,25 @@ public class DiscoveryPlugin extends Plugin {
      * Pegel. Nur die Signalstaerke, nicht der Netzname - dafuer braucht Android
      * keine Standortfreigabe, ACCESS_WIFI_STATE genuegt.
      */
+    /** Vollbild: Systemleisten weg und Bildschirm an, solange die App sichtbar ist (altes Tablet als Anzeige). */
+    @PluginMethod
+    public void vollbild(PluginCall call) {
+        final boolean an = Boolean.TRUE.equals(call.getBoolean("an", false));
+        getActivity().runOnUiThread(() -> {
+            android.view.Window w = getActivity().getWindow();
+            androidx.core.view.WindowInsetsControllerCompat c = androidx.core.view.WindowCompat.getInsetsController(w, w.getDecorView());
+            if (an) {
+                w.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                c.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            } else {
+                w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                c.show(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            }
+            call.resolve();
+        });
+    }
+
     @PluginMethod
     public void wlan(PluginCall call) {
         JSObject r = new JSObject();
@@ -260,6 +279,8 @@ public class DiscoveryPlugin extends Plugin {
                 }
                 return o;
             }
+            JSObject sh = web ? shellyMessung(ip) : null;    // messender Shelly: daran kann eine Solaranlage haengen
+            if (sh != null) return sh;
             // Vielleicht spricht dort aber Modbus TCP – so meldet
             // sich z. B. ein GoodWe-Speicher am LAN-Dongle. Port 502 ist eindeutig
             // genug, im Heimnetz lauscht dort sonst praktisch nichts.
@@ -289,6 +310,25 @@ public class DiscoveryPlugin extends Plugin {
         j = json(ip, "/status");
         if (j != null && j.has("total_power") && j.has("emeters")) return "shelly3em";
         return null;
+    }
+
+    /** Shelly 1PM, Plug S, PM Mini ... - kein Smart Meter, der Nutzer waehlt ihn als Solarquelle. Wie leseShelly() in daten.h. */
+    private JSObject shellyMessung(String ip) {
+        JSONObject s = json(ip, "/shelly");
+        if (s == null || !s.has("mac")) return null;
+        JSONObject j = json(ip, "/rpc/Switch.GetStatus?id=0");
+        if (j == null || !j.has("apower")) j = json(ip, "/rpc/PM1.GetStatus?id=0");
+        if (j == null || !j.has("apower")) { j = json(ip, "/meter/0"); if (j == null || !j.has("is_valid")) return null; }
+        JSObject o = new JSObject();
+        o.put("ip", ip);
+        o.put("sn", "");
+        o.put("product", "");
+        o.put("meter", false);
+        o.put("art", "shellypv");
+        o.put("modell", s.optString("model", s.optString("type", "")));
+        if (!s.isNull("name")) o.put("eigen", s.optString("name", ""));
+        o.put("roh", j.toString());
+        return o;
     }
 
     private JSONObject json(String ip, String pfad) {
