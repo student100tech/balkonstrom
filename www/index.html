@@ -770,9 +770,9 @@
     <!-- links Speicher, rechts Smart Meter (Eugen 20.12.) -->
     <div class="gsp gkopf"><span data-i18n="g_sp">Speicher</span><span data-i18n="g_zl">Smart Meter</span></div>
     <div class="gstat ok"><span class="gdot"></span><span data-i18n="g_ok">Bestätigt</span></div>
-    <div class="gsp"><div><span>SolarFlow 800 Plus</span><span>SolarFlow 800 Pro</span><span>SolarFlow 800 Pro 2</span><span>SolarFlow 1600 AC+</span><span>SolarFlow 2400 AC+</span><span>SolarFlow 2400 Pro</span></div><div><span>Zendure 3CT-S</span><span>Zendure D0</span><span>everHome EcoTracker</span><span>IOmeter</span></div></div>
+    <div class="gsp"><div><span>SolarFlow 800 Plus</span><span>SolarFlow 800 Pro</span><span>SolarFlow 800 Pro 2</span><span>SolarFlow 1600 AC+</span><span>SolarFlow 2400 AC+</span><span>SolarFlow 2400 Pro</span></div><div><span>Zendure 3CT-S</span><span>Zendure D0</span><span>everHome EcoTracker</span><span>IOmeter</span><span>Shelly Pro 3EM (120 A)</span></div></div>
     <div class="gstat vm"><span class="gdot"></span><span data-i18n="g_vm">Sollte laufen (ungetestet)</span></div>
-    <div class="gsp"><div><span>SolarFlow 800</span><span>SolarFlow 2400 AC</span><span>SolarFlow 3000 Mix AC+</span><span>SolarFlow 4000 Mix AC+</span><span>SolarFlow 4000 Mix Pro</span></div><div><span>Zendure 3CT</span><span>Shelly 3EM</span><span>Shelly 3EM-63 Gen3</span><span>Shelly Pro 3EM (120 A)</span><span>Shelly Pro 3EM-3CT63</span><span>Shelly Pro EM</span><span>HomeWizard P1</span><span>Tasmota-Lesekopf (SML)</span><span>Fronius Smart Meter</span><span>Shelly Pro 3EM-400</span></div></div>
+    <div class="gsp"><div><span>SolarFlow 800</span><span>SolarFlow 2400 AC</span><span>SolarFlow 3000 Mix AC+</span><span>SolarFlow 4000 Mix AC+</span><span>SolarFlow 4000 Mix Pro</span></div><div><span>Zendure 3CT</span><span>Shelly 3EM</span><span>Shelly 3EM-63 Gen3</span><span>Shelly Pro 3EM-3CT63</span><span>Shelly Pro EM</span><span>HomeWizard P1</span><span>Tasmota-Lesekopf (SML)</span><span>Fronius Smart Meter</span><span>Shelly Pro 3EM-400</span></div></div>
     <div class="gstat no"><span class="gdot"></span><span data-i18n="g_no">Nicht möglich (keine lokale Schnittstelle)</span></div>
     <div class="gsp"><div><span>Hyper 2000</span><span>Hub 1200</span><span>Hub 2000</span><span>AIO 2400</span><span>Ace 1500</span></div><div></div></div>
     <div class="hint" style="margin-top:10px" data-i18n="g_hint">Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.</div>
@@ -2666,6 +2666,7 @@
       render(bericht);
       fails = 0; showMsg('');
       lastOk = new Date();
+      monBuchen();
       if (document.getElementById('vSet').classList.contains('active')) zeigePills();
       setStatus(demo ? 'demo' : 'ok', (demo ? t('demo_pfx') : t('stand') + ' ') + lastOk.toLocaleTimeString(LOC(), {hour:'2-digit', minute:'2-digit', second:'2-digit'}));
       $('foot').textContent = demo ? t('foot_demo') + ' · ' + t('dz_' + demoNr)
@@ -2931,7 +2932,7 @@
   // ---------- Der Monitor in der App (WebAssembly) ----------
   // Dieselben Seiten wie am Tischgeraet, aus demselben C++-Code (firmware/pvmonitor/seiten.h).
   // Die App liefert Bericht, Zeit und Einstellungen; Beruehrungen gehen an den Monitor.
-  // Verlauf zeigt einen Beispieltag mit „MUSTER“ – echte Wochendaten hat nur der Monitor.
+  // Verlauf: echte Daten, sobald die App Berichte bucht (monBuchen); vorher ein Beispieltag mit „MUSTER“.
   let MON = null, monTabsBis = 0;
   const monTxt = new TextEncoder();
   function monSchreib(str){
@@ -2965,10 +2966,46 @@
     MON.mon_zaehler(zw); MON.mon_demo(demo ? 1 : 0); MON.mon_da(spDa);
     if (cfg.mehr.length && !demo) spEinzel.forEach((b, i) => MON.mon_einzel(i, b ? monSchreib(JSON.stringify(b)) : 0));
   }
+  // Echter Verlauf in der App (Eugen 21.12.): Solange die App läuft – etwa im Vollbild auf einem Tablet –, bucht der
+  // Monitorcode jeden frischen Bericht in seine Woche, genau wie am Display. Die Woche liegt als Bytes im Speicher des Handys.
+  const WOCHE_KEY = 'verlauf1';
+  let wocheGesichert = 0;
+  const tagNr = j => j.getFullYear() * 10000 + (j.getMonth() + 1) * 100 + j.getDate();
+  function monBuchen(){
+    if (!MON || !MON.mon_buche || demo) return;
+    const j = new Date(), gilt = Math.max(20000, cfg.interval * 3000);
+    shMon();
+    const voll = spDa >= 1 + cfg.mehr.length && cfg.sh.every(s => { const x = shStand[s.ip]; return x?.zeit && Date.now() - x.zeit < gilt; });
+    MON.mon_buche(tagNr(j), j.getHours(), j.getMinutes(), Math.round(performance.now()) >>> 0, voll ? 1 : 0);
+    if (Date.now() - wocheGesichert > 5 * 60000) monWocheSichern();
+  }
+  function monWocheSichern(){
+    if (!MON || !MON.mon_echt || !MON.mon_echt()) return;
+    try {
+      const b = new Uint8Array(MON.memory.buffer, MON.mon_woche(), MON.mon_woche_groesse());
+      let str = ''; for (let i = 0; i < b.length; i += 8192) str += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+      localStorage.setItem(WOCHE_KEY, b.length + ':' + btoa(str)); wocheGesichert = Date.now();
+    } catch (e) { console.log('Verlauf nicht gesichert:', e); }
+  }
+  function monWocheLaden(){
+    if (!MON.mon_woche) return;
+    MON.mon_heute(tagNr(new Date()));
+    try {
+      const v = localStorage.getItem(WOCHE_KEY); if (!v) return;
+      const k = v.indexOf(':'), n = Number(v.slice(0, k)), str = atob(v.slice(k + 1));
+      if (n !== MON.mon_woche_groesse() || str.length !== n) return;   // anderes Format: neu anfangen
+      const b = new Uint8Array(MON.memory.buffer, MON.mon_woche(), n);
+      for (let i = 0; i < n; i++) b[i] = str.charCodeAt(i);
+      MON.mon_woche_geladen();
+    } catch (e) { console.log('Verlauf nicht geladen:', e); }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) monWocheSichern(); });
+  addEventListener('pagehide', monWocheSichern);
   function monZeit(){
     const j = new Date(), a = lastOk ? Math.round((j - lastOk) / 1000) : -1, o = lastOk || j;
     MON.mon_zeit(j.getHours(), j.getMinutes(), j.getSeconds(), a, o.getHours(), o.getMinutes(), o.getSeconds());
     if (MON.mon_datum) MON.mon_datum(j.getMonth() + 1, j.getDate());   // Weihnachtsmütze im Dezember
+    if (MON.mon_heute) MON.mon_heute(tagNr(j));                         // Verlauf: Mitternacht
     MON.mon_wlan(handyW.ok ? 1 : 0, handyW.rssi);
     const { rise, set } = sunTimes(j), f = (j - rise) / (set - rise);
     MON.mon_sonne(f >= 0 && f <= 1 ? f : -1);
@@ -3049,7 +3086,7 @@
       const p = MON.mon_bild(Math.round(ms) >>> 0);
       const px = new Uint8ClampedArray(MON.memory.buffer, p, 480 * 480 * 4);
       monCtx.putImageData(new ImageData(px, 480, 480), 0, 0);
-      $('monMuster').hidden = MON.mon_seite() !== 2;
+      $('monMuster').hidden = MON.mon_seite() !== 2 || !!MON.mon_echt?.();   // Beispieltag nur, solange es keine echten Daten gibt
       if (vollPlatz && ms - monZweitZeit > 400 && $('monCanvas2').offsetWidth) {   // Zustand daneben, reicht 2,5-mal je Sekunde
         monZweitZeit = ms;
         monCtx2 ||= $('monCanvas2').getContext('2d');
@@ -3067,7 +3104,7 @@
     try {
       const r = await fetch('monitor.wasm');
       const { instance } = await WebAssembly.instantiate(await r.arrayBuffer(), {});
-      MON = instance.exports; MON.__wasm_call_ctors(); MON.mon_start();
+      MON = instance.exports; MON.__wasm_call_ctors(); MON.mon_start(); monWocheLaden();
       monCtx = $('monCanvas').getContext('2d');
       monEinst(); if (last) monBericht(last);
       $('monCanvas').addEventListener('click', monTippe);

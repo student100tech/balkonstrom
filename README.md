@@ -35,11 +35,11 @@ Die aktuellen Links stehen in der App (Reiter Bauanleitung). Sie kommen aus
 ## Unterstützte Geräte
 
 Bestätigt: Zendure **SolarFlow 800 Plus**, **800 Pro**, **800 Pro 2**,
-**1600 AC+**, **2400 AC+**, **2400 Pro**, **Smart Meter 3CT-S** und **D0**, everHome **EcoTracker** und **IOmeter**.
+**1600 AC+**, **2400 AC+**, **2400 Pro**, **Smart Meter 3CT-S** und **D0**, everHome **EcoTracker**, **IOmeter** und **Shelly Pro 3EM**.
 Weitere Zendure-Modelle mit lokaler Schnittstelle sollten laufen
 (SolarFlow 800, 2400 AC, 3000/4000 Mix, Smart Meter 3CT),
-ebenso Shelly 3EM, 3EM-63 Gen3, Pro 3EM (120 A, 3CT63, 400) und Pro EM, HomeWizard P1, Tasmota-Lesekopf (SML)
-und Fronius-Wechselrichter mit Smart Meter. Ohne lokale Schnittstelle und damit
+ebenso Shelly 3EM, 3EM-63 Gen3, Pro 3EM (3CT63, 400) und Pro EM, HomeWizard P1, Tasmota-Lesekopf (SML)
+und Fronius-Wechselrichter mit Smart Meter. Am Display (noch nicht in der App) neu und ungetestet: **Anker Solarbank 4 Pro** über Modbus TCP, in der Anker-App unter Einstellungen für externe Steuerung einzuschalten. Ohne lokale Schnittstelle und damit
 nicht möglich: Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500.
 
 Eine weitere Solaranlage zählt mit, wenn sie hinter einem messenden Shelly hängt (1PM, Plug S, PM Mini,

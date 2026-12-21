@@ -375,7 +375,7 @@ static void wlanAusSpeicher(char *ssid, char *pass) {
 // =====================================================================
 // Verlauf: 5-Minuten-Mittel und Tagesenergie, alle 15 min gesichert
 // =====================================================================
-static int slotAkt = -1; static float sumS = 0, sumH = 0, sumL = 0, sumN2 = 0; static int sumN = 0, sumHn = 0;
+static Buchung buchung;                  // 5-Minuten-Mittel und Integration (seiten.h, gleich in der App)
 // Auf- und Untergang lernt der Monitor aus dem eigenen Verlauf: erste und
 // letzte Minute mit Solarleistung des Vortags. Er kennt keinen Standort, und
 // so braucht es keine weitere Einstellung. Am ersten Tag ist die Sonne nicht zu sehen.
@@ -387,7 +387,7 @@ static void sonneLernen(const Verlauf &v) {
   sonneAuf = a * 5; sonneUnter = (u + 1) * 5;
   Preferences p; p.begin("sonne", false); p.putInt("auf", sonneAuf); p.putInt("unter", sonneUnter); p.end();
 }
-static uint32_t letzteBuchung = 0, letzteSicherung = 0;
+static uint32_t letzteSicherung = 0;
 
 // Verlauf einer Woche im Dateibereich (Partition "spiffs" ab 0x810000, LittleFS).
 // Der liegt hinter dem Programm: weder das Update über WLAN noch das Flashen
@@ -395,7 +395,8 @@ static uint32_t letzteBuchung = 0, letzteSicherung = 0;
 // Je Tag eine Datei /vJJJJMMTT.bin (2,3 KB), die sieben neuesten bleiben.
 // Bis Firmware 20 lag nur ein Tag im NVS; der wird beim ersten Start übernommen.
 static bool fsOk = false;
-static const int TAGE = 7;
+static const int TAGE = TAGE_MAX;               // ein Monat (Eugen 21.12., vorher 7)
+static const int TAGE_PUF = TAGE + 16;           // Liste aller Tagesdateien, mit Luft für Reste
 static void tagPfad(char *b, int n, uint32_t tag) { snprintf(b, n, "/v%08lu.bin", (unsigned long)tag); }
 // Gespeicherte Tage, neuester zuerst
 static int tageListe(uint32_t *t, int max) {
@@ -406,13 +407,13 @@ static int tageListe(uint32_t *t, int max) {
     const char *nm = f.name(); if (*nm == '/') nm++;
     if (nm[0] == 'v' && (f.size() == sizeof(Verlauf) || f.size() == VERLAUF_ALT)) {
       uint32_t tg = strtoul(nm + 1, nullptr, 10);
-      if (tg > 20000000 && n < 32) t[n++] = tg;
+      if (tg > 20000000 && n < max) t[n++] = tg;
     }
     f.close();
   }
   d.close();
   for (int i = 1; i < n; i++) for (int j = i; j > 0 && t[j] > t[j - 1]; j--) { uint32_t x = t[j]; t[j] = t[j - 1]; t[j - 1] = x; }
-  return n < max ? n : max;
+  return n;
 }
 static bool tagLesen(uint32_t tag, Verlauf &v) {
   char p[24]; tagPfad(p, sizeof p, tag);
@@ -426,13 +427,13 @@ static bool tagLesen(uint32_t tag, Verlauf &v) {
   return ok && v.tag == tag;
 }
 // Aufräumen bei jedem Start: Im Dateibereich bleibt nur, was die Firmware
-// kennt - die sieben neuesten Tagesdateien in der aktuellen Größe. Alles
+// kennt - die neuesten TAGE Tagesdateien in der aktuellen Größe. Alles
 // andere (Reste abgebrochener Schreibvorgänge, Dateien eines älteren
 // Formats, Versuche) wird gelöscht. So sammelt sich über die Jahre nichts an.
 static void verlaufSichern();
 static void aufraeumen() {
   if (!fsOk) return;
-  uint32_t t[32]; int n = tageListe(t, 32);     // nur gültige, neueste zuerst
+  uint32_t t[TAGE_PUF]; int n = tageListe(t, TAGE_PUF);     // nur gültige, neueste zuerst
   char weg[16][32]; int w = 0;
   File d = LittleFS.open("/");
   for (File f = d.openNextFile(); f; f = d.openNextFile()) {
@@ -451,8 +452,8 @@ static void aufraeumen() {
 }
 static void verlaufLaden() {
   verl.leeren(0);
-  uint32_t t[32];
-  bool ausDatei = fsOk && tageListe(t, 32) > 0 && tagLesen(t[0], verl);
+  uint32_t t[TAGE_PUF];
+  bool ausDatei = fsOk && tageListe(t, TAGE_PUF) > 0 && tagLesen(t[0], verl);
   Preferences prefs;   // Übernahme aus dem NVS (bis Firmware 20), danach dort löschen
   prefs.begin("verlauf", false);
   if (!ausDatei && prefs.getBytesLength("tag") == sizeof(Verlauf)) prefs.getBytes("tag", &verl, sizeof(Verlauf));
@@ -478,8 +479,8 @@ static void verlaufSichern() {
   // LittleFS ersetzt beim Umbenennen eine vorhandene Datei in einem Schritt -
   // nicht vorher löschen, sonst gäbe es einen Moment ganz ohne den Tag
   LittleFS.rename("/neu.tmp", p);
-  // Ältere als die sieben neuesten löschen
-  uint32_t t[32]; int n = tageListe(t, 32);
+  // Ältere als die TAGE neuesten löschen
+  uint32_t t[TAGE_PUF]; int n = tageListe(t, TAGE_PUF);
   for (int i = TAGE; i < n; i++) { tagPfad(p, sizeof p, t[i]); LittleFS.remove(p); }
 }
 // Letzte Vollladung je Akkumodul (NVS "voll", ein fester Block)
@@ -496,7 +497,7 @@ static void vollSichern() { Preferences p; p.begin("voll", false); p.putBytes("l
 // ist das dessen eigener, bei mehreren waren erst bei vollen 100 % alle voll.
 static void vollNachholen(const Werte *w, int n) {
   int module = 0; for (int i = 0; i < n; i++) module += w[i].packs;
-  static Verlauf v; uint32_t t[32]; int tage = tageListe(t, 32);
+  static Verlauf v; uint32_t t[TAGE_PUF]; int tage = tageListe(t, TAGE_PUF);
   for (int k = 0; k < tage; k++) {
     if (!tagLesen(t[k], v)) continue;
     int16_t hoch = -1; for (int s = 0; s < SLOTS; s++) if (v.soc[s] > hoch) hoch = v.soc[s];
@@ -516,35 +517,9 @@ static void verlaufBuchen(const Werte &w, float z, float extra) {
   sperren();
   if (verl.tag != tag) {
     if (verl.tag) { verlaufSichern(); sonneLernen(verl); }   // gestern festhalten und daraus lernen
-    verl.leeren(tag); slotAkt = -1;
+    verl.leeren(tag); buchung.neu();
   }
-  int slot = (t.tm_hour * 60 + t.tm_min) / 5;
-  if (slot != slotAkt) { slotAkt = slot; sumS = sumH = sumL = sumN2 = 0; sumN = sumHn = 0; }
-  float solar = w.n(F_SOLAR) + extra, haus = w.n(F_HOME), laden = w.n(F_LADEN), netz = w.n(F_GRID), einsp = 0;
-  float xRest = extra - fminf(extra, netz);   // lädt der Speicher über AC, kommt das zuerst von der zweiten Anlage
-  float eigen = haus + xRest;   // Eigenverbrauch = was vom Speicher im Haus bleibt (ohne Zähler: die ganze Abgabe)
-  // Mit Smart Meter wie in der App: Haus = Abgabe + Zähler − Netzladen,
-  // Netz = Bezug, dazu Einspeisung
-  if (!isnan(z)) { haus = hausVerbrauch(haus, z, netz, extra); netz = fmaxf(0, z); einsp = fmaxf(0, -z); eigen = fmaxf(0, eigen - einsp); if (verl.whEinsp < 0) verl.whEinsp = 0; }
-  else { netz -= extra - xRest; haus += xRest; }
-  sumS += solar; if (!isnan(haus)) { sumH += haus; sumHn++; } sumL += laden; sumN2 += netz; sumN++;
-  verl.solar[slot] = (int16_t)lroundf(sumS / sumN);
-  if (sumHn) verl.haus[slot] = (int16_t)lroundf(sumH / sumHn);   // unbekannt: Lücke in der Kurve
-  verl.laden[slot] = (int16_t)lroundf(sumL / sumN);
-  verl.netz[slot] = (int16_t)lroundf(sumN2 / sumN);
-  { float soc = w.f[F_SOC]; if (!isnan(soc) && soc >= 0 && soc <= 100) verl.soc[slot] = (int16_t)lroundf(soc); }   // Rohwert: fehlend bleibt NaN, nicht 0 %
-  if (letzteBuchung) {
-    // Lücke über 30 s (Speicher weg, WLAN weg): gar nicht integrieren, der erste Wert danach ist nur der neue
-    // Startpunkt (Copilot 13.12.: vorher wurden 30 s mit diesem Wert hochgerechnet, bei 600 W 5 Wh zu viel)
-    uint32_t d = ms - letzteBuchung;
-    if (d <= 30000) {
-      float h = d / 3600000.0f;
-      // whHaus ist die Kachel Eigenverbrauch: mit Zähler nicht der ganze Hausverbrauch samt Netzbezug (Copilot 13.12.)
-      verl.whSolar += solar * h; verl.whHaus += eigen * h; verl.whNetz += netz * h;
-      if (!isnan(z)) verl.whEinsp += einsp * h;
-    }
-  }
-  letzteBuchung = ms;
+  buchung.buche(verl, t.tm_hour, t.tm_min, ms, w, z, extra);
   bool sichern = ms - letzteSicherung > 15UL * 60 * 1000;
   freigeben();
   if (sichern) { letzteSicherung = ms; sperren(); verlaufSichern(); freigeben(); }
@@ -642,11 +617,85 @@ static int holeAntwort(const char *ip, const char *pfad, int timeoutMs, String &
   return code;
 }
 
-// Ein Bericht vom Speicher. Gibt true zurück, wenn es einer war.
+// ---------- Modbus TCP (Anker Solarbank 4 Pro) ----------
+// Liest anz Register (Funktion fc) ab start. 1 = gelesen, 0 = Fehlerantwort (spricht Modbus), -1 = keine Antwort.
+static int modbusFrage(WiFiClient &c, uint8_t unit, uint8_t fc, uint16_t start, uint16_t anz, uint16_t *ziel, int timeoutMs) {
+  static uint16_t nr = 0; nr++;
+  const uint8_t q[12] = { (uint8_t)(nr >> 8), (uint8_t)nr, 0, 0, 0, 6, unit, fc,
+                          (uint8_t)(start >> 8), (uint8_t)start, (uint8_t)(anz >> 8), (uint8_t)anz };
+  while (c.available()) c.read();
+  if (c.write(q, 12) != 12) return -1;
+  uint8_t k[9]; int n = 0; uint32_t t0 = millis();
+  auto lies = [&](uint8_t *z, int m) {
+    int g = 0;
+    while (g < m && millis() - t0 < (uint32_t)timeoutMs) {
+      if (!c.connected() && !c.available()) return false;
+      int v = c.available(); if (v <= 0) { delay(2); continue; }
+      int r = c.read(z + g, m - g); if (r > 0) g += r;
+    }
+    return g == m;
+  };
+  if (!lies(k, 8)) return -1;                                       // Kopf + Funktionscode
+  if (k[2] || k[3]) return -1;                                      // kein Modbus
+  if (k[7] & 0x80) { lies(k + 8, 1); return 0; }                    // Fehlerantwort
+  if (k[7] != fc || !lies(k + 8, 1) || k[8] != anz * 2) return -1;
+  static uint8_t d[250]; if (!lies(d, anz * 2)) return -1;
+  for (int i = 0; i < anz; i++) ziel[i] = (uint16_t)(d[2 * i] << 8 | d[2 * i + 1]);
+  n = anz; return n ? 1 : -1;
+}
+// Bericht einer Anker Solarbank. Die Geräteadresse wird beim ersten Mal gesucht (1, sonst 2 oder 247) und gemerkt.
+static bool holeAnker(const char *ip, Werte &w, int timeoutMs) {
+  static char fuer[SP_MAX + 2][16]; static uint8_t einheit[SP_MAX + 2]; static int frei = 0;
+  int platz = -1; for (int i = 0; i < SP_MAX + 2; i++) if (!strcmp(fuer[i], ip)) platz = i;
+  WiFiClient c;                                                     // Wartezeiten regelt modbusFrage selbst
+  IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
+  uint16_t ra[ANKER_A_ANZ], rb[ANKER_B_ANZ]; bool ok = false; uint8_t u = platz >= 0 ? einheit[platz] : 1;
+  static const uint8_t VERSUCH[] = { 1, 2, 247 };
+  for (int v = 0; v < (platz >= 0 ? 1 : 3) && !ok; v++) {
+    if (platz < 0) u = VERSUCH[v];
+    int e = modbusFrage(c, u, 4, ANKER_A, ANKER_A_ANZ, ra, timeoutMs);
+    if (e == 1) ok = true; else if (e < 0) break;                   // gar keine Antwort: andere Adressen helfen nicht
+  }
+  if (!ok) { c.stop(); return false; }
+  bool mitB = modbusFrage(c, u, 4, ANKER_B, ANKER_B_ANZ, rb, timeoutMs) == 1;
+  char modell[12] = "";
+  if (platz < 0) {                                                  // Modellname nur beim ersten Mal
+    uint16_t rm[ANKER_MODELL_ANZ];
+    if (modbusFrage(c, u, 4, ANKER_MODELL, ANKER_MODELL_ANZ, rm, timeoutMs) == 1)
+      for (int i = 0, k = 0; i < ANKER_MODELL_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? rm[i] & 255 : rm[i] >> 8; if (z > 32 && z < 127) { modell[k++] = z; modell[k] = 0; } }
+  }
+  c.stop();
+  if (!ankerWerte(ra, mitB ? rb : nullptr, modell, w)) return false;
+  if (platz < 0) {
+    platz = frei; frei = (frei + 1) % (SP_MAX + 2);
+    snprintf(fuer[platz], 16, "%s", ip); einheit[platz] = u;
+    Serial.printf("Anker: Solarbank antwortet (Adresse %d%s%s)\n", u, modell[0] ? ", " : "", modell);
+  }
+  return true;
+}
+
+// Ein Bericht vom Speicher. Gibt true zurück, wenn es einer war. Zendure über HTTP; antwortet dort niemand,
+// vielleicht eine Anker Solarbank über Modbus TCP. Bekannte Anker-Adressen gehen gleich zu Modbus.
 static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
-  String b; 
-  if (holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b) != 200 || !leseBericht(b.c_str(), w)) return false;
-  acOhneSolar(w); return true;
+  static char anker[SP_MAX + 2][16]; static int ankerFrei = 0;
+  bool bekannt = false; for (auto &x : anker) if (!strcmp(x, ip)) bekannt = true;
+  if (!bekannt) {
+    String b; int code = holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b);
+    if (code == 200 && leseBericht(b.c_str(), w)) { acOhneSolar(w); return true; }
+    if (code > 0) return false;                                       // ein Webserver, aber kein Zendure
+    // Als Zendure eingetragen und nur gerade stumm: nicht auch noch auf Modbus warten
+    bool zendure = false;
+    sperren();
+    for (int i = 0; i <= ein.mehrAnz && i < SP_MAX; i++) {
+      const char *x = i ? ein.mehr[i - 1].ip : ein.ip, *pr = i ? ein.mehr[i - 1].produkt : ein.produkt;
+      if (!strcmp(x, ip) && pr[0] && !istAnker(pr)) zendure = true;
+    }
+    freigeben();
+    if (zendure) return false;
+  }
+  if (!holeAnker(ip, w, timeoutMs)) return false;
+  if (!bekannt) { snprintf(anker[ankerFrei], 16, "%s", ip); ankerFrei = (ankerFrei + 1) % (SP_MAX + 2); }
+  return true;
 }
 // Welcher Zähler spricht dort? ab = erste Art, die probiert wird.
 static int zaehlerArt(const char *ip, int ab, float &tp, int timeoutMs) {
@@ -678,6 +727,7 @@ static int frage(const char *ip, Werte &w, int timeoutMs, int &art, int &code) {
   String b; float tp;
   code = holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b); art = Z_KEINE;
   if (code == 200 && leseBericht(b.c_str(), w)) return 1;
+  if (code <= 0 && holeAnker(ip, w, 2500)) { code = 200; return 1; }   // Port 80 zu, aber Modbus: Anker Solarbank
   if (code == 200 && leseZaehler(Z_ZENDURE, b.c_str(), tp)) { art = Z_ZENDURE; return 2; }
   return 0;
 }
@@ -702,6 +752,7 @@ static void zaehlerName(ZFund &z, const char *host, const char *produkt) {
   }
 }
 static float zaehlerW = NAN; static uint32_t zaehlerZeit = 0;   // letzter Zählerwert
+static volatile bool zaehlerEigen = false;                        // Wert kommt vom Speicher selbst (Anker Solarbank)
 
 // ---------- Shelly als zweite Solarquelle (nur lesen) ----------
 static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs) {   // welche Bauart? -1 = keine Messung
@@ -728,7 +779,7 @@ static void holeShelly(int nr, const char *ip) {
 
 // Alle Adressen des eigenen /24-Netzes auf Port 80 abklopfen, je 8 zugleich.
 // Gibt die letzte Stelle jeder Adresse zurück, die eine Verbindung annimmt.
-static int klopfeNetz(uint8_t *offen, int max) {
+static int klopfeNetz(uint8_t *offen, int max, uint16_t port = 80) {
   IPAddress ich = WiFi.localIP();
   const int ZUGLEICH = 8;                 // lwIP hat nur wenige Sockets frei
   int anz = 0;
@@ -740,7 +791,7 @@ static int klopfeNetz(uint8_t *offen, int max) {
       if (so < 0) continue;
       fcntl(so, F_SETFL, O_NONBLOCK);
       struct sockaddr_in a; memset(&a, 0, sizeof a);
-      a.sin_family = AF_INET; a.sin_port = htons(80);
+      a.sin_family = AF_INET; a.sin_port = htons(port);
       a.sin_addr.s_addr = (uint32_t)IPAddress(ich[0], ich[1], ich[2], i);
       connect(so, (struct sockaddr *)&a, sizeof a);
       fd[n] = so; nr[n] = i; n++;
@@ -839,6 +890,15 @@ static void sucheSpeicher() {
       char ip[16]; snprintf(ip, sizeof ip, "%d.%d.%d.%d", ich[0], ich[1], ich[2], offen[i]);
       aufnehmen("", ip);
     }
+  }
+  // Kein Zendure gefunden: vielleicht eine Anker Solarbank 4 Pro. Die hat keinen Webserver, nur Modbus TCP (Port 502).
+  if (!anz) {
+    int na = mdnsLaeuft ? MDNS.queryService("anker_power", "udp") : 0;
+    for (int i = 0; i < na; i++) aufnehmen(MDNS.hostname(i).c_str(), MDNS.IP(i).toString().c_str());
+    uint8_t mb[24]; int km = anz ? 0 : klopfeNetz(mb, 24, ANKER_PORT);
+    Serial.printf("Suche: Anker mDNS %d, Port 502 offen bei %d\n", na, km);
+    IPAddress ich = WiFi.localIP();
+    for (int i = 0; i < km; i++) { char ip[16]; snprintf(ip, sizeof ip, "%d.%d.%d.%d", ich[0], ich[1], ich[2], mb[i]); aufnehmen("", ip); }
   }
   // Smart Meter übernehmen, bevor die Suche als fertig gilt; ohne eindeutigen Fund bleibt der
   // bisherige Eintrag stehen, bei mehreren tippt der Nutzer den richtigen an
@@ -1179,8 +1239,10 @@ static void netzTask(void *) {
         if (soll == 1) w = sw[0]; else fasseZusammen(sw, da, soll, cap, w);
         // Smart Meter direkt danach abfragen, damit beide Werte zusammenpassen
         char zip[16]; sperren(); snprintf(zip, sizeof zip, "%s", ein.zaehler); freigeben();
-        if (zip[0]) { float tp; if (holeZaehler(zip, tp, 1500)) { zaehlerW = tp; zaehlerZeit = millis(); } }
-        bool zOk = zip[0] && zaehlerZeit && millis() - zaehlerZeit < 15000;
+        if (zip[0]) { float tp; if (holeZaehler(zip, tp, 1500)) { zaehlerW = tp; zaehlerZeit = millis(); } zaehlerEigen = false; }
+        else if (soll == 1 && da[0] && !isnan(sw[0].netzEigen)) { zaehlerW = sw[0].netzEigen; zaehlerZeit = millis(); zaehlerEigen = true; }   // Anker misst selbst
+        else zaehlerEigen = false;
+        bool zOk = (zip[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < 15000;
         // Danach die Shellys mit weiteren Solaranlagen
         char shIp[SH_MAX][16] = {}; int shn; sperren(); shn = ein.shAnz; for (int i = 0; i < shn; i++) snprintf(shIp[i], 16, "%s", ein.sh[i].ip); freigeben();
         float extra = 0; bool shOk = true;
@@ -1400,7 +1462,7 @@ static void lageHolen() {
   freigeben();
   if (ui.seite == S_VERLAUF) {
     // Tage zählen: Dateien plus heute (heute liegt evtl. noch nicht als Datei vor)
-    uint32_t t[32]; int n = tageListe(t, 32), k = 0; uint32_t liste[TAGE]; 
+    uint32_t t[TAGE_PUF]; int n = tageListe(t, TAGE_PUF), k = 0; uint32_t liste[TAGE]; 
     if (heuteTag) liste[k++] = heuteTag;
     for (int i = 0; i < n && k < TAGE; i++) if (t[i] != heuteTag) liste[k++] = t[i];
     zeichenLage.verlTage = k ? k : 1;
@@ -1425,7 +1487,7 @@ static void lageHolen() {
   zeichenLage.demo = demoAn;
   // Smart Meter: nur ein frischer Wert zählt (höchstens 15 s alt), sonst wie ohne Zähler
   zeichenLage.zaehler = demoAn ? 340 + 25 * sinf(millis() / 6000.0f)
-                      : (ein.zaehler[0] && zaehlerZeit && millis() - zaehlerZeit < 15000) ? zaehlerW : NAN;
+                      : ((ein.zaehler[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < 15000) ? zaehlerW : NAN;
   zeichenLage.sonneF = -1;
   float lat, lon;
   if (zeichenLage.uhr && plzOrt(ein.plz, ein.zone, lat, lon)) {
@@ -1664,10 +1726,10 @@ void loop() {
       Serial.println("Zurücksetzen: Verlauf");
       // alles unter der Sperre: verlaufSichern() im Netz-Task kann sonst dazwischen eine Tagesdatei zurückschreiben
       sperren();
-      uint32_t t[32]; int n = tageListe(t, 32); char p[24];
+      uint32_t t[TAGE_PUF]; int n = tageListe(t, TAGE_PUF); char p[24];
       for (int i = 0; i < n; i++) { tagPfad(p, sizeof p, t[i]); LittleFS.remove(p); }
       uint32_t tag = verl.tag; verl.leeren(tag);
-      slotAkt = -1; letzteBuchung = 0;
+      buchung.neu();
       vollListe = VollListe(); vollNeu = false; vollSichern();
       freigeben();
       verlAltTag = 0;
@@ -1767,7 +1829,7 @@ void loop() {
     bool offline = ok && millis() - ok > 10000;
     // Smart Meter: Wechsel frisch -> veraltet (15 s) sofort zeigen, auch wenn der Speicher gerade nichts schickt
     static bool warZaehler = false;
-    bool zaehlerFrisch = ein.zaehler[0] && zaehlerZeit && millis() - zaehlerZeit < 15000;
+    bool zaehlerFrisch = (ein.zaehler[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < 15000;
     if (offline != warOffline || zaehlerFrisch != warZaehler || (ui.hauptseite() && tt.tm_sec == 0)) {
       warOffline = offline; warZaehler = zaehlerFrisch; seiteZeichnen();
     }

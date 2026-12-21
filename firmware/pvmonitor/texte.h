@@ -23,7 +23,7 @@ enum Txt {
   T_KEINE_STUFE1, T_JA, T_DANKE_T, T_DANKE_1, T_DANKE_2, T_SCHLIESSEN, T_DREHEN, T_START_T, T_START_INFO,
   T_ANLAGE_T, T_ANLAGE_INFO, T_FERTIG, T_GLEICH_WEITER, T_NEU_SEIT, T_UND_WEITERE, T_WAS_NEU, T_ZAEHLER_WAHL, T_ZAEHLER_FEHLT,
   T_SPEICHER_FEHLT, T_N_SPEICHER, T_N_VON_M, T_WAHL_ALLE, T_GESAMT, T_N_MODULE, T_MODUL_N, T_LADESTAND, T_LEISTUNG, T_KEINE_STOERUNG, T_LADEBEREICH, T_LAEDT_W, T_ENTLAEDT_W, T_RUHT, T_ZULETZT_VOLL, T_VOR_TAGEN, T_KAPAZITAET_AKKU, T_AKKU_VOLL, T_HINWEIS,
-  T_KEIN_PV, T_SOLAR_WEG, T_SH_T, T_SH_N, T_SH_FRAGE, T_SH_ANT, T_SPEIST, T_SH_OHNE, T_SH_ZEILE, T_SH_GEWAEHLT, T_ZELLE_V,
+  T_KEIN_PV, T_SOLAR_WEG, T_SH_T, T_SH_N, T_SH_FRAGE, T_SH_ANT, T_SPEIST, T_SH_OHNE, T_SH_ZEILE, T_SH_GEWAEHLT, T_ZELLE_V, T_KALIB_BALD,
   T_ANZ
 };
 
@@ -50,7 +50,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Laden bis", "Max. Laden", "Max. Abgabe", "Haus", "Akku", "PV-Ertrag", "Eigenverbrauch", "Einspeisung",
     "Geprüft %02d:%02d:%02d", "Netzbezug", "Gestern", "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So", "Zähler",
     "Noch kein Speicher", "Noch kein WLAN", "Smart Meter", "Zähler suchen", "Später", "4-stellig", "5-stellig",
-    "Zurücksetzen", "Verlauf löschen", "Die gespeicherte Woche wird gelöscht. WLAN und Einstellungen bleiben.",
+    "Zurücksetzen", "Verlauf löschen", "Der gespeicherte Monat wird gelöscht. WLAN und Einstellungen bleiben.",
     "Alles zurücksetzen",
     "WLAN, Speicher, Einstellungen und Verlauf werden gelöscht, danach Neustart wie beim ersten Einschalten.",
     "Nochmal tippen zum Bestätigen", "keine", "keine (Stufe 1)", "ja", "Gefällt dir der PV-Monitor?",
@@ -63,7 +63,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "%d Speicher", "%d von %d", "Alles antippen, was zu deiner Anlage gehört", "Gesamt", "%d Akkus", "Akku %d von %d", "Ladestand", "Leistung", "keine Störung", "Ladebereich", "lädt %s", "entlädt %s", "ruht", "Zuletzt voll", "vor %d Tagen", "Kapazität", "Akku voll", "Hinweis",
     "Kein Solareingang", "Wird nicht angezeigt",
     "Solar über Shelly?", "%d Shellys mit Messung", "Hängt an einem davon eine Solaranlage?", "Dann antippen. Sonst einfach weiter.", "speist ein", "Weiter ohne Shelly", "Solar über Shelly", "%d gewählt",
-    "Zelle %s V",
+    "Zelle %s V", "Nach 30 Tagen lädt Zendure selbst voll",
   },
   { // Русский
     "Солнце", "Сеть", "Сеть → АКБ", "В дом", "Аккумулятор", "АКБ в покое", "АКБ заряжается", "АКБ разряжается",
@@ -86,7 +86,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Пределы", "Заряжать до", "Макс. заряд", "Макс. выдача", "Дом", "АКБ", "Выработка", "Потребление", "В сеть",
     "Проверено %02d:%02d:%02d", "Из сети", "Вчера", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс", "Счётчик",
     "Накопитель не выбран", "WLAN не выбран", "Smart Meter", "Найти счётчик", "Позже", "4 цифры", "5 цифр", "Сброс",
-    "Удалить историю", "Сохранённая неделя будет удалена. WLAN и настройки останутся.", "Сбросить всё",
+    "Удалить историю", "Сохранённый месяц будет удалён. WLAN и настройки останутся.", "Сбросить всё",
     "WLAN, накопитель, настройки и история будут удалены, затем перезапуск как при первом включении.",
     "Нажмите ещё раз для подтверждения", "нет", "нет (ур. 1)", "да", "Нравится PV-Monitor?",
     "Отсканируйте камерой телефона –", "добровольная поддержка через Ko-fi.", "Закрыть",
@@ -98,7 +98,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "%d накопителя", "%d из %d", "Отметьте всё, что относится к вашей системе", "Всего", "АКБ: %d", "АКБ %d из %d", "Заряд", "Мощность", "неисправностей нет", "Диапазон", "заряд %s", "разряд %s", "в покое", "Полный заряд", "%d дн. назад", "Ёмкость", "АКБ заряжен", "Инфо",
     "Нет входа для панелей", "Не показывается",
     "Солнце через Shelly?", "Shelly с измерением: %d", "К одному из них подключены панели?", "Нажмите на него. Если нет – просто дальше.", "отдаёт энергию", "Дальше без Shelly", "Солнце через Shelly", "выбрано: %d",
-    "Ячейка %s В",
+    "Ячейка %s В", "Через 30 дней Zendure сам зарядит полностью",
   },
   { // English
     "Solar", "Grid", "Grid → battery", "To home", "Battery", "Battery idle", "Battery charging",
@@ -122,7 +122,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Max. output", "Home", "Battery", "PV yield", "Self-use", "Feed-in", "Checked %02d:%02d:%02d", "Grid import",
     "Yesterday", "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su", "Meter", "No battery yet", "No Wi-Fi yet", "Smart meter",
     "Find meter", "Later", "4 digits", "5 digits", "Reset", "Clear history",
-    "The stored week is deleted. Wi-Fi and settings are kept.", "Reset everything",
+    "The stored month is deleted. Wi-Fi and settings are kept.", "Reset everything",
     "Wi-Fi, battery, settings and history are deleted, then restart as on first power-up.", "Tap again to confirm",
     "none", "none (level 1)", "yes", "Enjoying your PV-Monitor?", "Scan with your phone camera –",
     "support it voluntarily via Ko-fi.", "Close", "Rotate 90° (stand / holder)", "Language and country",
@@ -132,7 +132,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "%d batteries", "%d of %d", "Tap everything that belongs to your system", "Total", "%d packs", "Pack %d of %d", "Charge level", "Power", "no fault", "Charge range", "charging %s", "discharging %s", "idle", "Last full", "%d days ago", "Capacity", "Battery full", "Note",
     "No solar input", "Not shown",
     "Solar via Shelly?", "%d Shellys with metering", "Is a solar system connected to one of them?", "Tap it. If not, just continue.", "feeding in", "Continue without Shelly", "Solar via Shelly", "%d selected",
-    "Cell %s V",
+    "Cell %s V", "After 30 days Zendure charges to full itself",
   },
   { // Français
     "Solaire", "Réseau", "Réseau → batterie", "Vers la maison", "Batterie", "Batterie au repos",
@@ -159,7 +159,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Production PV", "Autoconso.", "Injection", "Vérifié %02d:%02d:%02d", "Soutirage réseau", "Hier", "Lu", "Ma",
     "Me", "Je", "Ve", "Sa", "Di", "Compteur", "Pas encore de batterie", "Pas encore de Wi-Fi",
     "Compteur intelligent", "Chercher un compteur", "Plus tard", "4 chiffres", "5 chiffres", "Réinitialiser",
-    "Effacer l'historique", "La semaine enregistrée est effacée. Wi-Fi et réglages sont conservés.",
+    "Effacer l'historique", "Le mois enregistré est effacé. Wi-Fi et réglages sont conservés.",
     "Tout réinitialiser", "Wi-Fi, batterie, réglages et historique effacés. Redémarrage initial.",
     "Touchez à nouveau pour confirmer", "aucune", "aucune (niveau 1)", "oui", "Le PV-Monitor vous plaît ?",
     "Scannez avec l'appareil photo –", "soutenez-le si vous le souhaitez via Ko-fi.", "Fermer",
@@ -171,7 +171,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "%d batteries", "%d sur %d", "Touchez tout ce qui fait partie de l’installation", "Total", "%d packs", "Pack %d sur %d", "Charge", "Puissance", "aucun défaut", "Plage de charge", "charge %s", "décharge %s", "au repos", "Pleine charge", "il y a %d j", "Capacité", "Batterie pleine", "Info",
     "Pas d'entrée solaire", "Non affiché",
     "Solaire via Shelly ?", "%d Shelly avec mesure", "Une installation solaire est-elle raccordée ?", "Touchez le bon Shelly. Sinon, continuez.", "injecte", "Continuer sans Shelly", "Solaire via Shelly", "%d choisi(s)",
-    "Cellule %s V",
+    "Cellule %s V", "Après 30 jours, Zendure charge à fond seul",
   },
   { // Español (13.12.)
     "Solar", "Red", "Red → batería", "A la casa", "Batería", "Batería en reposo", "Batería cargando",
@@ -196,7 +196,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Batería [Wh]", "Límites", "Cargar hasta", "Carga máx.", "Salida máx.", "Casa", "Batería", "Producción",
     "Autoconsumo", "Inyección", "Comprobado %02d:%02d:%02d", "De la red", "Ayer", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá",
     "Do", "Contador", "Aún sin batería", "Aún sin Wi-Fi", "Smart Meter", "Buscar contador", "Más tarde", "4 cifras",
-    "5 cifras", "Restablecer", "Borrar historial", "Se borra la semana guardada. Wi-Fi y ajustes se conservan.",
+    "5 cifras", "Restablecer", "Borrar historial", "Se borra el mes guardado. Wi-Fi y ajustes se conservan.",
     "Restablecer todo", "Se borran Wi-Fi, batería, ajustes e historial; después arranca como la primera vez.",
     "Toca otra vez para confirmar", "ninguno", "ninguno (nivel 1)", "sí", "¿Te gusta el PV-Monitor?",
     "Escanea con la cámara del móvil –", "apóyalo si quieres a través de Ko-fi.", "Cerrar",
@@ -208,7 +208,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "%d baterías", "%d de %d", "Toca todo lo que pertenece a tu instalación", "Total", "%d packs", "Pack %d de %d", "Carga", "Potencia", "sin fallos", "Rango de carga", "carga %s", "descarga %s", "en reposo", "Carga completa", "hace %d días", "Capacidad", "Batería llena", "Aviso",
     "Sin entrada solar", "No se muestra",
     "¿Solar con Shelly?", "%d Shelly con medición", "¿Hay placas solares en alguno de ellos?", "Tócalo. Si no, continúa.", "vierte", "Continuar sin Shelly", "Solar con Shelly", "%d elegido(s)",
-    "Celda %s V",
+    "Celda %s V", "Tras 30 días Zendure carga al máximo solo",
   }
 };
 

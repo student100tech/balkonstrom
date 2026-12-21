@@ -43,6 +43,53 @@ static void musterVerlauf() {
   g.verlauf = &v; g.verlTage = 1;
 }
 
+// Echter Verlauf, solange die App läuft (Vollbild auf dem Tablet, Eugen 21.12.): eine Woche, gleiche Buchung wie
+// am Board (Buchung in seiten.h). Die App sichert die Woche als Bytes (mon_woche) und lädt sie beim Start zurück.
+static const int WOCHE = TAGE_MAX;              // ein Monat (Eugen 21.12.)
+static Verlauf woche[WOCHE]; static Verlauf heuteLeer; static Buchung buchung; static uint32_t buchTag = 0, heuteTag = 0;
+static bool echt = false;                       // mindestens ein Tag mit echten Daten
+static bool tagGueltig(uint32_t t) { return t >= 20240101 && t <= 20991231 && t % 100 >= 1 && t % 100 <= 31 && t / 100 % 100 >= 1 && t / 100 % 100 <= 12; }
+EXPORT char *mon_woche() { return (char *)woche; }
+EXPORT int mon_woche_groesse() { return (int)sizeof woche; }
+EXPORT int mon_woche_geladen() {                // nach dem Zurückschreiben durch die App: Unsinniges verwerfen
+  echt = false;
+  for (Verlauf &d : woche) {
+    if (!tagGueltig(d.tag) || !(d.whSolar >= 0 && d.whSolar < 1e6f) || !(d.whHaus >= 0 && d.whHaus < 1e6f)) { d.leeren(0); continue; }
+    for (int i = 0; i < SLOTS; i++) if (d.soc[i] < -1 || d.soc[i] > 100) d.soc[i] = -1;
+    echt = true;
+  }
+  buchTag = 0; basisNeu = true; return echt;
+}
+EXPORT int mon_echt() { return echt; }
+EXPORT void mon_heute(int tag) { if ((uint32_t)tag != heuteTag) { heuteTag = tag; g.datum = tag; basisNeu = true; } }
+// Ein Bericht ist da: in den heutigen Tag buchen. Nur echte, frische Daten aller gewählten Speicher (wie am Board).
+EXPORT int mon_buche(int tag, int hh, int mm, uint32_t ms, int vollstaendig) {
+  if (g.demo || !g.w.da || !vollstaendig || !tagGueltig(tag)) return 0;
+  mon_heute(tag);
+  Verlauf *d = nullptr, *frei = nullptr;
+  for (Verlauf &x : woche) { if (x.tag == (uint32_t)tag) d = &x; if (!frei || x.tag < frei->tag) frei = &x; }   // leer oder ältester
+  if (!d) { d = frei; d->leeren(tag); }
+  if (buchTag != (uint32_t)tag) { buchung.neu(); buchTag = tag; }
+  float extra = 0; for (int i = 0; i < e.shAnz && i < SH_MAX; i++) if (!isnan(g.shW[i])) extra += g.shW[i];
+  buchung.buche(*d, hh, mm, ms, g.w, g.zaehler, extra);
+  echt = true; if (o.seite == S_VERLAUF) basisNeu = true;
+  return 1;
+}
+// Verlauf-Seite: heute zuerst, dann die gespeicherten Tage, neueste zuerst. Ohne echte Daten der Beispieltag.
+static void tagWaehlen() {
+  if (!echt) { g.verlauf = &v; g.verlTage = 1; return; }
+  Verlauf *liste[WOCHE + 1]; int k = 0;
+  bool heuteDa = false; for (Verlauf &x : woche) if (x.tag && x.tag == heuteTag) heuteDa = true;
+  if (!heuteDa) { heuteLeer.leeren(heuteTag); liste[k++] = &heuteLeer; }
+  for (int n = 0; n < WOCHE; n++) {             // absteigend einsortieren
+    Verlauf *b = nullptr; for (Verlauf &x : woche) if (x.tag) { bool schon = false; for (int i = 0; i < k; i++) if (liste[i] == &x) schon = true; if (!schon && (!b || x.tag > b->tag)) b = &x; }
+    if (!b) break; liste[k++] = b;
+  }
+  if (k > WOCHE) k = WOCHE;
+  g.verlTage = k; int i = o.verlTag < 0 ? 0 : o.verlTag >= k ? k - 1 : o.verlTag;
+  g.verlauf = liste[i];
+}
+
 EXPORT void mon_start() {
   tannePuffer = tanneBuf;
   L.init(bild, 0, 0, 480, 480);
@@ -176,6 +223,7 @@ EXPORT int mon_knopf(int x, int y) { return o.treffer(x, y) >= 0; }
 // Ein Bild: Seite (nur wenn nötig) neu, dann die laufenden Striche zur Zeit ms.
 EXPORT uint32_t *mon_bild(uint32_t ms) {
   if (basisNeu || o.neu) {
+    tagWaehlen();
     o.zeichne(L, g); memcpy(basis, bild, sizeof bild); basisNeu = false; o.neu = false;
   } else memcpy(bild, basis, sizeof bild);
   if (o.suchAnim) {                                   // Suchpunkte wie am Board

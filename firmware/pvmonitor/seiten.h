@@ -82,6 +82,7 @@ struct Netz { char ssid[33]; int rssi; bool offen; };
 struct Fund { char host[48]; char ip[16]; char produkt[32]; };
 
 static const int SLOTS = 288;            // 5-Minuten-Werte eines Tages
+static const int TAGE_MAX = 31;               // Verlauf: so viele Tage (mit heute) am Display und in der App – ein Monat
 struct Verlauf {
   uint32_t tag = 0;                      // JJJJMMTT, 0 = leer
   int16_t solar[SLOTS], haus[SLOTS], laden[SLOTS], netz[SLOTS];   // -1 = keine Daten
@@ -94,6 +95,43 @@ struct Verlauf {
     for (int i = 0; i < SLOTS; i++) solar[i] = haus[i] = laden[i] = netz[i] = soc[i] = -1;
   }
 };
+// Buchen in den Tagesverlauf: 5-Minuten-Mittel je Kurve, Tagesenergie integriert. Ein Code für Display und App
+// (die App bucht, solange sie läuft, z. B. im Vollbild auf einem Tablet – Eugen 21.12.).
+struct Buchung {
+  int slotAkt = -1; float sumS = 0, sumH = 0, sumL = 0, sumN2 = 0; int sumN = 0, sumHn = 0;
+  uint32_t letzte = 0;                   // ms der letzten Buchung, 0 = keine
+  void neu() { slotAkt = -1; letzte = 0; }
+  // v muss schon für den Tag stehen (v.tag); hh:mm Ortszeit, ms laufende Uhr, z Smart Meter (NAN = keiner), extra = Shellys
+  void buche(Verlauf &v, int hh, int mm, uint32_t ms, const Werte &w, float z, float extra) {
+    int slot = (hh * 60 + mm) / 5; if (slot < 0 || slot >= SLOTS) return;
+    if (slot != slotAkt) { slotAkt = slot; sumS = sumH = sumL = sumN2 = 0; sumN = sumHn = 0; }
+    float solar = w.n(F_SOLAR) + extra, haus = w.n(F_HOME), laden = w.n(F_LADEN), netz = w.n(F_GRID), einsp = 0;
+    float xRest = extra - fminf(extra, netz);   // lädt der Speicher über AC, kommt das zuerst von der zweiten Anlage
+    float eigen = haus + xRest;   // Eigenverbrauch = was vom Speicher im Haus bleibt (ohne Zähler: die ganze Abgabe)
+    // Mit Smart Meter wie in der App: Haus = Abgabe + Zähler − Netzladen, Netz = Bezug, dazu Einspeisung
+    if (!isnan(z)) { haus = hausVerbrauch(haus, z, netz, extra); netz = fmaxf(0, z); einsp = fmaxf(0, -z); eigen = fmaxf(0, eigen - einsp); if (v.whEinsp < 0) v.whEinsp = 0; }
+    else { netz -= extra - xRest; haus += xRest; }
+    sumS += solar; if (!isnan(haus)) { sumH += haus; sumHn++; } sumL += laden; sumN2 += netz; sumN++;
+    v.solar[slot] = (int16_t)lroundf(sumS / sumN);
+    if (sumHn) v.haus[slot] = (int16_t)lroundf(sumH / sumHn);   // unbekannt: Lücke in der Kurve
+    v.laden[slot] = (int16_t)lroundf(sumL / sumN);
+    v.netz[slot] = (int16_t)lroundf(sumN2 / sumN);
+    { float soc = w.f[F_SOC]; if (!isnan(soc) && soc >= 0 && soc <= 100) v.soc[slot] = (int16_t)lroundf(soc); }   // Rohwert: fehlend bleibt NaN, nicht 0 %
+    if (letzte) {
+      // Lücke über 30 s (Speicher weg, WLAN weg): gar nicht integrieren, der erste Wert danach ist nur der neue
+      // Startpunkt (Copilot 13.12.: vorher wurden 30 s mit diesem Wert hochgerechnet, bei 600 W 5 Wh zu viel)
+      uint32_t d = ms - letzte;
+      if (d <= 30000) {
+        float h = d / 3600000.0f;
+        // whHaus ist die Kachel Eigenverbrauch: mit Zähler nicht der ganze Hausverbrauch samt Netzbezug (Copilot 13.12.)
+        v.whSolar += solar * h; v.whHaus += eigen * h; v.whNetz += netz * h;
+        if (!isnan(z)) v.whEinsp += einsp * h;
+      }
+    }
+    letzte = ms ? ms : 1;
+  }
+};
+
 // Größe einer Tagesdatei vor Firmware 46 (alles vor soc)
 static const unsigned VERLAUF_ALT = (unsigned)__builtin_offsetof(Verlauf, soc);
 
@@ -153,7 +191,7 @@ struct Lage {
   bool demo = false;                     // Demomodus: feste Werte mit allem gleichzeitig
   float zaehler = NAN;                   // Smart Meter, Netzleistung (+ Bezug, − Einspeisung), NAN = keiner
   Verlauf *verlauf = nullptr;
-  int verlTage = 1;                      // gespeicherte Tage (mit heute), höchstens 7
+  int verlTage = 1;                      // gespeicherte Tage (mit heute), höchstens TAGE_MAX
   // Update über WLAN
   int updBuild = 0;                      // neuestes Build auf GitHub, 0 = unbekannt
   // Neuerungen der noch nicht installierten Builds (aus aenderungen.txt), neuestes zuerst
@@ -255,7 +293,7 @@ struct Oberflaeche {
   Seite seite = S_FLUSS;
   int zustNr = 0, zustAnz = 1;           // Zustand: gezeigte Seite (bei mehreren Speichern 0 = Gesamt) und Zahl der Seiten
   int zustModul = -1;                    // angetipptes Akkumodul, -1 = Übersicht
-  int verlTag = 0;                       // Verlauf: 0 = heute, 1 = gestern … 6
+  int verlTag = 0;                       // Verlauf: 0 = heute, 1 = gestern … TAGE_MAX − 1
   int resetScharf = 0;                   // Zurücksetzen: 1/2 = erster Tipp erfolgt, zweiter löst aus
   Knopf kn[96]; int knAnz = 0;
   uint32_t wuensche = 0;
@@ -499,6 +537,7 @@ struct Oberflaeche {
   // Eingänge, die ein Speicher meldet: 0 = technisch keine (AC-Speicher), 4 = noch kein Bericht da
   static bool stummNeu(const Werte &w) { return !w.hat(F_SOC) && !w.hat(F_SOLAR); }
   static int pvZahl(const Werte &w) {
+    if (istAnker(w.produkt)) return w.hat(F_SOLAR) ? 1 : 0;   // Anker meldet nur die Summe: ein Eingang
     if (stummNeu(w)) return 4;
     int n = 0; for (int i = 0; i < 6; i++) if (w.hat(F_PV1 + i)) n = i + 1;
     return !n && !w.hat(F_SOLAR) ? 0 : n < 2 ? 2 : n;
@@ -1048,7 +1087,29 @@ struct Oberflaeche {
       m++;
     }
     v[m].l = T(T_AUSGANGSLIMIT); fmtW(v[m].v, 24, w.f[F_OUTLIMIT]); v[m++].c = C_TEXT;
-    werteKarte(L, y, v, y + 80 <= 470 ? 4 : 2);                           // bei sechs Modulen bleibt nur Platz für eine Reihe
+    const int vn = y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
+    werteKarte(L, y, v, vn);
+    y += 16 + (vn + 1) / 2 * 32 + 12;
+    // Letzte Vollladung: das älteste Modul zählt. Nach 30 Tagen ohne 100 % kalibriert Zendure selbst, oft mit
+    // Netzstrom und voller Leistung; so sieht man vorher, wann man selbst voll laden sollte (André, 21.12.).
+    // Nur am PV-Monitor (die App weiß es nicht) und nur, wenn alle Module schon einmal voll gesehen wurden.
+    int32_t alt = 0; bool bekannt = g.datum > 0;
+    auto pruefe = [&](const Werte &x) {
+      if (!x.da || !x.packs) { bekannt = false; return; }
+      for (int i = 0; i < x.packs && i < PACK_MAX; i++) { const int32_t d = x.pack[i].vollTag; if (d <= 0) bekannt = false; else if (!alt || d < alt) alt = d; }
+    };
+    if (sp >= 0) pruefe(w); else for (int i = 0; i < anzSp; i++) pruefe(g.einzel[i]);
+    if (bekannt && alt) {
+      const long tage = tagNr(g.datum) - tagNr(alt);
+      const bool bald = tage >= 25, hinweis = bald && y + 80 <= 470;
+      if (y + 48 <= 470) {
+        L.karte(12, y, 456, hinweis ? 80 : 48, 12, C_CARD, C_LINE2);
+        char tt[24]; tagText(tt, sizeof tt, alt, g.datum);
+        L.text(24, y + 29, T(T_ZULETZT_VOLL), R140, C_MUTED);
+        L.text(456, y + 29, tt, S160, tage >= 30 ? C_WARN : bald ? C_HEAT : C_TEXT, 2, true);
+        if (hinweis) { L.flaeche(24, (int)y + 40, 432, 1, C_LINE); L.text(24, y + 66, T(T_KALIB_BALD), R140, C_HEAT); }
+      }
+    }
     reiter(L);
   }
 
@@ -1069,11 +1130,13 @@ struct Oberflaeche {
     if (verlTag > g.verlTage - 1) verlTag = g.verlTage - 1 < 0 ? 0 : g.verlTage - 1;
     bool heute = verlTag == 0;
     int jetzt = !heute ? SLOTS : g.uhr ? (g.hh * 60 + g.mm) / 5 : -1;   // Vortage: ganzer Tag
-    // Tag wählen: ‹ älter · Datum · neuer ›  (eine Woche wird gespeichert)
+    // Tag wählen: ‹ älter · Datum · neuer ›  (ein Monat wird gespeichert)
     {
       char t[32];
-      if (heute) snprintf(t, sizeof t, "%s", T(T_HEUTE));
-      else if (verlTag == 1) snprintf(t, sizeof t, "%s", T(T_GESTERN));
+      // Nach dem echten Datum: Fehlt ein Tag (Display aus, App nicht offen), ist der vorige nicht „Gestern“
+      const long vor = v && v->tag && g.datum > 0 ? tagNr(g.datum) - tagNr((int32_t)v->tag) : verlTag;
+      if (heute || vor == 0) snprintf(t, sizeof t, "%s", T(T_HEUTE));
+      else if (vor == 1) snprintf(t, sizeof t, "%s", T(T_GESTERN));
       else if (v && v->tag) {
         int j = v->tag / 10000, m = v->tag / 100 % 100, d = v->tag % 100;
         // Wochentag nach Sakamoto, 0 = Sonntag
@@ -1710,8 +1773,10 @@ struct Oberflaeche {
       const ZFund &z = g.zfunde[i]; bool gew = !strcmp(z.ip, e->zaehler); gewaehlt |= gew;
       if (gew != (lauf == 0)) continue;
       const char *name = z.modell[0] ? z.modell : T(T_ZAEHLER_NAME);   // das Symbol sagt schon, dass es ein Smart Meter ist (Eugen 17.12.)
-      if (wahl) knopf(20, 88 + zeile * schritt, 440, hoch, K_ZAEHLER, i);
-      zeileKarte(IK_ZAEHLER, gew || !wahl ? C_BAT : C_MUTED, name, C_TEXT, z.ip, z.name, gew && wahl ? C_BAT : C_LINE2);
+      // Auch ein einzelner Zähler lässt sich antippen: wurde er nicht von selbst übernommen, sonst kein Weg dahin (Frank, 21.12.)
+      if (!g.sucheLaeuft) knopf(20, 88 + zeile * schritt, 440, hoch, K_ZAEHLER, i);
+      const bool tipp = wahl || (!g.sucheLaeuft && !gew);
+      zeileKarte(IK_ZAEHLER, gew || !tipp ? C_BAT : C_MUTED, name, C_TEXT, z.ip, z.name, gew && !g.sucheLaeuft ? C_BAT : C_LINE2);
     }
     if (shZeile && zeile < platzZ) {   // beim Einrichten kommt die Seite von selbst
       knopf(20, 88 + zeile * schritt, 440, hoch, K_SH_SEITE);
@@ -1727,7 +1792,7 @@ struct Oberflaeche {
       if (!fertig && g.fundAnz == 0) L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
       // Beim Einrichten mit genau einem Speicher geht es gleich weiter, sonst Suchzahlen
       if (spWahl) { L.text(240, 88 + zeile * schritt < 340 ? 352 : 361, T(T_WAHL_ALLE), R140, spGew ? C_MUTED : C_SOLAR, 1); }
-      else if (wahl) { if (88 + zeile * schritt < 340) L.text(240, 352, T(T_ZAEHLER_WAHL), R140, gewaehlt ? C_MUTED : C_SOLAR, 1); }
+      else if (wahl || (g.zfundAnz == 1 && !gewaehlt)) { if (88 + zeile * schritt < 340) L.text(240, 352, T(T_ZAEHLER_WAHL), R140, gewaehlt ? C_MUTED : C_SOLAR, 1); }
       else if (einrichtung && g.fundAnz == 1) L.text(240, 352, T(T_GLEICH_WEITER), R150, C_BAT, 1);
       else if (g.sucheMdns >= 0) {
         char z[64]; snprintf(z, sizeof z, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort);
@@ -2030,7 +2095,7 @@ struct Oberflaeche {
           neu = true; break;
         case K_MODUL: if (k.arg >= 100) zustNr = k.arg - 99; else zustModul = k.arg; neu = true; break;   // ab 100: Speicher in „Gesamt“
         case K_ZUST_SP: zustNr = (zustNr + k.arg + zustAnz) % zustAnz; neu = true; break;
-        case K_VERL_TAG: verlTag += k.arg; if (verlTag < 0) verlTag = 0; if (verlTag > 6) verlTag = 6; wuensche |= W_VERL_TAG; neu = true; break;
+        case K_VERL_TAG: verlTag += k.arg; if (verlTag < 0) verlTag = 0; if (verlTag > TAGE_MAX - 1) verlTag = TAGE_MAX - 1; wuensche |= W_VERL_TAG; neu = true; break;
         case K_NETZ:
           snprintf(zielSsid, sizeof zielSsid, "%s", g.netze[k.arg].ssid);
           eingabe[0] = 0; tastZweck = 0; tastModus = 0;

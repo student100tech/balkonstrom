@@ -70,8 +70,9 @@ struct Werte {
   float f[F_ANZ];
   float pk[P_ANZ];                       // alle Module zusammen, siehe verdichte()
   Pack pack[PACK_MAX]; int packs = 0; int wh = 0;   // Module einzeln, Gesamtgröße in Wh
+  float netzEigen = NAN;                 // misst der Speicher das Netz selbst (Anker): + Bezug, − Einspeisung
   void leeren() {
-    da = false; produkt[0] = sn[0] = 0;
+    da = false; produkt[0] = sn[0] = 0; netzEigen = NAN;
     for (int i = 0; i < F_ANZ; i++) f[i] = NAN;
     for (int i = 0; i < P_ANZ; i++) pk[i] = NAN;
     packs = wh = 0;
@@ -252,6 +253,44 @@ static int fasseZusammen(const Werte *w, const bool *da, int n, float capWh, Wer
   aus.pk[P_MAXTEMP] = kalt < UM_TEMPOFFSETZEHNTELKELVIN ? kalt : warm;
   return anz;
 }
+
+// ---------- Anker Solarbank 4 Pro (Modbus TCP, Eugen 21.12.) ----------
+// Lokal nur über Modbus TCP, Port 502, Eingangsregister (Funktion 04), Geräteadresse 1. Registerliste aus der
+// offiziellen Home-Assistant-Integration von Anker (anker-charging/ha-anker-solix-official), gleich für
+// Solarbank 4 E5000 Pro, Max, Max AC, XE. INT32 mit dem höheren Wort zuerst. Nur lesen.
+// In der Anker-App einschalten: Start (Haus) → Zahnrad → Einstellungen für externe Steuerung → Modbus TCP (stromspeicherguide.de, 12/2026).
+static const int ANKER_PORT = 502;
+static const uint16_t ANKER_A = 10000, ANKER_A_ANZ = 20;   // Status, PV, Akku, Haus, Netz, Ladestand
+static const uint16_t ANKER_B = 10208, ANKER_B_ANZ = 44;   // AC-Ausgang (10208) … Nennkapazität (10250)
+static const uint16_t ANKER_MODELL = 32768, ANKER_MODELL_ANZ = 5;
+static inline int32_t ankerI32(const uint16_t *r) { return (int32_t)(((uint32_t)r[0] << 16) | r[1]); }
+// a = 20 Register ab 10000, b = 44 ab 10208 (oder nullptr), modell = Text aus 32768 (oder nullptr)
+static bool ankerWerte(const uint16_t *a, const uint16_t *b, const char *modell, Werte &w) {
+  w.leeren();
+  const int32_t pv = ankerI32(a + 2), fremd = ankerI32(a + 4), akku = ankerI32(a + 8), haus = ankerI32(a + 10), netz = ankerI32(a + 12);
+  const int soc = a[14];
+  auto ok = [](int32_t x) { return x > -100000 && x < 100000; };
+  if (soc > 100 || !ok(pv) || !ok(fremd) || !ok(akku) || !ok(haus) || !ok(netz)) return false;   // kein solcher Speicher
+  snprintf(w.produkt, sizeof w.produkt, "Anker Solarbank");
+  if (modell && *modell) snprintf(w.sn, sizeof w.sn, "%s", modell);
+  w.f[F_SOLAR] = (float)(pv > 0 ? pv : 0) + (fremd > 0 ? fremd : 0);
+  w.f[F_PV1] = w.f[F_SOLAR];                           // nur die Summe, als ein Eingang
+  w.f[F_SOC] = (float)soc;
+  w.f[F_LADEN] = akku < 0 ? (float)-akku : 0;         // + Entladen, − Laden
+  w.f[F_ENTLADEN] = akku > 0 ? (float)akku : 0;
+  // Abgabe ans Haus: der AC-Ausgang, wenn gemeldet; sonst aus der Bilanz (Solar + Entladen − Laden)
+  float ac = b ? (float)ankerI32(b) : NAN;
+  if (b && !ok(ankerI32(b))) ac = NAN;
+  if (isnan(ac)) ac = w.f[F_SOLAR] + w.f[F_ENTLADEN] - w.f[F_LADEN];
+  w.f[F_HOME] = ac > 0 ? ac : 0;
+  w.f[F_GRID] = ac < 0 ? -ac : 0;                      // lädt der Speicher aus dem Netz
+  if (b) { uint32_t e = ((uint32_t)b[42] << 16) | b[43]; if (e > 0 && e < 2000) w.wh = (int)(e * 100); }   // ÷10 kWh
+  // Netz misst die Solarbank über ihren Smart Meter; ohne Zähler steht dort 0 und Hausverbrauch wie Abgabe
+  if (netz != 0 || haus > 0) w.netzEigen = (float)netz;
+  w.da = true;
+  return true;
+}
+static bool istAnker(const char *produkt) { return produkt && !strncmp(produkt, "Anker", 5); }
 
 // ---------- Smart Meter ----------
 // Alle liefern die Netzleistung in W: + Bezug, − Einspeisung. Nur lesen.
