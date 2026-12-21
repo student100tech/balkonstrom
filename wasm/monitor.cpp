@@ -95,7 +95,7 @@ EXPORT void mon_start() {
   tannePuffer = tanneBuf;
   L.init(bild, 0, 0, 480, 480);
   o.e = &e; o.einrichtung = false; o.seite = S_FLUSS;
-  L2.init(bild2, 0, 0, 480, 480); o2.e = &e; o2.einrichtung = false; o2.seite = S_ZUSTAND;
+  L2.init(bild2, 0, 0, 480, 480); o2.e = &e; o2.einrichtung = false; o2.seite = S_ZUSTAND; o2.ohneEinst = true;
   musterVerlauf();
   g.build = FW_STAND;                             // Updates der App selbst stehen im Reiter Info
   basisNeu = true;
@@ -212,7 +212,7 @@ EXPORT int mon_tippe(int x, int y) {
   int w = (int)o.wuensche; o.wuensche = 0; return w;
 }
 // Zweite Hälfte des Vollbilds (Eugen 21.12.): ein zweiter Monitor mit Fluss, Zustand oder Verlauf, eigene Reiter.
-// Einstellungen und Einrichtung bleiben links; tippt man rechts dorthin, bleibt die Seite, wie sie war.
+// Einstellungen und Einrichtung bleiben links: rechts hat die Reiterleiste nur Fluss, Zustand, Verlauf.
 static bool seite2Erlaubt(Seite s) { return s == S_FLUSS || s == S_ZUSTAND || s == S_VERLAUF; }
 EXPORT uint32_t *mon_bild2(uint32_t ms) {
   if (!seite2Erlaubt(o2.seite)) o2.gehe(S_ZUSTAND);

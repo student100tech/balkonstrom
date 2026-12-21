@@ -293,7 +293,7 @@ struct Oberflaeche {
   Seite seite = S_FLUSS;
   int zustNr = 0, zustAnz = 1;           // Zustand: gezeigte Seite (bei mehreren Speichern 0 = Gesamt) und Zahl der Seiten
   int zustModul = -1;                    // angetipptes Akkumodul, -1 = Übersicht
-  bool ohneKopf = false;                 // Kopfzeile (Logo, Stand, WLAN) weglassen, nur die Sonne (App, Vollbild rechts)
+  bool ohneKopf = false, ohneEinst = false;                 // Kopfzeile (Logo, Stand, WLAN) weglassen, nur die Sonne (App, Vollbild rechts)
   int verlTag = 0;                       // Verlauf: 0 = heute, 1 = gestern … TAGE_MAX − 1
   int resetScharf = 0;                   // Zurücksetzen: 1/2 = erster Tipp erfolgt, zweiter löst aus
   Knopf kn[96]; int knAnz = 0;
@@ -474,8 +474,9 @@ struct Oberflaeche {
     L.karte(X, Y, W, H, 16, C_NAV, C_LINE);
     static const float *IK[4] = {IK_FLUSS, IK_ZUSTAND, IK_VERLAUF, IK_ZAHNRAD};
     static const int TX[4] = {T_TAB_FLUSS, T_ZUSTAND, T_TAB_VERLAUF, T_EINSTELLUNGEN};
-    float bw = (W - 12 - 3 * 6) / 4;
-    for (int i = 0; i < 4; i++) {
+    const int n = ohneEinst ? 3 : 4;              // Vollbild rechts in der App: ohne Einstellungen (Eugen 21.12.)
+    float bw = (W - 12 - (n - 1) * 6) / n;
+    for (int i = 0; i < n; i++) {
       float bx = X + 6 + i * (bw + 6);
       bool an = (int)seite == i || (i == 3 && seite == S_EINST);
       if (an) L.rund(bx, Y + 6, bw, H - 12, 12, C_TABON);
