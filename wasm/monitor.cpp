@@ -76,7 +76,8 @@ EXPORT int mon_buche(int tag, int hh, int mm, uint32_t ms, int vollstaendig) {
   return 1;
 }
 // Verlauf-Seite: heute zuerst, dann die gespeicherten Tage, neueste zuerst. Ohne echte Daten der Beispieltag.
-static void tagWaehlen() {
+// verlTag der Oberfläche, die gleich zeichnet (links o, im Vollbild rechts o2).
+static void tagWaehlen(const Oberflaeche &ob) {
   if (!echt) { g.verlauf = &v; g.verlTage = 1; return; }
   Verlauf *liste[WOCHE + 1]; int k = 0;
   bool heuteDa = false; for (Verlauf &x : woche) if (x.tag && x.tag == heuteTag) heuteDa = true;
@@ -86,7 +87,7 @@ static void tagWaehlen() {
     if (!b) break; liste[k++] = b;
   }
   if (k > WOCHE) k = WOCHE;
-  g.verlTage = k; int i = o.verlTag < 0 ? 0 : o.verlTag >= k ? k - 1 : o.verlTag;
+  g.verlTage = k; int i = ob.verlTag < 0 ? 0 : ob.verlTag >= k ? k - 1 : ob.verlTag;
   g.verlauf = liste[i];
 }
 
@@ -210,20 +211,40 @@ EXPORT int mon_tippe(int x, int y) {
   basisNeu = true;
   int w = (int)o.wuensche; o.wuensche = 0; return w;
 }
-EXPORT uint32_t *mon_bild2() {                 // Zustand für die zweite Hälfte des Vollbilds
-  o2.tabs = false; if (o2.seite != S_ZUSTAND) o2.gehe(S_ZUSTAND);
-  o2.zeichne(L2, g); nachRgba(bild2, rgba2, KOPF2); return rgba2;
+// Zweite Hälfte des Vollbilds (Eugen 21.12.): ein zweiter Monitor mit Fluss, Zustand oder Verlauf, eigene Reiter.
+// Einstellungen und Einrichtung bleiben links; tippt man rechts dorthin, bleibt die Seite, wie sie war.
+static bool seite2Erlaubt(Seite s) { return s == S_FLUSS || s == S_ZUSTAND || s == S_VERLAUF; }
+EXPORT uint32_t *mon_bild2(uint32_t ms) {
+  if (!seite2Erlaubt(o2.seite)) o2.gehe(S_ZUSTAND);
+  tagWaehlen(o2);
+  o2.ohneKopf = o2.seite == S_FLUSS;
+  o2.zeichne(L2, g);
+  if (o2.seite == S_FLUSS) {
+    if (o2.tabs) L2.beschnitt(0, 0, 480, 400);
+    if (g.alterS <= 10) for (int i = 0; i < o2.drahtAnz; i++) Oberflaeche::striche(L2, o2.draht[i], ms);
+    L2.beschnitt(0, 0, 480, 480);
+  }
+  // Fluss: Inhalt beginnt oben (Solar), also nicht hochschieben, nur die Kopfzeile weglassen; die anderen Seiten rücken hoch
+  nachRgba(bild2, rgba2, o2.seite == S_FLUSS ? 0 : KOPF2); return rgba2;
 }
-EXPORT void mon_tippe2(int x, int y) {          // blättern, Modul antippen – keine Einstellungen, keine Reiter
-  o2.tabs = false; o2.wuensche = 0; o2.tippe(x, y + KOPF2, g); o2.wuensche = 0; o2.tabs = false;
-  if (o2.seite != S_ZUSTAND) o2.gehe(S_ZUSTAND);
+EXPORT void mon_tippe2(int x, int y) {          // wie links: ins Leere blendet die Reiter ein, ein Knopf wirkt sofort
+  if (o2.seite != S_FLUSS) y += KOPF2;           // wie beim Zeichnen
+  const Seite vorher = o2.seite;
+  bool direkt = !(o2.hauptseite() && !o2.tabs) || o2.treffer(x, y) >= 0;
+  if (!direkt) { o2.tabs = true; return; }
+  o2.wuensche = 0; o2.tippe(x, y, g); o2.wuensche = 0;
+  if (!seite2Erlaubt(o2.seite)) o2.gehe(vorher);
 }
+EXPORT int mon_seite2() { return o2.seite; }
+EXPORT void mon_gehe2(int s) { if (seite2Erlaubt((Seite)s)) o2.gehe((Seite)s); }
+EXPORT int mon_tabs2() { return o2.tabs; }
+EXPORT void mon_tabs2_aus() { o2.tabs = false; }
 EXPORT int mon_knopf(int x, int y) { return o.treffer(x, y) >= 0; }
 
 // Ein Bild: Seite (nur wenn nötig) neu, dann die laufenden Striche zur Zeit ms.
 EXPORT uint32_t *mon_bild(uint32_t ms) {
   if (basisNeu || o.neu) {
-    tagWaehlen();
+    tagWaehlen(o);
     o.zeichne(L, g); memcpy(basis, bild, sizeof bild); basisNeu = false; o.neu = false;
   } else memcpy(bild, basis, sizeof bild);
   if (o.suchAnim) {                                   // Suchpunkte wie am Board

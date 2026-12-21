@@ -293,6 +293,7 @@ struct Oberflaeche {
   Seite seite = S_FLUSS;
   int zustNr = 0, zustAnz = 1;           // Zustand: gezeigte Seite (bei mehreren Speichern 0 = Gesamt) und Zahl der Seiten
   int zustModul = -1;                    // angetipptes Akkumodul, -1 = Übersicht
+  bool ohneKopf = false;                 // Kopfzeile (Logo, Stand, WLAN) weglassen, nur die Sonne (App, Vollbild rechts)
   int verlTag = 0;                       // Verlauf: 0 = heute, 1 = gestern … TAGE_MAX − 1
   int resetScharf = 0;                   // Zurücksetzen: 1/2 = erster Tipp erfolgt, zweiter löst aus
   Knopf kn[96]; int knAnz = 0;
@@ -346,6 +347,7 @@ struct Oberflaeche {
   // Sonne ihre eigene Spur am oberen Rand.
   void kopf(Leinwand &L, const Lage &g) {
     if (weihnacht == 1 && weihnachtszeit(g)) sternMerken(g); else sonne(L, g);
+    if (ohneKopf) return;                          // zweite Hälfte des Vollbilds: Logo, Uhr und WLAN stehen schon links
     float yb = AY(-37);
     logo(L, 14, AY(-52), 17 * K);
     L.text(14 + 17 * K + 5, yb, "PV-Monitor", M178, C_MUTED);
