@@ -220,7 +220,14 @@ struct Draht { float x0, y0, x1, y1; uint16_t farbe[3]; int anz; bool rueck; boo
 static const float K = 480.0f / 350.0f;
 static const float OFFGRID_MAX_W = 1000;   // Dauerleistung der Off-Grid-Dose
 static inline float AX(float x) { return x * K; }
-static inline float AY(float y) { return (y + 60) * K; }
+// Spreizung (Zählung in 10 mV) bewerten: kurz vor voll laufen die Zellen normal auseinander (Foren, André 21.12.)
+// höchste Zelle ab 3,40 V: bis 50 mV gut, bis 150 mV normal, darüber auffällig; darunter wie bisher bis 30 / 70 mV
+static inline uint16_t spreizFarbe(float mx, int s) {
+  if (mx >= 340) return s <= 5 ? C_OK : s <= 15 ? C_TEXT : C_WARN;
+  return s <= 3 ? C_OK : s <= 7 ? C_TEXT : C_WARN;
+}
+static float FLUSS_DY = 0;                         // Energiefluss ohne Solarzweig rückt nach oben (DerRenz, 21.12.)
+static inline float AY(float y) { return (y + 60 + FLUSS_DY) * K; }
 
 // ---------- Hilfen ----------
 static void fmtW(char *b, int n, float w) {
@@ -541,6 +548,8 @@ struct Oberflaeche {
     char b[48];
     if (weihnacht == 1 && weihnachtszeit(g)) tanne(L);
     kopf(L, g);
+    struct Versatz { ~Versatz() { FLUSS_DY = 0; } } versatz;           // Kopfzeile bleibt, alles darunter mittig
+    FLUSS_DY = f.ohnePv && w.da ? -55 : 0;
     drahtAnz = 0;
     if (!w.da) {
       L.text(240, 250, T(g.alterS < 0 ? T_WARTE : T_KEINE_DATEN), R180, C_MUTED, 1);
@@ -632,7 +641,7 @@ struct Oberflaeche {
       if (q > 0.004f) L.bogen(AX(cx), AY(cy), r * K, 5 * K, 0, q * 360, farbe);
     };
     knoten(46, 142, 26, C_GRIDBG, C_GRIDLN, C_GRID, 0);   // kein Füllstand: das Netz hat keine Obergrenze (27.11.)
-    ikone(L, IK_MAST, 0, 60 * K, K, 2 * K, C_GRID);
+    ikone(L, IK_MAST, 0, AY(0), K, 2 * K, C_GRID);
     // Lange Beschriftungen (fr. Soutirage réseau) nicht über den Bildrand schieben (12.12.)
     auto knotenText = [&](float cx, const char *t) {
       float w = Leinwand::breite(t, R165);
@@ -688,6 +697,12 @@ struct Oberflaeche {
     else if (f.laden > 0 && cap && f.soc < f.maxSoc) {
       float min = cap * (f.maxSoc - f.soc) / 100 / f.laden * 60;
       if (min < 2880) zeitText(unten, sizeof unten, (int)min, T_VOLL_HM, T_VOLL_M);
+      // Kurz vor voll stimmt der Ladestand von Zendure oft nicht mehr: dann die höchste Zelle statt einer Restzeit (André, 21.12.)
+      // höchste Zelle aller Module, bei mehreren Speichern aus jedem einzelnen (fmaxf übergeht fehlende Werte)
+      auto hoechste = [](const Werte &x, float m) { m = fmaxf(m, x.pk[P_MAXVOL]); for (int i = 0; i < x.packs && i < PACK_MAX; i++) m = fmaxf(m, x.pack[i].v[P_MAXVOL]); return m; };
+      float zmax = hoechste(w, NAN);
+      if (spAnz(g) > 1) for (int i = 0; i < spAnz(g) && i < SP_MAX; i++) if (g.einzel[i].da) zmax = hoechste(g.einzel[i], zmax);
+      if (zmax >= 340) { char v[12]; fmtKomma(v, sizeof v, zmax / 100, 2); snprintf(unten, sizeof unten, T(T_ZELLE_V), v); }
     }
     // größer seit 13.12.; lange Texte („1,50 kWh gespeichert“, fr/ru) kleiner, damit nichts über den Rand läuft
     { float frei = 474 - AX(216); const Schrift &fu = Leinwand::breite(unten, R190) <= frei ? R190 : Leinwand::breite(unten, R171) <= frei ? R171 : R150;
@@ -867,7 +882,7 @@ struct Oberflaeche {
     z[n].l = T(T_HOECHSTE); if (strich(n, mx)) { fmtKomma(t, sizeof t, mx / 100, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
     z[n].l = T(T_NIEDRIGSTE); if (strich(n, mn)) { fmtKomma(t, sizeof t, mn / 100, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
     z[n].l = T(T_SPREIZUNG); z[n].c = C_TEXT;
-    if (strich(n, mx - mn)) { int s = (int)lroundf(mx - mn); snprintf(z[n].v, 24, "%d %s", s * 10, eR); z[n].c = s <= 3 ? C_OK : s <= 7 ? C_TEXT : C_WARN; }
+    if (strich(n, mx - mn)) { int s = (int)lroundf(mx - mn); snprintf(z[n].v, 24, "%d %s", s * 10, eR); z[n].c = spreizFarbe(mx, s); }
     n++;
     zKarte(L, x0 + bw + 12, y, bw, T(T_ZELLEN), z, n, eR);
   }
@@ -1002,7 +1017,7 @@ struct Oberflaeche {
         if (mx > 0 && mn > 0) {
           const int s = (int)lroundf(mx - mn); const char *mv = sprache == 1 ? "мВ" : "mV";
           if (w.packs > 4) snprintf(r.status, sizeof r.status, "%d %s", s * 10, mv); else snprintf(r.status, sizeof r.status, "%s %d %s", T(T_SPREIZUNG), s * 10, mv);
-          r.c = s <= 3 ? C_OK : s <= 7 ? C_TEXT : C_WARN;
+          r.c = spreizFarbe(mx, s);
         }
       }
     }

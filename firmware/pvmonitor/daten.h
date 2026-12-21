@@ -56,7 +56,7 @@ static inline const char *packModell(const char *sn, float typ, const char *prod
   switch (sn[0]) {
     case 'A': return v == '3' ? "AIO 2400" : "AB1000";
     case 'B': return packWh(sn, typ, produkt) == 8000 ? "" : "AB1000S";
-    case 'C': return v == 'A' ? "AB2000L" : v == 'E' ? "AB2000X" : v == 'F' ? "AB2000S" : "AB2000";
+    case 'C': return v == 'A' ? "AB2000L" : v == 'E' ? "AB2000X" : v == 'F' ? "AB2000S" : "AB2000";   // CO4H = AB2000 (André, Zendure-App 21.12.)
     case 'F': return "AB3000";
     case 'G': return "AB3000L";
   }
@@ -259,12 +259,15 @@ static int fasseZusammen(const Werte *w, const bool *da, int n, float capWh, Wer
 //  Shelly Pro 3EM / 3EM Gen3: EM.GetStatus, "total_act_power"
 //  everHome EcoTracker: /v1/json, "power" (lokaler HTTP-Server muss an sein)
 //  Shelly 3EM (1. Generation): /status, "total_power" neben "emeters"
-enum ZaehlerArt { Z_KEINE = -1, Z_ZENDURE, Z_SHELLY, Z_ECOTRACKER, Z_SHELLY3EM, Z_ARTEN };
-static const char *const ZAEHLER_PFAD[Z_ARTEN] = { ZENDURE_PFAD, "/rpc/EM.GetStatus?id=0", "/v1/json", "/status" };
-static const char *const ZAEHLER_ART[Z_ARTEN] = { "Zendure", "Shelly", "EcoTracker", "Shelly 3EM" };
+// Weitere Zähler (21.12., Liste aus ZEN ONE von 3IUN): HomeWizard P1, Shelly EM mit EM1 (Pro EM, EM Gen3, Pro 3EM einphasig),
+// Tasmota-Lesekopf (SML, z. B. Hichi) und Fronius-Wechselrichter mit Smart Meter. Alle ungetestet, + Bezug / − Einspeisung.
+enum ZaehlerArt { Z_KEINE = -1, Z_ZENDURE, Z_SHELLY, Z_ECOTRACKER, Z_SHELLY3EM, Z_HOMEWIZARD, Z_SHELLYEM1, Z_TASMOTA, Z_FRONIUS, Z_ARTEN };
+static const char *const ZAEHLER_PFAD[Z_ARTEN] = { ZENDURE_PFAD, "/rpc/EM.GetStatus?id=0", "/v1/json", "/status",
+  "/api/v1/data", "/rpc/EM1.GetStatus?id=0", "/cm?cmnd=Status%2010", "/solar_api/v1/GetPowerFlowRealtimeData.fcgi" };
+static const char *const ZAEHLER_ART[Z_ARTEN] = { "Zendure", "Shelly", "EcoTracker", "Shelly 3EM", "HomeWizard P1", "Shelly EM", "Tasmota", "Fronius" };
 // Bei mehreren Funden: Zendure und EcoTracker sitzen immer am Hauszähler, ein
 // Shelly kann auch die PV oder eine Wallbox messen.
-static const uint8_t ZAEHLER_RANG[Z_ARTEN] = { 3, 1, 2, 1 };
+static const uint8_t ZAEHLER_RANG[Z_ARTEN] = { 3, 1, 2, 1, 2, 1, 2, 2 };
 
 static bool leseZaehler(int art, const char *text, float &tp) {
   const char *feld = nullptr;
@@ -273,6 +276,10 @@ static bool leseZaehler(int art, const char *text, float &tp) {
     case Z_SHELLY:     feld = "\"total_act_power\""; break;
     case Z_ECOTRACKER: if (strstr(text, "\"energyCounterIn\"") || strstr(text, "\"powerAvg\"")) feld = "\"power\""; break;
     case Z_SHELLY3EM:  if (strstr(text, "\"emeters\"")) feld = "\"total_power\""; break;
+    case Z_HOMEWIZARD: if (strstr(text, "\"smr_version\"")) feld = "\"active_power_w\""; break;          // nur der P1-Zähler, keine Steckdose
+    case Z_SHELLYEM1:  feld = "\"act_power\""; break;
+    case Z_TASMOTA:    feld = strstr(text, "\"Power_curr\"") ? "\"Power_curr\"" : "\"Power_cur\""; break;   // nur Lesekopf (SML), keine Steckdose
+    case Z_FRONIUS:    feld = "\"P_Grid\""; break;                                                       // ohne Smart Meter: null
   }
   const char *s = feld ? strstr(text, feld) : nullptr;
   if (!s) return false;

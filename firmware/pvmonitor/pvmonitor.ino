@@ -347,6 +347,9 @@ static void konfigEmpfangen(uint32_t ms) {
   Serial.printf("PVMCFG: keine Einstellungen (%u Byte empfangen)\n", (unsigned)bytes);
 }
 static void einstSichern() {
+  // Unter der Sperre: sonst schreibt der eine Kern halb geänderte Einstellungen des anderen (Prüfung 21.12.).
+  // Aufrufer halten die Sperre nie selbst.
+  sperren();
   Preferences prefs;   // je Aufruf eigenes Objekt - beide Kerne sichern
   prefs.begin("pvm", false);
   prefs.putString("ssid", ein.ssid); prefs.putString("pass", ein.pass);
@@ -359,6 +362,7 @@ static void einstSichern() {
   prefs.putInt("cap", ein.cap); prefs.putUChar("gs", ein.gesetzt); prefs.putInt("hell", ein.nachtHell);
   prefs.putInt("zone", ein.zone); prefs.putInt("spr", ein.sprache); prefs.putInt("lage", ein.lage);
   prefs.end();
+  freigeben();
 }
 // Nur WLAN-Zugang zurückholen, z. B. nach einem misslungenen Wechsel
 static void wlanAusSpeicher(char *ssid, char *pass) {
@@ -686,6 +690,8 @@ static void zaehlerName(ZFund &z, const char *host, const char *produkt) {
     // Der IOmeter liefert dasselbe Format (/v1/json); nur er kennt /v1/status mit "iometer.status.v1"
     String b; bool io = holeAntwort(z.ip, "/v1/status", 2000, b) == 200 && strstr(b.c_str(), "iometer");
     snprintf(z.modell, sizeof z.modell, io ? "IOmeter" : "EcoTracker");
+  } else if (z.art == Z_HOMEWIZARD || z.art == Z_TASMOTA || z.art == Z_FRONIUS) {
+    snprintf(z.modell, sizeof z.modell, "%s", ZAEHLER_ART[z.art]);
   } else {
     String b; char code[24] = "";
     if (holeAntwort(z.ip, "/shelly", 2000, b) == 200) {
@@ -1629,7 +1635,7 @@ void loop() {
           // Aufhellung mindestens 120 ms stehen lassen, sonst sieht man sie nicht
           if (gedrueckt && millis() - t0 < 120) delay(120 - (millis() - t0));
           bool warenDa = ui.tabs;
-          ui.tippe(tx0, ty0, zeichenLage);
+          sperren(); ui.tippe(tx0, ty0, zeichenLage); freigeben();   // Tippen ändert Einstellungen, die der Netz-Kern liest
           if (warenDa && ui.hauptseite()) tabsBis = jetzt + 3000;
         }
       }
@@ -1723,8 +1729,10 @@ void loop() {
     if (ui.einrichtung && ui.seite == S_SPEICHER && n >= 1 && !laeuft && !offen) {
       if (!fundSeit) fundSeit = jetzt;
       else if (jetzt - fundSeit > 3000 && n == 1) {
+        sperren();
         snprintf(ein.ip, sizeof ein.ip, "%s", f0.ip); snprintf(ein.host, sizeof ein.host, "%s", f0.host);
         snprintf(ein.produkt, sizeof ein.produkt, "%s", f0.produkt);
+        freigeben();
         einstSichern(); ui.nachSpeicher(lage); fundSeit = 0;
       }
     } else fundSeit = 0;

@@ -328,9 +328,10 @@
   .voll[hidden]{display:none}
   /* Quer: Energiefluss links, Zustand rechts; hochkant untereinander; fast quadratisch nur der Energiefluss */
   .voll .monwrap,.voll .voll2{width:100vmin;height:100vmin;margin:0;padding:0;border:0;border-radius:0;flex:none}
-  .voll2{display:none} .voll2 canvas{width:100%;height:100%;display:block}
-  @media (min-aspect-ratio:5/4){ .voll{flex-direction:row} .voll .monwrap,.voll .voll2{width:min(50vw,100vh);height:min(50vw,100vh)} .voll .voll2{display:block} }
-  @media (max-aspect-ratio:4/5){ .voll{flex-direction:column} .voll .monwrap,.voll .voll2{width:min(100vw,50vh);height:min(100vw,50vh)} .voll .voll2{display:block} }
+  .voll2{display:none;position:relative} .voll2 canvas{width:100%;height:100%;display:block}
+  .voll2::before{content:'';position:absolute;background:#5ED3A5;opacity:.55}   /* dünne grüne Trennlinie (Eugen 21.12.) */
+  @media (min-aspect-ratio:5/4){ .voll{flex-direction:row} .voll .monwrap,.voll .voll2{width:min(50vw,100vh);height:min(50vw,100vh)} .voll .voll2{display:block} .voll2::before{left:0;top:6%;bottom:6%;width:1.5px} }
+  @media (max-aspect-ratio:4/5){ .voll{flex-direction:column} .voll .monwrap,.voll .voll2{width:min(100vw,50vh);height:min(100vw,50vh)} .voll .voll2{display:block} .voll2::before{top:0;left:6%;right:6%;height:1.5px} }
   .voll .monwrap canvas{border-radius:0} .voll .monlbl{display:none}
   .vollzu{position:fixed;top:12px;right:12px;width:48px;height:48px;border:0;border-radius:24px;background:#ffffff26;color:#fff;font-size:22px;line-height:1;opacity:0;pointer-events:none;transition:opacity .25s;z-index:2}
   .voll.knopf .vollzu{opacity:1;pointer-events:auto}
@@ -771,7 +772,7 @@
     <div class="gstat ok"><span class="gdot"></span><span data-i18n="g_ok">Bestätigt</span></div>
     <div class="gsp"><div><span>SolarFlow 800 Plus</span><span>SolarFlow 800 Pro</span><span>SolarFlow 800 Pro 2</span><span>SolarFlow 1600 AC+</span><span>SolarFlow 2400 AC+</span><span>SolarFlow 2400 Pro</span></div><div><span>Zendure 3CT-S</span><span>Zendure D0</span><span>everHome EcoTracker</span><span>IOmeter</span></div></div>
     <div class="gstat vm"><span class="gdot"></span><span data-i18n="g_vm">Sollte laufen (ungetestet)</span></div>
-    <div class="gsp"><div><span>SolarFlow 800</span><span>SolarFlow 2400 AC</span><span>SolarFlow 3000 Mix AC+</span><span>SolarFlow 4000 Mix AC+</span><span>SolarFlow 4000 Mix Pro</span></div><div><span>Zendure 3CT</span><span>Shelly 3EM</span><span>Shelly 3EM-63 Gen3</span><span>Shelly Pro 3EM (120 A)</span><span>Shelly Pro 3EM-3CT63</span><span>Shelly Pro 3EM-400</span></div></div>
+    <div class="gsp"><div><span>SolarFlow 800</span><span>SolarFlow 2400 AC</span><span>SolarFlow 3000 Mix AC+</span><span>SolarFlow 4000 Mix AC+</span><span>SolarFlow 4000 Mix Pro</span></div><div><span>Zendure 3CT</span><span>Shelly 3EM</span><span>Shelly 3EM-63 Gen3</span><span>Shelly Pro 3EM (120 A)</span><span>Shelly Pro 3EM-3CT63</span><span>Shelly Pro EM</span><span>HomeWizard P1</span><span>Tasmota-Lesekopf (SML)</span><span>Fronius Smart Meter</span><span>Shelly Pro 3EM-400</span></div></div>
     <div class="gstat no"><span class="gdot"></span><span data-i18n="g_no">Nicht möglich (keine lokale Schnittstelle)</span></div>
     <div class="gsp"><div><span>Hyper 2000</span><span>Hub 1200</span><span>Hub 2000</span><span>AIO 2400</span><span>Ace 1500</span></div><div></div></div>
     <div class="hint" style="margin-top:10px" data-i18n="g_hint">Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.</div>
@@ -1195,7 +1196,7 @@
       d_title:'Einstellungen', p_sp:'Speicher', p_zl:'Zähler', p_sp_none:'Noch kein Speicher', p_zl_find:'Zähler suchen', p_manual:'IP-Adressen und Takt selbst einstellen', d_grp_look:'Anzeige', d_grp_conn:'Verbindung',
       d_grp_plant:'Meine Anlage', d_lang:'Sprache', d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Nach Update suchen', update_to:n=>`Jetzt updaten auf ${n}`,
-      d_dev:'Gerät im WLAN', d_ip:'IP-Adresse des SolarFlow', d_search:'Suchen',
+      d_ip:'IP-Adresse des SolarFlow', d_search:'Suchen',
       d_cap:'Akku-Kapazität [Wh]', d_peak:'Modulleistung je Eingang',
       d_peak_sum:(w, n) => `Zusammen ${w} Wp an ${n} Eingängen. Daran füllt sich jeder Bogen im Solarkreis.`,
       d_peak_max:(m, e) => `Der Eingang selbst verträgt ${m} W; Zendure empfiehlt Module bis ${e} Wp je Eingang, weil sie ihre Nennleistung selten erreichen.`, d_int:'Aktualisierung alle … Sekunden (min. 3)',
@@ -1360,7 +1361,7 @@
       d_title:'Настройки', p_sp:'Накопитель', p_zl:'Счётчик', p_sp_none:'Накопитель не выбран', p_zl_find:'Найти счётчик', p_manual:'Задать IP-адреса и интервал вручную', d_grp_look:'Отображение', d_grp_conn:'Подключение',
       d_grp_plant:'Моя установка', d_lang:'Язык', d_app:'Приложение', d_version:'Версия __APPVERSION__',
       check_update:'Проверить обновление', update_to:n=>`Обновить до версии ${n}`,
-      d_dev:'Устройство в сети Wi-Fi', d_ip:'IP-адрес SolarFlow', d_search:'Найти',
+      d_ip:'IP-адрес SolarFlow', d_search:'Найти',
       d_cap:'Ёмкость аккумулятора [Вт·ч]', d_peak:'Мощность модуля на каждом входе',
       d_peak_sum:(w, n) => `Всего ${w} Вт·п на ${n} входах. По этим значениям заполняется каждая дуга.`,
       d_peak_max:(m, e) => `Сам вход рассчитан на ${m} Вт; Zendure рекомендует модули до ${e} Вт·п на вход — номинал достигается редко.`, d_int:'Обновление каждые … секунд (мин. 3)',
@@ -1524,7 +1525,7 @@
       d_title:'Settings', p_sp:'Battery', p_zl:'Meter', p_sp_none:'No battery yet', p_zl_find:'Find meter', p_manual:'Set IP addresses and interval manually', d_grp_look:'Display', d_grp_conn:'Connection',
       d_grp_plant:'My system', d_lang:'Language', d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Check for update', update_to:n=>`Update now to ${n}`,
-      d_dev:'Device on Wi-Fi', d_ip:'IP address of the SolarFlow', d_search:'Search',
+      d_ip:'IP address of the SolarFlow', d_search:'Search',
       d_cap:'Battery capacity [Wh]', d_peak:'Module power per input',
       d_peak_sum:(w, n) => `Together ${w} Wp on ${n} inputs. Each arc in the solar circle fills up to this.`,
       d_peak_max:(m, e) => `The input itself handles ${m} W; Zendure recommends modules up to ${e} Wp per input, because they rarely reach their rated power.`, d_int:'Refresh every … seconds (min. 3)',
@@ -1688,7 +1689,7 @@
       d_title:'Réglages', p_sp:'Batterie', p_zl:'Compteur', p_sp_none:'Pas encore de batterie', p_zl_find:'Rechercher un compteur', p_manual:'Régler adresses IP et intervalle manuellement', d_grp_look:'Affichage', d_grp_conn:'Connexion',
       d_grp_plant:'Mon installation', d_lang:'Langue', d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Rechercher une mise à jour', update_to:n=>`Mettre à jour vers ${n}`,
-      d_dev:'Appareil sur le Wi-Fi', d_ip:'Adresse IP du SolarFlow', d_search:'Chercher',
+      d_ip:'Adresse IP du SolarFlow', d_search:'Chercher',
       d_cap:'Capacité de la batterie [Wh]', d_peak:'Puissance des modules par entrée',
       d_peak_sum:(w, n) => `Puissance totale : ${w} Wc sur ${n} entrées. Chaque arc du cercle solaire se remplit en fonction de cette puissance.`,
       d_peak_max:(m, e) => `L’entrée supporte ${m} W ; Zendure recommande des modules jusqu’à ${e} Wc par entrée, car ils atteignent rarement leur puissance nominale.`, d_int:'Actualiser toutes les … secondes (min. 3)',
@@ -1942,7 +1943,12 @@
     { pfad:'/properties/report', wert: j => { const p = j.properties || j; return p.total_power ?? p.totalPower; } },   // Zendure 3CT, 3CT-S, D0
     { pfad:'/rpc/EM.GetStatus?id=0', wert: j => j.total_act_power },                                                   // Shelly Pro 3EM, 3EM Gen3
     { pfad:'/v1/json', wert: j => ('energyCounterIn' in j || 'powerAvg' in j) ? j.power : null },                      // EcoTracker
-    { pfad:'/status', wert: j => j.emeters ? j.total_power : null }                                                    // Shelly 3EM (1. Generation)
+    { pfad:'/status', wert: j => j.emeters ? j.total_power : null },                                                   // Shelly 3EM (1. Generation)
+    // Weitere (21.12., wie ZAEHLER_PFAD in daten.h, ungetestet)
+    { pfad:'/api/v1/data', wert: j => 'smr_version' in j ? j.active_power_w : null },                                  // HomeWizard P1
+    { pfad:'/rpc/EM1.GetStatus?id=0', wert: j => j.act_power },                                                        // Shelly Pro EM, EM Gen3
+    { pfad:'/cm?cmnd=Status%2010', wert: j => { for (const v of Object.values(j.StatusSNS || {})) if (v && typeof v === 'object' && (v.Power_curr ?? v.Power_cur) != null) return v.Power_curr ?? v.Power_cur; return null; } },   // Tasmota-Lesekopf
+    { pfad:'/solar_api/v1/GetPowerFlowRealtimeData.fcgi', wert: j => j.Body?.Data?.Site?.P_Grid }                      // Fronius mit Smart Meter
   ];
   let zArt = { ip:'', nr:-1 };                        // erkannte Art, nach mehreren Fehlern neu bestimmt
   async function fetchMeter(ip){
@@ -3333,7 +3339,7 @@
         }
         else {
           // Fehlt der eingetragene Zähler diesmal in der Suche, gilt die Art aus der laufenden Abfrage (EcoTracker, 19.12.)
-          const nr = { shelly:1, ecotracker:2, shelly3em:3 }[d?.art] ?? (!d && zArt.ip === ip && zArt.nr > 0 ? zArt.nr : 0);
+          const nr = { shelly:1, ecotracker:2, shelly3em:3, homewizard:4, shellyem1:5, tasmota:6, fronius:7 }[d?.art] ?? (!d && zArt.ip === ip && zArt.nr > 0 ? zArt.nr : 0);
           await berichte(log, 'Weiteres Gerät', ip, ZAEHLER_ARTEN[nr].pfad);
         }
         zeig();
@@ -3813,7 +3819,9 @@
     'SPEM-003CEBEU400':'Shelly Pro 3EM-400', 'SPEM-003CEBEU63':'Shelly Pro 3EM 3CT63', 'S3EM-003CXCEU63':'Shelly 3EM-63 Gen3',
     'S3PL-00112EU':'Shelly Plug S Gen3', 'S3PL-20112EU':'Shelly Outdoor Plug S Gen3', 'SNPL-00112EU':'Shelly Plus Plug S', 'SHPLG-S':'Shelly Plug S',
     'SHSW-PM':'Shelly 1PM', 'SNSW-001P16EU':'Shelly Plus 1PM', 'S3SW-001P16EU':'Shelly 1PM Gen3', 'SNPM-001PCEU16':'Shelly Plus PM Mini', 'S3PM-001PCEU16':'Shelly PM Mini Gen3' };
+  const ZAEHLER_FREMD = { homewizard: 'HomeWizard P1', tasmota: 'Tasmota', fronius: 'Fronius' };
   const zModell = d => d.art === 'ecotracker' ? (d.modell || 'EcoTracker')
+    : ZAEHLER_FREMD[d.art] ? ZAEHLER_FREMD[d.art]
     : /^shelly/.test(d.art || '') ? (SHELLY_MODELL[d.modell] || ('Shelly ' + (d.modell || '')).trim())
     : d.product ? prodName(d.product) : '';
   function prodName(p, d){
@@ -3948,7 +3956,7 @@
   // Smart Meter aus den Funden uebernehmen. Vorrang wie ZAEHLER_RANG in daten.h: Zendure und
   // EcoTracker sitzen am Hauszaehler, ein Shelly kann auch PV oder Wallbox messen.
   function merkeZweites(devs){
-    const rang = d => !d.art ? 3 : d.art === 'ecotracker' ? 2 : 1;
+    const rang = d => !d.art ? 3 : /^(ecotracker|homewizard|tasmota|fronius)$/.test(d.art) ? 2 : 1;
     const alle = devs.filter(d => istMeter(d) && !istSpeicher(d) && !istModbus(d));
     const beste = alle.filter(d => rang(d) === Math.max(...alle.map(rang)));
     const m = alle.find(d => d.ip === cfg.meterIp) || (beste.length === 1 ? beste[0] : null);   // der eingetragene bleibt; mehrere: antippen lassen

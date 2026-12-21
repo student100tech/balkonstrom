@@ -309,6 +309,16 @@ public class DiscoveryPlugin extends Plugin {
         if (j != null && j.has("power") && (j.has("energyCounterIn") || j.has("powerAvg"))) return "ecotracker";
         j = json(ip, "/status");
         if (j != null && j.has("total_power") && j.has("emeters")) return "shelly3em";
+        // Weitere (21.12., wie leseZaehler() in daten.h, ungetestet)
+        j = json(ip, "/api/v1/data");
+        if (j != null && j.has("smr_version") && j.has("active_power_w")) return "homewizard";
+        j = json(ip, "/rpc/EM1.GetStatus?id=0");
+        if (j != null && j.has("act_power")) return "shellyem1";
+        j = json(ip, "/cm?cmnd=Status%2010");
+        if (j != null && j.toString().matches("(?s).*\\\"Power_curr?\\\"\\s*:\\s*-?[0-9].*")) return "tasmota";
+        j = json(ip, "/solar_api/v1/GetPowerFlowRealtimeData.fcgi");
+        if (j != null) { JSONObject b = j.optJSONObject("Body"), d = b == null ? null : b.optJSONObject("Data"), s = d == null ? null : d.optJSONObject("Site");
+            if (s != null && !s.isNull("P_Grid")) return "fronius"; }
         return null;
     }
 
