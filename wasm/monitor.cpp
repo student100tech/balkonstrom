@@ -16,6 +16,16 @@ static uint16_t tanneBuf[TANNE_W * TANNE_H];   // fertig gemalte Weihnachtstanne
 static char puffer[16384];           // Bericht bzw. Text von der App
 static Einst e; static Lage g; static Verlauf v; static Oberflaeche o; static Leinwand L;
 static bool basisNeu = true;
+// Zweite Seite für das Vollbild auf Tablets (Eugen 21.12.): Zustand neben dem Energiefluss, eigene Oberfläche, nur lesen
+static uint16_t bild2[480 * 480]; static uint32_t rgba2[480 * 480]; static Oberflaeche o2; static Leinwand L2;
+static void nachRgba(const uint16_t *q, uint32_t *z) {
+  for (int y = 0; y < 480; y++) for (int x = 0; x < 480; x++) {
+    uint16_t c = q[(479 - x) * 480 + y];
+    uint32_t r = (c >> 11) << 3, gg = ((c >> 5) & 63) << 2, b = (c & 31) << 3;
+    r |= r >> 5; gg |= gg >> 6; b |= b >> 5;
+    z[y * 480 + x] = 0xFF000000u | (b << 16) | (gg << 8) | r;
+  }
+}
 
 // Beispieltag für den Verlauf – die App hat keine echten Wochendaten
 static void musterVerlauf() {
@@ -36,6 +46,7 @@ EXPORT void mon_start() {
   tannePuffer = tanneBuf;
   L.init(bild, 0, 0, 480, 480);
   o.e = &e; o.einrichtung = false; o.seite = S_FLUSS;
+  L2.init(bild2, 0, 0, 480, 480); o2.e = &e; o2.einrichtung = false; o2.seite = S_ZUSTAND;
   musterVerlauf();
   g.build = FW_STAND;                             // Updates der App selbst stehen im Reiter Info
   basisNeu = true;
@@ -150,6 +161,14 @@ EXPORT int mon_tippe(int x, int y) {
   o.wuensche = 0; o.tippe(x, y, g);
   basisNeu = true;
   int w = (int)o.wuensche; o.wuensche = 0; return w;
+}
+EXPORT uint32_t *mon_bild2() {                 // Zustand für die zweite Hälfte des Vollbilds
+  o2.tabs = false; if (o2.seite != S_ZUSTAND) o2.gehe(S_ZUSTAND);
+  o2.zeichne(L2, g); nachRgba(bild2, rgba2); return rgba2;
+}
+EXPORT void mon_tippe2(int x, int y) {          // blättern, Modul antippen – keine Einstellungen, keine Reiter
+  o2.tabs = false; o2.wuensche = 0; o2.tippe(x, y, g); o2.wuensche = 0; o2.tabs = false;
+  if (o2.seite != S_ZUSTAND) o2.gehe(S_ZUSTAND);
 }
 EXPORT int mon_knopf(int x, int y) { return o.treffer(x, y) >= 0; }
 

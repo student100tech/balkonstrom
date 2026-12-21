@@ -326,7 +326,11 @@
   /* Vollbild: nur der PV-Monitor, z. B. auf einem alten Tablet */
   .voll{position:fixed;inset:0;z-index:50;background:#0B0D12;display:flex;align-items:center;justify-content:center}
   .voll[hidden]{display:none}
-  .voll .monwrap{width:100vmin;height:100vmin;margin:0;padding:0;border:0;border-radius:0}
+  /* Quer: Energiefluss links, Zustand rechts; hochkant untereinander; fast quadratisch nur der Energiefluss */
+  .voll .monwrap,.voll .voll2{width:100vmin;height:100vmin;margin:0;padding:0;border:0;border-radius:0;flex:none}
+  .voll2{display:none} .voll2 canvas{width:100%;height:100%;display:block}
+  @media (min-aspect-ratio:5/4){ .voll{flex-direction:row} .voll .monwrap,.voll .voll2{width:min(50vw,100vh);height:min(50vw,100vh)} .voll .voll2{display:block} }
+  @media (max-aspect-ratio:4/5){ .voll{flex-direction:column} .voll .monwrap,.voll .voll2{width:min(100vw,50vh);height:min(100vw,50vh)} .voll .voll2{display:block} }
   .voll .monwrap canvas{border-radius:0} .voll .monlbl{display:none}
   .vollzu{position:fixed;top:12px;right:12px;width:48px;height:48px;border:0;border-radius:24px;background:#ffffff26;color:#fff;font-size:22px;line-height:1;opacity:0;pointer-events:none;transition:opacity .25s;z-index:2}
   .voll.knopf .vollzu{opacity:1;pointer-events:auto}
@@ -765,9 +769,9 @@
     <!-- links Speicher, rechts Smart Meter (Eugen 20.12.) -->
     <div class="gsp gkopf"><span data-i18n="g_sp">Speicher</span><span data-i18n="g_zl">Smart Meter</span></div>
     <div class="gstat ok"><span class="gdot"></span><span data-i18n="g_ok">Bestätigt</span></div>
-    <div class="gsp"><div><span>SolarFlow 800 Plus</span><span>SolarFlow 800 Pro</span><span>SolarFlow 800 Pro 2</span><span>SolarFlow 1600 AC+</span><span>SolarFlow 2400 AC+</span></div><div><span>Zendure 3CT-S</span><span>Zendure D0</span><span>everHome EcoTracker</span><span>IOmeter</span></div></div>
+    <div class="gsp"><div><span>SolarFlow 800 Plus</span><span>SolarFlow 800 Pro</span><span>SolarFlow 800 Pro 2</span><span>SolarFlow 1600 AC+</span><span>SolarFlow 2400 AC+</span><span>SolarFlow 2400 Pro</span></div><div><span>Zendure 3CT-S</span><span>Zendure D0</span><span>everHome EcoTracker</span><span>IOmeter</span></div></div>
     <div class="gstat vm"><span class="gdot"></span><span data-i18n="g_vm">Sollte laufen (ungetestet)</span></div>
-    <div class="gsp"><div><span>SolarFlow 800</span><span>SolarFlow 2400 AC</span><span>SolarFlow 2400 Pro</span><span>SolarFlow 3000 Mix AC+</span><span>SolarFlow 4000 Mix AC+</span><span>SolarFlow 4000 Mix Pro</span></div><div><span>Zendure 3CT</span><span>Shelly 3EM</span><span>Shelly 3EM-63 Gen3</span><span>Shelly Pro 3EM (120 A)</span><span>Shelly Pro 3EM-3CT63</span><span>Shelly Pro 3EM-400</span></div></div>
+    <div class="gsp"><div><span>SolarFlow 800</span><span>SolarFlow 2400 AC</span><span>SolarFlow 3000 Mix AC+</span><span>SolarFlow 4000 Mix AC+</span><span>SolarFlow 4000 Mix Pro</span></div><div><span>Zendure 3CT</span><span>Shelly 3EM</span><span>Shelly 3EM-63 Gen3</span><span>Shelly Pro 3EM (120 A)</span><span>Shelly Pro 3EM-3CT63</span><span>Shelly Pro 3EM-400</span></div></div>
     <div class="gstat no"><span class="gdot"></span><span data-i18n="g_no">Nicht möglich (keine lokale Schnittstelle)</span></div>
     <div class="gsp"><div><span>Hyper 2000</span><span>Hub 1200</span><span>Hub 2000</span><span>AIO 2400</span><span>Ace 1500</span></div><div></div></div>
     <div class="hint" style="margin-top:10px" data-i18n="g_hint">Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.</div>
@@ -953,7 +957,7 @@
       <button class="btn wide-btn" id="btnFlashAb" data-i18n="d_cancel">Abbrechen</button>
   </div>
 </div>
-<div class="voll" id="voll" hidden><button class="vollzu" id="vollZu" aria-label="×">✕</button></div>
+<div class="voll" id="voll" hidden><div class="voll2"><canvas id="monCanvas2" width="480" height="480" aria-label="Zustand"></canvas></div><button class="vollzu" id="vollZu" aria-label="×">✕</button></div>
 <div class="danke" id="dsBox" hidden>
   <div class="box" role="dialog" aria-modal="true" style="max-width:440px;text-align:left">
     <div id="dsText" class="dstext"></div>
@@ -988,6 +992,26 @@
 
 
 
+<script>
+// Zu alter WebView (alte Handys/Tablets, Android 7/8): das Hauptskript braucht ?. und ||= (Chrome 85+) und liefe gar nicht an –
+// dann nur Knöpfe ohne Wirkung (André, 21.12.). Dieser Teil ist absichtlich altes JavaScript.
+(function () {
+  try { new Function('var a = {}; a.b ||= 1; return a?.b ?? 0;'); return; } catch (e) {}
+  var l = (navigator.language || 'de').slice(0, 2), T = {
+    de: ['Bitte aktualisieren', 'Der Browser-Baustein dieses Geräts ist zu alt. Bitte im Play Store „Android System WebView“ und „Chrome“ aktualisieren und die App neu starten.'],
+    ru: ['Нужно обновление', 'Встроенный браузер устройства устарел. Обновите в Play Store «Android System WebView» и «Chrome» и перезапустите приложение.'],
+    en: ['Please update', 'This device’s browser component is too old. Please update “Android System WebView” and “Chrome” in the Play Store and restart the app.'],
+    fr: ['Mise à jour requise', 'Le composant navigateur de cet appareil est trop ancien. Mettez à jour « Android System WebView » et « Chrome » dans le Play Store, puis relancez l’application.'],
+    es: ['Actualiza, por favor', 'El componente de navegador de este dispositivo es demasiado antiguo. Actualiza «Android System WebView» y «Chrome» en Play Store y reinicia la app.'] }, t = T[l] || T.en;
+  var zeig = function () {
+    var d = document.createElement('div');
+    d.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:999;background:#0B0D12;color:#F2F4F8;font:16px/1.5 sans-serif;padding:40px 24px');
+    d.innerHTML = '<h2 style="margin:0 0 12px;color:#5ED3A5"></h2><p style="margin:0"></p>';
+    d.firstChild.textContent = t[0]; d.lastChild.textContent = t[1]; document.body.appendChild(d);
+  };
+  if (document.body) zeig(); else document.addEventListener('DOMContentLoaded', zeig);
+})();
+</script>
 <script>
 (() => {
   // ---------- Grundlagen ----------
@@ -2883,7 +2907,7 @@
   function vollAn(){
     if (vollPlatz || !MON) return;
     const w = $('monWrap'); vollPlatz = document.createComment('voll'); w.replaceWith(vollPlatz);
-    $('voll').prepend(w); $('voll').hidden = false; document.body.style.overflow = 'hidden';
+    $('voll').prepend(w); $('voll').hidden = false; monZweitZeit = 0; document.body.style.overflow = 'hidden';
     history.pushState({ voll: 1 }, ''); vollNativ(true); vollKnopf();       // Zurück-Taste beendet das Vollbild
   }
   function vollAus(vonZurueck){
@@ -3020,10 +3044,19 @@
       const px = new Uint8ClampedArray(MON.memory.buffer, p, 480 * 480 * 4);
       monCtx.putImageData(new ImageData(px, 480, 480), 0, 0);
       $('monMuster').hidden = MON.mon_seite() !== 2;
+      if (vollPlatz && ms - monZweitZeit > 400 && $('monCanvas2').offsetWidth) {   // Zustand daneben, reicht 2,5-mal je Sekunde
+        monZweitZeit = ms;
+        monCtx2 ||= $('monCanvas2').getContext('2d');
+        monCtx2.putImageData(new ImageData(new Uint8ClampedArray(MON.memory.buffer, MON.mon_bild2(), 480 * 480 * 4), 480, 480), 0, 0);
+      }
     }
     requestAnimationFrame(monFrame);
   }
-  let monCtx = null;
+  let monCtx = null, monCtx2 = null, monZweitZeit = 0;
+  $('monCanvas2').addEventListener('click', ev => {
+    const c = $('monCanvas2'), r = c.getBoundingClientRect();
+    if (MON) { MON.mon_tippe2(Math.round((ev.clientX - r.left) / r.width * 480), Math.round((ev.clientY - r.top) / r.height * 480)); monZweitZeit = 0; }
+  });
   (async () => {
     try {
       const r = await fetch('monitor.wasm');
