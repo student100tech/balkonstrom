@@ -559,6 +559,13 @@ struct Oberflaeche {
     int n = 1; for (int i = 0; i < s; i++) n += pvSicht(g, i); return n;
   }
   int wpVon(int s, int k) const { return e->wp(s)[k < 4 ? k : 3]; }
+  // Mit 0 Wp eingetragen = nicht belegt (André, Eugen 22.12.): fehlt im Fluss, die anderen behalten ihre Nummer.
+  // Kommt dort doch Leistung an, erscheint er; sind alle 0, wird nichts ausgeblendet.
+  bool pvLeer(const Lage &g, int s, int i) const { return !wpVon(s, i) && !(quelle(g, s).n(F_PV1 + i) > 2); }
+  int pvBelegt(const Lage &g) const {
+    int n = 0; for (int s = 0; s < spAnz(g); s++) for (int i = 0; i < pvSicht(g, s); i++) n += !pvLeer(g, s, i);
+    return n;
+  }
   int shAnz(const Lage &g) const { return g.demo ? 0 : e->shAnz; }
   // Solarleistung an allen gewählten Shellys; schweigende zählen nicht
   float extra(const Lage &g) const { float s = 0; for (int i = 0; i < shAnz(g); i++) if (!isnan(g.shW[i])) s += g.shW[i]; return s; }
@@ -567,7 +574,8 @@ struct Oberflaeche {
   // Ihr Ertrag zählt zum Solarkreis dazu (Eugen 20.12.), f.solar ist dann die ganze Sonne.
   Fluss flussVon(const Lage &g, float *pvWp) const {
     Fluss f = rechneFluss(g.w);
-    int sh = shAnz(g), np = pvAlle(g), n = np + sh, k = 0;
+    int sh = shAnz(g), alle = pvAlle(g), bel = pvBelegt(g), np = bel && alle <= PV_EINZELN ? bel : alle, n = np + sh, k = 0;
+    const bool weg = np < alle;                       // unbelegte Eingänge auslassen
     if (!g.w.da || (f.ohnePv && !sh)) return f;
     if (!n && f.solar <= 2) { f.ohnePv = true; f.pvAnz = 0; return f; }
     bool rest = !np && f.solar > 2;                    // Ertrag, aber kein Eingang dazu: dann auch mit Shelly nur die Summe
@@ -582,7 +590,7 @@ struct Oberflaeche {
       const Werte &w = quelle(g, s); int m = pvSicht(g, s); float summe = 0;
       for (int i = 0; i < m; i++) summe += w.n(F_PV1 + i);
       bool stumm = !w.da || (summe == 0 && w.n(F_SOLAR) > 2);      // unter etwa 10 W je Eingang kommt nur die Summe
-      for (int i = 0; i < m; i++, k++) { f.pv[k] = stumm || !w.hat(F_PV1 + i) ? NAN : w.f[F_PV1 + i]; pvWp[k] = wpVon(s, i); }
+      for (int i = 0; i < m; i++) { if (weg && pvLeer(g, s, i)) continue; f.pvNr[k] = pvAb(g, s) + i; f.pv[k] = stumm || !w.hat(F_PV1 + i) ? NAN : w.f[F_PV1 + i]; pvWp[k++] = wpVon(s, i); }
     }
     for (int i = 0; i < sh; i++, k++) { f.pv[k] = g.shW[i]; pvWp[k] = e->sh[i].wp; }
     f.pvAnz = n; return f;
@@ -653,8 +661,8 @@ struct Oberflaeche {
           anker = fabsf(cosf(wi)) <= 0.05f ? 1 : cosf(wi) > 0.05f ? 0 : 2;
         }
         char z[16]; fmtW(z, sizeof z, f.pv[i]);
-        if (i >= n - shAnz(g)) snprintf(b, sizeof b, "Shelly \xC2\xB7 %s", z);
-        else snprintf(b, sizeof b, "PV%d \xC2\xB7 %s", i + 1, z);
+        if (!f.pvNr[i]) snprintf(b, sizeof b, "Shelly \xC2\xB7 %s", z);
+        else snprintf(b, sizeof b, "PV%d \xC2\xB7 %s", f.pvNr[i], z);
         L.text(AX(x), AY(y), b, M171, C_MUTED2, anker);
       }
     }

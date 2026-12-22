@@ -486,6 +486,7 @@ struct Fluss {
   float verlust;            // NAN = nichts anzeigen
   int pvAnz;                // 0 = AC-gekoppelt, kein Solarzweig
   float pv[6];              // NAN = Strich statt Zahl
+  uint8_t pvNr[6] = {};     // Nummer am Gerät (PV3 bleibt PV3, auch wenn PV1 und PV2 nicht belegt sind); 0 = Shelly
   bool ohnePv;
   float batW; int batZustand;   // 0 ruht, 1 lädt, 2 entlädt
   bool hatOff; float offW; bool offBereit;

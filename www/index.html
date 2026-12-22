@@ -2188,7 +2188,7 @@
     return aus;
   }
   let pvN = 0;   // wie viele Eingaenge das Geraet meldet
-  function zeigePv(werte, grenzen){
+  function zeigePv(werte, grenzen, nr){
     const n = werte.length, g = n === 2 ? 12 : 10, grp = $('pvArcs');
     const bereich = i => { const p = PV_PLATZ[n]?.[i] ?? i; return [p * 360 / n + g / 2, (p + 1) * 360 / n - g / 2]; };
     if (grp.dataset.n !== String(n)) {
@@ -2215,7 +2215,7 @@
       b.setAttribute('stroke-linecap', f > 0.012 ? 'round' : 'butt');
       const [x, y, anker] = pos[i], el = $('pvL' + i);
       el.setAttribute('x', x); el.setAttribute('y', y); el.setAttribute('text-anchor', anker);
-      el.textContent = `PV${i + 1} · ${w == null ? '–' : fmtW(w)}`;
+      el.textContent = `PV${nr[i] + 1} · ${w == null ? '–' : fmtW(w)}`;
     });
   }
 
@@ -2432,7 +2432,9 @@
     document.querySelector('#svgFlow circle[fill="var(--solarBg)"]').style.display = acOhnePv ? 'none' : '';
     $('solarIcon').style.display = acOhnePv ? 'none' : '';
     if (!acOhnePv) {
-      zeigePv(stumm ? eing.map(() => null) : eing, peaks.slice(0, eing.length));
+      // 0 Wp = nicht belegt: auslassen wie flussVon() in seiten.h, die Nummern bleiben
+      const alle = eing.map((_, i) => i), bel = alle.filter(i => peaks[i] !== 0 || eing[i] > 2), nr = bel.length ? bel : alle;
+      zeigePv(nr.map(i => stumm ? null : eing[i]), nr.map(i => peaks[i]), nr);
       if (pvN !== eing.length) { pvN = eing.length; fuellePeaks(); }
     }
     $('tHome').textContent = fmtW(hausZahl);
