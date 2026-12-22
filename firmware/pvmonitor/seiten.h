@@ -481,7 +481,7 @@ struct Oberflaeche {
     static const float *IK[4] = {IK_FLUSS, IK_ZUSTAND, IK_VERLAUF, IK_ZAHNRAD};
     static const int TX[4] = {T_TAB_FLUSS, T_ZUSTAND, T_TAB_VERLAUF, T_EINSTELLUNGEN};
     const int n = ohneEinst ? 3 : 4;              // Vollbild rechts in der App: ohne Einstellungen (Eugen 21.12.)
-    float bw = (W - 12 - (n - 1) * 6) / n;
+    float bw = (W - 12 - 3 * 6) / 4;              // immer vier Plätze: rechts gleich große Knöpfe, der vierte Platz bleibt leer (Eugen 22.12.)
     for (int i = 0; i < n; i++) {
       float bx = X + 6 + i * (bw + 6);
       bool an = (int)seite == i || (i == 3 && seite == S_EINST);

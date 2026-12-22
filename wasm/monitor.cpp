@@ -21,18 +21,17 @@ static Einst e; static Lage g; static Verlauf v; static Oberflaeche o; static Le
 static bool basisNeu = true;
 // Zweite Seite für das Vollbild auf Tablets (Eugen 21.12.): Zustand neben dem Energiefluss, eigene Oberfläche, nur lesen
 static uint16_t bild2[PX * PX]; static uint32_t rgba2[PX * PX]; static Oberflaeche o2; static Leinwand L2;
-static const int KOPF2 = 40;                     // Kopfzeile (Logo, Sonne, WLAN) steht schon links – rechts weglassen, Inhalt rückt hoch
 static inline uint32_t farbe32(uint16_t c) {
   uint32_t r = (c >> 11) << 3, gg = ((c >> 5) & 63) << 2, b = (c & 31) << 3;
   r |= r >> 5; gg |= gg >> 6; b |= b >> 5;
   return 0xFF000000u | (b << 16) | (gg << 8) | r;
 }
 // Rechteck (Bildpunkte) fürs Canvas umrechnen; in Kacheln, weil die Leinwand gedreht im Speicher liegt
-static void nachRgba(const uint16_t *q, uint32_t *z, int x0, int y0, int x1, int y1, int ab = 0) {
+static void nachRgba(const uint16_t *q, uint32_t *z, int x0, int y0, int x1, int y1) {
   const int F = 32;
   for (int ky = y0; ky < y1; ky += F) for (int kx = x0; kx < x1; kx += F)
     for (int y = ky; y < ky + F && y < y1; y++) for (int x = kx; x < kx + F && x < x1; x++)
-      z[y * PX + x] = farbe32(y + ab < PX ? q[(PX - 1 - x) * PX + y + ab] : C_BG);
+      z[y * PX + x] = farbe32(q[(PX - 1 - x) * PX + y]);
 }
 
 // Beispieltag für den Verlauf – die App hat keine echten Wochendaten
@@ -241,18 +240,17 @@ static bool seite2Erlaubt(Seite s) { return s == S_FLUSS || s == S_ZUSTAND || s 
 EXPORT uint32_t *mon_bild2(uint32_t ms) {
   if (!seite2Erlaubt(o2.seite)) o2.gehe(S_ZUSTAND);
   demoMs = ms;
-  o2.ohneKopf = o2.seite == S_FLUSS;
+  o2.ohneKopf = true;
   o2.zeichne(L2, sicht(o2));
   if (o2.seite == S_FLUSS) {
     if (o2.tabs) L2.beschnitt(0, 0, 480, 400);
     if (g.demo || g.alterS <= 10) for (int i = 0; i < o2.drahtAnz; i++) Oberflaeche::striche(L2, o2.draht[i], ms);
     L2.beschnitt(0, 0, 480, 480);
   }
-  // Fluss: Inhalt beginnt oben (Solar), also nicht hochschieben, nur die Kopfzeile weglassen; die anderen Seiten rücken hoch
-  nachRgba(bild2, rgba2, 0, 0, PX, PX, o2.seite == S_FLUSS ? 0 : KOPF2 * LW_S); return rgba2;
+  // Rechts sitzt alles auf derselben Höhe wie links, nur die Kopfzeile fehlt (Eugen 22.12.)
+  nachRgba(bild2, rgba2, 0, 0, PX, PX); return rgba2;
 }
 EXPORT void mon_tippe2(int x, int y) {          // wie links: ins Leere blendet die Reiter ein, ein Knopf wirkt sofort
-  if (o2.seite != S_FLUSS) y += KOPF2;           // wie beim Zeichnen
   const Seite vorher = o2.seite;
   bool direkt = !(o2.hauptseite() && !o2.tabs) || o2.treffer(x, y) >= 0;
   if (!direkt) { o2.tabs = true; return; }
