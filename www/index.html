@@ -1038,7 +1038,7 @@
       const roh = store.get('peaks', '');
       const alt = Number(store.get('peak', 800)) || 800;
       const l = roh ? roh.split(',').map(Number) : [];
-      return [0, 1, 2, 3].map(i => Number.isFinite(l[i]) && l[i] > 0 ? l[i] : Math.round(alt / 4));
+      return [0, 1, 2, 3].map(i => Number.isFinite(l[i]) && l[i] >= 0 ? l[i] : Math.round(alt / 4));
     })(),
     interval: Math.max(3, Number(store.get('interval', 5)))
   };
@@ -1990,7 +1990,7 @@
   function modulVon(nr){
     if (!nr) return { p: cfg.peaks.slice(0, 4), g: gesBits() & 0x2F };
     const m = modulTab[cfg.mehr[nr - 1]];
-    return { p: [0, 1, 2, 3].map(i => Number(m?.p?.[i]) > 0 ? Number(m.p[i]) : 200), g: (Number(m?.g) || 0) & 0x2F };
+    return { p: [0, 1, 2, 3].map(i => Number(m?.p?.[i] ?? NaN) >= 0 ? Number(m.p[i]) : 200), g: (Number(m?.g) || 0) & 0x2F };
   }
   function modulMerken(ip, m){
     if (!ip) return;
@@ -3176,8 +3176,8 @@
     const altCap = cfg.cap, altPeaks = cfg.peaks.slice();
     cfg.cap = Math.min(100000, Math.max(100, Number($('inCap').value) || cfg.cap || 1920));
     cfg.peaks = cfg.peaks.map((alt, i) => {
-      const roh = Number($('inPeak' + i).value);
-      return roh > 0 ? Math.min(2000, Math.round(roh)) : alt;
+      const feld = String($('inPeak' + i).value).trim(), roh = Number(feld);
+      return feld && roh >= 0 ? Math.min(3000, Math.round(roh)) : alt;      // 0 = Eingang nicht belegt (André, 22.12.)
     });
     // Was der Nutzer selbst geändert hat (Bit 0–3 PV1–4, Bit 4 Akku): am PV-Monitor grün, Vorgabe gelb (Eugen 14.12.)
     let ges = Number(store.get('gesetzt', '0')) || 0;
@@ -4084,7 +4084,7 @@
       const name = mehrere ? `<b>${q.nr + 1} · ${esc(q.d ? prodName(q.d.product, q.d) : 'SolarFlow')}</b><small>${esc(q.ip)}</small>` : '<b></b>';
       const pille = q.n ? `<button type="button" class="wzsol${aus ? '' : ' an'}" data-nr="${q.nr}" aria-pressed="${!aus}">${t('solar')}: ${t(aus ? 'z_off' : 'z_on')}</button>` : '';
       const felder = q.n && !aus ? Array.from({length: q.n}, (_, i) =>
-        `<label class="wzpv"><span>PV${i + 1} [Wp]</span><input id="wzPv${q.nr}_${i}" inputmode="numeric" value="${Number(p[i]) || ''}" autocomplete="off"></label>`).join('') : '';
+        `<label class="wzpv"><span>PV${i + 1} [Wp]</span><input id="wzPv${q.nr}_${i}" inputmode="numeric" value="${Number.isFinite(Number(p[i])) ? Number(p[i]) : ''}" autocomplete="off"></label>`).join('') : '';
       return `<div class="wzsp"><div class="wzspk">${name}${pille}</div>${felder ? `<div class="wzgrid w2">${felder}</div>` : mehrere && !q.n ? `<p>${t('wz_kein_pv')}</p>` : ''}</div>`;
     }).join('');
     const sh = wizShellys();
@@ -4135,8 +4135,8 @@
     wizQuellen().forEach(q => {
       const m = modulVon(q.nr);
       for (let i = 0; i < 4; i++) {
-        const v = Math.min(3000, Math.round(Number($(`wzPv${q.nr}_${i}`)?.value)));
-        if (v > 0 && v !== m.p[i]) { m.p[i] = v; m.g |= 1 << i; }
+        const feld = String($(`wzPv${q.nr}_${i}`)?.value ?? '').trim(), v = Math.min(3000, Math.round(Number(feld)));
+        if (feld && v >= 0 && v !== m.p[i]) { m.p[i] = v; m.g |= 1 << i; }
       }
       m.g = wizSolarAus[q.nr] && q.n ? m.g | 0x20 : m.g & ~0x20;
       if (q.nr) modulMerken(q.ip, m); else modulErster(m);

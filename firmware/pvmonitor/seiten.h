@@ -2179,7 +2179,8 @@ struct Oberflaeche {
           neu = true; break;
         }
         case K_OK:
-          if (zahlFeld < 4) { int v = atoi(eingabe); if (v > 0 && v <= (zahlSp >= SP_MAX ? 30000 : 3000)) { e->wp(zahlSp)[zahlFeld] = v; e->ges(zahlSp) |= 1 << zahlFeld; } }
+          if (zahlFeld < 4) { int v = atoi(eingabe); if (eingabe[0] && v >= (zahlSp >= SP_MAX) && v <= (zahlSp >= SP_MAX ? 30000 : 3000)) {   // 0 = Eingang nicht belegt (André, 22.12.)
+            e->wp(zahlSp)[zahlFeld] = v; e->ges(zahlSp) |= 1 << zahlFeld; } }
           else if (zahlFeld == 4) {
             int v = atoi(eingabe);
             if (v >= 0 && v <= 100000) { e->cap = v; if (v > 0) e->gesetzt |= 0x10; else e->gesetzt &= ~0x10; }   // 0 = wieder aus den Packs

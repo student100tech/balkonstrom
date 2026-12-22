@@ -299,7 +299,7 @@ static bool konfigAnwenden(const char *z) {
       else if (k[0] == 'w' && k[1] >= '1' && k[1] < '0' + SP_MAX && !k[2]) {   // weiterer Speicher: Bits, dann 4 × Wp, mit Komma
         int s = k[1] - '0', i = -1;
         for (char *q = strtok(v, ","); q && i < 4; q = strtok(nullptr, ","), i++) {
-          int x = atoi(q); if (i < 0) ein.ges(s) = x & (0x0F | SOLAR_AUS); else if (x > 0 && x <= 5000) ein.wp(s)[i] = x;
+          int x = atoi(q); if (i < 0) ein.ges(s) = x & (0x0F | SOLAR_AUS); else if (x >= 0 && x <= 5000) ein.wp(s)[i] = x;
         }
         etwas = true;
       }
@@ -315,7 +315,7 @@ static bool konfigAnwenden(const char *z) {
       else if (!strcmp(k, "so")) { if (atoi(v)) ein.gesetzt &= ~SOLAR_AUS; else ein.gesetzt |= SOLAR_AUS; etwas = true; }
       else if (!strcmp(k, "ro")) { ein.lage = atoi(v) ? 1 : 0; etwas = true; }
       else if (!strcmp(k, "cap")) { int x = atoi(v); if (x >= 0 && x <= 100000) { ein.cap = x; if (x > 0) ein.gesetzt |= 0x10; etwas = true; } }
-      else if (k[0] == 'p' && k[1] >= '0' && k[1] <= '3' && !k[2]) { int x = atoi(v); if (x > 0 && x <= 5000) { ein.peaks[k[1] - '0'] = x; ein.gesetzt |= 1 << (k[1] - '0'); etwas = true; } }
+      else if (k[0] == 'p' && k[1] >= '0' && k[1] <= '3' && !k[2]) { int x = atoi(v); if (*v && x >= 0 && x <= 5000) { ein.peaks[k[1] - '0'] = x; ein.gesetzt |= 1 << (k[1] - '0'); etwas = true; } }
     }
     p = *amp ? amp + 1 : amp;
   }
