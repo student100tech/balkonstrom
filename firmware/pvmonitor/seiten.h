@@ -747,7 +747,11 @@ struct Oberflaeche {
       auto hoechste = [](const Werte &x, float m) { m = fmaxf(m, x.pk[P_MAXVOL]); for (int i = 0; i < x.packs && i < PACK_MAX; i++) m = fmaxf(m, x.pack[i].v[P_MAXVOL]); return m; };
       float zmax = hoechste(w, NAN);
       if (spAnz(g) > 1) for (int i = 0; i < spAnz(g) && i < SP_MAX; i++) if (g.einzel[i].da) zmax = hoechste(g.einzel[i], zmax);
-      if (zmax >= 340) { char v[12]; fmtKomma(v, sizeof v, zmax / 100, 2); snprintf(unten, sizeof unten, T(T_ZELLE_V), v); }
+      // Sinkt die Ladeleistung, fällt die Spannung wieder unter 3,40 V und die Restzeit kam zurück (André, 22.12.: ab 90 % Zelle,
+      // ab 95 % wieder Zeit). Deshalb ab 85 % dabei bleiben, bis der Ladestand 3 % unter den Umschaltpunkt gefallen ist.
+      if (f.soc < zelleAb - 2) zelleAb = 999;
+      if (zmax >= 340 && f.soc >= 85 && zelleAb > 100) zelleAb = f.soc;
+      if (zmax >= 340 || (zmax > 0 && zelleAb <= 100)) { char v[12]; fmtKomma(v, sizeof v, zmax / 100, 2); snprintf(unten, sizeof unten, T(T_ZELLE_V), v); }
     }
     // größer seit 13.12.; lange Texte („1,50 kWh gespeichert“, fr/ru) kleiner, damit nichts über den Rand läuft
     { float frei = 474 - AX(216); const Schrift &fu = Leinwand::breite(unten, R190) <= frei ? R190 : Leinwand::breite(unten, R171) <= frei ? R171 : R150;
@@ -1839,6 +1843,7 @@ struct Oberflaeche {
   bool shDa(const Lage &g) const { ShFund z[SH_LISTE]; return shListe(g, z) > 0; }
   // gefundene Smart Meter ohne die, die eine Solaranlage messen
   int zSicht(const Lage &g) const { int n = 0; for (int i = 0; i < g.zfundAnz; i++) n += e->shNr(g.zfunde[i].ip) < 0; return n; }
+  float zelleAb = 999;   // Ladestand, ab dem unter dem Akku die Zelle statt der Restzeit steht; 999 = noch nicht
   int shBlatt = 0;
   void nachSpeicher(const Lage &g) { shBlatt = 0; gehe(shDa(g) ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS); }
   void shellySeite(Leinwand &L, const Lage &g) {
