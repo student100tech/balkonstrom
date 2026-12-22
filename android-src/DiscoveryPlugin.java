@@ -45,7 +45,7 @@ import org.json.JSONObject;
 /**
  * Sucht Zendure-Geräte im WLAN:
  * 1. per mDNS (Dienst "_zendure._tcp", so meldet sich das Gerät laut zenSDK-Doku),
- * 2. danach IMMER alle Adressen im eigenen WLAN-Netz (max. /24) auf /properties/report abfragen.
+ * 2. danach IMMER alle Adressen im eigenen WLAN-Netz (/24, ohne Speicherfund bis /22) auf /properties/report abfragen.
  *
  * Der zweite Schritt lief frueher nur, wenn mDNS nichts fand. Dadurch blieb ein zweites
  * Zendure-Geraet (z. B. das Smart Meter 3CT) unsichtbar, sobald der Speicher sich per
@@ -115,7 +115,17 @@ public class DiscoveryPlugin extends Plugin {
                 int perMdns = found.size();
                 // Immer absuchen, damit stille Geraete nicht fehlen. Mehrere Durchlaeufe,
                 // weil ein beschaeftigtes Geraet eine einzelne Anfrage verschlucken kann.
-                for (int i = 0; i < passes; i++) scan(net, found);
+                // Fehlt nach dem ersten Durchlauf noch ein Speicher, wartet der zweite laenger (Epicuros, 22.12.: 800 Pro nicht gefunden).
+                int netz = net[0] & (-1 << 8);
+                for (int i = 0; i < passes; i++) scan(net[0], netz + 1, netz + 254, i > 0 && !speicherDa(found) ? 1800 : 700, 48, found);
+                // Vergibt der Router mehr als 254 Adressen, liegt der Speicher vielleicht im Nachbarbereich
+                // (Handy 192.168.0.x, Speicher 192.168.1.x): bis zu 1022 Adressen, nur wenn noch keiner gefunden ist.
+                boolean breit = net[1] < 24 && !speicherDa(found);
+                if (breit) {
+                    int kurz = Math.max(net[1], 22), von = net[0] & (-1 << (32 - kurz)), bis = von + (1 << (32 - kurz)) - 1;
+                    scan(net[0], von + 1, netz - 1, 1000, 96, found);
+                    scan(net[0], netz + 255, bis - 1, 1000, 96, found);
+                }
                 String via = perMdns > 0 ? (found.size() > perMdns ? "mdns+scan" : "mdns") : "scan";
                 JSArray arr = new JSArray();
                 for (JSObject o : found.values()) arr.put(o);
@@ -124,7 +134,7 @@ public class DiscoveryPlugin extends Plugin {
                 ret.put("via", via);
                 ret.put("ownIp", ipStr(net[0]));
                 // Fuer den Netzbericht: welches Netz wurde abgesucht und wie breit.
-                int prefix = Math.max(net[1], 24);
+                int prefix = breit ? Math.max(net[1], 22) : Math.max(net[1], 24);
                 ret.put("prefix", prefix);
                 ret.put("netz", ipStr(net[0] & (-1 << (32 - prefix))));
                 ret.put("geprueft", prefix >= 31 ? 0 : (1 << (32 - prefix)) - 2);
@@ -212,18 +222,19 @@ public class DiscoveryPlugin extends Plugin {
     }
 
     // ---------- Netz absuchen ----------
-    private void scan(int[] net, Map<String, JSObject> found) throws InterruptedException {
-        int prefix = Math.max(net[1], 24);               // höchstens 254 Adressen
-        int mask = -1 << (32 - prefix);
-        int base = net[0] & mask;
-        int count = (1 << (32 - prefix)) - 2;
-        ExecutorService ex = Executors.newFixedThreadPool(48);
+    private static boolean speicherDa(Map<String, JSObject> found) {
+        for (JSObject o : found.values()) if (o.optString("product", "").toLowerCase(java.util.Locale.ROOT).startsWith("solarflow")) return true;
+        return false;
+    }
+    /** von..bis: Adressen einschliesslich; bei grossen Netzen nacheinander in mehreren Teilen aufgerufen. */
+    private void scan(int eigene, int von, int bis, int verbindenMs, int gleichzeitig, Map<String, JSObject> found) throws InterruptedException {
+        if (von > bis) return;
+        ExecutorService ex = Executors.newFixedThreadPool(gleichzeitig);
         List<Future<JSObject>> fs = new ArrayList<>();
-        for (int i = 1; i <= count; i++) {
-            final int a = base + i;
-            if (a == net[0]) continue;
+        for (int a = von; a <= bis; a++) {
+            if (a == eigene) continue;
             final String ip = ipStr(a);
-            fs.add(ex.submit(() -> probe(ip)));
+            fs.add(ex.submit(() -> probe(ip, verbindenMs)));
         }
         ex.shutdown();
         for (Future<JSObject> f : fs) {
@@ -232,12 +243,13 @@ public class DiscoveryPlugin extends Plugin {
     }
 
     /** Fragt http://ip/properties/report ab – antwortet dort ein Zendure-Gerät, kommen IP, Seriennummer und Modell zurück. */
-    private JSObject probe(String ip) {
+    private JSObject probe(String ip) { return probe(ip, 700); }
+    private JSObject probe(String ip, int verbindenMs) {
         HttpURLConnection c = null;
         boolean web = false;                             // dort antwortet ueberhaupt ein Webserver
         try {
             c = (HttpURLConnection) new URL("http://" + ip + "/properties/report").openConnection();
-            c.setConnectTimeout(700);
+            c.setConnectTimeout(verbindenMs);
             c.setReadTimeout(2500);
             int code = c.getResponseCode();
             web = code > 0;
