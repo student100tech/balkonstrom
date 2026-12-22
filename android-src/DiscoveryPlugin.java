@@ -190,13 +190,15 @@ public class DiscoveryPlugin extends Plugin {
                 InetAddress host = r.getHost();
                 if (!(host instanceof Inet4Address)) continue;
                 String ip = host.getHostAddress();
-                JSObject o = probe(ip);
+                JSObject o = probe(ip, 2500);
                 // Das Smart Meter nennt sein Modell nicht im Bericht, wohl aber im Dienstnamen: Zendure-SmartMeter3CT-...
-                if (o != null && o.optString("product", "").isEmpty() && !o.has("art")) {
+                // Dasselbe, wenn der Speicher sich meldet, aber nicht rechtzeitig antwortet (schwaches WLAN, Epicuros 22.12.):
+                // frueher fehlte dann das Modell, und die App zeigte ihn nicht als Speicher an.
+                if (o == null) { o = new JSObject(); o.put("ip", ip); }
+                if (o.optString("product", "").isEmpty() && !o.has("art")) {
                     java.util.regex.Matcher m = java.util.regex.Pattern.compile("^Zendure-(.+)-[^-]+$").matcher(s.getServiceName());
                     if (m.matches()) o.put("product", m.group(1));
                 }
-                if (o == null) { o = new JSObject(); o.put("ip", ip); }
                 o.put("name", s.getServiceName());
                 melde(found, ip, o);
                 // Nach dem ersten Treffer nur noch kurz auf weitere Geräte warten
@@ -250,7 +252,7 @@ public class DiscoveryPlugin extends Plugin {
         try {
             c = (HttpURLConnection) new URL("http://" + ip + "/properties/report").openConnection();
             c.setConnectTimeout(verbindenMs);
-            c.setReadTimeout(2500);
+            c.setReadTimeout(verbindenMs > 700 ? 5000 : 2500);
             int code = c.getResponseCode();
             web = code > 0;
             if (code != 200) throw new Exception("kein 200");
