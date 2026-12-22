@@ -1756,8 +1756,9 @@ struct Oberflaeche {
     // Nach der Suche stehen Fehlende trotzdem da: Speicher rot, Smart Meter gelb (Eugen 7.12.)
     int zeile = 0;
     // Passt nicht alles in vier Zeilen (vier Speicher und ein Smart Meter), werden die Zeilen niedriger
-    bool shZeile = !einrichtung && !g.sucheLaeuft && (g.shfundAnz || e->shAnz);
-    bool eng = (g.fundAnz < SP_MAX ? g.fundAnz : SP_MAX) + (g.zfundAnz ? g.zfundAnz : 1) + shZeile > 4;
+    const int zn = zSicht(g);
+    bool shZeile = !einrichtung && !g.sucheLaeuft && shDa(g);
+    bool eng = (g.fundAnz < SP_MAX ? g.fundAnz : SP_MAX) + (zn ? zn : 1) + shZeile > 4;
     const int schritt = eng ? 43 : 66, hoch = eng ? 38 : 56, platzZ = eng ? 6 : 4;
     auto zeileKarte = [&](const float *ik, uint16_t ikFarbe, const char *name, uint16_t nameFarbe, const char *rechts,
                           const char *klein = nullptr, uint16_t rahmen = C_LINE2) {
@@ -1784,10 +1785,10 @@ struct Oberflaeche {
     bool fertig = !g.sucheLaeuft && g.sucheMdns >= 0;           // eine Suche ist wirklich gelaufen
     if (fertig && g.fundAnz == 0) zeileKarte(IK_AKKU, C_WARN, T(T_SPEICHER_FEHLT), C_WARN, nullptr);
     // Smart Meter mit Modell und eigenem Namen. Bei mehreren: antippen, der gewählte ist grün umrandet und steht oben
-    bool wahl = g.zfundAnz > 1 && !g.sucheLaeuft, gewaehlt = false;
+    bool wahl = zn > 1 && !g.sucheLaeuft, gewaehlt = false;
     for (int lauf = 0; lauf < 2; lauf++) for (int i = 0; i < g.zfundAnz && zeile < platzZ; i++) {
       const ZFund &z = g.zfunde[i]; bool gew = !strcmp(z.ip, e->zaehler); gewaehlt |= gew;
-      if (gew != (lauf == 0)) continue;
+      if (gew != (lauf == 0) || e->shNr(z.ip) >= 0) continue;    // misst eine Solaranlage: steht auf der Shelly-Seite
       const char *name = z.modell[0] ? z.modell : T(T_ZAEHLER_NAME);   // das Symbol sagt schon, dass es ein Smart Meter ist (Eugen 17.12.)
       // Auch ein einzelner Zähler lässt sich antippen: wurde er nicht von selbst übernommen, sonst kein Weg dahin (Frank, 21.12.)
       if (!g.sucheLaeuft) knopf(20, 88 + zeile * schritt, 440, hoch, K_ZAEHLER, i);
@@ -1799,7 +1800,7 @@ struct Oberflaeche {
       char sh[40]; snprintf(sh, sizeof sh, T(T_SH_GEWAEHLT), e->shAnz);
       zeileKarte(IK_SOLAR, e->shAnz ? C_BAT : C_MUTED, T(T_SH_ZEILE), C_TEXT, sh);
     }
-    if (g.zfundAnz) ;
+    if (zn) ;
     else if (fertig && zeile < platzZ) zeileKarte(IK_ZAEHLER, C_SOLAR, T(T_ZAEHLER_FEHLT), C_SOLAR, nullptr);
     if (g.sucheLaeuft) {
       if (zeile == 0) L.text(240, 220, T(T_SUCHE_GERAETE), R150, C_MUTED, 1);
@@ -1808,7 +1809,7 @@ struct Oberflaeche {
       if (!fertig && g.fundAnz == 0) L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
       // Beim Einrichten mit genau einem Speicher geht es gleich weiter, sonst Suchzahlen
       if (spWahl) { L.text(240, 88 + zeile * schritt < 340 ? 352 : 361, T(T_WAHL_ALLE), R140, spGew ? C_MUTED : C_SOLAR, 1); }
-      else if (wahl || (g.zfundAnz == 1 && !gewaehlt)) { if (88 + zeile * schritt < 340) L.text(240, 352, T(T_ZAEHLER_WAHL), R140, gewaehlt ? C_MUTED : C_SOLAR, 1); }
+      else if (wahl || (zn == 1 && !gewaehlt)) { if (88 + zeile * schritt < 340) L.text(240, 352, T(T_ZAEHLER_WAHL), R140, gewaehlt ? C_MUTED : C_SOLAR, 1); }
       else if (einrichtung && g.fundAnz == 1) L.text(240, 352, T(T_GLEICH_WEITER), R150, C_BAT, 1);
       else if (g.sucheMdns >= 0) {
         char z[64]; snprintf(z, sizeof z, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort);
@@ -1826,7 +1827,7 @@ struct Oberflaeche {
   // Gefundene, einspeisende zuerst, dann nach Leistung; gewählte, die gerade nicht antworten, stehen trotzdem dabei
   int shListe(const Lage &g, ShFund *z) const {
     int n = 0;
-    for (int i = 0; i < g.shfundAnz && i < 12; i++) z[n++] = g.shfunde[i];
+    for (int i = 0; i < g.shfundAnz && i < 12; i++) if (strcmp(g.shfunde[i].ip, e->zaehler)) z[n++] = g.shfunde[i];   // der Smart Meter ist keine Solarquelle
     for (int i = 0; i < e->shAnz; i++) {
       bool da = false; for (int k = 0; k < g.shfundAnz && k < 12; k++) if (!strcmp(g.shfunde[k].ip, e->sh[i].ip)) da = true;
       if (!da) { ShFund &f = z[n++]; f = ShFund(); snprintf(f.ip, sizeof f.ip, "%s", e->sh[i].ip); snprintf(f.name, sizeof f.name, "%s", e->sh[i].name); f.w = NAN; }
@@ -1835,8 +1836,11 @@ struct Oberflaeche {
     for (int i = 1; i < n; i++) { ShFund t = z[i]; int k = i; for (; k > 0 && wert(z[k - 1]) < wert(t); k--) z[k] = z[k - 1]; z[k] = t; }
     return n;
   }
+  bool shDa(const Lage &g) const { ShFund z[SH_LISTE]; return shListe(g, z) > 0; }
+  // gefundene Smart Meter ohne die, die eine Solaranlage messen
+  int zSicht(const Lage &g) const { int n = 0; for (int i = 0; i < g.zfundAnz; i++) n += e->shNr(g.zfunde[i].ip) < 0; return n; }
   int shBlatt = 0;
-  void nachSpeicher(const Lage &g) { shBlatt = 0; gehe(g.shfundAnz ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS); }
+  void nachSpeicher(const Lage &g) { shBlatt = 0; gehe(shDa(g) ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS); }
   void shellySeite(Leinwand &L, const Lage &g) {
     ShFund z[SH_LISTE]; int n = shListe(g, z), bl = n > 3 ? (n + 2) / 3 : 1; shBlatt %= bl;
     char b[64]; snprintf(b, sizeof b, T(T_SH_N), n);
@@ -2166,7 +2170,7 @@ struct Oberflaeche {
           neu = true; break;
         }
         case K_OK:
-          if (zahlFeld < 4) { int v = atoi(eingabe); if (v > 0 && v <= 3000) { e->wp(zahlSp)[zahlFeld] = v; e->ges(zahlSp) |= 1 << zahlFeld; } }
+          if (zahlFeld < 4) { int v = atoi(eingabe); if (v > 0 && v <= (zahlSp >= SP_MAX ? 30000 : 3000)) { e->wp(zahlSp)[zahlFeld] = v; e->ges(zahlSp) |= 1 << zahlFeld; } }
           else if (zahlFeld == 4) {
             int v = atoi(eingabe);
             if (v >= 0 && v <= 100000) { e->cap = v; if (v > 0) e->gesetzt |= 0x10; else e->gesetzt &= ~0x10; }   // 0 = wieder aus den Packs

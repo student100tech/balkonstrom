@@ -308,8 +308,8 @@ static bool konfigAnwenden(const char *z) {
         char *t[4] = {v, nullptr, nullptr, nullptr}; int n = 1;
         for (char *q = v; *q && n < 4; q++) if (*q == ',') { *q = 0; t[n++] = q + 1; }
         IPAddress a;
-        if (n == 4 && a.fromString(t[0]) && ein.shNr(t[0]) < 0 && ein.shTippe(t[0], t[3])) {
-          Einst::Sh &s = ein.sh[ein.shAnz - 1]; int x = atoi(t[2]); if (x > 0 && x <= 5000) s.wp = x; s.ges = atoi(t[1]) & 1; etwas = true;
+        if (n == 4 && a.fromString(t[0]) && ein.shNr(t[0]) < 0 && strcmp(t[0], ein.zaehler) && ein.shTippe(t[0], t[3])) {
+          Einst::Sh &s = ein.sh[ein.shAnz - 1]; int x = atoi(t[2]); if (x > 0 && x <= 30000) s.wp = x; s.ges = atoi(t[1]) & 1; etwas = true;
         }
       }
       else if (!strcmp(k, "so")) { if (atoi(v)) ein.gesetzt &= ~SOLAR_AUS; else ein.gesetzt |= SOLAR_AUS; etwas = true; }
@@ -773,10 +773,14 @@ static float zaehlerW = NAN; static uint32_t zaehlerZeit = 0;   // letzter Zähl
 static volatile bool zaehlerEigen = false;                        // Wert kommt vom Speicher selbst (Anker Solarbank)
 
 // ---------- Shelly als zweite Solarquelle (nur lesen) ----------
-static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs) {   // welche Bauart? -1 = keine Messung
+static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs, String *zst = nullptr) {   // welche Bauart? -1 = keine Messung; zst = Zählerstände (3EM)
   for (int i = 0; i < SH_PFADE; i++) {
     String b; int code = holeAntwort(ip, SH_PFAD[i], timeoutMs, b);
     if (code <= 0) return -1;
+    if (code == 200 && i == SH_EM) {                       // ohne Zählerstände wäre die Richtung geraten: später noch einmal
+      String z; if (holeAntwort(ip, SH_EM_ZAEHLER, timeoutMs, z) != 200) return -1;
+      b += z; if (zst) *zst = z;
+    }
     if (code == 200 && leseShelly(b.c_str(), w, speist)) return i;
   }
   return -1;
@@ -784,13 +788,14 @@ static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs) {  
 // Gewählten Shelly abfragen. Schweigt er, nur alle 15 s wieder fragen, damit der Speicher nicht warten muss.
 static float shellyW[SH_MAX] = {NAN, NAN, NAN, NAN}; static uint32_t shellyZeit[SH_MAX] = {};
 static void holeShelly(int nr, const char *ip) {
+  static String zst[SH_MAX];
   static char fuer[SH_MAX][16] = {}; static int pfad[SH_MAX], fehler[SH_MAX] = {}; static uint32_t wann[SH_MAX] = {};
   if (strcmp(fuer[nr], ip)) { snprintf(fuer[nr], sizeof fuer[nr], "%s", ip); pfad[nr] = -1; fehler[nr] = 0; shellyZeit[nr] = 0; }
   if (fehler[nr] >= 2 && millis() - wann[nr] < 15000) return;
   wann[nr] = millis();
   float w = 0; bool speist; String b; bool ok;
-  if (pfad[nr] < 0) ok = (pfad[nr] = shellyPfad(ip, w, speist, 1500)) >= 0;
-  else ok = holeAntwort(ip, SH_PFAD[pfad[nr]], 1500, b) == 200 && leseShelly(b.c_str(), w, speist);
+  if (pfad[nr] < 0) ok = (pfad[nr] = shellyPfad(ip, w, speist, 1500, &zst[nr])) >= 0;
+  else { ok = holeAntwort(ip, SH_PFAD[pfad[nr]], 1500, b) == 200; if (ok && pfad[nr] == SH_EM) b += zst[nr]; ok = ok && leseShelly(b.c_str(), w, speist); }
   if (ok) { shellyW[nr] = w; shellyZeit[nr] = millis(); fehler[nr] = 0; }
   else if (++fehler[nr] % 10 == 0) pfad[nr] = -1;
 }
@@ -861,6 +866,11 @@ static void sucheSpeicher() {
         ZFund &z = zf[zanz]; z.art = art; snprintf(z.ip, sizeof z.ip, "%s", ip);
         zaehlerName(z, host, art == Z_ZENDURE ? probe.produkt : ""); zanz++;
         sperren(); for (int i = 0; i < zanz; i++) lage.zfunde[i] = zf[i]; lage.zfundAnz = zanz; freigeben(); listeNeu = true;
+        // Ein 3EM kann auch vor einem Wechselrichter sitzen: zusätzlich als mögliche Solarquelle merken
+        ShFund f;
+        if (art == Z_SHELLY && sanz < 12 && shellyPfad(ip, f.w, f.speist, 2000) == SH_EM) {
+          snprintf(f.ip, sizeof f.ip, "%s", ip); snprintf(f.name, sizeof f.name, "%s", z.name); snprintf(f.modell, sizeof f.modell, "%s", z.modell); sf[sanz++] = f;
+        }
       }
       Serial.printf("Suche: Smart Meter gefunden (%s)\n", ZAEHLER_ART[art]); return;
     }
@@ -920,7 +930,7 @@ static void sucheSpeicher() {
   }
   // Smart Meter übernehmen, bevor die Suche als fertig gilt; ohne eindeutigen Fund bleibt der
   // bisherige Eintrag stehen, bei mehreren tippt der Nutzer den richtigen an
-  sperren(); int zw = waehleZaehler(zf, zanz, ein.zaehler);
+  sperren(); int zw = waehleZaehler(zf, zanz, ein.zaehler, [](const char *ip) { return ein.shNr(ip) >= 0; });
   if (zw >= 0) snprintf(ein.zaehler, sizeof ein.zaehler, "%s", zf[zw].ip);
   freigeben();
   if (zw >= 0) einstSichern();
@@ -1816,7 +1826,7 @@ void loop() {
     static uint32_t fundSeit = 0;
     sperren(); int n = lage.fundAnz; Fund f0 = lage.funde[0]; bool laeuft = lage.sucheLaeuft;
     // Mehrere Smart Meter und noch keiner gewählt: warten, bis einer angetippt ist
-    bool offen = lage.zfundAnz > 1;
+    bool offen = ui.zSicht(lage) > 1;
     for (int i = 0; i < lage.zfundAnz; i++) if (!strcmp(lage.zfunde[i].ip, ein.zaehler)) offen = false;
     freigeben();
     if (ui.einrichtung && ui.seite == S_SPEICHER && n >= 1 && !laeuft && !offen) {

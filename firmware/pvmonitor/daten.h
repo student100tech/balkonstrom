@@ -374,8 +374,12 @@ static bool textFeld(const char *text, const char *schl, char *ziel, int max) {
 // ---------- Shelly als zweite Solarquelle (Alexander, ZenUser106TV48S, 20.12.) ----------
 // Ein messender Shelly (1PM, Plug S …) vor einem fremden Wechselrichter. Nur lesen. Ob wirklich Solar daran hängt,
 // weiß er nicht: der Nutzer tippt ihn an. Geprüft mit echten Antworten: Switch.GetStatus von 1PM und Plug S Gen3.
-static const int SH_MAX = 4, SH_PFADE = 3;             // vier seit 22.12. (Jens, Forum); gleich in www/index.html
-static const char *const SH_PFAD[SH_PFADE] = { "/rpc/Switch.GetStatus?id=0", "/rpc/PM1.GetStatus?id=0", "/meter/0" };
+static const int SH_MAX = 4, SH_PFADE = 4, SH_EM = 3;             // vier seit 22.12. (Jens, Forum); gleich in www/index.html
+static const char *const SH_PFAD[SH_PFADE] = { "/rpc/Switch.GetStatus?id=0", "/rpc/PM1.GetStatus?id=0", "/meter/0", "/rpc/EM.GetStatus?id=0" };
+// Dreiphasig (3EM-63 Gen3, Pro 3EM) vor einem Wechselrichter (Henry, Forum 21.12.): Leistung und Zählerstände kommen aus zwei
+// Antworten. Die Zählerstände braucht nur die Richtung, sie werden einmal geholt und an jede Leistungsantwort angehängt.
+// Als Smart Meter gewählt, ist er keine Solarquelle, und umgekehrt.
+static const char *const SH_EM_ZAEHLER = "/rpc/EMData.GetStatus?id=0";
 struct ShFund { char ip[16] = ""; char modell[32] = ""; char name[32] = ""; float w = 0; bool speist = false; };
 // Zahl hinter "schl": ab der Stelle s; NAN, wenn sie fehlt
 static float zahlNach(const char *s, const char *schl) {
@@ -386,11 +390,15 @@ static float zahlNach(const char *s, const char *schl) {
 // Erzeugung in W, nie negativ. Das Vorzeichen hängt vom Einbau ab: Ist fast alles Gezählte zurückgeflossen
 // (ret_aenergy), heißt negativ Erzeugung. Nur der Betrag wäre falsch, nachts verbraucht der Wechselrichter selbst.
 static bool leseShelly(const char *text, float &watt, bool &speist) {
-  float p = zahlNach(text, "\"apower\"");
+  const bool em = strstr(text, "\"total_act_power\"");
+  float p = zahlNach(text, em ? "\"total_act_power\"" : "\"apower\"");
+  if (em && isnan(p)) return false;
   if (isnan(p)) { if (!strstr(text, "\"is_valid\"")) return false; p = zahlNach(text, "\"power\""); }   // 1. Generation: /meter/0
   if (isnan(p) || fabsf(p) > 100000) return false;
   float ges = zahlNach(strstr(text, "\"aenergy\""), "\"total\""), rueck = zahlNach(strstr(text, "\"ret_aenergy\""), "\"total\"");
-  speist = !isnan(rueck) && (ges >= 1 ? rueck > ges / 2 : p < -5);
+  if (em) { ges = zahlNach(text, "\"total_act\""); rueck = zahlNach(text, "\"total_act_ret\""); }
+  // aenergy zählt beide Richtungen zusammen, total_act beim 3EM nur die eine
+  speist = !isnan(rueck) && (em ? (ges + rueck >= 1 ? rueck > ges : p < -5) : ges >= 1 ? rueck > ges / 2 : p < -5);
   watt = speist ? -p : p; if (watt < 3) watt = 0;
   return true;
 }
@@ -424,9 +432,11 @@ static void zendureModell(const char *host, char *ziel, int max) {
 }
 // Welchen Zähler nehmen? Der eingetragene bleibt, wenn er noch antwortet. Sonst der mit dem
 // höchsten Rang; stehen dort mehrere, wird nicht geraten (-1) – der Nutzer tippt ihn an.
-static int waehleZaehler(const ZFund *z, int anz, const char *bisher) {
+// solar(ip): dieser Shelly misst eine Solaranlage, zählt hier also nicht mit.
+template <class F> static int waehleZaehler(const ZFund *z, int anz, const char *bisher, F solar) {
   int best = -1; bool mehrere = false;
   for (int i = 0; i < anz; i++) {
+    if (solar(z[i].ip)) continue;
     if (bisher[0] && !strcmp(z[i].ip, bisher)) return i;
     if (best < 0 || ZAEHLER_RANG[z[i].art] > ZAEHLER_RANG[z[best].art]) { best = i; mehrere = false; }
     else if (ZAEHLER_RANG[z[i].art] == ZAEHLER_RANG[z[best].art]) mehrere = true;

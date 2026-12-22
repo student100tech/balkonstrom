@@ -2599,7 +2599,13 @@
 
   // ---------- Shelly als zweite Solarquelle (nur lesen) ----------
   // Auswertung und Rechnung stecken im Anzeigekern: leseShelly() in daten.h, flussVon() in seiten.h
-  const SH_PFADE = ['/rpc/Switch.GetStatus?id=0', '/rpc/PM1.GetStatus?id=0', '/meter/0'];
+  const SH_PFADE = ['/rpc/Switch.GetStatus?id=0', '/rpc/PM1.GetStatus?id=0', '/meter/0', '/rpc/EM.GetStatus?id=0'];
+  // Dreiphasig (3EM-63 Gen3, Pro 3EM): Zählerstände nur für die Richtung, einmal je Shelly geholt (wie SH_EM_ZAEHLER in daten.h)
+  const shEm = {};
+  async function shRoh(ip, i){
+    const j = await fetchReport(ip, SH_PFADE[i]);
+    return i === 3 ? { ...j, ...(shEm[ip] ||= await fetchReport(ip, '/rpc/EMData.GetStatus?id=0')) } : j;
+  }
   const shStand = {};
   function shLies(j){                                   // Antwort eines Shelly -> {w, speist} oder null
     if (!MON || !j) return null;
@@ -2621,7 +2627,7 @@
         const x = shStand[s.ip] ||= { pfad: -1, fehler: 0, zeit: 0 };
         for (const i of x.pfad >= 0 ? [x.pfad] : SH_PFADE.map((_, i) => i)) {
           try {
-            const v = shLies(await fetchReport(s.ip, SH_PFADE[i]));
+            const v = shLies(await shRoh(s.ip, i));
             if (v) { Object.assign(x, v, { pfad: i, fehler: 0, zeit: Date.now() }); return; }
           } catch (e) { if (!e.http && !(e instanceof SyntaxError)) break; }   // gar keine Antwort: nicht weiter warten
         }
@@ -3047,11 +3053,11 @@
         start();
       }
     }
-    if (w & 16) monGeraet();                                        // W_GERAET: Speicher gewaehlt oder IP eingetippt
-    else if (w & 8) monUebernehmen();                               // W_SICHERN
-    if (w & 16384) {                                                // W_ZAEHLER: Smart Meter angetippt
+    if (w & 16384) {                                                // W_ZAEHLER: Smart Meter angetippt; zuerst, denn monUebernehmen() schreibt den alten zurück
       cfg.meterIp = monLies(MON.mon_zip()); store.set('meterIp', cfg.meterIp); lastMeter = null; meterFails = 0; holeMeter();
     }
+    if (w & 16) monGeraet();                                        // W_GERAET: Speicher gewaehlt oder IP eingetippt
+    else if (w & 8) monUebernehmen();                               // W_SICHERN
     // Was nur die Hardware kann, uebernimmt die App
     if (w & 4) monSuche();                                          // W_SUCHE: Suche der App, Ergebnis auf der Monitorseite
     else if (s === 4) { MON.mon_gehe(3); toast(t('mon_wlan_handy'), 3500); }                       // WLAN waehlt das Handy
@@ -3066,7 +3072,7 @@
     const sp = devs.filter(istSpeicher).sort((a, b) => spIps().includes(b.ip) - spIps().includes(a.ip)), m = merkeZweites(devs);   // gewählte zuerst
     sp.slice(0, 6).forEach((d, i) => { monSchreib(`${d.host || d.ip}\t${d.ip}\t${d.product || ''}`); MON.mon_fund(i); });
     devs.filter(istMeter).slice(0, 4).forEach((d, i) => { monSchreib([d.ip, zModell(d), d.eigen || ''].map(x => x.replace(/\t/g, ' ')).join('\t')); MON.mon_zfund(i); });
-    gefunden.filter(istShellyPv).slice(0, 12).forEach((d, i) => { monSchreib([d.ip, zModell(d), d.eigen || ''].map(x => x.replace(/\t/g, ' ')).join('\t')); MON.mon_shfund(i, d.w || 0, d.speist ? 1 : 0); });
+    gefunden.filter(d => d.w != null).slice(0, 12).forEach((d, i) => { monSchreib([d.ip, zModell(d), d.eigen || ''].map(x => x.replace(/\t/g, ' ')).join('\t')); MON.mon_shfund(i, d.w || 0, d.speist ? 1 : 0); });
     if (m) { monSchreib(cfg.meterIp); MON.mon_text(3); }
     MON.mon_suche_fertig(devs.length);
   }
@@ -3164,6 +3170,7 @@
     const neuZ = ($('inMeterIp').value || '').trim();
     cfg.meterIp = !neuZ || adr(neuZ) ? neuZ : cfg.meterIp;
     $('inMeterIp').value = cfg.meterIp;
+    if (istSolarSh({ ip: cfg.meterIp })) { cfg.sh = cfg.sh.filter(s => s.ip !== cfg.meterIp); shMerken(); }   // Smart Meter oder Solarquelle, nicht beides
     const altCap = cfg.cap, altPeaks = cfg.peaks.slice();
     cfg.cap = Math.min(100000, Math.max(100, Number($('inCap').value) || 1920));
     cfg.peaks = cfg.peaks.map((alt, i) => {
@@ -3890,7 +3897,10 @@
     const opts = {mdnsMs: 5000, passes: 2};
     const plug = cap.Plugins?.Discovery;
     const r = plug?.search ? await plug.search(opts) : await cap.nativePromise('Discovery', 'search', opts);
-    return r?.devices || [];
+    const devs = r?.devices || [];
+    // Ein 3EM kann auch vor einem Wechselrichter sitzen (Henry, Forum 21.12.): Messwert für die Auswahl „Solar über Shelly“ dazuholen
+    await Promise.all(devs.filter(d => d.art === 'shelly').map(async d => { try { d.roh = JSON.stringify(await shRoh(d.ip, 3)); } catch {} }));
+    return devs;
   }
   // Eine Zeile je Gerät: Symbol, Name, Adresse; ok = Häkchen statt Antippen
   const ZAEHLER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>';
@@ -3931,7 +3941,7 @@
       } else if (speicher.length === 1) {
         // Genau ein Speicher: alle Funde kurz zeigen, dann von selbst weiter
         const wahl = speicher.length === 1 ? speicher[0] : devs[0];
-        const zaehler = devs.filter(d => istMeter(d) && d !== wahl);
+        const zaehler = devs.filter(d => istMeter(d) && d !== wahl && !istSolarSh(d));
         if (zaehler.length > 1) {
           // Mehrere Smart Meter: den am Netzanschluss antippen, danach geht es weiter
           out.innerHTML = geraetZeile(wahl, 0, true) + `<div class="hint">${t('find_zwahl')}</div>` + zaehler.map((d, i) => geraetZeile(d, i, false)).join('');
@@ -3962,7 +3972,7 @@
             if (gew.includes(d.ip)) gew = gew.filter(x => x !== d.ip);
             else if (gew.length < SP_MAX) gew.push(d.ip);
             else toast(t('sp_max', SP_MAX), 3000);
-          } else { cfg.meterIp = d.ip; store.set('meterIp', cfg.meterIp); }   // Smart Meter: nur als Zähler merken
+          } else { cfg.meterIp = d.ip; store.set('meterIp', cfg.meterIp); cfg.sh = cfg.sh.filter(s => s.ip !== d.ip); shMerken(); }   // Smart Meter: nur als Zähler merken
           zeig();
         });
         knopf.onclick = () => { out.innerHTML = ''; onPick(speicher.find(d => d.ip === gew[0]), devs, gew); };
@@ -3983,10 +3993,12 @@
   // nicht als Smart Meter uebernommen werden, sonst fragt die App es dauernd an.
   const istModbus = d => !!(d && d.modbus);
   // Messender Shelly (1PM, Plug S ...): kein Smart Meter, kann aber eine weitere Solaranlage messen
+  // Als Solarquelle gewählt: dann ist er kein Smart Meter (und umgekehrt, siehe wizShellys)
+  const istSolarSh = d => !!d && cfg.sh.some(s => s.ip === d.ip);
   const istShellyPv = d => !!(d && d.art === 'shellypv');
   let gefunden = (() => { try { return JSON.parse(store.get('devs', '[]')); } catch { return []; } })();
   function merkeListe(devs){
-    gefunden = devs.map(d => ({ip: d.ip, sn: d.sn || '', product: d.product || '', meter: !!d.meter, art: d.art || '', modell: d.modell || '', eigen: d.eigen || '', ...(istShellyPv(d) ? shLies(d.roh) || {w:0, speist:false} : {})}));
+    gefunden = devs.map(d => ({ip: d.ip, sn: d.sn || '', product: d.product || '', meter: !!d.meter, art: d.art || '', modell: d.modell || '', eigen: d.eigen || '', ...(istShellyPv(d) ? shLies(d.roh) || {w:0, speist:false} : d.art === 'shelly' && d.roh ? shLies(d.roh) || {} : {})}));
     store.set('devs', JSON.stringify(gefunden));
     store.set('devsAt', String(Date.now()));
     zeigeGeraeteliste();
@@ -4005,7 +4017,7 @@
   // EcoTracker sitzen am Hauszaehler, ein Shelly kann auch PV oder Wallbox messen.
   function merkeZweites(devs){
     const rang = d => !d.art ? 3 : /^(ecotracker|homewizard|tasmota|fronius)$/.test(d.art) ? 2 : 1;
-    const alle = devs.filter(d => istMeter(d) && !istSpeicher(d) && !istModbus(d));
+    const alle = devs.filter(d => istMeter(d) && !istSpeicher(d) && !istModbus(d) && !istSolarSh(d));
     const beste = alle.filter(d => rang(d) === Math.max(...alle.map(rang)));
     const m = alle.find(d => d.ip === cfg.meterIp) || (beste.length === 1 ? beste[0] : null);   // der eingetragene bleibt; mehrere: antippen lassen
     if (m) { cfg.meterIp = m.ip; store.set('meterIp', cfg.meterIp); }
@@ -4053,7 +4065,7 @@
   }
   // Messende Shellys: gefundene und schon gewählte. An = daran hängt eine Solaranlage.
   function wizShellys(){
-    const l = gefunden.filter(istShellyPv).sort((a, b) => b.speist - a.speist || b.w - a.w).map(d => ({ ip: d.ip, name: d.eigen || zModell(d), modell: d.eigen ? zModell(d) : '', w: d.w, speist: d.speist }));
+    const l = gefunden.filter(d => d.w != null && d.ip !== cfg.meterIp).sort((a, b) => b.speist - a.speist || b.w - a.w).map(d => ({ ip: d.ip, name: d.eigen || zModell(d), modell: d.eigen ? zModell(d) : '', w: d.w, speist: d.speist }));
     cfg.sh.forEach(s => { if (!l.some(x => x.ip === s.ip)) l.unshift({ ip: s.ip, name: s.name || 'Shelly', modell: '' }); });
     return l;
   }
@@ -4128,7 +4140,7 @@
       if (q.nr) modulMerken(q.ip, m); else modulErster(m);
     });
     cfg.sh = wizShellys().filter(s => wizSh[s.ip]).slice(0, 4).map(s => {
-      const g = cfg.sh.find(x => x.ip === s.ip), v = Math.min(5000, Math.round(Number($('wzPv').querySelector(`[data-ship="${s.ip}"]`)?.value)));
+      const g = cfg.sh.find(x => x.ip === s.ip), v = Math.min(30000, Math.round(Number($('wzPv').querySelector(`[data-ship="${s.ip}"]`)?.value)));
       return { ip: s.ip, name: s.name, wp: v > 0 ? v : g?.wp || 0, ges: v > 0 || g?.ges ? 1 : 0 };
     });
     shMerken();
