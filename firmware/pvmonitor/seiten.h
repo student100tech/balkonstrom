@@ -803,6 +803,8 @@ struct Oberflaeche {
   // 1920 gilt nicht als eingetragen: Die App bis 3.18 hat diesen Wert beim Wiederholen der Einrichtung fälschlich gesetzt
   // und beim Flashen mitgegeben (André, 22.12.). Bei einem einzelnen AB2000 ergeben die Module dasselbe.
   bool capFest(const Lage &g) const { return e->cap > 0 && !(e->cap == 1920 && g.w.wh > 0); }
+  // Pille grün: eingetragen oder aus den Modulen erkannt; gelb nur, solange nichts bekannt ist (Eugen 22.12.)
+  bool capOk(const Lage &g) const { return capFest(g) || g.w.wh > 0; }
   int capWert(const Lage &g) { return capFest(g) ? e->cap : kapazitaet(g.w, g); }
   int kapazitaet(const Werte &w, const Lage &g) {
     if (e->cap <= 0 || (e->cap == 1920 && w.wh > 0)) return w.wh;
@@ -1492,7 +1494,7 @@ struct Oberflaeche {
       wertPille(L, x0 + 12, y + 50, w2 + 20, b, wp ? (alle ? C_BAT : C_SOLAR) : 0, false, !wp, K_MODULE);
       L.text(x0 + bw - 12 - (w2 - 20), y + (pillen ? 44 : 46), T(T_AKKU_WH), R130, C_MUTED);
       snprintf(b, sizeof b, "%d", capWert(g));
-      wertPille(L, x0 + bw - 12 - (w2 - 20), y + 50, w2 - 20, b, capFest(g) ? C_BAT : C_SOLAR, false, false, K_FELD, 4);
+      wertPille(L, x0 + bw - 12 - (w2 - 20), y + 50, w2 - 20, b, capOk(g) ? C_BAT : C_SOLAR, false, false, K_FELD, 4);
       return;
     }
     int z = pvZahl(g.w), n = pvAlle(g) ? (z > 4 ? 4 : z) : 0;
@@ -1504,7 +1506,7 @@ struct Oberflaeche {
       if (i < n) { snprintf(b, sizeof b, T(T_MP_PV), i + 1); L.text(x, y + (pillen ? 44 : 46), b, R130, C_MUTED); snprintf(b, sizeof b, "%d", e->peaks[i]); }   // Einheit je Eingang (Eugen 6.12.)
       else { L.text(x, y + (pillen ? 44 : 46), T(T_AKKU_WH), R130, C_MUTED); snprintf(b, sizeof b, "%d", capWert(g)); }
       // grün = eingetragen bzw. aus der App, gelb = Vorgabe der Firmware (Eugen 14.12.)
-      bool ges = i < n ? (e->gesetzt >> i) & 1 : capFest(g);
+      bool ges = i < n ? (e->gesetzt >> i) & 1 : capOk(g);
       if (pillen) wertPille(L, x, y + 50, fw, b, ges ? C_BAT : C_SOLAR, false, false, K_FELD, i < n ? i : 4);
       else feld(L, x, y + 52, fw, b, K_FELD, i < n ? i : 4, false);
     }
