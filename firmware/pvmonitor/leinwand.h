@@ -16,7 +16,17 @@
 #include <stdint.h>
 #include <string.h>
 #include <math.h>
+// LW_S = Bildpunkte je Koordinate. Das Display hat genau 480 x 480 Punkte, also 1. Die App übersetzt mit 2 und zeichnet
+// 960 x 960, damit auf Tablets nichts weich wird (Eugen 22.12.). Alle Seiten rechnen weiter in 480er-Koordinaten; erst hier
+// in den Zeichenfunktionen wird umgerechnet. ox, w, kx0 … und an() zählen in Bildpunkten.
+#ifndef LW_S
+#define LW_S 1
+#endif
+#if LW_S == 1
 #include "schriften.h"
+#else
+#include "schriften2.h"
+#endif
 
 static inline uint16_t rgb(uint32_t c) {
   return (uint16_t)((((c >> 16) & 0xF8) << 8) | (((c >> 8) & 0xFC) << 3) | ((c & 0xFF) >> 3));
@@ -25,14 +35,17 @@ static inline float klemm(float v, float a, float b) { return v < a ? a : v > b 
 
 struct Leinwand {
   uint16_t *buf = nullptr;
-  int ox = 0, oy = 0, w = 480, h = 480;        // Ausschnitt des Bildes, den diese Leinwand trägt
-  int kx0 = 0, ky0 = 0, kx1 = 480, ky1 = 480;  // Beschnitt (Bildkoordinaten, Ende exklusiv)
+  static const int S = LW_S;
+  int ox = 0, oy = 0, w = 480 * S, h = 480 * S;        // Ausschnitt des Bildes, den diese Leinwand trägt
+  int kx0 = 0, ky0 = 0, kx1 = 480 * S, ky1 = 480 * S;  // Beschnitt (Bildkoordinaten, Ende exklusiv)
 
   void init(uint16_t *b, int x, int y, int bw, int bh) {
-    buf = b; ox = x; oy = y; w = bw; h = bh; volleFlaeche();
+    buf = b; ox = x * S; oy = y * S; w = bw * S; h = bh * S; volleFlaeche();
   }
   void volleFlaeche() { kx0 = ox; ky0 = oy; kx1 = ox + w; ky1 = oy + h; }
+  bool ganz() const { return ox == 0 && oy == 0 && w == 480 * S && h == 480 * S; }
   void beschnitt(int x0, int y0, int x1, int y1) {
+    x0 *= S; y0 *= S; x1 *= S; y1 *= S;
     kx0 = x0 > ox ? x0 : ox; ky0 = y0 > oy ? y0 : oy;
     kx1 = x1 < ox + w ? x1 : ox + w; ky1 = y1 < oy + h ? y1 : oy + h;
   }
@@ -66,7 +79,8 @@ struct Leinwand {
     misch(x, y, c, d <= -0.5f ? 256 : (int)((0.5f - d) * 256));
   }
 
-  void flaeche(int x, int y, int fw, int fh, uint16_t c) {
+  void flaeche(int x, int y, int fw, int fh, uint16_t c) { flaechePx(x * S, y * S, fw * S, fh * S, c); }
+  void flaechePx(int x, int y, int fw, int fh, uint16_t c) {
     int x0 = x > kx0 ? x : kx0, x1 = x + fw < kx1 ? x + fw : kx1;
     int y0 = y > ky0 ? y : ky0, y1 = y + fh < ky1 ? y + fh : ky1;
     if (x0 >= x1 || y0 >= y1) return;
@@ -75,7 +89,7 @@ struct Leinwand {
       for (int yy = y0; yy < y1; yy++) *p++ = c;
     }
   }
-  void fuellen(uint16_t c) { flaeche(ox, oy, w, h, c); }
+  void fuellen(uint16_t c) { flaechePx(ox, oy, w, h, c); }
 
   // Grenzen eines Rahmens auf den Beschnitt begrenzen.
   bool kasten(float x0, float y0, float x1, float y1, int &a, int &b, int &cc, int &d) {
@@ -89,6 +103,7 @@ struct Leinwand {
 
   // Abgerundetes Rechteck, gefüllt.
   void rund(float x, float y, float rw, float rh, float r, uint16_t c) {
+    x *= S; y *= S; rw *= S; rh *= S; r *= S;
     int a, b, e, f;
     if (!kasten(x - 1, y - 1, x + rw + 1, y + rh + 1, a, b, e, f)) return;
     float mx = x + rw / 2, my = y + rh / 2, hx = rw / 2 - r, hy = rh / 2 - r;
@@ -105,6 +120,7 @@ struct Leinwand {
   // Abgerundetes Rechteck halb durchsichtig darüberlegen (Deckung al von 256) -
   // Rückmeldung beim Drücken eines Knopfs.
   void hauch(float x, float y, float rw, float rh, float r, uint16_t c, int al) {
+    x *= S; y *= S; rw *= S; rh *= S; r *= S;
     int a, b, e, f;
     if (!kasten(x, y, x + rw, y + rh, a, b, e, f)) return;
     float mx = x + rw / 2, my = y + rh / 2, hx = rw / 2 - r, hy = rh / 2 - r;
@@ -122,6 +138,7 @@ struct Leinwand {
   }
 
   void scheibe(float cx, float cy, float r, uint16_t c) {
+    cx *= S; cy *= S; r *= S;
     int a, b, e, f;
     if (!kasten(cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1, a, b, e, f)) return;
     float ri = r > 0.6f ? (r - 0.51f) * (r - 0.51f) : -1, ro = (r + 0.51f) * (r + 0.51f);
@@ -135,6 +152,7 @@ struct Leinwand {
     i0 = q(r - h - 0.51f); i1 = r - h + 0.51f > 0 ? q(r - h + 0.51f) : 0; a0 = q(r + h - 0.51f); a1 = q(r + h + 0.51f); } };
   // Kreislinie mit Mittelradius r und Strichstärke s (wie SVG stroke).
   void ring(float cx, float cy, float r, float s, uint16_t c) {
+    cx *= S; cy *= S; r *= S; s *= S;
     float ra = r + s / 2;
     int a, b, e, f;
     if (!kasten(cx - ra - 1, cy - ra - 1, cx + ra + 1, cy + ra + 1, a, b, e, f)) return;
@@ -149,6 +167,7 @@ struct Leinwand {
   void bogen(float cx, float cy, float r, float s, float a0, float a1, uint16_t c) {
     if (a1 - a0 >= 359.9f) { ring(cx, cy, r, s, c); return; }
     if (a1 <= a0) return;
+    cx *= S; cy *= S; r *= S; s *= S;
     float ra = r + s / 2, hs = s / 2;
     float w0 = a0 * (float)M_PI / 180, w1 = a1 * (float)M_PI / 180;
     float k0x = cx + r * sinf(w0), k0y = cy - r * cosf(w0);
@@ -182,6 +201,7 @@ struct Leinwand {
   // Einzelne Strecke direkt, ohne die Nachbarprüfung des Linienzugs (gleiche Pixel wie polylinie mit n = 2;
   // spart Rechenzeit bei den laufenden Strichen, Copilot 13.12.)
   void linie(float x0, float y0, float x1, float y1, float s, uint16_t c) {
+    x0 *= S; y0 *= S; x1 *= S; y1 *= S; s *= S;
     float hs = s / 2;
     int a, b, e, f;
     if (!kasten(fminf(x0, x1) - hs - 1, fminf(y0, y1) - hs - 1,
@@ -191,10 +211,17 @@ struct Leinwand {
       if (d <= hs + 0.5f) abstand(xx, yy, d - hs, c);
     }
   }
+  static const float *gross(const float *p, int n) {          // Punkte in Bildpunkte umrechnen
+    if (S == 1) return p;
+    static float q[1024]; if (n > 512) n = 512;
+    for (int i = 0; i < 2 * n; i++) q[i] = p[i] * S;
+    return q;
+  }
   // Linienzug mit runden Ecken und Enden. Jedes Pixel gehört dem nächstgelegenen
   // Teilstück; so wird an Knicken nichts doppelt gemischt.
   void polylinie(const float *p, int n, float s, uint16_t c, bool zu) {
     if (n < 2) return;
+    p = gross(p, n); s *= S;
     int teile = zu ? n : n - 1;
     float hs = s / 2;
     for (int i = 0; i < teile; i++) {
@@ -222,6 +249,7 @@ struct Leinwand {
   }
   // Gefülltes Vieleck (gerade-ungerade-Regel), Kanten weich.
   void vieleck(const float *p, int n, uint16_t c) {
+    p = gross(p, n);
     float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
     for (int i = 0; i < n; i++) {
       x0 = fminf(x0, p[2 * i]); x1 = fmaxf(x1, p[2 * i]);
@@ -322,14 +350,14 @@ struct Leinwand {
   }
   float textRoh(float x, float y, const char *s, const Schrift &f, uint16_t c, bool tab) {
     float cx = x;
-    int gy = (int)lroundf(y);
+    int gy = (int)lroundf(y * S);
     while (*s) {
       uint32_t cp = naechstes(s);
       const Glyphe *g = suche(f, cp);
       if (!g) continue;
       bool z = tab && cp >= '0' && cp <= '9';
       float vor = (z ? f.ziffer : g->vor) / 16.0f;
-      int gx = (int)lroundf(cx + (z ? (vor - g->vor / 16.0f) / 2 : 0)) + g->xo, oy0 = gy + g->yo;
+      int gx = (int)lroundf((cx + (z ? (vor - g->vor / 16.0f) / 2 : 0)) * S) + g->xo, oy0 = gy + g->yo;
       // Gepackt (siehe schrift.h), spaltenweise wie der Bildspeicher: Leeres überspringen, Volles am Stück füllen
       { const uint8_t *q = f.px + g->ofs; int hi = 1; uint8_t by = 0;
         auto nib = [&]() -> int { if (hi) { by = *q++; hi = 0; return by >> 4; } hi = 1; return by & 15; };

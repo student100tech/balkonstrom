@@ -3089,13 +3089,16 @@
     if (!cfg.mehr.length) toast(t('found_at', 'SolarFlow', ip), 2200);
     start();
   }
+  let monPx = 480, monZuletzt = 0;                              // Bildpunkte je Kante: 960, damit es auf Tablets scharf ist
   function monFrame(ms){
+    if (ms - monZuletzt < 30) { requestAnimationFrame(monFrame); return; }   // 30 Bilder je Sekunde genügen
+    monZuletzt = ms;
     if (MON && !document.hidden && $('vLive').classList.contains('active')) {
       if (MON.mon_tabs() && Date.now() > monTabsBis) MON.mon_tabs_aus();
       monZeit();
       const p = MON.mon_bild(Math.round(ms) >>> 0);
-      const px = new Uint8ClampedArray(MON.memory.buffer, p, 480 * 480 * 4);
-      monCtx.putImageData(new ImageData(px, 480, 480), 0, 0);
+      const px = new Uint8ClampedArray(MON.memory.buffer, p, monPx * monPx * 4);
+      monCtx.putImageData(new ImageData(px, monPx, monPx), 0, 0);
       $('monMuster').hidden = MON.mon_seite() !== 2 || !!MON.mon_echt?.();   // Beispieltag nur, solange es keine echten Daten gibt
       // Zweite Hälfte: eigene Seite (Fluss, Zustand, Verlauf). Der Fluss mit laufenden Strichen jedes Bild, sonst 2,5-mal je Sekunde
       if (vollPlatz && $('monCanvas2').offsetWidth && (MON.mon_seite2() === 0 || ms - monZweitZeit > 400)) {
@@ -3103,7 +3106,7 @@
         if (MON.mon_tabs2() && Date.now() > monTabsBis2) MON.mon_tabs2_aus();
         monCtx2 ||= $('monCanvas2').getContext('2d');
         $('monMuster2').hidden = MON.mon_seite2() !== 2 || !!MON.mon_echt?.();
-        monCtx2.putImageData(new ImageData(new Uint8ClampedArray(MON.memory.buffer, MON.mon_bild2(Math.round(ms) >>> 0), 480 * 480 * 4), 480, 480), 0, 0);
+        monCtx2.putImageData(new ImageData(new Uint8ClampedArray(MON.memory.buffer, MON.mon_bild2(Math.round(ms) >>> 0), monPx * monPx * 4), monPx, monPx), 0, 0);
       }
     }
     requestAnimationFrame(monFrame);
@@ -3123,6 +3126,7 @@
       const { instance } = await WebAssembly.instantiate(await r.arrayBuffer(), {});
       MON = instance.exports; MON.__wasm_call_ctors(); MON.mon_start(); monWocheLaden();
       { const v = Number(store.get('voll2', '1')); MON.mon_gehe2(Number.isInteger(v) ? v : 1); }   // rechts standardmäßig der Zustand
+      monPx = MON.mon_px(); for (const id of ['monCanvas', 'monCanvas2']) $(id).width = $(id).height = monPx;
       monCtx = $('monCanvas').getContext('2d');
       monEinst(); if (last) monBericht(last);
       $('monCanvas').addEventListener('click', monTippe);

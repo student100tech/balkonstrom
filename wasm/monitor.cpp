@@ -5,28 +5,34 @@
 // das Aussehen: Ändert sich eine Monitorseite, ändert sie sich hier mit.
 //
 //   bash wasm/bauen.sh   →   www/monitor.wasm
+#define LW_S 2                       // 960 x 960 statt 480 x 480, siehe leinwand.h
 #include "seiten.h"
 #include "demo.h"
 
 #define EXPORT extern "C" __attribute__((visibility("default")))
 
-static uint16_t bild[480 * 480];     // Panel-Lage wie auf dem Board
-static uint16_t basis[480 * 480];    // Seite ohne Striche
-static uint32_t rgba[480 * 480];     // fürs Canvas, normale Lage
-static uint16_t tanneBuf[TANNE_W * TANNE_H];   // fertig gemalte Weihnachtstanne
+static const int PX = 480 * LW_S;     // Bildpunkte je Kante
+static uint16_t bild[PX * PX];       // Panel-Lage wie auf dem Board
+static uint16_t basis[PX * PX];      // Seite ohne Striche
+static uint32_t rgba[PX * PX];       // fürs Canvas, normale Lage
+static uint16_t tanneBuf[TANNE_W * TANNE_H * LW_S * LW_S];   // fertig gemalte Weihnachtstanne
 static char puffer[16384];           // Bericht bzw. Text von der App
 static Einst e; static Lage g; static Verlauf v; static Oberflaeche o; static Leinwand L;
 static bool basisNeu = true;
 // Zweite Seite für das Vollbild auf Tablets (Eugen 21.12.): Zustand neben dem Energiefluss, eigene Oberfläche, nur lesen
-static uint16_t bild2[480 * 480]; static uint32_t rgba2[480 * 480]; static Oberflaeche o2; static Leinwand L2;
+static uint16_t bild2[PX * PX]; static uint32_t rgba2[PX * PX]; static Oberflaeche o2; static Leinwand L2;
 static const int KOPF2 = 40;                     // Kopfzeile (Logo, Sonne, WLAN) steht schon links – rechts weglassen, Inhalt rückt hoch
-static void nachRgba(const uint16_t *q, uint32_t *z, int ab = 0) {
-  for (int y = 0; y < 480; y++) for (int x = 0; x < 480; x++) {
-    uint16_t c = y + ab < 480 ? q[(479 - x) * 480 + y + ab] : C_BG;
-    uint32_t r = (c >> 11) << 3, gg = ((c >> 5) & 63) << 2, b = (c & 31) << 3;
-    r |= r >> 5; gg |= gg >> 6; b |= b >> 5;
-    z[y * 480 + x] = 0xFF000000u | (b << 16) | (gg << 8) | r;
-  }
+static inline uint32_t farbe32(uint16_t c) {
+  uint32_t r = (c >> 11) << 3, gg = ((c >> 5) & 63) << 2, b = (c & 31) << 3;
+  r |= r >> 5; gg |= gg >> 6; b |= b >> 5;
+  return 0xFF000000u | (b << 16) | (gg << 8) | r;
+}
+// Rechteck (Bildpunkte) fürs Canvas umrechnen; in Kacheln, weil die Leinwand gedreht im Speicher liegt
+static void nachRgba(const uint16_t *q, uint32_t *z, int x0, int y0, int x1, int y1, int ab = 0) {
+  const int F = 32;
+  for (int ky = y0; ky < y1; ky += F) for (int kx = x0; kx < x1; kx += F)
+    for (int y = ky; y < ky + F && y < y1; y++) for (int x = kx; x < kx + F && x < x1; x++)
+      z[y * PX + x] = farbe32(y + ab < PX ? q[(PX - 1 - x) * PX + y + ab] : C_BG);
 }
 
 // Beispieltag für den Verlauf – die App hat keine echten Wochendaten
@@ -243,7 +249,7 @@ EXPORT uint32_t *mon_bild2(uint32_t ms) {
     L2.beschnitt(0, 0, 480, 480);
   }
   // Fluss: Inhalt beginnt oben (Solar), also nicht hochschieben, nur die Kopfzeile weglassen; die anderen Seiten rücken hoch
-  nachRgba(bild2, rgba2, o2.seite == S_FLUSS ? 0 : KOPF2); return rgba2;
+  nachRgba(bild2, rgba2, 0, 0, PX, PX, o2.seite == S_FLUSS ? 0 : KOPF2 * LW_S); return rgba2;
 }
 EXPORT void mon_tippe2(int x, int y) {          // wie links: ins Leere blendet die Reiter ein, ein Knopf wirkt sofort
   if (o2.seite != S_FLUSS) y += KOPF2;           // wie beim Zeichnen
@@ -260,12 +266,31 @@ EXPORT void mon_tabs2_aus() { o2.tabs = false; }
 EXPORT int mon_knopf(int x, int y) { return o.treffer(x, y) >= 0; }
 
 // Ein Bild: Seite (nur wenn nötig) neu, dann die laufenden Striche zur Zeit ms.
+// Zwischen zwei neuen Seiten ändern sich nur Striche, Suchpunkte und Weihnachtslichter: Nur diese Rechtecke werden
+// zurückgesetzt, neu gezeichnet und umgerechnet, sonst wäre die doppelte Auflösung für ältere Geräte zu viel.
+struct Kasten { int x, y, w, h; };
+static Kasten felder[80]; static int felderAnz = 0;
+static void feld(int x, int y, int w, int h) {
+  if (x < 0) { w += x; x = 0; } if (y < 0) { h += y; y = 0; } if (x + w > 480) w = 480 - x; if (y + h > 480) h = 480 - y;
+  if (w > 0 && h > 0 && felderAnz < 80) felder[felderAnz++] = {x * LW_S, y * LW_S, w * LW_S, h * LW_S};
+}
+EXPORT int mon_px() { return PX; }
 EXPORT uint32_t *mon_bild(uint32_t ms) {
   demoMs = ms;
   if (g.demo && ms / 3000 != demoTakt) { demoTakt = ms / 3000; basisNeu = true; }   // neue Werte alle 3 s, wie am Board
-  if (basisNeu || o.neu) {
+  const bool ganz = basisNeu || o.neu;
+  if (ganz) {
     o.zeichne(L, sicht(o)); memcpy(basis, bild, sizeof bild); basisNeu = false; o.neu = false;
-  } else memcpy(bild, basis, sizeof bild);
+  }
+  const bool licht = o.seite == S_FLUSS && o.weihnacht == 1 && Oberflaeche::weihnachtszeit(g) && (g.demo || g.w.da);
+  felderAnz = 0;
+  if (o.suchAnim) feld(Oberflaeche::PKT_X, Oberflaeche::PKT_Y, Oberflaeche::PKT_W, Oberflaeche::PKT_H);
+  if (o.seite == S_FLUSS) {
+    for (int i = 0; i < o.drahtAnz; i++) if (o.draht[i].an) { int x, y, w, h; Oberflaeche::drahtRahmen(o.draht[i], x, y, w, h); feld(x, y, w, h); }
+    if (licht) for (int i = 0; i < Oberflaeche::funkelAnz(); i++) { int x, y, w, h; Oberflaeche::funkelRahmen(i, o.sternX, o.sternY, x, y, w, h); feld(x, y, w, h); }
+  }
+  if (!ganz) for (int i = 0; i < felderAnz; i++) { const Kasten &f = felder[i];
+    for (int x = f.x; x < f.x + f.w; x++) memcpy(bild + (PX - 1 - x) * PX + f.y, basis + (PX - 1 - x) * PX + f.y, f.h * 2); }
   if (o.suchAnim) {                                   // Suchpunkte wie am Board
     L.flaeche(Oberflaeche::PKT_X, Oberflaeche::PKT_Y, Oberflaeche::PKT_W, Oberflaeche::PKT_H, C_BG);
     Oberflaeche::suchPunkte(L, ms);
@@ -273,14 +298,10 @@ EXPORT uint32_t *mon_bild(uint32_t ms) {
   if (o.seite == S_FLUSS) {
     if (o.tabs) L.beschnitt(0, 0, 480, 400);          // wie am Board: nicht über die Reiterleiste
     if (g.demo || g.alterS <= 10) for (int i = 0; i < o.drahtAnz; i++) Oberflaeche::striche(L, o.draht[i], ms);   // offline: keine laufenden Striche
-    if (o.weihnacht == 1 && Oberflaeche::weihnachtszeit(g) && (g.demo || g.w.da)) Oberflaeche::funkeln(L, ms, o.sternX, o.sternY);   // Stern und Lichter wie am Board
+    if (licht) Oberflaeche::funkeln(L, ms, o.sternX, o.sternY);   // Stern und Lichter wie am Board
     L.beschnitt(0, 0, 480, 480);
   }
-  for (int y = 0; y < 480; y++) for (int x = 0; x < 480; x++) {
-    uint16_t c = bild[(479 - x) * 480 + y];
-    uint32_t r = (c >> 11) << 3, gg = ((c >> 5) & 63) << 2, b = (c & 31) << 3;
-    r |= r >> 5; gg |= gg >> 6; b |= b >> 5;
-    rgba[y * 480 + x] = 0xFF000000u | (b << 16) | (gg << 8) | r;
-  }
+  if (ganz) nachRgba(bild, rgba, 0, 0, PX, PX);
+  else for (int i = 0; i < felderAnz; i++) nachRgba(bild, rgba, felder[i].x, felder[i].y, felder[i].x + felder[i].w, felder[i].y + felder[i].h);
   return rgba;
 }

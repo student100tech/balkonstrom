@@ -10,7 +10,6 @@
 
 #include <time.h>
 #include "leinwand.h"
-#include "schriften.h"
 #include "ikonen.h"
 #include "daten.h"
 
@@ -33,7 +32,11 @@ static const Schrift *einheitKlein(const Schrift &f) {
 }
 static struct EinheitStart { EinheitStart() { Leinwand::einheitSchrift = einheitKlein; } } einheitStart;
 #include "texte.h"
+#if LW_S == 1
 #include "muetze.h"
+#else
+#include "muetze2.h"
+#endif
 
 // Firmware-Name aus der Nummer (Eugen 11.12.): ab 2026-12-11 zählt die Firmware
 // nach Datum, Nummer JJJJMMTTNN (NN = wievielter Bau am Tag). Angezeigt wird
@@ -425,12 +428,12 @@ struct Oberflaeche {
   }
   void tanne(Leinwand &L) {
     if (tanneMalt) return;                          // erscheint, sobald sie fertig ist
-    bool ganz = L.ox == 0 && L.oy == 0 && L.w == 480 && L.h == 480;
+    bool ganz = L.ganz();
     if (!tannePuffer || !ganz) { tanneMalen(L); return; }
     Leinwand T; T.init(tannePuffer, TANNE_X, TANNE_Y, TANNE_W, TANNE_H);
     if (!tanneFertig) { T.fuellen(C_BG); tanneMalen(T); tanneFertig = true; }
     // Die Seite ist an dieser Stelle noch leer (Grund), also ganze Spalten kopieren
-    for (int x = TANNE_X; x < TANNE_X + TANNE_W; x++) memcpy(L.an(x, TANNE_Y), T.an(x, TANNE_Y), TANNE_H * 2);
+    for (int x = TANNE_X * LW_S; x < (TANNE_X + TANNE_W) * LW_S; x++) memcpy(L.an(x, TANNE_Y * LW_S), T.an(x, TANNE_Y * LW_S), TANNE_H * LW_S * 2);
   }
   // Tanne vorab in den Puffer malen (Eugen 13.12.: das erste Einblenden dauerte am Board sehr lange). Seit 21.12.
   // nicht mehr bei jedem Start, sondern im Hintergrund, sobald die Uhr steht und Weihnachtszeit ist.
@@ -461,7 +464,7 @@ struct Oberflaeche {
   // Weihnachtsmütze nach Eugens Vorlage (Bild in muetze.h), über das obere Drittel des Hauskreises gezogen,
   // schief nach rechts. Darf Beschriftung oder Einheit verdecken.
   void muetze(Leinwand &L) {
-    int x0 = (int)lroundf(AX(304) + MZ_DX), y0 = (int)lroundf(AY(142) + MZ_DY);   // beide Randecken auf dem Kreis
+    int x0 = (int)lroundf(AX(304) * LW_S + MZ_DX), y0 = (int)lroundf(AY(142) * LW_S + MZ_DY);   // beide Randecken auf dem Kreis
     for (int j = 0; j < MZ_H; j++)
       for (int i = 0; i < MZ_W; i++) {
         int d = MZ_DECKUNG[j * MZ_W + i];
@@ -780,17 +783,17 @@ struct Oberflaeche {
       Draht &d = draht[drahtAnz++];
       d = {AX(x0), AY(y0), AX(x1), AY(y1), {c[0], n > 1 ? c[1] : c[0], n > 2 ? c[2] : c[0]}, n, rueck, watt > FLUSS_MINWATT, dicke(watt)};
     };
-    if (!f.ohnePv) neuerDraht(175, 70, 175, 122, f.solar, false, &C_SOLAR, 1);
+    if (!f.ohnePv) neuerDraht(175, 72.5f, 175, 122, f.solar, false, &C_SOLAR, 1);
     // Einspeisung: rückwärts in Quellfarbe, aber nur, was dieser Speicher selbst abgibt. Gibt er nichts ab,
     // stammt sie von einer anderen PV-Anlage: Wert ja, Striche nein (2400 AC+, 18.12.)
-    if (einsp > 2) neuerDraht(72, 142, 125, 142, fminf(einsp, f.home + xRest), true, qn ? q : &C_SOLAR, qn ? qn : 1);
-    else neuerDraht(72, 142, 125, 142, netzW, false, &C_GRID, 1);
-    if (f.hatOff) neuerDraht(144, 248, 66, 248, fabsf(f.offW), f.offW < 0, f.offW < 0 ? &C_SOLAR : &C_BAT, 1);
-    if (f.entladen > 0) neuerDraht(175, 162, 175, 220, f.batW, true, &C_BAT, 1);
-    else if (on) neuerDraht(175, 162, 175, 220, f.batW, false, ohneAkku, on);
-    else neuerDraht(175, 162, 175, 220, f.batW, false, &C_BAT, 1);
-    if (hn) neuerDraht(225, 142, 278, 142, hausW, false, insHaus, hn);
-    else neuerDraht(225, 142, 278, 142, hausW, false, &C_HOME, 1);
+    if (einsp > 2) neuerDraht(74.5f, 142, 125, 142, fminf(einsp, f.home + xRest), true, qn ? q : &C_SOLAR, qn ? qn : 1);
+    else neuerDraht(74.5f, 142, 125, 142, netzW, false, &C_GRID, 1);
+    if (f.hatOff) neuerDraht(144.5f, 248, 64.5f, 248, fabsf(f.offW), f.offW < 0, f.offW < 0 ? &C_SOLAR : &C_BAT, 1);
+    if (f.entladen > 0) neuerDraht(175, 162, 175, 217.5f, f.batW, true, &C_BAT, 1);
+    else if (on) neuerDraht(175, 162, 175, 217.5f, f.batW, false, ohneAkku, on);
+    else neuerDraht(175, 162, 175, 217.5f, f.batW, false, &C_BAT, 1);
+    if (hn) neuerDraht(225, 142, 275.5f, 142, hausW, false, insHaus, hn);
+    else neuerDraht(225, 142, 275.5f, 142, hausW, false, &C_HOME, 1);
     reiter(L);
   }
   static int ziffern(const char *s) { int n = 0; for (; *s; s++) if (*s >= '0' && *s <= '9') n++; return n; }
@@ -821,14 +824,18 @@ struct Oberflaeche {
   // Striche eines Drahtes zum Zeitpunkt ms - dieselbe Uhr wie flussUhr() in der App
   static void striche(Leinwand &L, const Draht &d, uint32_t ms) {
     if (!d.an) return;
+    // Genau an der Kante von Kreis und Karte abschneiden: Die Striche verschwinden dahinter, statt mit ihren runden Enden
+    // auf dem Ring zu liegen (Eugen 22.12.). Den Beschnitt der Reiterleiste danach wiederherstellen.
+    const int b[4] = {L.kx0, L.ky0, L.kx1, L.ky1}; struct Zurueck { Leinwand &L; const int *b; ~Zurueck() { L.kx0 = b[0]; L.ky0 = b[1]; L.kx1 = b[2]; L.ky1 = b[3]; } } zurueck{L, b};
+    auto enger = [](float a, float e, int &k0, int &k1) { int u = (int)ceilf(fminf(a, e) * LW_S - 0.25f), o = (int)floorf(fmaxf(a, e) * LW_S + 0.25f); if (u > k0) k0 = u; if (o < k1) k1 = o; };
+    if (d.y0 == d.y1) enger(d.x0, d.x1, L.kx0, L.kx1); else enger(d.y0, d.y1, L.ky0, L.ky1);
     float len = hypotf(d.x1 - d.x0, d.y1 - d.y0), ux = (d.x1 - d.x0) / len, uy = (d.y1 - d.y0) / len;
     float P = FLUSS_PERIODE * K, S = FLUSS_STRICHLAENGE * K, grund = (ms % FLUSS_DAUERMS) / (float)FLUSS_DAUERMS * P;
     for (int platz = 0; platz < d.anz; platz++) {
       float weg = d.rueck ? -grund : grund;
       float start = fmodf(weg + P * platz / d.anz, P); if (start < 0) start += P;
-      for (float a = start - P; a < len; a += P) {
-        float s0 = fmaxf(a, 0), s1 = fminf(a + S, len);
-        if (s1 < s0) continue;
+      for (float a = start - P; a < len + d.dicke; a += P) {
+        const float s0 = a, s1 = a + S; if (s1 < -d.dicke || s0 > len + d.dicke) continue;
         L.linie(d.x0 + ux * s0, d.y0 + uy * s0, d.x0 + ux * s1, d.y0 + uy * s1, d.dicke, d.farbe[platz]);
       }
     }
