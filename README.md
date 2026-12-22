@@ -14,6 +14,8 @@ Die **Android-App** ist die Begleit-App zum Bau:
   einzeln mit allen Akkumodulen
 - **Vorschau** – derselbe Code wie auf dem Display, mit dem eigenen Speicher
   oder im Demomodus; so siehst du vor dem Bau, was du bekommst
+  (dreimal aufs Logo tippen: Beispielanlage mit zwei Speichern, Smart Meter und Shelly;
+  im Demomodus wechselt ein Tipp aufs Logo die Situation)
 - **Einrichtung** – Sprache, Land und PLZ, Gerätesuche im WLAN, Modulleistung
   und Akkukapazität
 

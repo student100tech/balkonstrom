@@ -189,7 +189,7 @@ struct Lage {
   float shW[SH_MAX] = {NAN, NAN, NAN, NAN};        // Erzeugung an den gewählten Shellys, NAN = antwortet nicht
   int verbinden = 0;                     // 0 nichts, 1 läuft, 2 ok, 3 Fehler
   int build = 0;
-  bool demo = false;                     // Demomodus: feste Werte mit allem gleichzeitig
+  bool demo = false;                     // Demomodus: Beispielanlage aus demo.h
   float zaehler = NAN;                   // Smart Meter, Netzleistung (+ Bezug, − Einspeisung), NAN = keiner
   Verlauf *verlauf = nullptr;
   int verlTage = 1;                      // gespeicherte Tage (mit heute), höchstens TAGE_MAX
@@ -361,7 +361,7 @@ struct Oberflaeche {
     // WLAN-Balken in der Ecke (25 breit, bis x 466), "Stand" links davor
     wlanBalken(L, 466 - 25, yb, rssiStufe(g.wlanRssi), 1, !g.wlanOk);
     L.text(466 - 25 - 8, yb, t, M142, g.demo ? C_SOLAR : offline ? C_WARN : C_MUTED, 2, true);
-    knopf(0, 0, 200, 50, K_LOGO);          // dreimal tippen: Demomodus an/aus   // 20 % kleiner als die Kopfreihe
+    knopf(0, 0, 200, 50, K_LOGO);          // dreimal tippen: Demomodus an/aus; im Demomodus einmal: nächste Situation   // 20 % kleiner als die Kopfreihe
   }
   // Sonne am oberen Rand: halbe Scheibe, Strahlen nach unten, wandert zwischen
   // Auf- und Untergang von links nach rechts. Nachts nicht zu sehen.
@@ -538,7 +538,7 @@ struct Oberflaeche {
 
   // ===================== Fluss =====================
   // ---------- Solareingänge je Speicher (Eugen 20.12.) ----------
-  int spAnz(const Lage &g) const { return g.demo ? 1 : 1 + e->mehrAnz; }
+  int spAnz(const Lage &g) const { return 1 + e->mehrAnz; }
   const Werte &quelle(const Lage &g, int s) const { return spAnz(g) > 1 ? g.einzel[s] : g.w; }
   // Eingänge, die ein Speicher meldet: 0 = technisch keine (AC-Speicher), 4 = noch kein Bericht da
   static bool stummNeu(const Werte &w) { return !w.hat(F_SOC) && !w.hat(F_SOLAR); }
@@ -566,7 +566,7 @@ struct Oberflaeche {
     int n = 0; for (int s = 0; s < spAnz(g); s++) for (int i = 0; i < pvSicht(g, s); i++) n += !pvLeer(g, s, i);
     return n;
   }
-  int shAnz(const Lage &g) const { return g.demo ? 0 : e->shAnz; }
+  int shAnz(const Lage &g) const { return e->shAnz; }
   // Solarleistung an allen gewählten Shellys; schweigende zählen nicht
   float extra(const Lage &g) const { float s = 0; for (int i = 0; i < shAnz(g); i++) if (!isnan(g.shW[i])) s += g.shW[i]; return s; }
   bool shStumm(const Lage &g) const { for (int i = 0; i < shAnz(g); i++) if (isnan(g.shW[i])) return true; return false; }   // ein gewählter Shelly antwortet nicht
@@ -674,7 +674,7 @@ struct Oberflaeche {
       char *rest = strchr(name, ' ');
       if (rest) *rest++ = 0;
       // Mehrere Speicher: statt des Modells ihre Zahl; fehlt einer, steht das vor jedem anderen Hinweis
-      char mz[32]; int soll = g.demo ? 1 : 1 + e->mehrAnz; bool fehlt = soll > 1 && g.spDa < soll;
+      char mz[32]; int soll = 1 + e->mehrAnz; bool fehlt = soll > 1 && g.spDa < soll;
       if (soll > 1) { if (fehlt) snprintf(mz, sizeof mz, T(T_N_VON_M), g.spDa, soll); else snprintf(mz, sizeof mz, T(T_N_SPEICHER), soll); rest = mz; }
       float tpk = tempC(w.pk[P_MAXTEMP]);
       int hinweis = (w.n(F_ISERR) || w.n(F_FAULT) >= SCHWELLE_FAULTLEVELSTOERUNGAB) ? T_DEV_ERR
@@ -809,7 +809,7 @@ struct Oberflaeche {
   int kapazitaet(const Werte &w, const Lage &g) {
     if (e->cap <= 0 || (e->cap == 1920 && w.wh > 0)) return w.wh;
     float alle = 0;
-    if (e->mehrAnz && !g.demo) for (int i = 0; i <= e->mehrAnz; i++) alle += g.einzel[i].wh;
+    if (e->mehrAnz) for (int i = 0; i <= e->mehrAnz; i++) alle += g.einzel[i].wh;
     return alle > 0 && w.wh > 0 ? (int)lroundf(e->cap * w.wh / alle) : e->cap;
   }
   // Bereich, den ein Draht samt Strichen braucht (für das Teil-Neuzeichnen)
@@ -997,7 +997,7 @@ struct Oberflaeche {
   // man im Kreis: Gesamt (je Speicher eine Zeile), dann jedes Gerät.
   void zustand(Leinwand &L, const Lage &g) {
     kopf(L, g);
-    const int anzSp = g.demo ? 1 : 1 + e->mehrAnz;
+    const int anzSp = 1 + e->mehrAnz;
     zustAnz = anzSp > 1 ? 1 + anzSp : 1;
     if (zustNr >= zustAnz || zustNr < 0) zustNr = 0;
     const int sp = anzSp > 1 ? zustNr - 1 : 0;                            // -1 = Gesamt
@@ -1296,7 +1296,7 @@ struct Oberflaeche {
       wertPille(L, bx, py, 0, t, da ? (ok ? C_BAT : C_WARN) : 0, !da && pflicht, !da && !pflicht, knopfArt);
     };
     char name[40]; produktName(e->produkt[0] ? e->produkt : g.w.produkt, name, sizeof name);
-    bool alleDa = e->mehrAnz == 0 || g.demo || g.spDa > e->mehrAnz;
+    bool alleDa = e->mehrAnz == 0 || g.spDa > e->mehrAnz;
     if (e->mehrAnz) { snprintf(name, sizeof name, T(alleDa ? T_N_SPEICHER : T_N_VON_M), alleDa ? 1 + e->mehrAnz : g.spDa, 1 + e->mehrAnz); snprintf(b, sizeof b, "%s", T(T_SPEICHER)); }
     else snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–");
     L.text(24, y + 20, b, R140, C_MUTED);

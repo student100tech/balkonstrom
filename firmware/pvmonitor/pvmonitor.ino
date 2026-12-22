@@ -29,6 +29,7 @@
 #include "esp_ota_ops.h"
 #include "lwip/sockets.h"
 #include "seiten.h"
+#include "demo.h"
 #include "zertifikate.h"
 #include "plz.h"
 
@@ -1111,31 +1112,11 @@ static void startBestaetigen() {
   p.end();
 }
 
-// Demomodus: dreimal auf Logo/PV-Monitor tippen. Ein 800 Pro 2 mit allem
-// gleichzeitig - vier Eingänge, Off-Grid-Dose, Akku entlädt, Heizung an. Die
-// Werte schwanken leicht, damit sich etwas bewegt. Nicht gespeichert, nach
-// einem Neustart ist er aus; der Verlauf bleibt unberührt.
+// Demomodus: dreimal auf Logo/PV-Monitor tippen. Zeigt die Beispielanlage aus demo.h, auch in den Einstellungen;
+// ein einzelner Tipp aufs Logo schaltet zur nächsten Situation. Nicht gespeichert, nach einem Neustart ist er aus;
+// die eigene Anlage und ihr Verlauf bleiben unberührt.
 static volatile bool demoAn = false;
-static bool demoBericht(Werte &w) {
-  float t = millis() / 1000.0f;
-  int p1 = 210 + (int)(18 * sinf(t / 7)), p2 = 180 + (int)(15 * sinf(t / 9 + 1));
-  int p3 = 160 + (int)(12 * sinf(t / 8 + 2)), p4 = 140 + (int)(10 * sinf(t / 11 + 3));
-  int solar = p1 + p2 + p3 + p4, haus = 800, dose = 120 + (int)(8 * sinf(t / 5));
-  int ent = haus + dose - solar; if (ent < 0) ent = 0;
-  static char j[1100];
-  snprintf(j, sizeof j,
-    "{\"sn\":\"DEMO\",\"product\":\"solarFlow800Pro2\",\"properties\":{"
-    "\"solarInputPower\":%d,\"solarPower1\":%d,\"solarPower2\":%d,\"solarPower3\":%d,\"solarPower4\":%d,"
-    "\"outputHomePower\":%d,\"packInputPower\":%d,\"outputPackPower\":0,\"gridInputPower\":0,\"electricLevel\":64,"
-    "\"remainOutTime\":320,\"hyperTmp\":3121,\"BatVolt\":5120,\"acMode\":2,\"inputLimit\":0,\"outputLimit\":800,"
-    "\"socSet\":900,\"minSoc\":150,\"inverseMaxPower\":800,\"chargeMaxLimit\":1200,\"rssi\":-58,\"packNum\":2,"
-    "\"packState\":2,\"faultLevel\":1,\"is_error\":0,\"heatState\":1,\"derateFlag\":0,\"gridOffMode\":1,"
-    "\"gridOffPower\":%d,\"Fanmode\":1,\"Fanspeed\":2},"
-    "\"packData\":[{\"maxTemp\":2891,\"maxVol\":331,\"minVol\":329,\"totalVol\":4965,\"batcur\":65509,\"power\":%d,\"socLevel\":64},"
-    "{\"maxTemp\":2884,\"maxVol\":331,\"minVol\":329,\"totalVol\":4962,\"batcur\":65512,\"power\":%d,\"socLevel\":64}]}",
-    solar, p1, p2, p3, p4, haus, ent, dose, ent / 2, ent - ent / 2);
-  return leseBericht(j, w);
-}
+static Einst demoEin; static int demoSzene = 0; static bool demoGesucht = false;   // nur in loop() benutzt
 static bool ip0() { bool b; sperren(); b = ein.ip[0] != 0; freigeben(); return b; }
 static void pruefTask(void *) {
   updatePruefen();
@@ -1217,9 +1198,7 @@ static void netzTask(void *) {
     char ip[16]; sperren(); snprintf(ip, sizeof ip, "%s", ein.ip); freigeben();
     if (demoAn) {
       if (millis() - letzteAbfrage >= ZENDURE_ABSTAND_S * 1000UL) {
-        letzteAbfrage = millis();
-        static Werte dw;
-        if (demoBericht(dw)) { sperren(); lage.w = dw; lage.spDa = 1; freigeben(); letzteOk = millis(); datenNeu = true; }
+        letzteAbfrage = letzteOk = millis(); datenNeu = true;          // die Werte kommen beim Zeichnen aus demo.h
       }
     } else if (verbunden && ip[0] && millis() - letzteAbfrage >= ZENDURE_ABSTAND_S * 1000UL) {
       letzteAbfrage = millis();
@@ -1524,8 +1503,7 @@ static void lageHolen() {
   zeichenLage.build = FW_BUILD;
   zeichenLage.demo = demoAn;
   // Smart Meter: nur ein frischer Wert zählt (höchstens 15 s alt), sonst wie ohne Zähler
-  zeichenLage.zaehler = demoAn ? 340 + 25 * sinf(millis() / 6000.0f)
-                      : ((ein.zaehler[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < 15000) ? zaehlerW : NAN;
+  zeichenLage.zaehler = ((ein.zaehler[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < 15000) ? zaehlerW : NAN;
   zeichenLage.sonneF = -1;
   float lat, lon;
   if (zeichenLage.uhr && plzOrt(ein.plz, ein.zone, lat, lon)) {
@@ -1554,6 +1532,11 @@ static void lageHolen() {
   zeichenLage.wlanOk = WiFi.status() == WL_CONNECTED;
   zeichenLage.wlanRssi = zeichenLage.wlanOk ? WiFi.RSSI() : 0;
   zeichenLage.verlauf = &verlUI;
+  if (demoAn) {
+    demoGemeinsam(demoEin, ein);
+    demoFuellen(zeichenLage, demoEin, demoSzene, millis(), demoGesucht);
+    if (ui.seite == S_VERLAUF) { zeichenLage.verlTage = TAGE; demoVerlauf(verlUI, zeichenLage.datum, ui.verlTag, ui.verlTag ? SLOTS : zeichenLage.uhr ? (t.tm_hour * 60 + t.tm_min) / 5 : SLOTS); }
+  }
 }
 static void seiteZeichnen() {
   lageHolen();
@@ -1741,7 +1724,7 @@ void loop() {
           // Aufhellung mindestens 120 ms stehen lassen, sonst sieht man sie nicht
           if (gedrueckt && millis() - t0 < 120) delay(120 - (millis() - t0));
           bool warenDa = ui.tabs;
-          sperren(); ui.tippe(tx0, ty0, zeichenLage); freigeben();   // Tippen ändert Einstellungen, die der Netz-Kern liest
+          sperren(); ui.tippe(tx0, ty0, zeichenLage); if (demoAn) demoNachTipp(ui, demoEin, ein, demoGesucht); freigeben();   // Tippen ändert Einstellungen, die der Netz-Kern liest
           if (warenDa && ui.hauptseite()) tabsBis = jetzt + 3000;
         }
       }
@@ -1798,11 +1781,14 @@ void loop() {
       // dreimal innerhalb von 2 s: Demomodus umschalten
       static uint32_t erstes = 0; static int zahl = 0;
       if (millis() - erstes > 2000) { erstes = millis(); zahl = 0; }
+      if (demoAn) { demoSzene = (demoSzene + 1) % DEMO_SZENEN; ui.neu = true; }
       if (++zahl >= 3) {
         zahl = 0; erstes = 0;
+        if (!demoAn) { demoAnlage(demoEin, ein); demoSzene = 0; demoGesucht = false; }
         demoAn = !demoAn;
+        ui.e = demoAn ? &demoEin : &ein; ui.zustNr = 0;
         Serial.printf("Demo: %s\n", demoAn ? "an" : "aus");
-        sperren(); lage.w.leeren(); freigeben(); letzteOk = 0;
+        sperren(); lage.w.leeren(); freigeben(); letzteOk = demoAn ? millis() : 0;
         ui.gehe(S_FLUSS);
       }
     }

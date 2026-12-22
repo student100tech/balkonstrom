@@ -3052,7 +3052,7 @@
         demo = !demo; demoLauf = false;
         store.set('demo', demo ? '1' : ''); lastMeter = null; fails = 0; meterFails = 0;
         setzeDurchlauf(); zeigeDemoWahl(); showMsg('');
-        if (MON) MON.mon_gehe(0);
+        if (MON) { MON.mon_demo(demo ? 1 : 0); MON.mon_gehe(0); }
         toast(t(demo ? 'mon_demo_an' : 'mon_demo_aus'), 2200);
         start();
       }
@@ -3141,7 +3141,8 @@
     const sp = $('pSpeicher'), zl = $('pZaehler');
     $('pSpLbl').textContent = t('p_sp') + (cfg.ip ? ' · ' + spIps().join(', ') : '');
     if (!cfg.ip && !demo) { sp.textContent = t('p_sp_none'); sp.className = 'pill need'; }
-    else { const soll = demo ? 1 : 1 + cfg.mehr.length;
+    else if (demo) { sp.textContent = t('sp_n', 2); sp.className = 'pill ok'; }   // Beispielanlage aus demo.h
+    else { const soll = 1 + cfg.mehr.length;
            sp.textContent = soll > 1 ? (spDa < soll ? t('sp_von', spDa, soll) : t('sp_n', soll)) : last?.product ? prodName(last.product, last) : (cfg.ip || 'Demo');
            sp.className = 'pill ' + (frisch(lastOk) && spDa >= soll ? 'ok' : 'warn'); }
     if (cfg.meterIp || (demo && lastMeter)) { zl.textContent = 'Smart Meter'; zl.className = 'pill ' + (frisch(meterOk) || (demo && lastMeter) ? 'ok' : 'warn'); }

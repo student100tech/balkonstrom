@@ -6,6 +6,7 @@
 //
 //   bash wasm/bauen.sh   →   www/monitor.wasm
 #include "seiten.h"
+#include "demo.h"
 
 #define EXPORT extern "C" __attribute__((visibility("default")))
 
@@ -91,6 +92,17 @@ static void tagWaehlen(const Oberflaeche &ob) {
   g.verlauf = liste[i];
 }
 
+static Einst eDemo; static Lage gDemo; static Verlauf vDemo; static int demoSzene = 0; static bool demoGesucht = false;
+static uint32_t demoMs = 0, demoTakt = 0;
+// Die Lage, die gezeichnet und angetippt wird
+static const Lage &sicht(const Oberflaeche &ob) {
+  if (!g.demo) { tagWaehlen(ob); return g; }
+  demoGemeinsam(eDemo, e); gDemo = g; demoFuellen(gDemo, eDemo, demoSzene, demoMs, demoGesucht);
+  if (ob.seite == S_VERLAUF) demoVerlauf(vDemo, g.datum, ob.verlTag, ob.verlTag || !g.uhr ? SLOTS : (g.hh * 60 + g.mm) / 5);
+  gDemo.verlauf = &vDemo; gDemo.verlTage = TAGE_MAX;
+  return gDemo;
+}
+
 EXPORT void mon_start() {
   tannePuffer = tanneBuf;
   L.init(bild, 0, 0, 480, 480);
@@ -118,7 +130,12 @@ EXPORT void mon_datum(int monat, int tag) { if (g.monat != monat || g.tag != tag
 EXPORT void mon_wlan(int ok, int rssi) { g.wlanOk = ok; g.wlanRssi = rssi; }
 EXPORT void mon_sonne(float f) { g.sonneF = f; }
 EXPORT void mon_zaehler(float w) { g.zaehler = w; basisNeu = true; }   // NAN = keiner
-EXPORT void mon_demo(int d) { g.demo = d; basisNeu = true; }
+// Demomodus: Beispielanlage aus demo.h mit eigenen Einstellungen, wie am Board; die Berichte der App laufen in g weiter
+EXPORT void mon_demo(int d) {
+  if (g.demo == (d != 0)) return;
+  g.demo = d; if (d) { demoAnlage(eDemo, e); demoSzene = 0; demoGesucht = false; }
+  o.e = o2.e = d ? &eDemo : &e; o.zustNr = o2.zustNr = 0; basisNeu = true;
+}
 EXPORT void mon_sprache(int s) { sprache = e.sprache = s; basisNeu = true; }
 EXPORT void mon_einst(int p0, int p1, int p2, int p3, int cap, int zone, int gesetzt) {
   e.peaks[0] = p0; e.peaks[1] = p1; e.peaks[2] = p2; e.peaks[3] = p3; e.cap = cap; e.zone = zone;
@@ -207,7 +224,8 @@ EXPORT void mon_tabs_aus() { if (o.tabs) { o.tabs = false; basisNeu = true; } }
 EXPORT int mon_tippe(int x, int y) {
   bool direkt = !(o.hauptseite() && !o.tabs) || o.treffer(x, y) >= 0;
   if (!direkt) { o.tabs = true; basisNeu = true; return 0; }
-  o.wuensche = 0; o.tippe(x, y, g);
+  o.wuensche = 0; o.tippe(x, y, g.demo ? sicht(o) : g);
+  if (g.demo) { demoNachTipp(o, eDemo, e, demoGesucht); if (o.wuensche & W_LOGO) demoSzene = (demoSzene + 1) % DEMO_SZENEN; }
   basisNeu = true;
   int w = (int)o.wuensche; o.wuensche = 0; return w;
 }
@@ -216,12 +234,12 @@ EXPORT int mon_tippe(int x, int y) {
 static bool seite2Erlaubt(Seite s) { return s == S_FLUSS || s == S_ZUSTAND || s == S_VERLAUF; }
 EXPORT uint32_t *mon_bild2(uint32_t ms) {
   if (!seite2Erlaubt(o2.seite)) o2.gehe(S_ZUSTAND);
-  tagWaehlen(o2);
+  demoMs = ms;
   o2.ohneKopf = o2.seite == S_FLUSS;
-  o2.zeichne(L2, g);
+  o2.zeichne(L2, sicht(o2));
   if (o2.seite == S_FLUSS) {
     if (o2.tabs) L2.beschnitt(0, 0, 480, 400);
-    if (g.alterS <= 10) for (int i = 0; i < o2.drahtAnz; i++) Oberflaeche::striche(L2, o2.draht[i], ms);
+    if (g.demo || g.alterS <= 10) for (int i = 0; i < o2.drahtAnz; i++) Oberflaeche::striche(L2, o2.draht[i], ms);
     L2.beschnitt(0, 0, 480, 480);
   }
   // Fluss: Inhalt beginnt oben (Solar), also nicht hochschieben, nur die Kopfzeile weglassen; die anderen Seiten rücken hoch
@@ -232,7 +250,7 @@ EXPORT void mon_tippe2(int x, int y) {          // wie links: ins Leere blendet 
   const Seite vorher = o2.seite;
   bool direkt = !(o2.hauptseite() && !o2.tabs) || o2.treffer(x, y) >= 0;
   if (!direkt) { o2.tabs = true; return; }
-  o2.wuensche = 0; o2.tippe(x, y, g); o2.wuensche = 0;
+  o2.wuensche = 0; o2.tippe(x, y, g.demo ? sicht(o2) : g); o2.wuensche = 0;
   if (!seite2Erlaubt(o2.seite)) o2.gehe(vorher);
 }
 EXPORT int mon_seite2() { return o2.seite; }
@@ -243,9 +261,10 @@ EXPORT int mon_knopf(int x, int y) { return o.treffer(x, y) >= 0; }
 
 // Ein Bild: Seite (nur wenn nötig) neu, dann die laufenden Striche zur Zeit ms.
 EXPORT uint32_t *mon_bild(uint32_t ms) {
+  demoMs = ms;
+  if (g.demo && ms / 3000 != demoTakt) { demoTakt = ms / 3000; basisNeu = true; }   // neue Werte alle 3 s, wie am Board
   if (basisNeu || o.neu) {
-    tagWaehlen(o);
-    o.zeichne(L, g); memcpy(basis, bild, sizeof bild); basisNeu = false; o.neu = false;
+    o.zeichne(L, sicht(o)); memcpy(basis, bild, sizeof bild); basisNeu = false; o.neu = false;
   } else memcpy(bild, basis, sizeof bild);
   if (o.suchAnim) {                                   // Suchpunkte wie am Board
     L.flaeche(Oberflaeche::PKT_X, Oberflaeche::PKT_Y, Oberflaeche::PKT_W, Oberflaeche::PKT_H, C_BG);
@@ -253,8 +272,8 @@ EXPORT uint32_t *mon_bild(uint32_t ms) {
   }
   if (o.seite == S_FLUSS) {
     if (o.tabs) L.beschnitt(0, 0, 480, 400);          // wie am Board: nicht über die Reiterleiste
-    if (g.alterS <= 10) for (int i = 0; i < o.drahtAnz; i++) Oberflaeche::striche(L, o.draht[i], ms);   // offline: keine laufenden Striche
-    if (o.weihnacht == 1 && Oberflaeche::weihnachtszeit(g) && g.w.da) Oberflaeche::funkeln(L, ms, o.sternX, o.sternY);   // Stern und Lichter wie am Board
+    if (g.demo || g.alterS <= 10) for (int i = 0; i < o.drahtAnz; i++) Oberflaeche::striche(L, o.draht[i], ms);   // offline: keine laufenden Striche
+    if (o.weihnacht == 1 && Oberflaeche::weihnachtszeit(g) && (g.demo || g.w.da)) Oberflaeche::funkeln(L, ms, o.sternX, o.sternY);   // Stern und Lichter wie am Board
     L.beschnitt(0, 0, 480, 480);
   }
   for (int y = 0; y < 480; y++) for (int x = 0; x < 480; x++) {
