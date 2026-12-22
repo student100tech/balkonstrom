@@ -2013,7 +2013,9 @@
       store.set('gesetzt', String((Number(store.get('gesetzt', '0')) || 0) & ~0x10));
     spDa = neu.length;
   }
-  const capHand = () => !!(Number(store.get('gesetzt', '0')) & 0x10);   // Akku-Größe selbst eingetragen
+  // Akku-Größe selbst eingetragen. 1920 zählt nicht: Bis 3.18 machte „Einrichtung wiederholen“ aus der erkannten Größe die Vorgabe
+  // 1920 und merkte sie als eingetragen (André, 22.12.: zwei AB2000 mit je 0,96 kWh). Bei einem AB2000 kommt sie ohnehin heraus.
+  const capHand = () => !!(Number(store.get('gesetzt', '0')) & 0x10) && cfg.cap !== 1920;
   // Größe eines Akkumoduls in Wh, gleich packWh() in daten.h – dort steht, woher die Zuordnung stammt
   function packWh(x, produkt){
     const sn = String(x.sn || '');
@@ -2361,7 +2363,7 @@
     if (wh > 0 && wh !== cfg.cap && (demo ? !store.get('cap', '') : alleDa && !capHand())) {
       cfg.cap = wh;
       if (wizOffen && wizStufe === 3 && !$('wzCap').dataset.hand) $('wzCap').value = cfg.cap;
-      if (!demo) store.set('cap', cfg.cap);
+      if (!demo) { store.set('cap', cfg.cap); store.set('gesetzt', String(gesBits() & ~0x10)); }
       monEinst();
       if ($('inCap')) $('inCap').value = cfg.cap;
     }
@@ -3158,7 +3160,7 @@
   // Sprache, Darstellung und Schriftgroesse wirken ohnehin schon sofort.
   // Die Felder der (meist geschlossenen) Einstellungen auf den aktuellen Stand bringen, bevor andere Stellen
   // uebernehmen() aufrufen. Sonst löschte das leere Feld den eben gefundenen Smart Meter (Fehler 7.12.–17.12.).
-  const felderAktuell = () => { $('inIp').value = cfg.ip; $('inMeterIp').value = cfg.meterIp; $('inInt').value = cfg.interval; };
+  const felderAktuell = () => { $('inIp').value = cfg.ip; $('inMeterIp').value = cfg.meterIp; $('inCap').value = cfg.cap; $('inInt').value = cfg.interval; };
   function uebernehmen(){
     const alteIp = cfg.ip, altesIntervall = cfg.interval;
     // Nur Adresse oder Name zulassen (kein Pfad, keine Zeichen fuer HTML) – Pruefung 6.12.
@@ -3172,7 +3174,7 @@
     $('inMeterIp').value = cfg.meterIp;
     if (istSolarSh({ ip: cfg.meterIp })) { cfg.sh = cfg.sh.filter(s => s.ip !== cfg.meterIp); shMerken(); }   // Smart Meter oder Solarquelle, nicht beides
     const altCap = cfg.cap, altPeaks = cfg.peaks.slice();
-    cfg.cap = Math.min(100000, Math.max(100, Number($('inCap').value) || 1920));
+    cfg.cap = Math.min(100000, Math.max(100, Number($('inCap').value) || cfg.cap || 1920));
     cfg.peaks = cfg.peaks.map((alt, i) => {
       const roh = Number($('inPeak' + i).value);
       return roh > 0 ? Math.min(2000, Math.round(roh)) : alt;

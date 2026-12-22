@@ -792,8 +792,12 @@ struct Oberflaeche {
   }
   // Größe in Wh. Eingetragen ist die ganze Anlage: ein einzelner Speicher (oder der Rest, wenn einer
   // nicht antwortet) bekommt seinen Anteil. Ohne Eintrag aus den erkannten Akkumodulen.
+  // 1920 gilt nicht als eingetragen: Die App bis 3.18 hat diesen Wert beim Wiederholen der Einrichtung fälschlich gesetzt
+  // und beim Flashen mitgegeben (André, 22.12.). Bei einem einzelnen AB2000 ergeben die Module dasselbe.
+  bool capFest(const Lage &g) const { return e->cap > 0 && !(e->cap == 1920 && g.w.wh > 0); }
+  int capWert(const Lage &g) { return capFest(g) ? e->cap : kapazitaet(g.w, g); }
   int kapazitaet(const Werte &w, const Lage &g) {
-    if (e->cap <= 0) return w.wh;
+    if (e->cap <= 0 || (e->cap == 1920 && w.wh > 0)) return w.wh;
     float alle = 0;
     if (e->mehrAnz && !g.demo) for (int i = 0; i <= e->mehrAnz; i++) alle += g.einzel[i].wh;
     return alle > 0 && w.wh > 0 ? (int)lroundf(e->cap * w.wh / alle) : e->cap;
@@ -905,7 +909,7 @@ struct Oberflaeche {
     const Pack &p = w.pack[nr]; Zeile z[9]; int n = 0; char t[24];
     const float x0 = 12, bw = (456 - 12) / 2.0f;
     const char *eL = sprache == 1 ? "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87" : "kWh", *eR = sprache == 1 ? "\xD0\xBC\xD0\x92" : "mV";
-    float wh = p.wh; if (e->cap > 0 && w.wh > 0) wh = kapazitaet(w, g) * (float)p.wh / w.wh;
+    float wh = p.wh; if (capFest(g) && w.wh > 0) wh = kapazitaet(w, g) * (float)p.wh / w.wh;
     fmtKomma(t, sizeof t, wh / 1000, 2);
     auto strich = [&](int i, float v) { if (isnan(v)) snprintf(z[i].v, 24, "–"); return !isnan(v); };
     // Links der Akku als Ganzes, rechts seine Zellen (Eugen 19.12.)
@@ -1479,8 +1483,8 @@ struct Oberflaeche {
       float w2 = (bw - 24 - 12) / 2;
       wertPille(L, x0 + 12, y + 50, w2 + 20, b, wp ? (alle ? C_BAT : C_SOLAR) : 0, false, !wp, K_MODULE);
       L.text(x0 + bw - 12 - (w2 - 20), y + (pillen ? 44 : 46), T(T_AKKU_WH), R130, C_MUTED);
-      snprintf(b, sizeof b, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w, g));
-      wertPille(L, x0 + bw - 12 - (w2 - 20), y + 50, w2 - 20, b, e->cap > 0 ? C_BAT : C_SOLAR, false, false, K_FELD, 4);
+      snprintf(b, sizeof b, "%d", capWert(g));
+      wertPille(L, x0 + bw - 12 - (w2 - 20), y + 50, w2 - 20, b, capFest(g) ? C_BAT : C_SOLAR, false, false, K_FELD, 4);
       return;
     }
     int z = pvZahl(g.w), n = pvAlle(g) ? (z > 4 ? 4 : z) : 0;
@@ -1490,9 +1494,9 @@ struct Oberflaeche {
     for (int i = 0; i <= n; i++) {
       float x = x0 + 12 + i * (fw + 8);
       if (i < n) { snprintf(b, sizeof b, T(T_MP_PV), i + 1); L.text(x, y + (pillen ? 44 : 46), b, R130, C_MUTED); snprintf(b, sizeof b, "%d", e->peaks[i]); }   // Einheit je Eingang (Eugen 6.12.)
-      else { L.text(x, y + (pillen ? 44 : 46), T(T_AKKU_WH), R130, C_MUTED); snprintf(b, sizeof b, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w, g)); }
+      else { L.text(x, y + (pillen ? 44 : 46), T(T_AKKU_WH), R130, C_MUTED); snprintf(b, sizeof b, "%d", capWert(g)); }
       // grün = eingetragen bzw. aus der App, gelb = Vorgabe der Firmware (Eugen 14.12.)
-      bool ges = i < n ? (e->gesetzt >> i) & 1 : e->cap > 0;
+      bool ges = i < n ? (e->gesetzt >> i) & 1 : capFest(g);
       if (pillen) wertPille(L, x, y + 50, fw, b, ges ? C_BAT : C_SOLAR, false, false, K_FELD, i < n ? i : 4);
       else feld(L, x, y + 52, fw, b, K_FELD, i < n ? i : 4, false);
     }
@@ -2071,7 +2075,7 @@ struct Oberflaeche {
     zahlSp = feldNr / 16; feldNr %= 16; zahlFeld = feldNr;       // Modulleistung: 16 × Speicher + Eingang
     zahlZurueck = seite == S_START || seite == S_ANLAGE || seite == S_MODULE ? seite : S_EINST;
     if (feldNr < 4) snprintf(eingabe, sizeof eingabe, "%d", e->wp(zahlSp)[feldNr]);
-    else if (feldNr == 4) snprintf(eingabe, sizeof eingabe, "%d", e->cap > 0 ? e->cap : kapazitaet(g.w, g));
+    else if (feldNr == 4) snprintf(eingabe, sizeof eingabe, "%d", capWert(g));
     else if (feldNr == 6) snprintf(eingabe, sizeof eingabe, "%s", e->plz);
     else snprintf(eingabe, sizeof eingabe, "%s", e->ip);
     gehe(S_ZAHL);

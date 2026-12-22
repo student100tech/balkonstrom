@@ -1229,7 +1229,7 @@ static void netzTask(void *) {
       static uint32_t szeit[SP_MAX] = {}, sversuch[SP_MAX] = {}; static int sfehler[SP_MAX] = {};
       char jetztIp[SP_MAX][16] = {}; int soll; float cap;
       sperren();
-      soll = 1 + ein.mehrAnz; cap = ein.cap;
+      soll = 1 + ein.mehrAnz; cap = ein.cap == 1920 ? 0 : ein.cap;   // 1920 = nicht eingetragen, siehe capFest()
       for (int i = 0; i < soll; i++) { snprintf(jetztIp[i], 16, "%s", i ? ein.mehr[i - 1].ip : ein.ip); snprintf(shost[i], sizeof shost[i], "%s", i ? ein.mehr[i - 1].host : ein.host); }
       freigeben();
       bool frisch = false;
