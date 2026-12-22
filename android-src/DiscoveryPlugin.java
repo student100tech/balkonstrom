@@ -549,6 +549,9 @@ public class DiscoveryPlugin extends Plugin {
             for (Network n : cm.getAllNetworks()) {
                 NetworkCapabilities nc = cm.getNetworkCapabilities(n);
                 if (nc == null || !nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) continue;
+                // Ein VPN (auch Werbeblocker auf dem Handy) meldet sich zusaetzlich als WLAN, hat aber ein eigenes, leeres Netz.
+                // Epicuros, 22.12.: abgesucht wurde 192.0.2.0/24 statt 192.168.1.0/24, der Speicher fehlte deshalb immer.
+                if (nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue;
                 LinkProperties lp = cm.getLinkProperties(n);
                 if (lp == null) continue;
                 for (LinkAddress la : lp.getLinkAddresses()) {
