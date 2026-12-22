@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hängt neue Zeichen an die vorhandenen Schriften in schriften.h an, ohne die
+"""Hängt neue Zeichen an die vorhandenen Schriften in tools/schriften_roh.h an (danach tools/schriften_packen.py), ohne die
 bestehenden Glyphen neu zu zeichnen (ein komplettes Neu-Erzeugen aus einer
 anderen Manrope-Fassung verschiebt die vorhandenen Glyphen leicht).
 
@@ -9,7 +9,7 @@ Aufruf: python3 tools/schriften_ergaenzen.py <Ordner mit Manrope-*.ttf> <Zeichen
 import sys, re, pathlib, importlib.util
 from PIL import ImageFont
 HIER = pathlib.Path(__file__).resolve().parent
-ZIEL = HIER.parent / 'firmware' / 'pvmonitor' / 'schriften.h'
+ZIEL = pathlib.Path(__file__).resolve().parent / 'schriften_roh.h'   # danach: python3 tools/schriften_packen.py
 ORDNER = pathlib.Path(sys.argv[1]); NEU = sys.argv[2]; ROB = sys.argv[3] if len(sys.argv) > 3 else None
 # SCHRIFTEN/STAERKE/glyphe aus schriften.py übernehmen, ohne main() auszuführen
 quelle = (HIER / 'schriften.py').read_text(encoding='utf-8').replace('\nmain()\n', '\n')

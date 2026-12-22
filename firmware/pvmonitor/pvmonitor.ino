@@ -196,7 +196,6 @@ static uint32_t holeAnfragen() {
 static volatile uint32_t letzteOk = 0;  // millis() des letzten guten Berichts, 0 = nie
 static volatile bool datenNeu = false, listeNeu = false;
 static volatile int verbindErgebnis = 0;    // 0 nichts, 2 ok, 3 Fehler
-static volatile bool sucheFertig = false;
 
 static uint16_t *fb = nullptr, *basisBuf = nullptr, *arbeitBuf = nullptr, *teilBuf = nullptr;
 // Zwei Leinwände: "basis" ist das, was gerade zu sehen ist (Grund für die
@@ -209,6 +208,9 @@ static bool lageGerade = false;      // Board gerade in fertiger Halterung (sons
 static bool ersterAufbau = true;      // beim ersten Bild alles kopieren   // fb und basis: Striche-Task gegen Seitenwechsel
 static const int TEIL_PX = 12288;   // Striche, Suchring und Weihnachts-Funkeln (13.12.: 8192 -> 12288)
 
+// Eigene Sperre für die Tagesdateien: Schreiben in den Flash dauert, darauf soll die Oberfläche nicht warten (21.12.).
+// Reihenfolge immer dateiSperre vor sperre, nie umgekehrt.
+static SemaphoreHandle_t dateiSperre;
 static void sperren() { xSemaphoreTake(sperre, portMAX_DELAY); }
 static void freigeben() { xSemaphoreGive(sperre); }
 
@@ -321,7 +323,7 @@ static bool konfigAnwenden(const char *z) {
 }
 static void einstSichern();
 static void konfigEmpfangen(uint32_t ms) {
-  static char zeile[1000]; size_t n = 0; uint32_t bytes = 0;
+  static char zeile[1600]; size_t n = 0; uint32_t bytes = 0;
   while (Serial.available()) Serial.read();   // Reste aus dem Start verwerfen
   // Die App wartet auf dieses Zeichen und schickt ihre Zeile erst danach -
   // vorher lief der Empfangspuffer während des Starts über (Eugen 11.12.).
@@ -399,6 +401,7 @@ static const int TAGE = TAGE_MAX;               // ein Monat (Eugen 21.12., vorh
 static const int TAGE_PUF = TAGE + 16;           // Liste aller Tagesdateien, mit Luft für Reste
 static void tagPfad(char *b, int n, uint32_t tag) { snprintf(b, n, "/v%08lu.bin", (unsigned long)tag); }
 // Gespeicherte Tage, neuester zuerst
+static volatile bool tageNeu = true;            // Tagesdateien geändert: die Anzeige liest ihre Liste neu
 static int tageListe(uint32_t *t, int max) {
   int n = 0;
   if (!fsOk) return 0;
@@ -461,19 +464,20 @@ static void verlaufLaden() {
   prefs.end();
   if (fsOk && !ausDatei && verl.tag) verlaufSichern();
 }
-static void verlaufSichern() {
-  if (!verl.tag) return;
+// Schreibt eine Kopie des Verlaufs, ohne die Sperre der Oberfläche; der Aufrufer hält dateiSperre.
+static void verlaufSchreiben(const Verlauf &v) {
+  if (!v.tag) return;
   if (!fsOk) {                                   // Notlösung ohne Dateibereich
     Preferences prefs; prefs.begin("verlauf", false);
-    prefs.putBytes("tag", &verl, sizeof(Verlauf)); prefs.end();
+    prefs.putBytes("tag", &v, sizeof(Verlauf)); prefs.end();
     return;
   }
   // erst in eine Hilfsdatei, dann umbenennen - ein Stromausfall mitten im
   // Schreiben lässt so den alten Stand stehen
-  char p[24]; tagPfad(p, sizeof p, verl.tag);
+  char p[24]; tagPfad(p, sizeof p, v.tag);
   File f = LittleFS.open("/neu.tmp", "w");
   if (!f) return;
-  bool ok = f.write((const uint8_t *)&verl, sizeof(Verlauf)) == sizeof(Verlauf);
+  bool ok = f.write((const uint8_t *)&v, sizeof(Verlauf)) == sizeof(Verlauf);
   f.close();
   if (!ok) return;
   // LittleFS ersetzt beim Umbenennen eine vorhandene Datei in einem Schritt -
@@ -482,6 +486,14 @@ static void verlaufSichern() {
   // Ältere als die TAGE neuesten löschen
   uint32_t t[TAGE_PUF]; int n = tageListe(t, TAGE_PUF);
   for (int i = TAGE; i < n; i++) { tagPfad(p, sizeof p, t[i]); LittleFS.remove(p); }
+  tageNeu = true;
+}
+static Verlauf verlKopie;                // Abzug zum Schreiben, nur unter dateiSperre
+static void verlaufSichern() {
+  xSemaphoreTake(dateiSperre, portMAX_DELAY);
+  sperren(); verlKopie = verl; freigeben();
+  verlaufSchreiben(verlKopie);
+  xSemaphoreGive(dateiSperre);
 }
 // Letzte Vollladung je Akkumodul (NVS "voll", ein fester Block)
 static VollListe vollListe; static bool vollNeu = false;   // vollNeu: erster Start mit dieser Funktion
@@ -514,15 +526,21 @@ static void verlaufBuchen(const Werte &w, float z, float extra) {
   if (t.tm_year < 124) return;                       // Uhr noch nicht gestellt
   uint32_t tag = (t.tm_year + 1900) * 10000 + (t.tm_mon + 1) * 100 + t.tm_mday;
   uint32_t ms = millis();
+  // Nur dieser Task bucht. Unter der Sperre wird bloß kopiert; geschrieben wird danach, damit Touch und Anzeige weiterlaufen.
+  bool gestern = false, sichern = ms - letzteSicherung > 15UL * 60 * 1000;
+  sperren(); bool wechsel = verl.tag != tag; freigeben();
+  if (wechsel || sichern) xSemaphoreTake(dateiSperre, portMAX_DELAY);
   sperren();
-  if (verl.tag != tag) {
-    if (verl.tag) { verlaufSichern(); sonneLernen(verl); }   // gestern festhalten und daraus lernen
+  if (wechsel) {
+    if (verl.tag) { verlKopie = verl; gestern = true; }
     verl.leeren(tag); buchung.neu();
   }
   buchung.buche(verl, t.tm_hour, t.tm_min, ms, w, z, extra);
-  bool sichern = ms - letzteSicherung > 15UL * 60 * 1000;
+  if (sichern && !gestern) verlKopie = verl;
   freigeben();
-  if (sichern) { letzteSicherung = ms; sperren(); verlaufSichern(); freigeben(); }
+  if (gestern) { verlaufSchreiben(verlKopie); sonneLernen(verlKopie); }   // gestern festhalten und daraus lernen
+  else if (sichern) { verlaufSchreiben(verlKopie); letzteSicherung = ms; }
+  if (wechsel || sichern) xSemaphoreGive(dateiSperre);
 }
 
 // =====================================================================
@@ -596,11 +614,11 @@ struct Kappe : public Stream {
   }
   int available() override { return 0; } int read() override { return -1; } int peek() override { return -1; } void flush() override {}
 };
-static bool holeText(HTTPClient &http, String &b) {
+static bool holeText(HTTPClient &http, String &b, int max = 16384) {
   int len = http.getSize();
-  if (len > 16384) return false;
+  if (len > max) return false;
   b.reserve(len > 0 ? len + 1 : 4096);
-  Kappe k(b, 16384);
+  Kappe k(b, max);
   return http.writeToStream(&k) > 0;
 }
 
@@ -764,7 +782,7 @@ static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs) {  
   return -1;
 }
 // Gewählten Shelly abfragen. Schweigt er, nur alle 15 s wieder fragen, damit der Speicher nicht warten muss.
-static float shellyW[SH_MAX] = {NAN, NAN}; static uint32_t shellyZeit[SH_MAX] = {};
+static float shellyW[SH_MAX] = {NAN, NAN, NAN, NAN}; static uint32_t shellyZeit[SH_MAX] = {};
 static void holeShelly(int nr, const char *ip) {
   static char fuer[SH_MAX][16] = {}; static int pfad[SH_MAX], fehler[SH_MAX] = {}; static uint32_t wann[SH_MAX] = {};
   if (strcmp(fuer[nr], ip)) { snprintf(fuer[nr], sizeof fuer[nr], "%s", ip); pfad[nr] = -1; fehler[nr] = 0; shellyZeit[nr] = 0; }
@@ -911,7 +929,7 @@ static void sucheSpeicher() {
   for (int i = 0; i < sanz; i++) lage.shfunde[i] = sf[i]; lage.shfundAnz = sanz;
   lage.sucheMdns = n; lage.suchePort = k; lage.sucheAntwort = antworten;
   freigeben();
-  sucheFertig = true; listeNeu = true;
+  listeNeu = true;
   Serial.printf("Suche: %d Speicher gefunden\n", anz);
 }
 
@@ -924,7 +942,7 @@ static void sucheSpeicher() {
 // und NVS bleiben unberührt - WLAN, Speicher und Verlauf überleben.
 // Verbindung nur mit geprüftem Zertifikat (zertifikate.h), Quelle fest
 // eingetragen.
-static const char *UPD_LISTE = "https://api.github.com/repos/student100tech/balkonstrom/releases?per_page=20";
+static const char *UPD_LISTE = "https://api.github.com/repos/student100tech/balkonstrom/releases?per_page=20&page=%d";
 static const char *UPD_QUELLE = "https://github.com/student100tech/balkonstrom/releases/download/fw-%d/PV-Monitor_Update_Build-%d.bin";
 
 static void updStatus(int st, const char *fehler = nullptr) {
@@ -941,27 +959,31 @@ static void updatePruefen() {
   WiFiClientSecure cl; cl.setCACert(GITHUB_WURZELN);
   HTTPClient http; http.setConnectTimeout(8000); http.setTimeout(12000);
   int neuestes = 0; bool ok = false;
-  if (http.begin(cl, UPD_LISTE)) {
+  // Zwischen zwei Firmwares können viele App-Freigaben liegen: weiterblättern, bis eine Firmware auftaucht (21.12.)
+  for (int seite = 1; seite <= 5 && !ok; seite++) {
+    char url[128]; snprintf(url, sizeof url, UPD_LISTE, seite);
+    if (!http.begin(cl, url)) break;
     http.setUserAgent("PV-Monitor");
     http.addHeader("Accept", "application/vnd.github+json");
     int code = http.GET();
-    if (code == 200) {
-      String t = http.getString();
-      // Statt das ganze JSON zu zerlegen: nach den Dateinamen suchen
-      const char *m = "PV-Monitor_Update_Build-";
-      int i = 0;
-      while ((i = t.indexOf(m, i)) >= 0) {
-        i += strlen(m);
-        int n = atoi(t.c_str() + i);
-        if (n > neuestes) neuestes = n;
-      }
-      // Leere oder abgeschnittene Antwort (kommt vor) ergab früher 0 = "kein
-      // Update" - die gelbe Pille sprang kurz auf grün. Ohne Fund: Fehlschlag,
-      // der alte Stand bleibt.
-      ok = neuestes > 0;
-      if (!ok) Serial.printf("Update: Antwort ohne Firmware (%u Byte)\n", (unsigned)t.length());
-    } else Serial.printf("Update: GitHub antwortet %d\n", code);
+    if (code != 200) { Serial.printf("Update: GitHub antwortet %d\n", code); http.end(); break; }
+    String t = http.getString();
     http.end();
+    // Statt das ganze JSON zu zerlegen: nach den Dateinamen suchen
+    const char *m = "PV-Monitor_Update_Build-";
+    int i = 0;
+    while ((i = t.indexOf(m, i)) >= 0) {
+      i += strlen(m);
+      int n = atoi(t.c_str() + i);
+      if (n > neuestes) neuestes = n;
+    }
+    // Leere oder abgeschnittene Antwort (kommt vor) ergab früher 0 = "kein Update" - die gelbe Pille sprang kurz
+    // auf grün. Ohne Fund: Fehlschlag, der alte Stand bleibt.
+    ok = neuestes > 0;
+    if (!ok) {
+      Serial.printf("Update: Seite %d ohne Firmware (%u Byte)\n", seite, (unsigned)t.length());
+      if (t.indexOf("\"tag_name\"") < 0) break;            // keine Freigaben mehr
+    }
   }
   sperren(); lage.updGeprueft = ok; if (ok) { lage.updBuild = neuestes; lage.updZeit = time(nullptr); if (neuestes <= FW_BUILD) lage.neuAnz = lage.neuMehr = 0; } freigeben();
   updStatus(ok ? 0 : 4, ok ? nullptr : "GitHub nicht erreichbar");
@@ -977,7 +999,7 @@ static void neuerungenLaden(int neuestes) {
   HTTPClient http; http.setConnectTimeout(8000); http.setTimeout(12000);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
   String t;
-  bool ok = http.begin(cl, url) && http.GET() == 200 && holeText(http, t);
+  bool ok = http.begin(cl, url) && http.GET() == 200 && holeText(http, t, 65536);   // wächst mit jeder Firmware (21.12.: über 16 KB kam nichts mehr)
   http.end();
   if (!ok) { Serial.println("Update: keine Neuerungsliste"); return; }
   int anz = 0, mehr = 0, nr[Lage::NEU_MAX] = {}; static char tx[Lage::NEU_MAX][5][Lage::NEU_LEN];
@@ -1050,7 +1072,7 @@ static void updateLaden() {
   if (fehler) { Serial.printf("Update: %s\n", fehler); updStatus(4, fehler); return; }
   Serial.printf("Update: Build %d geschrieben, Neustart\n", n);
   { Preferences p; p.begin("ota", false); p.putInt("neu", 1); p.putInt("versuch", 0); p.end(); }
-  sperren(); verlaufSichern(); freigeben();
+  verlaufSichern();
   updStatus(3);
   delay(1500);
   ESP.restart();
@@ -1111,12 +1133,15 @@ static void pruefTask(void *) {
   pruefLaeuft = false;
   vTaskDelete(nullptr);
 }
-static void netzTask(void *) {
+// Läuft schon in setup(), während der PV-Monitor auf Einstellungen über USB wartet (21.12.: vorher erst danach, 4 s später)
+static void wlanStarten() {
   WiFi.mode(WIFI_STA);
   WiFi.persistent(false);
   WiFi.setAutoReconnect(true);
   WiFi.setHostname("PV-Monitor");
   if (ein.ssid[0]) { Serial.println("WLAN: verbinde"); WiFi.begin(ein.ssid, ein.pass); }
+}
+static void netzTask(void *) {
   bool warVerbunden = false, zeitAngestossen = false, zeitGemeldet = false;
   uint32_t letzteAbfrage = 0; bool ersteAntwort = true;
   for (;;) {
@@ -1174,7 +1199,7 @@ static void netzTask(void *) {
       else {
         if (!sucheSeit) sucheSeit = millis();
         if (millis() - sucheSeit < 25000) anfrage(A_SUCHE);
-        else { sucheSeit = 0; sperren(); lage.sucheLaeuft = false; lage.fundAnz = 0; freigeben(); sucheFertig = true; listeNeu = true; }
+        else { sucheSeit = 0; sperren(); lage.sucheLaeuft = false; lage.fundAnz = 0; freigeben(); listeNeu = true; }
       }
     }
 
@@ -1462,7 +1487,10 @@ static void lageHolen() {
   freigeben();
   if (ui.seite == S_VERLAUF) {
     // Tage zählen: Dateien plus heute (heute liegt evtl. noch nicht als Datei vor)
-    uint32_t t[TAGE_PUF]; int n = tageListe(t, TAGE_PUF), k = 0; uint32_t liste[TAGE]; 
+    // Die Dateiliste nur neu lesen, wenn sich etwas geändert hat (21.12.: vorher bei jedem Zeichnen bis zu 31 Dateien)
+    static uint32_t t[TAGE_PUF]; static int n = 0;
+    if (tageNeu) { tageNeu = false; n = tageListe(t, TAGE_PUF); }
+    int k = 0; uint32_t liste[TAGE];
     if (heuteTag) liste[k++] = heuteTag;
     for (int i = 0; i < n && k < TAGE; i++) if (t[i] != heuteTag) liste[k++] = t[i];
     zeichenLage.verlTage = k ? k : 1;
@@ -1542,6 +1570,14 @@ static void seiteZeichnen() {
   mMax(mZeichnen, t1 - t0); mMax(mSperre, micros() - t1); mMax(mBloecke, bl); mSeiten++;
 }
 
+// Weihnachtstanne im Hintergrund malen; die Seite zeichnet sie erst, wenn sie fertig ist
+static volatile bool tanneDa = false;
+static void tanneTask(void *) {
+  uint32_t t0 = millis(); ui.tanneVorbereiten();
+  Serial.printf("Tanne vorbereitet in %lu ms\n", (unsigned long)(millis() - t0));
+  tanneMalt = false; tanneDa = true;
+  vTaskDelete(nullptr);
+}
 static void stricheTask(void *) {
   for (;;) {
     // Takt 33 ms, aber nach der Arbeit mindestens genauso lange Pause wie die Arbeit gedauert hat (wenigstens
@@ -1576,7 +1612,7 @@ void setup() {
   delay(200);
   { char fw[20]; fwName(fw, sizeof fw, FW_BUILD); Serial.printf("\nPV-Monitor Firmware %s\n", fw); }
   startPruefen();
-  sperre = xSemaphoreCreateMutex();
+  sperre = xSemaphoreCreateMutex(); dateiSperre = xSemaphoreCreateMutex();
 
   ledcSetup(0, 5000, 12); ledcAttachPin(PIN_LICHT, 0); ledcWrite(0, 0);   // 12 Bit: feine Stufen auch ganz unten
   // 12 statt 16 MHz Pixeltakt (rund 42 statt 56 Bilder je Sekunde), wie in der
@@ -1594,7 +1630,6 @@ void setup() {
   basisBuf = (uint16_t *)ps_malloc(480 * 480 * 2);
   arbeitBuf = (uint16_t *)ps_malloc(480 * 480 * 2);
   teilBuf = (uint16_t *)heap_caps_malloc(TEIL_PX * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-  tannePuffer = (uint16_t *)heap_caps_malloc(TANNE_W * TANNE_H * 2, MALLOC_CAP_SPIRAM);   // Weihnachtstanne, 300 KB
   if (!basisBuf || !arbeitBuf || !teilBuf || !fb) { Serial.println("Speicher fuer Bild fehlt"); }
   basis.init(basisBuf, 0, 0, 480, 480);
   arbeit.init(arbeitBuf, 0, 0, 480, 480);
@@ -1611,6 +1646,7 @@ void setup() {
   Serial.println(touchAdr ? "Touch: gefunden" : "Touch: nicht gefunden");
 
   einstLaden();
+  wlanStarten();
   konfigEmpfangen(4000);   // App schickt nach dem Flashen ihre Einstellungen mit
   lageGerade = ein.lage;
   fsOk = LittleFS.begin(true, "/lfs", 10, "spiffs");   // beim allerersten Start wird formatiert
@@ -1630,8 +1666,6 @@ void setup() {
     lage.sucheLaeuft = true; anfrage(A_SUCHE);
   } else ui.gehe(S_FLUSS);
 
-  { uint32_t t0 = millis(); ui.tanneVorbereiten();   // Weihnachtstanne malen, solange das Intro steht
-    Serial.printf("Tanne vorbereitet in %lu ms\n", (unsigned long)(millis() - t0)); }
   while (millis() - introAb < 3000) delay(20);   // Intro mindestens 3 s
   seiteZeichnen();
   ledcWrite(0, 4095); lichtJetzt = 100;
@@ -1724,14 +1758,15 @@ void loop() {
     if (w & W_RESET_VERLAUF) {
       // Woche löschen, heute neu beginnen; gelernte Sonnenzeiten gehören zum alten Ort
       Serial.println("Zurücksetzen: Verlauf");
-      // alles unter der Sperre: verlaufSichern() im Netz-Task kann sonst dazwischen eine Tagesdatei zurückschreiben
-      sperren();
+      // alles unter beiden Sperren: der Netz-Task kann sonst dazwischen eine Tagesdatei zurückschreiben
+      xSemaphoreTake(dateiSperre, portMAX_DELAY); sperren();
       uint32_t t[TAGE_PUF]; int n = tageListe(t, TAGE_PUF); char p[24];
       for (int i = 0; i < n; i++) { tagPfad(p, sizeof p, t[i]); LittleFS.remove(p); }
       uint32_t tag = verl.tag; verl.leeren(tag);
       buchung.neu();
       vollListe = VollListe(); vollNeu = false; vollSichern();
-      freigeben();
+      tageNeu = true;
+      freigeben(); xSemaphoreGive(dateiSperre);
       verlAltTag = 0;
       { Preferences pr; pr.begin("sonne", false); pr.clear(); pr.end(); }
       sonneAuf = sonneUnter = -1;
@@ -1741,6 +1776,7 @@ void loop() {
       // Wie ab Werk: Dateibereich formatieren, alle eigenen NVS-Bereiche und das
       // vom WLAN-Treiber gemerkte Netz löschen, neu starten
       Serial.println("Zurücksetzen: alles");
+      xSemaphoreTake(dateiSperre, portMAX_DELAY);   // bis zum Neustart schreibt niemand mehr Tagesdateien
       if (fsOk) LittleFS.format();
       const char *ns[] = {"pvm", "sonne", "verlauf", "voll"};
       for (const char *n : ns) { Preferences pr; pr.begin(n, false); pr.clear(); pr.end(); }
@@ -1772,11 +1808,6 @@ void loop() {
         anfrage(A_SUCHE); ui.gehe(S_SPEICHER);
       } else { ui.einrichtung = false; ui.gehe(S_FLUSS); }
     } else ui.zeigeMeldung(T(T_VERB_FEHLER), true);
-  }
-  if (sucheFertig) {
-    sucheFertig = false;
-    sperren(); int n = lage.fundAnz; Fund f0 = lage.funde[0]; freigeben();
-    (void)n; (void)f0;
   }
   // Beim ersten Einrichten: Erst wenn die Suche ganz fertig ist (auch der Smart Meter),
   // das Ergebnis 3 s zeigen und bei genau einem Speicher von selbst weiter zu
@@ -1816,6 +1847,14 @@ void loop() {
 
   // ---- Zeichnen ----
   time_t tj = time(nullptr); struct tm tt; localtime_r(&tj, &tt);
+  static bool tanneVersucht = false;
+  if (!tanneVersucht && tt.tm_year >= 124 && (tt.tm_mon == 11 || (tt.tm_mon == 0 && tt.tm_mday == 1))) {   // wie weihnachtszeit()
+    tanneVersucht = true;
+    tannePuffer = (uint16_t *)heap_caps_malloc(TANNE_W * TANNE_H * 2, MALLOC_CAP_SPIRAM);   // 300 KB, nur zur Weihnachtszeit
+    tanneMalt = tannePuffer != nullptr;
+    if (tanneMalt && xTaskCreatePinnedToCore(tanneTask, "tanne", 6144, nullptr, 1, nullptr, 1) != pdPASS) tanneMalt = false;
+  }
+  if (tanneDa) { tanneDa = false; if (ui.seite == S_FLUSS && ui.weihnacht == 1) ui.neu = true; }
   if (ui.neu) {
     seiteZeichnen();
     letzteSek = tt.tm_sec;

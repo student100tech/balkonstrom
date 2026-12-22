@@ -16,7 +16,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <math.h>
-#include "schrift.h"
+#include "schriften.h"
 
 static inline uint16_t rgb(uint32_t c) {
   return (uint16_t)((((c >> 16) & 0xF8) << 8) | (((c >> 8) & 0xFC) << 3) | ((c & 0xFF) >> 3));
@@ -50,6 +50,16 @@ struct Leinwand {
     int b = ((z & 31) * (256 - a) + (c & 31) * a) >> 8;
     *p = (uint16_t)((r << 11) | (g << 5) | b);
   }
+  // Dasselbe direkt am Pixel, wenn der Beschnitt schon geprüft ist
+  static inline void mischP(uint16_t *p, uint16_t c, int a) {
+    if (a <= 0) return; if (a >= 256) { *p = c; return; }
+    uint16_t z = *p;
+    int r = ((z >> 11) * (256 - a) + (c >> 11) * a) >> 8;
+    int g = (((z >> 5) & 63) * (256 - a) + ((c >> 5) & 63) * a) >> 8;
+    int b = ((z & 31) * (256 - a) + (c & 31) * a) >> 8;
+    *p = (uint16_t)((r << 11) | (g << 5) | b);
+  }
+  static inline void absP(uint16_t *p, float d, uint16_t c) { if (d >= 0.5f) return; mischP(p, c, d <= -0.5f ? 256 : (int)((0.5f - d) * 256)); }
   // Deckung aus vorzeichenbehaftetem Abstand (negativ = innen).
   inline void abstand(int x, int y, float d, uint16_t c) {
     if (d >= 0.5f) return;
@@ -82,11 +92,14 @@ struct Leinwand {
     int a, b, e, f;
     if (!kasten(x - 1, y - 1, x + rw + 1, y + rh + 1, a, b, e, f)) return;
     float mx = x + rw / 2, my = y + rh / 2, hx = rw / 2 - r, hy = rh / 2 - r;
-    for (int xx = a; xx < e; xx++) for (int yy = b; yy < f; yy++) {
-      float qx = fabsf(xx + 0.5f - mx) - hx, qy = fabsf(yy + 0.5f - my) - hy;
-      float ax = qx > 0 ? qx : 0, ay = qy > 0 ? qy : 0;
-      float d = sqrtf(ax * ax + ay * ay) + (qx > qy ? (qx < 0 ? qx : 0) : (qy < 0 ? qy : 0)) - r;
-      abstand(xx, yy, d, c);
+    for (int xx = a; xx < e; xx++) {
+      float qx = fabsf(xx + 0.5f - mx) - hx; uint16_t *p = an(xx, b); bool voll = r >= 0.5f && qx <= r - 0.5f;
+      for (int yy = b; yy < f; yy++, p++) {
+        float qy = fabsf(yy + 0.5f - my) - hy;
+        if (qy <= 0) { if (voll) { *p = c; continue; } float d = (qx > 0 ? qx : qx > qy ? qx : qy) - r; absP(p, d, c); continue; }
+        if (qx <= 0) { absP(p, qy - r, c); continue; }
+        absP(p, sqrtf(qx * qx + qy * qy) - r, c);
+      }
     }
   }
   // Abgerundetes Rechteck halb durchsichtig darüberlegen (Deckung al von 256) -
@@ -111,20 +124,25 @@ struct Leinwand {
   void scheibe(float cx, float cy, float r, uint16_t c) {
     int a, b, e, f;
     if (!kasten(cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1, a, b, e, f)) return;
-    for (int xx = a; xx < e; xx++) for (int yy = b; yy < f; yy++) {
-      float dx = xx + 0.5f - cx, dy = yy + 0.5f - cy;
-      abstand(xx, yy, sqrtf(dx * dx + dy * dy) - r, c);
-    }
+    float ri = r > 0.6f ? (r - 0.51f) * (r - 0.51f) : -1, ro = (r + 0.51f) * (r + 0.51f);
+    for (int xx = a; xx < e; xx++) { uint16_t *p = an(xx, b); float dx = xx + 0.5f - cx, x2 = dx * dx;
+      for (int yy = b; yy < f; yy++, p++) { float dy = yy + 0.5f - cy, q = x2 + dy * dy;
+        if (q <= ri) *p = c; else if (q < ro) absP(p, sqrtf(q) - r, c); } }
   }
+  // Quadrate der Abstände, zwischen denen ein Ring sicher leer (i0, a1) bzw. sicher voll ist (i1 … a0): nur an den
+  // Kanten braucht es die Wurzel (21.12., gleiche Pixel wie vorher)
+  struct Band { float i0, i1, a0, a1; Band(float r, float h) { auto q = [](float v) { return v > 0 ? v * v : -1.0f; };
+    i0 = q(r - h - 0.51f); i1 = r - h + 0.51f > 0 ? q(r - h + 0.51f) : 0; a0 = q(r + h - 0.51f); a1 = q(r + h + 0.51f); } };
   // Kreislinie mit Mittelradius r und Strichstärke s (wie SVG stroke).
   void ring(float cx, float cy, float r, float s, uint16_t c) {
     float ra = r + s / 2;
     int a, b, e, f;
     if (!kasten(cx - ra - 1, cy - ra - 1, cx + ra + 1, cy + ra + 1, a, b, e, f)) return;
-    for (int xx = a; xx < e; xx++) for (int yy = b; yy < f; yy++) {
-      float dx = xx + 0.5f - cx, dy = yy + 0.5f - cy;
-      abstand(xx, yy, fabsf(sqrtf(dx * dx + dy * dy) - r) - s / 2, c);
-    }
+    float hs = s / 2; Band B(r, hs);
+    for (int xx = a; xx < e; xx++) { uint16_t *p = an(xx, b); float dx = xx + 0.5f - cx, x2 = dx * dx;
+      for (int yy = b; yy < f; yy++, p++) { float dy = yy + 0.5f - cy, q = x2 + dy * dy;
+        if (q <= B.i0 || q >= B.a1) continue;
+        if (q >= B.i1 && q <= B.a0) *p = c; else absP(p, fabsf(sqrtf(q) - r) - s / 2, c); } }
   }
   // Bogen mit runden Enden. Winkel in Grad, 0 = oben, im Uhrzeigersinn,
   // a1 > a0. Entspricht einem SVG-Strich mit stroke-linecap="round".
@@ -137,23 +155,21 @@ struct Leinwand {
     float k1x = cx + r * sinf(w1), k1y = cy - r * cosf(w1);
     int a, b, e, f;
     if (!kasten(cx - ra - 1, cy - ra - 1, cx + ra + 1, cy + ra + 1, a, b, e, f)) return;
-    for (int xx = a; xx < e; xx++) for (int yy = b; yy < f; yy++) {
-      float px = xx + 0.5f, py = yy + 0.5f, dx = px - cx, dy = py - cy;
-      float rho = sqrtf(dx * dx + dy * dy);
-      if (fabsf(rho - r) > hs + 1) continue;
-      float wi = atan2f(dx, -dy) * 180 / (float)M_PI;
-      if (wi < 0) wi += 360;
-      // Winkel in den Bereich ab a0 legen
-      float rel = wi - a0; while (rel < 0) rel += 360; while (rel >= 360) rel -= 360;
-      float d;
-      if (rel <= a1 - a0) d = fabsf(rho - r) - hs;
-      else {
-        float e0 = sqrtf((px - k0x) * (px - k0x) + (py - k0y) * (py - k0y));
-        float e1 = sqrtf((px - k1x) * (px - k1x) + (py - k1y) * (py - k1y));
-        d = (e0 < e1 ? e0 : e1) - hs;
-      }
-      abstand(xx, yy, d, c);
-    }
+    Band B(r, hs); const float span = a1 - a0, sx0 = sinf(w0), sy0 = -cosf(w0), sx1 = sinf(w1), sy1 = -cosf(w1), rand = 0.05f;
+    for (int xx = a; xx < e; xx++) { uint16_t *p = an(xx, b); float px = xx + 0.5f, dx = px - cx, x2 = dx * dx;
+      for (int yy = b; yy < f; yy++, p++) {
+        float py = yy + 0.5f, dy = py - cy, q = x2 + dy * dy;
+        if (q <= B.i0 || q >= B.a1) continue;
+        // Seite zu Anfangs- und Endstrahl per Kreuzprodukt; nur im schmalen Rand entscheidet der Winkel
+        float ka = sx0 * dy - sy0 * dx, ke = dx * sy1 - dy * sx1; int in;
+        if (fabsf(ka) < rand || fabsf(ke) < rand) in = -1; else in = span <= 180 ? (ka > 0 && ke > 0) : (ka > 0 || ke > 0);
+        if (in < 0) { float wi = atan2f(dx, -dy) * 180 / (float)M_PI; if (wi < 0) wi += 360;
+          float rel = wi - a0; while (rel < 0) rel += 360; while (rel >= 360) rel -= 360; in = rel <= span; }
+        if (in) { if (q >= B.i1 && q <= B.a0) *p = c; else absP(p, fabsf(sqrtf(q) - r) - hs, c); continue; }
+        float q0 = (px - k0x) * (px - k0x) + (py - k0y) * (py - k0y), q1 = (px - k1x) * (px - k1x) + (py - k1y) * (py - k1y);
+        if (q1 < q0) q0 = q1;
+        if (q0 < (hs + 0.51f) * (hs + 0.51f)) absP(p, sqrtf(q0) - hs, c);
+      } }
   }
 
   static inline float strecke(float px, float py, float x0, float y0, float x1, float y1) {
@@ -249,11 +265,13 @@ struct Leinwand {
     return cp;
   }
   static const Glyphe *suche(const Schrift &f, uint32_t cp) {
-    int lo = 0, hi = f.n - 1;
+    // Die Zeichentabelle beginnt mit den 95 ASCII-Zeichen (prüft tools/schriften_packen.py): direkt nachschlagen
+    if (cp >= 32 && cp < 127) return &f.gl[cp - 32];
+    int lo = 95, hi = f.n - 1;
     while (lo <= hi) {
       int m = (lo + hi) / 2;
-      if (f.gl[m].cp == cp) return &f.gl[m];
-      if (f.gl[m].cp < cp) lo = m + 1; else hi = m - 1;
+      if (G_CPS[m] == cp) return &f.gl[m];
+      if (G_CPS[m] < cp) lo = m + 1; else hi = m - 1;
     }
     return cp == '?' ? nullptr : suche(f, '?');
   }
@@ -312,11 +330,23 @@ struct Leinwand {
       bool z = tab && cp >= '0' && cp <= '9';
       float vor = (z ? f.ziffer : g->vor) / 16.0f;
       int gx = (int)lroundf(cx + (z ? (vor - g->vor / 16.0f) / 2 : 0)) + g->xo, oy0 = gy + g->yo;
-      uint32_t i = g->ofs;
-      for (int r = 0; r < g->h; r++) for (int k = 0; k < g->w; k++, i++) {
-        int v = (f.px[i >> 1] >> ((i & 1) ? 0 : 4)) & 15;
-        if (v) misch(gx + k, oy0 + r, c, v == 15 ? 256 : v * 17);
-      }
+      // Gepackt (siehe schrift.h), spaltenweise wie der Bildspeicher: Leeres überspringen, Volles am Stück füllen
+      { const uint8_t *q = f.px + g->ofs; int hi = 1; uint8_t by = 0;
+        auto nib = [&]() -> int { if (hi) { by = *q++; hi = 0; return by >> 4; } hi = 1; return by & 15; };
+        const int W = g->w, H = g->h; int k = 0, r = 0;
+        if (gx + W > kx0 && gx < kx1 && oy0 + H > ky0 && oy0 < ky1)
+        while (k < W) {
+          int v = nib(), l = (v == 0 || v == 15) ? nib() + 1 : 1;
+          if (v == 0) { r += l; while (r >= H) { r -= H; k++; } continue; }
+          while (l > 0) {
+            int m = H - r < l ? H - r : l, x = gx + k;
+            if (x >= kx0 && x < kx1) {
+              int y0 = oy0 + r, y1 = y0 + m; if (y0 < ky0) y0 = ky0; if (y1 > ky1) y1 = ky1;
+              if (y0 < y1) { uint16_t *p = an(x, y0); if (v == 15) for (int y = y0; y < y1; y++) *p++ = c; else mischP(p, c, v * 17); }
+            }
+            r += m; l -= m; if (r >= H) { r = 0; k++; }
+          }
+        } }
       cx += vor;
     }
     return cx - x;

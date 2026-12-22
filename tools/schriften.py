@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt firmware/pvmonitor/schriften.h aus Manrope.
+"""Erzeugt tools/schriften_roh.h aus Manrope (danach tools/schriften_packen.py aufrufen).
 
 Jede Schrift ist eine feste Kombination aus Stärke und Pixelgröße, genau die,
 die die Monitor-Bildschirme brauchen (App-Wert mal 480/350 für das Diagramm,
@@ -17,7 +17,7 @@ import sys, pathlib
 from PIL import Image, ImageDraw, ImageFont
 
 ORDNER = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'Manrope/static')
-ZIEL = pathlib.Path(__file__).resolve().parent.parent / 'firmware' / 'pvmonitor' / 'schriften.h'
+ZIEL = pathlib.Path(__file__).resolve().parent / 'schriften_roh.h'   # danach: python3 tools/schriften_packen.py
 
 STAERKE = {'R': 'Regular', 'M': 'Medium', 'S': 'SemiBold', 'B': 'Bold'}
 # Name -> (Stärke, Größe in px)

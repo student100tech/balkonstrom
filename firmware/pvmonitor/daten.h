@@ -374,7 +374,7 @@ static bool textFeld(const char *text, const char *schl, char *ziel, int max) {
 // ---------- Shelly als zweite Solarquelle (Alexander, ZenUser106TV48S, 20.12.) ----------
 // Ein messender Shelly (1PM, Plug S …) vor einem fremden Wechselrichter. Nur lesen. Ob wirklich Solar daran hängt,
 // weiß er nicht: der Nutzer tippt ihn an. Geprüft mit echten Antworten: Switch.GetStatus von 1PM und Plug S Gen3.
-static const int SH_MAX = 2, SH_PFADE = 3;
+static const int SH_MAX = 4, SH_PFADE = 3;             // vier seit 22.12. (Jens, Forum); gleich in www/index.html
 static const char *const SH_PFAD[SH_PFADE] = { "/rpc/Switch.GetStatus?id=0", "/rpc/PM1.GetStatus?id=0", "/meter/0" };
 struct ShFund { char ip[16] = ""; char modell[32] = ""; char name[32] = ""; float w = 0; bool speist = false; };
 // Zahl hinter "schl": ab der Stelle s; NAN, wenn sie fehlt

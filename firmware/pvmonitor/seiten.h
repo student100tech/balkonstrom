@@ -60,7 +60,8 @@ static const uint16_t C_TANNE = rgb(0x123826);
 // wird wie bisher direkt gemalt.
 static const int TANNE_X = 40, TANNE_Y = 56, TANNE_W = 400, TANNE_H = 384;
 static uint16_t *tannePuffer = nullptr;   // TANNE_W * TANNE_H Pixel
-static bool tanneFertig = false;   // Weihnachtstanne: kräftiger als der Grund, aber noch Hintergrund
+static volatile bool tanneMalt = false;   // wird gerade im Hintergrund gemalt (Board)
+static volatile bool tanneFertig = false;   // Weihnachtstanne: kräftiger als der Grund, aber noch Hintergrund
 
 // ---------- Farben (dunkles Thema der App) ----------
 // Variante F ("Nacht & Gold") seit 25.11.2026 - dieselben Werte wie das
@@ -185,7 +186,7 @@ struct Lage {
   Fund funde[6]; int fundAnz = 0; bool sucheLaeuft = false;
   ZFund zfunde[4]; int zfundAnz = 0;     // bei der letzten Suche gefundene Smart Meter
   ShFund shfunde[12]; int shfundAnz = 0; // gefundene Shellys mit Messung (nicht die Smart Meter)
-  float shW[SH_MAX] = {NAN, NAN};        // Erzeugung an den gewählten Shellys, NAN = antwortet nicht
+  float shW[SH_MAX] = {NAN, NAN, NAN, NAN};        // Erzeugung an den gewählten Shellys, NAN = antwortet nicht
   int verbinden = 0;                     // 0 nichts, 1 läuft, 2 ok, 3 Fehler
   int build = 0;
   bool demo = false;                     // Demomodus: feste Werte mit allem gleichzeitig
@@ -206,8 +207,8 @@ struct Lage {
 
 // ---------- Knöpfe ----------
 enum KnopfId {
-  K_PILLE = 1, K_PUNKT, K_NETZ, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
-  K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_ZONE,
+  K_NETZ = 1, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
+  K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE,
   K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_SH_SEITE
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
@@ -423,6 +424,7 @@ struct Oberflaeche {
     for (int i = 0; i < funkelAnz(); i++) funkelTeil(L, ms, i, sx, sy);
   }
   void tanne(Leinwand &L) {
+    if (tanneMalt) return;                          // erscheint, sobald sie fertig ist
     bool ganz = L.ox == 0 && L.oy == 0 && L.w == 480 && L.h == 480;
     if (!tannePuffer || !ganz) { tanneMalen(L); return; }
     Leinwand T; T.init(tannePuffer, TANNE_X, TANNE_Y, TANNE_W, TANNE_H);
@@ -430,7 +432,8 @@ struct Oberflaeche {
     // Die Seite ist an dieser Stelle noch leer (Grund), also ganze Spalten kopieren
     for (int x = TANNE_X; x < TANNE_X + TANNE_W; x++) memcpy(L.an(x, TANNE_Y), T.an(x, TANNE_Y), TANNE_H * 2);
   }
-  // Tanne schon beim Start in den Puffer malen (Eugen 13.12.: das erste Einblenden dauerte am Board sehr lange).
+  // Tanne vorab in den Puffer malen (Eugen 13.12.: das erste Einblenden dauerte am Board sehr lange). Seit 21.12.
+  // nicht mehr bei jedem Start, sondern im Hintergrund, sobald die Uhr steht und Weihnachtszeit ist.
   void tanneVorbereiten() {
     if (!tannePuffer || tanneFertig) return;
     Leinwand T; T.init(tannePuffer, TANNE_X, TANNE_Y, TANNE_W, TANNE_H);
@@ -1503,7 +1506,17 @@ struct Oberflaeche {
     int nSp = spAnz(g), nSh = shAnz(g); bool eng = nSp * 112 + nSh * 68 > 376;   // drei Speicher und zwei Shellys passen nur enger
     bool knapp = nSp * 100 + nSh * 56 > 412;                         // vier Speicher und ein Shelly: PV-Nummer in die Pille, keine Live-Watt
     float y0 = eng ? 68 : 92, hS = knapp ? 66 : eng ? 94 : 100, luft = eng ? 6 : 12;
-    for (int i = 0; i < nSh; i++) {                              // Shelly: Name, Watt und Modulleistung in einer Zeile
+    const bool paar = nSp * 72 + nSh * 56 > 412;                     // drei Speicher und vier Shellys: je zwei Shellys in einer Zeile
+    for (int i = 0; paar && i < nSh; i++) {
+      const Einst::Sh &x = e->sh[i]; float x0 = 12 + (i % 2) * 231, y = y0 + nSp * (hS + luft) + (i / 2) * (50 + luft);
+      L.karte(x0, y, 225, 50, 12, C_CARD, C_LINE2);
+      snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly");
+      while (Leinwand::breite(b, R140) > 100 && strlen(b) > 4) { size_t n = strlen(b) - 1; while (n && (b[n] & 0xC0) == 0x80) n--; b[n] = 0; }
+      L.text(x0 + 10, y + 22, b, R140, C_TEXT); L.text(x0 + 10, y + 40, x.ip, R125, C_MUTED);
+      snprintf(b, sizeof b, "%d %s", x.wp, wpEinheit());
+      wertPille(L, x0 + 125, y + 10, 92, b, x.ges & 1 ? C_BAT : C_SOLAR, false, false, K_FELD, (SP_MAX + i) * 16);
+    }
+    for (int i = 0; !paar && i < nSh; i++) {                     // Shelly: Name, Watt und Modulleistung in einer Zeile
       const Einst::Sh &x = e->sh[i]; float y = y0 + nSp * (hS + luft) + i * (50 + luft);
       L.karte(12, y, 456, 50, 12, C_CARD, C_LINE2);
       snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly");
@@ -2141,7 +2154,6 @@ struct Oberflaeche {
           sprache = e->sprache = SPRACH_REIHE[pos];
           wuensche |= W_SICHERN; neu = true; break;
         }
-        case K_ZONE: e->zone = (e->zone + k.arg + ZONEN_ANZ) % ZONEN_ANZ; wuensche |= W_SICHERN | W_ZONE; neu = true; break;
         case K_REGLER: {
           int p = (int)lroundf((x - 34) / 412.0f * 20) * 5;
           e->nachtHell = p < 5 ? 5 : p > 100 ? 100 : p;

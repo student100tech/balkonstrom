@@ -37,6 +37,11 @@ jobs:
           if [ "$OBEN" != "$FWNR" ]; then
             echo "::error::AENDERUNGEN.txt beginnt mit $OBEN, erwartet $FWNR"; exit 1
           fi
+          # Boards bis Firmware 2026-12-21.4 lesen hoechstens 16384 Byte, sonst fehlt "Was ist neu?"
+          GR=$(wc -c < firmware/AENDERUNGEN.txt)
+          if [ "$GR" -gt 16000 ]; then
+            echo "::error::AENDERUNGEN.txt hat $GR Byte, hoechstens 16000 - aelteste Zeilen streichen"; exit 1
+          fi
 
       # Kern und Bibliothek sind bewusst festgenagelt, nicht "neueste".
       # Arduino_GFX 1.2.9 traegt die erprobte Startfolge des ST7701 und
