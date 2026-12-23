@@ -325,8 +325,9 @@ struct Leinwand {
     int i = n; while (i > 0 && s[i - 1] != ' ' && !(s[i - 1] >= '0' && s[i - 1] <= '9')) i--;
     if (i == n || i == 0) return -1;
     bool leer = s[i - 1] == ' ';
-    int z = leer ? i - 2 : i - 1;               // Zeichen vor der Einheit muss eine Ziffer sein
-    if (z < 0 || !(s[z] >= '0' && s[z] <= '9')) return -1;
+    int z = leer ? i - 2 : i - 1;               // Zeichen vor der Einheit muss eine Ziffer oder der Strich sein
+    const bool strich = leer && z >= 2 && !memcmp(s + z - 2, "\xE2\x80\x93", 3);   // „– W“: kein Wert, Einheit trotzdem kleiner (Eugen 23.12.)
+    if (z < 0 || !(strich || (s[z] >= '0' && s[z] <= '9'))) return -1;
     for (const char *e : EINH) if (!strcmp(s + i, e)) return leer || !strcmp(e, "%") ? i : -1;
     return -1;
   }
