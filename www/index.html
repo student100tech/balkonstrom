@@ -3475,13 +3475,15 @@
     try {
       if (!isApp) throw new Error(t('find_app_only'));
       const cap = window.Capacitor, plug = cap.Plugins?.Discovery;
-      const o = {mdnsMs: 4000, passes: 2, udpMs: 2000};
+      const o = {mdnsMs: 4000, passes: 2, udpMs: 2000, nahe: bekannteIps()};
       const r = plug?.search ? await plug.search(o) : await cap.nativePromise('Discovery', 'search', o);
       const devs = r?.devices || [], udp = r?.udp || [];
 
       log('');
       log('Handy im Netz ' + (r?.netz ?? '?') + '/' + (r?.prefix ?? '?'));
       log('abgesucht: ' + (r?.geprueft ?? '?') + ' Adressen, Port 80 und 502');
+      if (r?.weitere?.length) log('danach auch: ' + r.weitere.join(', ') + ' (VPN oder bekannte Geräte)');
+      if (r?.nurVpn) log('kein WLAN, Verbindung nur über VPN');
       log('Suchweg: ' + (r?.via ?? '?'));
 
       log('');
@@ -3910,10 +3912,12 @@
     return n === 'Meter Reader' ? 'Smart Meter D0' : n;                    // so meldet sich das D0 (Forum 19.12.)
   }
   const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // Unterwegs per VPN: In der Nähe schon eingetragener Geräte liegt das Heimnetz
+  const bekannteIps = () => [...spIps(), cfg.meterIp, ...cfg.sh.map(s => s.ip)].filter(Boolean);
   async function discover(){
     const cap = window.Capacitor;
     if (!isApp) throw new Error(t('find_app_only'));
-    const opts = {mdnsMs: 5000, passes: 2};
+    const opts = {mdnsMs: 5000, passes: 2, nahe: bekannteIps()};
     const plug = cap.Plugins?.Discovery;
     const r = plug?.search ? await plug.search(opts) : await cap.nativePromise('Discovery', 'search', opts);
     const devs = r?.devices || [];

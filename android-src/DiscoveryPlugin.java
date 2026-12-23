@@ -109,6 +109,10 @@ public class DiscoveryPlugin extends Plugin {
         new Thread(() -> {
             try {
                 int[] net = ownIpv4();
+                // Nur falls im WLAN kein Speicher antwortet: VPN nach Hause (WireGuard) und Umgebung schon bekannter Geraete
+                List<Integer> weitere = zusatzNetze(call.getArray("nahe", new JSArray()), net);
+                boolean nurVpn = net == null && !weitere.isEmpty();
+                if (nurVpn) net = new int[]{ weitere.remove(0), 24 };       // mobil unterwegs, nur per VPN verbunden
                 if (net == null) { call.reject("Das Handy ist nicht mit einem WLAN verbunden."); return; }
                 Map<String, JSObject> found = new LinkedHashMap<>();
                 try { mdns(mdnsMs, found); } catch (Exception ignored) { }
@@ -126,6 +130,12 @@ public class DiscoveryPlugin extends Plugin {
                     scan(net[0], von + 1, netz - 1, 1000, 96, found);
                     scan(net[0], netz + 255, bis - 1, 1000, 96, found);
                 }
+                JSArray auch = new JSArray();
+                for (int w : weitere) {
+                    if (speicherDa(found)) break;
+                    auch.put(ipStr(w) + "/24");
+                    scan(net[0], w + 1, w + 254, 1500, 64, found);
+                }
                 String via = perMdns > 0 ? (found.size() > perMdns ? "mdns+scan" : "mdns") : "scan";
                 JSArray arr = new JSArray();
                 for (JSObject o : found.values()) arr.put(o);
@@ -135,6 +145,8 @@ public class DiscoveryPlugin extends Plugin {
                 ret.put("ownIp", ipStr(net[0]));
                 // Fuer den Netzbericht: welches Netz wurde abgesucht und wie breit.
                 int prefix = breit ? Math.max(net[1], 22) : Math.max(net[1], 24);
+                ret.put("weitere", auch);
+                ret.put("nurVpn", nurVpn);
                 ret.put("prefix", prefix);
                 ret.put("netz", ipStr(net[0] & (-1 << (32 - prefix))));
                 ret.put("geprueft", prefix >= 31 ? 0 : (1 << (32 - prefix)) - 2);
@@ -571,6 +583,49 @@ public class DiscoveryPlugin extends Plugin {
     }
 
     // ---------- eigene WLAN-Adresse ----------
+    private static boolean privat(int a) {
+        int o1 = a >>> 24, o2 = (a >>> 16) & 255;
+        return o1 == 10 || (o1 == 172 && o2 >= 16 && o2 < 32) || (o1 == 192 && o2 == 168);
+    }
+    /**
+     * Weitere Heimnetze zu je 254 Adressen, hoechstens vier. ZenUser9P686b5, 23.12.2026: Seit VPN-Netze uebersprungen werden
+     * (Epicuros), fand die Suche unterwegs ueber WireGuard nichts mehr. Reihenfolge: Netze bekannter Geraete, dann die ins VPN
+     * geleiteten Netze, dann die eigene VPN-Adresse. Nur private Adressen, damit Werbeblocker (192.0.2.x) nicht zaehlen.
+     */
+    private List<Integer> zusatzNetze(JSArray nahe, int[] wlan) {
+        java.util.LinkedHashSet<Integer> m = new java.util.LinkedHashSet<>();
+        for (int i = 0; nahe != null && i < nahe.length(); i++) {
+            String ip = nahe.optString(i, "");
+            if (!ip.matches("\\d{1,3}(\\.\\d{1,3}){3}")) continue;       // nur Ziffern, nie eine Namensaufloesung
+            try { m.add(toInt(InetAddress.getByName(ip)) & (-1 << 8)); } catch (Exception ignored) { }
+        }
+        List<Integer> eigene = new ArrayList<>();
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            for (Network n : cm.getAllNetworks()) {
+                NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc == null || !nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue;
+                LinkProperties lp = cm.getLinkProperties(n);
+                if (lp == null) continue;
+                for (android.net.RouteInfo ri : lp.getRoutes()) {
+                    android.net.IpPrefix d = ri.getDestination();
+                    if (d == null || !(d.getAddress() instanceof Inet4Address) || d.getPrefixLength() < 22) continue;
+                    int von = toInt(d.getAddress()) & (-1 << 8), teile = d.getPrefixLength() >= 24 ? 1 : 1 << (24 - d.getPrefixLength());
+                    for (int i = 0; i < teile; i++) m.add(von + (i << 8));
+                }
+                for (LinkAddress la : lp.getLinkAddresses())
+                    if (la.getAddress() instanceof Inet4Address) eigene.add(toInt(la.getAddress()) & (-1 << 8));
+            }
+        } catch (Exception ignored) { }
+        m.addAll(eigene);
+        List<Integer> l = new ArrayList<>();
+        for (int n : m) {
+            boolean schon = wlan != null && (n & (-1 << Math.max(8, 32 - Math.max(wlan[1], 22)))) == (wlan[0] & (-1 << Math.max(8, 32 - Math.max(wlan[1], 22))));
+            if (privat(n) && !schon && l.size() < 4) l.add(n);
+        }
+        return l;
+    }
+
     private int[] ownIpv4() {
         try {
             ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
