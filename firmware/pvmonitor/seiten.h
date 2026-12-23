@@ -742,13 +742,14 @@ struct Oberflaeche {
     marke(f.minSoc, C_LIMLO); marke(f.maxSoc, C_LIMHI);
     // Heizung an: drei Wellen links oben am Akkukreis
     if (w.n(F_HEAT)) ikone(L, IK_HEIZ, AX(136), AY(209), 0.7f * K, 1.8f * K, C_HEAT);
-    L.text(AX(216), AY(224), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_MUTED);
-    fmtW(b, sizeof b, f.batW); wertFest(L, AX(216), AY(248), b, S261, S233, f.batW > 2 ? C_BAT : C_MUTED, false);
-    // Unter der Akkuleistung: wie lange noch
+    L.text(AX(216), AY(217), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_MUTED);
+    fmtW(b, sizeof b, f.batW); wertFest(L, AX(216), AY(238.5f), b, S261, S233, f.batW > 2 ? C_BAT : C_MUTED, false);
+    // Unter der Akkuleistung: was gespeichert ist, darunter beim Laden und Entladen, wie lange noch (Jens, 23.12.: beides zugleich
+    // sehen). Die Zeilen liegen immer an derselben Stelle, damit beim Wechsel nichts springt.
     int cap = kapazitaet(w, g);
-    char unten[64], kw[16];
+    char unten[64] = "", voll[64], kw[16];
     fmtKomma(kw, sizeof kw, cap * f.soc / 100 / 1000, 2);
-    snprintf(unten, sizeof unten, T(T_GESPEICHERT_FMT), kw);
+    snprintf(voll, sizeof voll, T(T_GESPEICHERT_FMT), kw);
     if (f.restMin >= 0) zeitText(unten, sizeof unten, f.restMin, T_NOCH_HM, T_NOCH_M);
     else if (f.laden > 0 && cap && f.soc < f.maxSoc) {
       float min = cap * (f.maxSoc - f.soc) / 100 / f.laden * 60;
@@ -765,8 +766,13 @@ struct Oberflaeche {
       if (zmax >= 340 || (zmax > 0 && zelleAb <= 100)) { char v[12]; fmtKomma(v, sizeof v, zmax / 100, 2); snprintf(unten, sizeof unten, T(T_ZELLE_V), v); }
     }
     // größer seit 13.12.; lange Texte („1,50 kWh gespeichert“, fr/ru) kleiner, damit nichts über den Rand läuft
-    { float frei = 474 - AX(216); const Schrift &fu = Leinwand::breite(unten, R190) <= frei ? R190 : Leinwand::breite(unten, R171) <= frei ? R171 : R150;
-      L.text(AX(216), AY(271), unten, fu, C_MUTED2); }
+    const Schrift *mass = &R190;                                          // die zweite Zeile nie größer als die erste
+    auto zeile = [&](const char *t, float y) {
+      const float frei = 474 - AX(216); if (mass == &R190 && Leinwand::breite(t, R190) > frei) mass = &R171;
+      if (mass == &R171 && Leinwand::breite(t, R171) > frei) mass = &R150;
+      L.text(AX(216), AY(y), t, *mass, C_MUTED2);
+    };
+    zeile(voll, 260); if (unten[0]) zeile(unten, 279.5f);
 
     // Laufende Striche: Farbe der Quelle, wie setWire() in der App
     uint16_t q[3]; int qn = 0;
