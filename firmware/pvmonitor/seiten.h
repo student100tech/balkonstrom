@@ -999,18 +999,28 @@ struct Oberflaeche {
   }
   void kwhText(float wh, char *t, int max) { char z[16]; fmtKomma(z, sizeof z, wh / 1000, 2); snprintf(t, max, "%s %s", z, T(T_KWH)); }
   // Zeile der Geräteliste: Symbol, Name, Ladebalken, Prozent, darunter zwei Angaben
-  struct ZListe { char name[40], klein[48], status[48]; float soc; uint16_t c; int8_t arg; };
-  void listenZeile(Leinwand &L, const ZListe &z, float y, float rh, float x, bool ast, bool letzte) {
+  // gr = Größe hinter dem Namen, temp = oben rechts (Eugen 23.12.); beide leer, wo es sie nicht gibt
+  struct ZListe { char name[40], klein[48], status[48]; float soc; uint16_t c; int8_t arg; char gr[16] = "", temp[12] = ""; };
+  // Beginn des Ladebalkens: hinter dem längsten Namen samt Größe, damit die Balken einer Liste untereinander stehen
+  static float balkenX(const ZListe *z, int n, float tx) {
+    float x = 236;
+    for (int i = 0; i < n; i++) if (z[i].gr[0]) x = fmaxf(x, tx + Leinwand::breite(z[i].name, S160) + 8 + Leinwand::breite(z[i].gr, R140) + 12);
+    return fminf(x, 290);
+  }
+  void listenZeile(Leinwand &L, const ZListe &z, float y, float rh, float x, bool ast, bool letzte, float balken = 236) {
     const float m = y + rh / 2; const bool eng = rh < 48;                // ab fünf Modulen einzeilig
     if (ast) { L.flaeche(34, (int)y, 2, (int)(letzte ? rh / 2 + 1 : rh), C_LINE3); L.flaeche(34, (int)m, 14, 2, C_LINE3); }
     ikone(L, IK_AKKU, x, m - 13, 1.0f, 2.0f, isnan(z.soc) ? C_MUTED : C_BAT);
-    const float tx = x + 36, bx = 236, bw = eng ? 70 : 104, by = eng ? m - 4 : m - 5;
-    L.text(tx, eng ? m + 6 : m - 4, z.name, S160, C_TEXT);
+    const float tx = x + 36, bx = eng ? 236 : balken, bw = eng ? 70 : 340 - bx, by = eng ? m - 4 : z.gr[0] ? m - 13 : m - 5;
+    const float nb = L.text(tx, eng ? m + 6 : m - 4, z.name, S160, C_TEXT);
+    float pr = 456;                                                      // rechte Kante des Ladestands: links neben der Temperatur
     if (!isnan(z.soc)) {
       L.rund(bx, by, bw, 8, 4, C_BATLN); if (z.soc > 0) L.rund(bx, by, fmaxf(8, bw * klemm(z.soc, 0, 100) / 100), 8, 4, C_BAT);
-      char t[12]; snprintf(t, sizeof t, "%d %%", (int)z.soc); L.text(456, eng ? m + 6 : m - 4, t, S180, C_TEXT, 2, true);
+      char t[12]; snprintf(t, sizeof t, "%d %%", (int)z.soc); if (!eng && z.temp[0]) pr = 404; L.text(pr, eng ? m + 6 : m - 4, t, S180, C_TEXT, 2, true);
     }
-    auto es = Leinwand::einheitSchrift; Leinwand::einheitSchrift = nullptr;   // Nebenzeile: Einheiten nicht verkleinern
+    auto es = Leinwand::einheitSchrift; Leinwand::einheitSchrift = nullptr;   // Nebenangaben: Einheiten nicht verkleinern
+    if (!eng && z.gr[0]) L.text(tx + nb + 8, m - 4, z.gr, R140, C_MUTED);
+    if (!eng && z.temp[0]) L.text(456, m - 4, z.temp, R150, C_MUTED2, 2);
     if (eng) L.text(400, m + 5, z.status, R130, z.c, 2);
     else {
       const Schrift *f = &R150; const float platz = 456 - tx - 12;
@@ -1110,13 +1120,17 @@ struct Oberflaeche {
     } else {                                                              // ein Gerät mit seinen Modulen
       kopfH = 66;
       const float wh = kapazitaet(w, g);
+      auto inhalt = [](ZListe &r, float gr) {                             // was gerade drin ist (André: 1,91 kWh bei 78 %?)
+        if (isnan(r.soc) || gr <= 0) return;
+        char k[16]; fmtKomma(k, sizeof k, gr * r.soc / 100000, 2); snprintf(r.klein, sizeof r.klein, T(T_GESPEICHERT_FMT), k);
+      };
       for (int i = 0; i < (w.packs ? w.packs : 1); i++) {
         ZListe &r = z[n++]; modulName(w, i, r.name, sizeof r.name); r.status[0] = r.klein[0] = 0; r.c = C_TEXT;
-        if (!w.packs) { r.soc = w.f[F_SOC]; r.arg = -1; if (wh > 0) kwhText(wh, r.klein, sizeof r.klein); continue; }
+        if (!w.packs) { r.soc = w.f[F_SOC]; r.arg = -1; if (wh > 0) { kwhText(wh, r.gr, sizeof r.gr); inhalt(r, wh); } continue; }
         const Pack &p = w.pack[i]; r.arg = (int8_t)i; r.soc = isnan(p.v[P_SOC]) && w.packs == 1 ? w.f[F_SOC] : p.v[P_SOC];
-        kwhText(w.wh > 0 ? wh * p.wh / w.wh : p.wh, r.klein, sizeof r.klein);
-        const float tp = tempC(p.v[P_MAXTEMP]); size_t l = strlen(r.klein);
-        if (!isnan(tp)) snprintf(r.klein + l, sizeof r.klein - l, " · %d °C", (int)lroundf(tp));
+        const float gr = w.wh > 0 ? wh * p.wh / w.wh : p.wh, tp = tempC(p.v[P_MAXTEMP]);
+        kwhText(gr, r.gr, sizeof r.gr); inhalt(r, gr);
+        if (!isnan(tp)) snprintf(r.temp, sizeof r.temp, "%d °C", (int)lroundf(tp));
         const float mx = p.v[P_MAXVOL], mn = p.v[P_MINVOL];
         if (mx > 0 && mn > 0) {
           const int s = (int)lroundf(mx - mn); const char *mv = sprache == 1 ? "мВ" : "mV";
@@ -1130,16 +1144,18 @@ struct Oberflaeche {
     if (sp >= 0) {
       geraet(sp, nm, sizeof nm); L.text(24, y + 29, nm, S200, C_TEXT);
       const float te = tempC(w.f[F_TEMP]); uint16_t c; char st[48];
-      if (isnan(te)) snprintf(t, sizeof t, "%s", T(T_WECHSELRICHTER)); else snprintf(t, sizeof t, "%s · %d °C", T(T_WECHSELRICHTER), (int)lroundf(te));
+      snprintf(t, sizeof t, "%s", T(T_WECHSELRICHTER));
       if (!stoerung(w, st, sizeof st, c)) { st[0] = 0; c = C_OK; if (w.hat(F_FAULT) || w.hat(F_ISERR)) snprintf(st, sizeof st, "%s", T(T_KEINE_STOERUNG)); }
       auto es = Leinwand::einheitSchrift; Leinwand::einheitSchrift = nullptr;
       L.text(24, y + 53, t, R150, C_MUTED); L.text(456, y + 53, st, R150, c, 2);
+      if (!isnan(te)) { snprintf(t, sizeof t, "%d °C", (int)lroundf(te)); L.text(456, y + 29, t, R150, C_MUTED2, 2); }   // oben rechts (Eugen 23.12.)
       Leinwand::einheitSchrift = es;
     }
+    const float balken = balkenX(z, n, sp >= 0 ? 90 : 60);
     for (int i = 0; i < n; i++) {
       const float ry = y + kopfH + i * rh;
       if (i || sp >= 0) L.flaeche(sp >= 0 && i ? 58 : 24, (int)ry, sp >= 0 && i ? 398 : 432, 1, C_LINE);
-      listenZeile(L, z[i], ry, rh, sp >= 0 ? 54 : 24, sp >= 0, i == n - 1);
+      listenZeile(L, z[i], ry, rh, sp >= 0 ? 54 : 24, sp >= 0, i == n - 1, balken);
     }
     y += h + 12;
     Zeile v[4]; int m = 0;
