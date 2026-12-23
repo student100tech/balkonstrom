@@ -26,7 +26,7 @@ static const Schrift *einheitKlein(const Schrift &f) {
   if (&f == &R200 || &f == &R190) return &R140;
   if (&f == &R180 || &f == &R171) return &E125;   // Einheiten bleiben Manrope
   if (&f == &R165 || &f == &R160) return &R115;
-  if (&f == &R150 || &f == &R140) return &E105;
+  if (&f == &R150 || &f == &R140 || &f == &R135 || &f == &R130 || &f == &R125) return &E105;
   if (&f == &M178 || &f == &M171) return &M125;
   return nullptr;                                 // kleinere Schriften bleiben, wie sie sind
 }
@@ -1021,7 +1021,6 @@ struct Oberflaeche {
       char t[12]; snprintf(t, sizeof t, "%d %%", (int)z.soc); if (!neu) L.text(456, eng ? m + 6 : m - 4, t, S180, C_TEXT, 2, true);
       else pb = L.text(bx, u, t, S160, C_TEXT, 0, true);
     }
-    auto es = Leinwand::einheitSchrift; Leinwand::einheitSchrift = nullptr;   // Nebenangaben: Einheiten nicht verkleinern
     if (!eng && z.temp[0]) L.text(456, m - 4, z.temp, R150, C_MUTED2, 2);
     if (eng) L.text(400, m + 5, z.status, R130, z.c, 2);
     else if (neu) {                                                      // Größe · Ladestand (Inhalt) · Spreizung
@@ -1036,7 +1035,6 @@ struct Oberflaeche {
       if (L.breite(z.klein, *f) + L.breite(z.status, *f) > platz) f = &R130;
       L.text(tx, u, z.klein, *f, C_MUTED); L.text(456, u, z.status, *f, z.c, 2);
     }
-    Leinwand::einheitSchrift = es;
     if (z.arg >= 0) knopf(12, y, 456, rh, K_MODUL, z.arg);
   }
   // Karte mit zwei Spalten Beschriftung/Wert
@@ -1153,10 +1151,8 @@ struct Oberflaeche {
       const float te = tempC(w.f[F_TEMP]); uint16_t c; char st[48];
       snprintf(t, sizeof t, "%s", T(T_WECHSELRICHTER));
       if (!stoerung(w, st, sizeof st, c)) { st[0] = 0; c = C_OK; if (w.hat(F_FAULT) || w.hat(F_ISERR)) snprintf(st, sizeof st, "%s", T(T_KEINE_STOERUNG)); }
-      auto es = Leinwand::einheitSchrift; Leinwand::einheitSchrift = nullptr;
       L.text(24, y + 53, t, R150, C_MUTED); L.text(456, y + 53, st, R150, c, 2);
       if (!isnan(te)) { snprintf(t, sizeof t, "%d °C", (int)lroundf(te)); L.text(456, y + 29, t, R150, C_MUTED2, 2); }   // oben rechts (Eugen 23.12.)
-      Leinwand::einheitSchrift = es;
     }
     const float balken = balkenX(z, n, sp >= 0 ? 90 : 60);
     for (int i = 0; i < n; i++) {

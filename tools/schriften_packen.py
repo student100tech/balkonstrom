@@ -11,8 +11,8 @@ import re, pathlib
 HIER = pathlib.Path(__file__).resolve().parent
 QUELLE = HIER / 'schriften_roh.h'
 ZIEL = HIER.parent / 'firmware' / 'pvmonitor' / 'schriften.h'
-# Kommt eine Einheit in einheitAb() (leinwand.h) dazu, hier ihre Zeichen ergänzen
-EINHEIT = set(map(ord, ' WkhpWc%°CVmA–?·Втквмч'))
+# Kommt eine Einheit in einheitBei() (leinwand.h) dazu, hier ihre Zeichen ergänzen
+EINHEIT = set(map(ord, ' WkhpWc%°CVmAin–?·Втквмчин'))
 NUR_EINHEIT = {'E105', 'E125', 'R115', 'S105', 'S115', 'S125', 'S140', 'B150'}
 
 t = QUELLE.read_text(encoding='utf-8')

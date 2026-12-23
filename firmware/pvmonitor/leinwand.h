@@ -304,55 +304,67 @@ struct Leinwand {
     return cp == '?' ? nullptr : suche(f, '?');
   }
   // tab: Ziffern in fester Breite (tabular-nums), für Werte, die sich ändern
-  static float breite(const char *s, const Schrift &f, bool tab = false) {
+  static float breiteRoh(const char *s, const char *ende, const Schrift &f, bool tab) {
     float b = 0;
-    while (*s) {
+    while (*s && (!ende || s < ende)) {
       uint32_t cp = naechstes(s); const Glyphe *g = suche(f, cp);
       if (g) b += (tab && cp >= '0' && cp <= '9' ? f.ziffer : g->vor) / 16.0f;
     }
     return b;
   }
-  // Schreibt ab Grundlinie y. anker: 0 links, 1 mitte, 2 rechts. Gibt die Breite zurück.
-  // Einheiten hinter Zahlen kleiner zeichnen (Eugen 8.12.): „690 W“, „3,2 kWh“, „64%“ –
-  // gleiche Schriftfamilie und -dicke, gleiche Farbe, nur kleiner. Welche Schrift die
-  // kleinere ist, legt seiten.h fest (einheitSchrift).
+  // Einheiten hinter Zahlen sind überall kleiner (Eugen 8.12. und 23.12.): „690 W“, „64%“, „– W“, aber auch mitten im Text
+  // und in Klammern: „1,86 kWh gespeichert“, „46 % (1,77 kWh)“, „noch 5 h 6 min“. Gleiche Schriftfamilie und Farbe.
+  // Welche Schrift die kleinere ist, legt seiten.h fest (einheitSchrift).
   static inline const Schrift *(*einheitSchrift)(const Schrift &) = nullptr;
-  static int einheitAb(const char *s) {        // Position der Einheit oder -1
-    static const char *EINH[] = {"W", "kW", "Wh", "kWh", "Wp", "%", "\xC2\xB0" "C", "V", "mV", "A", "mA", "Ah",
-                                 // russisch (13.12.: auch dort kleiner, wie W und kWh)
-                                 "\xD0\x92\xD1\x82", "\xD0\xBA\xD0\x92\xD1\x82", "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87", "\xD0\xBC\xD0\x92", "\xD0\x92"};
-    int n = strlen(s); if (n < 2) return -1;
-    int i = n; while (i > 0 && s[i - 1] != ' ' && !(s[i - 1] >= '0' && s[i - 1] <= '9')) i--;
-    if (i == n || i == 0) return -1;
-    bool leer = s[i - 1] == ' ';
-    int z = leer ? i - 2 : i - 1;               // Zeichen vor der Einheit muss eine Ziffer oder der Strich sein
-    const bool strich = leer && z >= 2 && !memcmp(s + z - 2, "\xE2\x80\x93", 3);   // „– W“: kein Wert, Einheit trotzdem kleiner (Eugen 23.12.)
-    if (z < 0 || !(strich || (s[z] >= '0' && s[z] <= '9'))) return -1;
-    for (const char *e : EINH) if (!strcmp(s + i, e)) return leer || !strcmp(e, "%") ? i : -1;
+  // Länge der Einheit, die bei p beginnt (0 = keine). s = Anfang des ganzen Textes
+  static int einheitBei(const char *s, const char *p) {
+    static const char *EINH[] = {"W", "kW", "Wh", "kWh", "Wp", "Wc", "%", "\xC2\xB0" "C", "V", "mV", "A", "mA", "Ah", "h", "min",
+                                 "\xD0\x92\xD1\x82", "\xD0\xBA\xD0\x92\xD1\x82", "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87", "\xD0\xBC\xD0\x92", "\xD0\x92", "\xD1\x87", "\xD0\xBC\xD0\xB8\xD0\xBD"};
+    if (p == s) return 0;
+    const bool leer = p[-1] == ' '; const char *z = leer ? p - 2 : p - 1;
+    if (z < s) return 0;
+    const bool strich = leer && z - s >= 2 && !memcmp(z - 2, "\xE2\x80\x93", 3);                 // „– W“: kein Wert
+    if (!strich && !(*z >= '0' && *z <= '9')) return 0;
+    for (const char *e : EINH) {
+      const int n = strlen(e); if (strncmp(p, e, n)) continue;
+      const char nach = p[n]; if (nach && nach != ' ' && nach != ')') continue;                    // nur ganze Wörter
+      if (leer || !strcmp(e, "%")) return n;
+    }
+    return 0;
+  }
+  // Beginn der Einheit am Ende des Textes oder -1
+  static int einheitAb(const char *s) {
+    for (const char *p = s; *p; p++) { const int n = einheitBei(s, p); if (n && !p[n]) return (int)(p - s); }
     return -1;
   }
-  float text(float x, float y, const char *s, const Schrift &f, uint16_t c, int anker = 0, bool tab = false) {
+  // Zerlegt einen Text in Stücke normaler Größe und Einheiten; fn(Anfang, Ende, Schrift, Ziffern fest, Abstand vom Anfang)
+  template <class F> static float teile(const char *s, const Schrift &f, bool tab, F fn) {
     const Schrift *k = einheitSchrift ? einheitSchrift(f) : nullptr;
-    int e = k && k != &f ? einheitAb(s) : -1;
-    if (e > 0) {
-      char zahl[48]; int nz = s[e - 1] == ' ' ? e - 1 : e; if (nz > 47) nz = 47;
-      memcpy(zahl, s, nz); zahl[nz] = 0;
-      float bz = breite(zahl, f, tab), lu = s[e - 1] == ' ' ? breite(" ", *k) : 0, be = breite(s + e, *k);
-      float ges = bz + lu + be;
-      if (anker == 1) x -= ges / 2; else if (anker == 2) x -= ges;
-      textRoh(x, y, zahl, f, c, tab);
-      textRoh(x + bz + lu, y, s + e, *k, c, false);
-      return ges;
+    float x = 0; const char *a = s, *p = s;
+    if (k && k != &f) while (*p) {
+      const int n = einheitBei(s, p); if (!n) { p++; continue; }
+      const char *ende = p[-1] == ' ' ? p - 1 : p;                                                 // das Leerzeichen davor gehört zur Einheit
+      if (ende > a) { fn(a, ende, f, tab, x); x += breiteRoh(a, ende, f, tab); }
+      if (ende < p) x += breiteRoh(" ", nullptr, *k, false);
+      fn(p, p + n, *k, false, x); x += breiteRoh(p, p + n, *k, false);
+      a = p += n;
     }
-    float b = breite(s, f, tab);
+    if (*a) { const char *e = a + strlen(a); fn(a, e, f, tab, x); x += breiteRoh(a, e, f, tab); }
+    return x;
+  }
+  // Breite, wie text() sie zeichnet, samt kleinerer Einheiten
+  static float breite(const char *s, const Schrift &f, bool tab = false) { return teile(s, f, tab, [](const char *, const char *, const Schrift &, bool, float) {}); }
+  // Schreibt ab Grundlinie y. anker: 0 links, 1 mitte, 2 rechts. Gibt die Breite zurück.
+  float text(float x, float y, const char *s, const Schrift &f, uint16_t c, int anker = 0, bool tab = false) {
+    const float b = breite(s, f, tab);
     if (anker == 1) x -= b / 2; else if (anker == 2) x -= b;
-    textRoh(x, y, s, f, c, tab);
+    teile(s, f, tab, [&](const char *t, const char *ende, const Schrift &g, bool z, float ab) { textRoh(x + ab, y, t, g, c, z, ende); });
     return b;
   }
-  float textRoh(float x, float y, const char *s, const Schrift &f, uint16_t c, bool tab) {
+  float textRoh(float x, float y, const char *s, const Schrift &f, uint16_t c, bool tab, const char *ende = nullptr) {
     float cx = x;
     int gy = (int)lroundf(y * S);
-    while (*s) {
+    while (*s && (!ende || s < ende)) {
       uint32_t cp = naechstes(s);
       const Glyphe *g = suche(f, cp);
       if (!g) continue;
