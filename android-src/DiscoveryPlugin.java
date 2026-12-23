@@ -422,6 +422,30 @@ public class DiscoveryPlugin extends Plugin {
         }
     }
 
+    // SMA-Profil: Geraeteklasse, Geraetetyp, AC-Leistung (W), Gesamtertrag (kWh), Tagesertrag (Wh)
+    private static final int[] SMA_REG = { 30051, 30053, 30775, 30531, 30535 };
+
+    /**
+     * SMA-Wechselrichter (Frank, 23.12.2026), nur lesen. Er antwortet nicht unter Adresse 1, sondern ab Werk unter 3;
+     * Adresse 1, Register 42109 nennt die eingestellte. SMA wuenscht hoechstens fuenf Werte je Abfrage.
+     * Rueckgabe null: kein SMA.
+     */
+    private JSObject smaLesen(String ip) {
+        int unit = 3;
+        int[] k = modbusRead(ip, 1, 42109, 4, 1200, 2500);          // Seriennummer (2), SusyID, Geraeteadresse
+        if (k != null && k.length == 4 && k[3] >= 3 && k[3] <= 123) unit = k[3];
+        JSObject o = new JSObject();
+        o.put("unit", unit);
+        for (int i = 0; i < SMA_REG.length; i++) {
+            int[] r = modbusRead(ip, unit, SMA_REG[i], 2, 1200, 2500);
+            boolean da = r != null && r.length == 2;
+            long v = da ? ((long) r[0] << 16) | r[1] : 0;
+            if (i == 0 && (!da || v < 8000 || v > 8199)) return null;   // Geraeteklassen bei SMA: 8001 = Solar-Wechselrichter
+            if (da) o.put("r" + SMA_REG[i], v);
+        }
+        return o;
+    }
+
     /**
      * Liest mehrere Registerbloecke roh aus – fuer den Diagnosebericht. Welche Register
      * ein GoodWe-Geraet fuehrt, wissen wir noch nicht; deshalb werden die ueblichen
@@ -438,6 +462,10 @@ public class DiscoveryPlugin extends Plugin {
                 ret.put("ip", ip);
                 ret.put("unit", unit);
                 if (unit < 0) { ret.put("blocks", new JSArray()); call.resolve(ret); return; }
+                JSObject sma = smaLesen(ip);
+                if (sma != null) {                         // SMA erkannt: die GoodWe-Bereiche gibt es dort nicht
+                    ret.put("sma", sma); ret.put("blocks", new JSArray()); call.resolve(ret); return;
+                }
                 int[][] bereiche = {
                     { 35000, 32 },    // Geraetetyp, Seriennummer, oft als Text
                     { 35100, 125 },   // Laufzeitwerte 1

@@ -2564,6 +2564,14 @@
   // Ein Fremdgeraet, das Modbus spricht – etwa ein GoodWe-Speicher am LAN-Dongle.
   // Welche Register es fuehrt, wissen wir nicht; deshalb werden die ueblichen
   // Bereiche roh ausgelesen und unausgewertet in den Bericht geschrieben.
+  // SMA-Wechselrichter: 32-Bit-Werte; 0x80000000 bzw. 0xFFFFFFFF heißt bei SMA „kein Wert“ (z. B. nachts)
+  function smaZeilen(s){
+    const w = (r, vz) => { const v = s['r' + r]; return v == null || v === (vz ? 0x80000000 : 0xFFFFFFFF) ? null : vz ? v | 0 : v; };
+    const z = (name, r, einh, vz) => { const v = w(r, vz), roh = s['r' + r];
+      return `  ${name} (${r}): ` + (v == null ? 'kein Wert' + (roh == null ? '' : ' (roh ' + roh + ')') : v + einh); };
+    return [` -- SMA erkannt, Geräteadresse ${s.unit} --`, z('Geräteklasse', 30051, ''), z('Gerätetyp', 30053, ''),
+      z('AC-Leistung', 30775, ' W', true), z('Gesamtertrag', 30531, ' kWh'), z('Tagesertrag', 30535, ' Wh')];
+  }
   async function modbusBericht(log, d){
     log(`\n== Modbus-Gerät (…${String(d.ip).split('.').pop()}) ==`);
     log(` Geräteadresse: ${d.unit}   Port 502`);
@@ -2572,6 +2580,7 @@
       const cap = window.Capacitor, plug = cap?.Plugins?.Discovery, o = { ip: d.ip, unit: d.unit };
       a = plug?.modbus ? await plug.modbus(o) : await cap.nativePromise('Discovery', 'modbus', o);
     } catch (e) { log(' Auslesen fehlgeschlagen: ' + (e.message || e)); return; }
+    if (a.sma) smaZeilen(a.sma).forEach(z => log(z));
     for (const b of (a.blocks || [])) {
       if (b.error) { log(` -- ab ${b.start} (${b.count}) -- ${b.error}`); continue; }
       const r = b.regs || [];
