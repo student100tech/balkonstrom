@@ -999,8 +999,9 @@ struct Oberflaeche {
   }
   void kwhText(float wh, char *t, int max) { char z[16]; fmtKomma(z, sizeof z, wh / 1000, 2); snprintf(t, max, "%s %s", z, T(T_KWH)); }
   // Zeile der Geräteliste: Symbol, Name, Ladebalken, Prozent, darunter zwei Angaben
-  // gr = Größe hinter dem Namen, temp = oben rechts (Eugen 23.12.); beide leer, wo es sie nicht gibt
-  struct ZListe { char name[40], klein[48], status[48]; float soc; uint16_t c; int8_t arg; char gr[16] = "", temp[12] = ""; };
+  // Akkuzeile (Eugen 23.12.): gr = Größe hinter dem Namen, temp = oben rechts, inhalt = in Klammern hinter der Prozentzahl,
+  // die unter dem Balken steht. Leer, wo es das nicht gibt; ohne gr die alte Aufteilung (Seite Gesamt)
+  struct ZListe { char name[40], klein[48], status[48]; float soc; uint16_t c; int8_t arg; char gr[16] = "", temp[12] = "", inhalt[20] = ""; };
   // Beginn des Ladebalkens: hinter dem längsten Namen samt Größe, damit die Balken einer Liste untereinander stehen
   static float balkenX(const ZListe *z, int n, float tx) {
     float x = 236;
@@ -1011,22 +1012,26 @@ struct Oberflaeche {
     const float m = y + rh / 2; const bool eng = rh < 48;                // ab fünf Modulen einzeilig
     if (ast) { L.flaeche(34, (int)y, 2, (int)(letzte ? rh / 2 + 1 : rh), C_LINE3); L.flaeche(34, (int)m, 14, 2, C_LINE3); }
     ikone(L, IK_AKKU, x, m - 13, 1.0f, 2.0f, isnan(z.soc) ? C_MUTED : C_BAT);
-    const float tx = x + 36, bx = eng ? 236 : balken, bw = eng ? 70 : 340 - bx, by = eng ? m - 4 : z.gr[0] ? m - 13 : m - 5;
+    const bool neu = !eng && z.gr[0];                                    // Zeile eines Akkus mit bekannter Größe
+    const float tx = x + 36, bx = eng ? 236 : balken, bw = eng ? 70 : (neu ? 400 : 340) - bx, by = eng ? m - 4 : neu ? m - 13 : m - 5, u = m + (rh < 60 ? 15 : 18);
     const float nb = L.text(tx, eng ? m + 6 : m - 4, z.name, S160, C_TEXT);
-    float pr = 456;                                                      // rechte Kante des Ladestands: links neben der Temperatur
     if (!isnan(z.soc)) {
       L.rund(bx, by, bw, 8, 4, C_BATLN); if (z.soc > 0) L.rund(bx, by, fmaxf(8, bw * klemm(z.soc, 0, 100) / 100), 8, 4, C_BAT);
-      char t[12]; snprintf(t, sizeof t, "%d %%", (int)z.soc); if (!eng && z.temp[0]) pr = 404; L.text(pr, eng ? m + 6 : m - 4, t, S180, C_TEXT, 2, true);
+      char t[12]; snprintf(t, sizeof t, "%d %%", (int)z.soc); if (!neu) L.text(456, eng ? m + 6 : m - 4, t, S180, C_TEXT, 2, true);
+      else {
+        const float pb = L.text(bx, u, t, S160, C_TEXT, 0, true);
+        if (z.inhalt[0]) { auto es = Leinwand::einheitSchrift; Leinwand::einheitSchrift = nullptr; L.text(bx + pb + 7, u, z.inhalt, R150, C_MUTED2); Leinwand::einheitSchrift = es; }
+      }
     }
     auto es = Leinwand::einheitSchrift; Leinwand::einheitSchrift = nullptr;   // Nebenangaben: Einheiten nicht verkleinern
-    if (!eng && z.gr[0]) L.text(tx + nb + 8, m - 4, z.gr, R140, C_MUTED);
+    if (neu) L.text(tx + nb + 8, m - 4, z.gr, R140, C_MUTED);
     if (!eng && z.temp[0]) L.text(456, m - 4, z.temp, R150, C_MUTED2, 2);
     if (eng) L.text(400, m + 5, z.status, R130, z.c, 2);
+    else if (neu) L.text(tx, u, z.status, Leinwand::breite(z.status, R150) > bx - tx - 10 ? R140 : R150, z.c);   // Spreizung unter dem Namen
     else {
       const Schrift *f = &R150; const float platz = 456 - tx - 12;
       if (L.breite(z.klein, *f) + L.breite(z.status, *f) > platz) f = &R140;
       if (L.breite(z.klein, *f) + L.breite(z.status, *f) > platz) f = &R130;
-      const float u = m + (rh < 60 ? 15 : 18);
       L.text(tx, u, z.klein, *f, C_MUTED); L.text(456, u, z.status, *f, z.c, 2);
     }
     Leinwand::einheitSchrift = es;
@@ -1122,7 +1127,7 @@ struct Oberflaeche {
       const float wh = kapazitaet(w, g);
       auto inhalt = [](ZListe &r, float gr) {                             // was gerade drin ist (André: 1,91 kWh bei 78 %?)
         if (isnan(r.soc) || gr <= 0) return;
-        char k[16]; fmtKomma(k, sizeof k, gr * r.soc / 100000, 2); snprintf(r.klein, sizeof r.klein, T(T_GESPEICHERT_FMT), k);
+        char k[16]; fmtKomma(k, sizeof k, gr * r.soc / 100000, 2); snprintf(r.inhalt, sizeof r.inhalt, "(%s %s)", k, T(T_KWH));
       };
       for (int i = 0; i < (w.packs ? w.packs : 1); i++) {
         ZListe &r = z[n++]; modulName(w, i, r.name, sizeof r.name); r.status[0] = r.klein[0] = 0; r.c = C_TEXT;
