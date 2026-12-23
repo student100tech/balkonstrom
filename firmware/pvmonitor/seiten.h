@@ -140,6 +140,7 @@ struct Buchung {
 static const unsigned VERLAUF_ALT = (unsigned)__builtin_offsetof(Verlauf, soc);
 
 static const uint8_t SOLAR_AUS = 0x20;
+static const uint8_t FREMD_PV = 0x40;      // Bit 6: eine Dachanlage, die niemand misst, hat sich durch Überschuss verraten (Igbert, Frank, 23.12.)
 struct Einst {
   char ssid[33] = "", pass[65] = "", ip[16] = "", host[48] = "", produkt[32] = "";
   // Weitere Speicher, deren Werte dazugerechnet werden (Eugen 17.12.)
@@ -598,9 +599,35 @@ struct Oberflaeche {
     for (int i = 0; i < sh; i++, k++) { f.pv[k] = g.shW[i]; pvWp[k] = e->sh[i].wp; }
     f.pvAnz = n; return f;
   }
+  // Dachanlage ohne Messung (Igbert, Frank; Eugen 23.12.): Lädt ein AC-Speicher aus dem Hausnetz und geht trotzdem Strom hinaus,
+  // liefert sie mindestens Netzladen + Einspeisung − Abgabe. Nur anzeigen, nie im Verlauf buchen.
+  float fremdRoh = 0, fremdVor = 0; int fremdSeit = -1, fremdNeu = 0;
+  void fremdPruefen(const Lage &g, const Fluss &f) {
+    if (g.demo) return;
+    float roh = 0;
+    const bool tag = g.sonneF >= 0 || (g.uhr && g.hh >= 9 && g.hh < 16);          // nachts speist etwas anderes ein, etwa ein nicht gewählter Speicher
+    if (f.ohnePv && !solarWeg(0) && !isnan(g.zaehler) && g.alterS >= 0 && g.alterS <= 10 && g.spDa >= 1 + e->mehrAnz && tag) roh = f.grid - f.home - g.zaehler;
+    if (roh <= 20) roh = 0;                                                       // Zeitversatz zwischen Speicher und Zähler
+    const int jetzt = g.hh * 3600 + g.mm * 60 + g.ss;
+    if (roh != fremdRoh) { fremdVor = fremdRoh; fremdRoh = roh; fremdNeu = jetzt; }
+    else if (jetzt - fremdNeu >= 8 || jetzt < fremdNeu) fremdVor = roh;           // hält an: gilt
+    if (roh <= 0) fremdSeit = -1; else if (fremdSeit < 0 || jetzt < fremdSeit) fremdSeit = jetzt;
+    // Erst nach 30 s Überschuss merken, sonst täuscht ein kurzer Lastwechsel eine Anlage vor. Ab dann bleibt der Solarkreis stehen.
+    if (roh >= 50 && jetzt - fremdSeit >= 30 && !(e->gesetzt & FREMD_PV)) { e->gesetzt |= FREMD_PV; wuensche |= W_SICHERN; }
+  }
+  // Mindestwert, NAN = gerade kein Überschuss. Der kleinere der letzten beiden Werte, damit ein einzelner Sprung nicht durchschlägt
+  float fremdWert(const Lage &g) const {
+    if (fremdRoh <= 0 || fremdSeit < 0 || g.hh * 3600 + g.mm * 60 + g.ss - fremdSeit < 10) return NAN;
+    return fremdVor > 0 ? fminf(fremdRoh, fremdVor) : fremdRoh;
+  }
   void fluss(Leinwand &L, const Lage &g) {
     const Werte &w = g.w;
     float pvWp[6] = {}; Fluss f = flussVon(g, pvWp);
+    fremdPruefen(g, f);
+    const bool fremd = f.ohnePv && w.da && !g.demo && (e->gesetzt & FREMD_PV) && !solarWeg(0) && !isnan(g.zaehler);
+    const float fremdMin = fremd ? fremdWert(g) : NAN;
+    if (fremd) { f.ohnePv = false; f.pvAnz = 1; }
+    const float solarW = fremd ? (isnan(fremdMin) ? 0 : fremdMin) : f.solar;      // für Zahl, Farbe und Striche
     char b[48];
     if (weihnacht == 1 && weihnachtszeit(g)) tanne(L);
     kopf(L, g);
@@ -627,7 +654,7 @@ struct Oberflaeche {
     auto grundLinie = [&](float x0, float y0, float x1, float y1, float watt) {
       L.linie(AX(x0), AY(y0), AX(x1), AY(y1), dicke(watt), C_LINE);
     };
-    if (!f.ohnePv) grundLinie(175, 70, 175, 122, f.solar);
+    if (!f.ohnePv) grundLinie(175, 70, 175, 122, solarW);
     grundLinie(72, 142, 125, 142, netzW); grundLinie(225, 142, 278, 142, hausW); grundLinie(175, 162, 175, 220, f.batW);
     if (f.hatOff) grundLinie(144, 248, 66, 248, fabsf(f.offW));
 
@@ -635,7 +662,8 @@ struct Oberflaeche {
     if (!f.ohnePv) {
       // 8 tiefer als die Kopfreihe: Abstand zum Kreis wie bei Netz und Haus (30.11.)
       L.text(AX(175), AY(-29), T(T_SOLAR), R165, C_MUTED, 1);
-      fmtW(b, sizeof b, stumm && f.solar <= 2 ? NAN : f.solar); wertFest(L, AX(175), AY(-4), b, S261, S261, f.solar > 2 ? C_SOLAR : C_MUTED, true);   // Zahl in Knotenfarbe
+      if (fremd && solarW > 0) { snprintf(b, sizeof b, "> %d W", (int)lroundf(solarW)); L.text(AX(175), AY(-4), b, S261, C_SOLAR, 1, true); }   // mindestens so viel
+      else { fmtW(b, sizeof b, fremd || (stumm && f.solar <= 2) ? NAN : f.solar); wertFest(L, AX(175), AY(-4), b, S261, S261, solarW > 2 ? C_SOLAR : C_MUTED, true); }   // Zahl in Knotenfarbe
       L.scheibe(AX(175), AY(42), 30.5f * K, C_SOLARBG);
       int n = f.pvAnz; float gap = n == 2 ? 12 : 10;
       // Leserichtung (Forum, Eugen 20.12.): PV1 oben links, PV2 rechts, PV3 unten links, PV4 unten rechts. Gleich PV_PLATZ in der App
@@ -776,7 +804,7 @@ struct Oberflaeche {
 
     // Laufende Striche: Farbe der Quelle, wie setWire() in der App
     uint16_t q[3]; int qn = 0;
-    struct QW { float w; uint16_t c; } qs[3] = {{f.solar + fmaxf(0, -f.offW), C_SOLAR}, {bezug, C_GRID}, {f.entladen, C_BAT}};
+    struct QW { float w; uint16_t c; } qs[3] = {{solarW + fmaxf(0, -f.offW), C_SOLAR}, {bezug, C_GRID}, {f.entladen, C_BAT}};
     for (int i = 0; i < 3; i++) for (int j = i + 1; j < 3; j++) if (qs[j].w > qs[i].w) { QW t = qs[i]; qs[i] = qs[j]; qs[j] = t; }
     for (int i = 0; i < 3; i++) if (qs[i].w > 2) q[qn++] = qs[i].c;
     uint16_t ohneAkku[3]; int on = 0;
@@ -789,10 +817,10 @@ struct Oberflaeche {
       Draht &d = draht[drahtAnz++];
       d = {AX(x0), AY(y0), AX(x1), AY(y1), {c[0], n > 1 ? c[1] : c[0], n > 2 ? c[2] : c[0]}, n, rueck, watt > FLUSS_MINWATT, dicke(watt)};
     };
-    if (!f.ohnePv) neuerDraht(175, 72.5f, 175, 122, f.solar, false, &C_SOLAR, 1);
+    if (!f.ohnePv) neuerDraht(175, 72.5f, 175, 122, solarW, false, &C_SOLAR, 1);
     // Einspeisung: rückwärts in Quellfarbe, aber nur, was dieser Speicher selbst abgibt. Gibt er nichts ab,
     // stammt sie von einer anderen PV-Anlage: Wert ja, Striche nein (2400 AC+, 18.12.)
-    if (einsp > 2) neuerDraht(74.5f, 142, 125, 142, fminf(einsp, f.home + xRest), true, qn ? q : &C_SOLAR, qn ? qn : 1);
+    if (einsp > 2) neuerDraht(74.5f, 142, 125, 142, solarW > 0 && fremd ? einsp : fminf(einsp, f.home + xRest), true, qn ? q : &C_SOLAR, qn ? qn : 1);
     else neuerDraht(74.5f, 142, 125, 142, netzW, false, &C_GRID, 1);
     if (f.hatOff) neuerDraht(144.5f, 248, 64.5f, 248, fabsf(f.offW), f.offW < 0, f.offW < 0 ? &C_SOLAR : &C_BAT, 1);
     if (f.entladen > 0) neuerDraht(175, 162, 175, 217.5f, f.batW, true, &C_BAT, 1);
@@ -1491,6 +1519,15 @@ struct Oberflaeche {
     knopf(px - 10, y - 8, pw + 20, 42, K_SOLAR, s);
     return pw;
   }
+  // „Akku gesamt [Wh]“ (André, Eugen 23.12.: gemeint ist die ganze Anlage, nicht ein Modul). Breiter als das Feld: rechtsbündig,
+  // bis an die Beschriftung des Eingangs davor; passt auch das nicht, die kurze Fassung.
+  void akkuLabel(Leinwand &L, float x, float y, float fw, int pv) {
+    char b[24]; snprintf(b, sizeof b, T(T_MP_PV), pv);
+    const float w = Leinwand::breite(T(T_AKKU_GES), R130), frei = pv ? fw + 8 + fw - Leinwand::breite(b, R130) - 10 : fw;
+    if (!pv || w <= fw) L.text(x, y, T(T_AKKU_GES), R130, C_MUTED);        // ohne Eingänge ist rechts Platz
+    else if (w <= frei) L.text(x + fw, y, T(T_AKKU_GES), R130, C_MUTED, 2);
+    else L.text(x, y, T(T_AKKU_WH), R130, C_MUTED);
+  }
   void modulKarte(Leinwand &L, const Lage &g, float y, float x0 = 12, float bw = 456, bool pillen = false) {
     char b[48], c[24];
     L.karte(x0, y, bw, pillen ? 92 : 100, 12, C_CARD, C_LINE2);   // wie im Zustand (Eugen 14.12.)
@@ -1505,19 +1542,19 @@ struct Oberflaeche {
       else if (wp) snprintf(b, sizeof b, "%d %s · %s", wp, wpEinheit(), c); else snprintf(b, sizeof b, "%s: %s", T(T_SOLAR), T(T_AUS));
       float w2 = (bw - 24 - 12) / 2;
       wertPille(L, x0 + 12, y + 50, w2 + 20, b, wp ? (alle ? C_BAT : C_SOLAR) : 0, false, !wp, K_MODULE);
-      L.text(x0 + bw - 12 - (w2 - 20), y + (pillen ? 44 : 46), T(T_AKKU_WH), R130, C_MUTED);
+      akkuLabel(L, x0 + bw - 12 - (w2 - 20), y + (pillen ? 44 : 46), w2 - 20, 0);
       snprintf(b, sizeof b, "%d", capWert(g));
       wertPille(L, x0 + bw - 12 - (w2 - 20), y + 50, w2 - 20, b, capOk(g) ? C_BAT : C_SOLAR, false, false, K_FELD, 4);
       return;
     }
     int z = pvZahl(g.w), n = pvAlle(g) ? (z > 4 ? 4 : z) : 0;
     L.text(x0 + 12, y + (pillen ? 20 : 22), T(n ? T_MODULLEISTUNG : T_ANLAGE_T), R130, C_MUTED2);   // Kartenname wie im Zustand
-    if (z) solarPille(L, x0 + bw - 12, y + 4, 0);                // AC-Speicher: nichts zu schalten
+    if (z || (e->gesetzt & FREMD_PV)) solarPille(L, x0 + bw - 12, y + 4, 0);   // AC-Speicher: nur bei erkannter Dachanlage zu schalten
     float fw = n ? (bw - 24 - n * 8.0f) / (n + 1) : 120;
     for (int i = 0; i <= n; i++) {
       float x = x0 + 12 + i * (fw + 8);
       if (i < n) { snprintf(b, sizeof b, T(T_MP_PV), i + 1); L.text(x, y + (pillen ? 44 : 46), b, R130, C_MUTED); snprintf(b, sizeof b, "%d", e->peaks[i]); }   // Einheit je Eingang (Eugen 6.12.)
-      else { L.text(x, y + (pillen ? 44 : 46), T(T_AKKU_WH), R130, C_MUTED); snprintf(b, sizeof b, "%d", capWert(g)); }
+      else { akkuLabel(L, x, y + (pillen ? 44 : 46), fw, n); snprintf(b, sizeof b, "%d", capWert(g)); }
       // grün = eingetragen bzw. aus der App, gelb = Vorgabe der Firmware (Eugen 14.12.)
       bool ges = i < n ? (e->gesetzt >> i) & 1 : capOk(g);
       if (pillen) wertPille(L, x, y + 50, fw, b, ges ? C_BAT : C_SOLAR, false, false, K_FELD, i < n ? i : 4);
@@ -1563,7 +1600,7 @@ struct Oberflaeche {
       L.karte(12, y, 456, hS, 12, C_CARD, C_LINE2);
       const char *pr = w.produkt[0] ? w.produkt : s ? e->mehr[s - 1].produkt : e->produkt;
       produktName(pr, c, sizeof c); if (nSp > 1) snprintf(b, sizeof b, "%d · %s", s + 1, c); else snprintf(b, sizeof b, "%s", c);
-      float bis = 456 - (z ? solarPille(L, 456, y + (knapp ? 3 : 8), s) + 10 : 0);
+      float bis = 456 - (z || (s == 0 && (e->gesetzt & FREMD_PV)) ? solarPille(L, 456, y + (knapp ? 3 : 8), s) + 10 : 0);
       const float yn = y + (knapp ? 22 : 26); float x = 24 + L.text(24, yn, b, S150, C_TEXT) + 10;
       const char *ip = s ? e->mehr[s - 1].ip : e->ip;
       if (x + Leinwand::breite(ip, R130) <= bis) L.text(x, yn, ip, R130, C_MUTED);

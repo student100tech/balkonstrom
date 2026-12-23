@@ -23,7 +23,7 @@ enum Txt {
   T_DANKE_T, T_DANKE_1, T_DANKE_2, T_SCHLIESSEN, T_DREHEN, T_START_T, T_START_INFO,
   T_ANLAGE_T, T_ANLAGE_INFO, T_FERTIG, T_GLEICH_WEITER, T_NEU_SEIT, T_UND_WEITERE, T_WAS_NEU, T_ZAEHLER_WAHL, T_ZAEHLER_FEHLT,
   T_SPEICHER_FEHLT, T_N_SPEICHER, T_N_VON_M, T_WAHL_ALLE, T_GESAMT, T_N_MODULE, T_MODUL_N, T_LADESTAND, T_LEISTUNG, T_KEINE_STOERUNG, T_LADEBEREICH, T_LAEDT_W, T_ENTLAEDT_W, T_RUHT, T_ZULETZT_VOLL, T_VOR_TAGEN, T_KAPAZITAET_AKKU, T_AKKU_VOLL, T_HINWEIS,
-  T_KEIN_PV, T_SOLAR_WEG, T_SH_T, T_SH_N, T_SH_FRAGE, T_SH_ANT, T_SPEIST, T_SH_OHNE, T_SH_ZEILE, T_SH_GEWAEHLT, T_ZELLE_V, T_KALIB_BALD,
+  T_KEIN_PV, T_SOLAR_WEG, T_SH_T, T_SH_N, T_SH_FRAGE, T_SH_ANT, T_SPEIST, T_SH_OHNE, T_SH_ZEILE, T_SH_GEWAEHLT, T_ZELLE_V, T_KALIB_BALD, T_AKKU_GES,
   T_ANZ
 };
 
@@ -64,6 +64,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Kein Solareingang", "Wird nicht angezeigt",
     "Solar über Shelly?", "%d Shellys mit Messung", "Hängt an einem davon eine Solaranlage?", "Dann antippen. Sonst einfach weiter.", "speist ein", "Weiter ohne Shelly", "Solar über Shelly", "%d gewählt",
     "Zelle %s V", "Nach 30 Tagen lädt Zendure selbst voll",
+    "Akku gesamt [Wh]",
   },
   { // Русский
     "Солнце", "Сеть", "Сеть → АКБ", "В дом", "Аккумулятор", "АКБ в покое", "АКБ заряжается", "АКБ разряжается",
@@ -99,6 +100,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Нет входа для панелей", "Не показывается",
     "Солнце через Shelly?", "Shelly с измерением: %d", "К одному из них подключены панели?", "Нажмите на него. Если нет – просто дальше.", "отдаёт энергию", "Дальше без Shelly", "Солнце через Shelly", "выбрано: %d",
     "Ячейка %s В", "Через 30 дней Zendure сам зарядит полностью",
+    "АКБ всего [Вт·ч]",
   },
   { // English
     "Solar", "Grid", "Grid → battery", "To home", "Battery", "Battery idle", "Battery charging",
@@ -133,6 +135,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "No solar input", "Not shown",
     "Solar via Shelly?", "%d Shellys with metering", "Is a solar system connected to one of them?", "Tap it. If not, just continue.", "feeding in", "Continue without Shelly", "Solar via Shelly", "%d selected",
     "Cell %s V", "After 30 days Zendure charges to full itself",
+    "Total battery [Wh]",
   },
   { // Français
     "Solaire", "Réseau", "Réseau → batterie", "Vers la maison", "Batterie", "Batterie au repos",
@@ -172,6 +175,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Pas d'entrée solaire", "Non affiché",
     "Solaire via Shelly ?", "%d Shelly avec mesure", "Une installation solaire est-elle raccordée ?", "Touchez le bon Shelly. Sinon, continuez.", "injecte", "Continuer sans Shelly", "Solaire via Shelly", "%d choisi(s)",
     "Cellule %s V", "Après 30 jours, Zendure charge à fond seul",
+    "Batterie totale [Wh]",
   },
   { // Español (13.12.)
     "Solar", "Red", "Red → batería", "A la casa", "Batería", "Batería en reposo", "Batería cargando",
@@ -209,6 +213,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Sin entrada solar", "No se muestra",
     "¿Solar con Shelly?", "%d Shelly con medición", "¿Hay placas solares en alguno de ellos?", "Tócalo. Si no, continúa.", "vierte", "Continuar sin Shelly", "Solar con Shelly", "%d elegido(s)",
     "Celda %s V", "Tras 30 días Zendure carga al máximo solo",
+    "Batería total [Wh]",
   }
 };
 
