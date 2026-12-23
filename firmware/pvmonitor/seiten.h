@@ -999,14 +999,14 @@ struct Oberflaeche {
   }
   void kwhText(float wh, char *t, int max) { char z[16]; fmtKomma(z, sizeof z, wh / 1000, 2); snprintf(t, max, "%s %s", z, T(T_KWH)); }
   // Zeile der Geräteliste: Symbol, Name, Ladebalken, Prozent, darunter zwei Angaben
-  // Akkuzeile (Eugen 23.12.): gr = Größe hinter dem Namen, temp = oben rechts, inhalt = in Klammern hinter der Prozentzahl,
+  // Akkuzeile (Eugen 23.12.): gr = Größe unter dem Namen, temp = oben rechts, inhalt = in Klammern hinter der Prozentzahl,
   // die unter dem Balken steht. Leer, wo es das nicht gibt; ohne gr die alte Aufteilung (Seite Gesamt)
   struct ZListe { char name[40], klein[48], status[48]; float soc; uint16_t c; int8_t arg; char gr[16] = "", temp[12] = "", inhalt[20] = ""; };
-  // Beginn des Ladebalkens: hinter dem längsten Namen samt Größe, damit die Balken einer Liste untereinander stehen
+  // Beginn des Ladebalkens: hinter dem längsten Namen, damit die Balken einer Liste untereinander stehen
   static float balkenX(const ZListe *z, int n, float tx) {
-    float x = 236;
-    for (int i = 0; i < n; i++) if (z[i].gr[0]) x = fmaxf(x, tx + Leinwand::breite(z[i].name, S160) + 8 + Leinwand::breite(z[i].gr, R140) + 12);
-    return fminf(x, 290);
+    float x = 0;
+    for (int i = 0; i < n; i++) if (z[i].gr[0]) x = fmaxf(x, tx + 16 + fmaxf(Leinwand::breite(z[i].name, S160), Leinwand::breite(z[i].gr, R150)));
+    return x > 0 ? klemm(x, 180, 236) : 236;
   }
   void listenZeile(Leinwand &L, const ZListe &z, float y, float rh, float x, bool ast, bool letzte, float balken = 236) {
     const float m = y + rh / 2; const bool eng = rh < 48;                // ab fünf Modulen einzeilig
@@ -1014,20 +1014,22 @@ struct Oberflaeche {
     ikone(L, IK_AKKU, x, m - 13, 1.0f, 2.0f, isnan(z.soc) ? C_MUTED : C_BAT);
     const bool neu = !eng && z.gr[0];                                    // Zeile eines Akkus mit bekannter Größe
     const float tx = x + 36, bx = eng ? 236 : balken, bw = eng ? 70 : (neu ? 400 : 340) - bx, by = eng ? m - 4 : neu ? m - 13 : m - 5, u = m + (rh < 60 ? 15 : 18);
-    const float nb = L.text(tx, eng ? m + 6 : m - 4, z.name, S160, C_TEXT);
+    L.text(tx, eng ? m + 6 : m - 4, z.name, S160, C_TEXT);
+    float pb = 0;
     if (!isnan(z.soc)) {
       L.rund(bx, by, bw, 8, 4, C_BATLN); if (z.soc > 0) L.rund(bx, by, fmaxf(8, bw * klemm(z.soc, 0, 100) / 100), 8, 4, C_BAT);
       char t[12]; snprintf(t, sizeof t, "%d %%", (int)z.soc); if (!neu) L.text(456, eng ? m + 6 : m - 4, t, S180, C_TEXT, 2, true);
-      else {
-        const float pb = L.text(bx, u, t, S160, C_TEXT, 0, true);
-        if (z.inhalt[0]) { auto es = Leinwand::einheitSchrift; Leinwand::einheitSchrift = nullptr; L.text(bx + pb + 7, u, z.inhalt, R150, C_MUTED2); Leinwand::einheitSchrift = es; }
-      }
+      else pb = L.text(bx, u, t, S160, C_TEXT, 0, true);
     }
     auto es = Leinwand::einheitSchrift; Leinwand::einheitSchrift = nullptr;   // Nebenangaben: Einheiten nicht verkleinern
-    if (neu) L.text(tx + nb + 8, m - 4, z.gr, R140, C_MUTED);
     if (!eng && z.temp[0]) L.text(456, m - 4, z.temp, R150, C_MUTED2, 2);
     if (eng) L.text(400, m + 5, z.status, R130, z.c, 2);
-    else if (neu) L.text(tx, u, z.status, Leinwand::breite(z.status, R150) > bx - tx - 10 ? R140 : R150, z.c);   // Spreizung unter dem Namen
+    else if (neu) {                                                      // Größe · Ladestand (Inhalt) · Spreizung
+      const Schrift *f = &R150; const float platz = 456 - bx - pb - 7 - 10;
+      if (Leinwand::breite(z.inhalt, *f) + Leinwand::breite(z.status, *f) > platz) f = &R140;
+      if (Leinwand::breite(z.inhalt, *f) + Leinwand::breite(z.status, *f) > platz) f = &R130;
+      L.text(tx, u, z.gr, R150, C_MUTED); if (z.inhalt[0]) L.text(bx + pb + 7, u, z.inhalt, *f, C_MUTED2); L.text(456, u, z.status, *f, z.c, 2);
+    }
     else {
       const Schrift *f = &R150; const float platz = 456 - tx - 12;
       if (L.breite(z.klein, *f) + L.breite(z.status, *f) > platz) f = &R140;
