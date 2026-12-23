@@ -66,14 +66,13 @@ jobs:
           DATUM=$(TZ=Europe/Berlin date +%F)
           echo "DATUM=$DATUM" >> $GITHUB_ENV
           # Test-App = unveroeffentlichte Unterversion der letzten Play-Version: 3.N.NN
-          # NN = Test-Builds seit play-v3.N (nach Commit-Zeit), dieser mitgezaehlt.
+          # NN = Test-Builds seit play-v3.N, dieser mitgezaehlt. Nach Erscheinungszeit der Releases, nicht nach Commits:
+          # Die Tags haengen immer an main, auch wenn von einem anderen Zweig gebaut wird (23.12.: zweimal 3.19.01).
           git fetch -q --tags --force origin
           P=$(git tag -l 'play-v3.*' | sed 's/play-v3\.//' | sort -n | tail -1)
-          T0=$(git log -1 --format=%ct "play-v3.${P}" 2>/dev/null || echo 0)
-          U=1
-          for t in $(git tag -l 'build-*'); do
-            [ "$(git log -1 --format=%ct "$t")" -gt "$T0" ] && U=$((U+1))
-          done
+          U=$(GH_TOKEN=${{ github.token }} gh api "repos/${{ github.repository }}/releases?per_page=100" \
+            | jq --arg p "play-v3.${P}" '(map(select(.tag_name == $p))[0].published_at // "") as $t
+                | map(select((.tag_name | startswith("build-")) and .published_at > $t)) | length + 1')
           TV=$(printf '3.%d.%02d' "${P:-0}" "$U")
           echo "TV=$TV" >> $GITHUB_ENV
           echo "APKNAME=PV-Monitor_Test_${TV}_${DATUM}.apk" >> $GITHUB_ENV
