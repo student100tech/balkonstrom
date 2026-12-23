@@ -999,9 +999,9 @@ struct Oberflaeche {
   }
   void kwhText(float wh, char *t, int max) { char z[16]; fmtKomma(z, sizeof z, wh / 1000, 2); snprintf(t, max, "%s %s", z, T(T_KWH)); }
   // Zeile der Geräteliste: Symbol, Name, Ladebalken, Prozent, darunter zwei Angaben
-  // Akkuzeile (Eugen 23.12.): gr = Größe unter dem Namen, temp = oben rechts, inhalt = in Klammern hinter der Prozentzahl,
-  // die unter dem Balken steht. Leer, wo es das nicht gibt; ohne gr die alte Aufteilung (Seite Gesamt)
-  struct ZListe { char name[40], klein[48], status[48]; float soc; uint16_t c; int8_t arg; char gr[16] = "", temp[12] = "", inhalt[20] = ""; };
+  // Akkuzeile (Eugen 23.12.): gr = Größe unter dem Namen, temp = oben rechts (Seite Gesamt: Zahl der Akkus), inhalt = in Klammern hinter der Prozentzahl,
+  // die unter dem Balken steht. Leer, wo es das nicht gibt; ohne gr die alte Aufteilung
+  struct ZListe { char name[40], klein[48], status[48]; float soc; uint16_t c; int8_t arg; char gr[16] = "", temp[24] = "", inhalt[20] = ""; };
   // Beginn des Ladebalkens: hinter dem längsten Namen, damit die Balken einer Liste untereinander stehen
   static float balkenX(const ZListe *z, int n, float tx) {
     float x = 0;
@@ -1013,7 +1013,7 @@ struct Oberflaeche {
     if (ast) { L.flaeche(34, (int)y, 2, (int)(letzte ? rh / 2 + 1 : rh), C_LINE3); L.flaeche(34, (int)m, 14, 2, C_LINE3); }
     ikone(L, IK_AKKU, x, m - 13, 1.0f, 2.0f, isnan(z.soc) ? C_MUTED : C_BAT);
     const bool neu = !eng && z.gr[0];                                    // Zeile eines Akkus mit bekannter Größe
-    const float tx = x + 36, bx = eng ? 236 : balken, bw = eng ? 70 : (neu ? 400 : 340) - bx, by = eng ? m - 4 : neu ? m - 13 : m - 5, u = m + (rh < 60 ? 15 : 18);
+    const float tx = x + 36, bx = eng ? 236 : balken, bw = eng ? 70 : 340 - bx, by = eng ? m - 4 : neu ? m - 13 : m - 5, u = m + (rh < 60 ? 15 : 18);
     L.text(tx, eng ? m + 6 : m - 4, z.name, S160, C_TEXT);
     float pb = 0;
     if (!isnan(z.soc)) {
@@ -1109,14 +1109,18 @@ struct Oberflaeche {
       return false;
     };
     char wert[24];
+    auto inhalt = [](ZListe &r, float gr) {                             // was gerade drin ist (André: 1,91 kWh bei 78 %?)
+      if (isnan(r.soc) || gr <= 0) return;
+      char k[16]; fmtKomma(k, sizeof k, gr * r.soc / 100000, 2); snprintf(r.inhalt, sizeof r.inhalt, "(%s %s)", k, T(T_KWH));
+    };
     if (sp < 0) {                                                         // Gesamt: je Speicher eine Zeile
       kopfH = 4;
       for (int i = 0; i < anzSp; i++) {
         const Werte &x = g.einzel[i]; ZListe &r = z[n++];
         geraet(i, nm, sizeof nm); snprintf(r.name, sizeof r.name, "%s", !strncmp(nm, "SolarFlow ", 10) ? nm + 10 : nm);
         r.arg = 100 + i; r.klein[0] = 0; r.soc = x.da ? x.f[F_SOC] : NAN;
-        if (x.wh) kwhText(kapazitaet(x, g), r.klein, sizeof r.klein);
-        if (x.packs > 1) { char v[24]; snprintf(v, sizeof v, T(T_N_MODULE), x.packs); size_t l = strlen(r.klein); snprintf(r.klein + l, sizeof r.klein - l, " · %s", v); }
+        if (x.wh) { const float gr = kapazitaet(x, g); kwhText(gr, r.gr, sizeof r.gr); inhalt(r, gr); }
+        if (x.packs > 1) snprintf(r.temp, sizeof r.temp, T(T_N_MODULE), x.packs);
         if (!x.da) { r.c = C_WARN; snprintf(r.status, sizeof r.status, "%s", T(T_KEINE_DATEN)); }
         else if (!stoerung(x, r.status, sizeof r.status, r.c)) {
           const Fluss q = rechneFluss(x); r.c = C_MUTED; fmtW(wert, sizeof wert, q.batW);
@@ -1127,10 +1131,6 @@ struct Oberflaeche {
     } else {                                                              // ein Gerät mit seinen Modulen
       kopfH = 66;
       const float wh = kapazitaet(w, g);
-      auto inhalt = [](ZListe &r, float gr) {                             // was gerade drin ist (André: 1,91 kWh bei 78 %?)
-        if (isnan(r.soc) || gr <= 0) return;
-        char k[16]; fmtKomma(k, sizeof k, gr * r.soc / 100000, 2); snprintf(r.inhalt, sizeof r.inhalt, "(%s %s)", k, T(T_KWH));
-      };
       for (int i = 0; i < (w.packs ? w.packs : 1); i++) {
         ZListe &r = z[n++]; modulName(w, i, r.name, sizeof r.name); r.status[0] = r.klein[0] = 0; r.c = C_TEXT;
         if (!w.packs) { r.soc = w.f[F_SOC]; r.arg = -1; if (wh > 0) { kwhText(wh, r.gr, sizeof r.gr); inhalt(r, wh); } continue; }
