@@ -45,8 +45,8 @@ und Fronius-Wechselrichter mit Smart Meter. Am Display (noch nicht in der App) n
 nicht möglich: Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500.
 
 Eine weitere Solaranlage zählt mit, wenn sie hinter einem messenden Shelly hängt (1PM, Plug S, PM Mini,
-auch Plus/Gen3): bei der Einrichtung auswählen, der Ertrag kommt zum Solarkreis dazu. Bestätigt mit Shelly Plug S Gen3 und 1PM Mini Gen3,
-auch mit vier Stück. Neu und am echten Gerät noch ungetestet: dreiphasige Shellys (3EM-63 Gen3, Pro 3EM) als Solarquelle.
+auch Plus/Gen3): bei der Einrichtung auswählen, der Ertrag kommt zum Solarkreis dazu. Bestätigt mit Shelly Plug S Gen3, 1PM Mini Gen3 und dem dreiphasigen 3EM-63 Gen3,
+auch mit vier Stück. Noch ungetestet: Shelly Pro 3EM als Solarquelle.
 
 ## Woher die Daten kommen
 
