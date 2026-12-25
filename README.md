@@ -41,7 +41,7 @@ Bestätigt: Zendure **SolarFlow 800 Plus**, **800 Pro**, **800 Pro 2**,
 Weitere Zendure-Modelle mit lokaler Schnittstelle sollten laufen
 (SolarFlow 800, 3000/4000 Mix AC+),
 ebenso Shelly 3EM, 3EM-63 Gen3, Pro 3EM (3CT63, 400) und Pro EM, HomeWizard P1, Tasmota-Lesekopf (SML)
-und Fronius-Wechselrichter mit Smart Meter. Am Display (noch nicht in der App) neu und ungetestet: **Anker Solarbank 4 Pro** über Modbus TCP, in der Anker-App unter Einstellungen für externe Steuerung einzuschalten. Ohne lokale Schnittstelle und damit
+und Fronius-Wechselrichter mit Smart Meter. Neu und ungetestet, in App und Display: **Anker Solarbank 4 Pro** über Modbus TCP, in der Anker-App unter Einstellungen für externe Steuerung einzuschalten. Ohne lokale Schnittstelle und damit
 nicht möglich: Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500.
 
 Eine weitere Solaranlage zählt mit, wenn sie hinter einem messenden Shelly hängt (1PM, Plug S, PM Mini,
