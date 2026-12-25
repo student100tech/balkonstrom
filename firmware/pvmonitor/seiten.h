@@ -273,8 +273,12 @@ static float FLUSS_DY = 0;                         // Energiefluss ohne Solarzwe
 static inline float AY(float y) { return (y + 60 + FLUSS_DY) * K; }
 
 // ---------- Hilfen ----------
+// Einheiten in der gewählten Sprache: nur Russisch schreibt sie anders (Eugen 25.12.). A und °C sehen gleich aus.
+static const char *eW() { return sprache == 1 ? "Вт" : "W"; }
+static const char *eV() { return sprache == 1 ? "В" : "V"; }
+static const char *eMV() { return sprache == 1 ? "мВ" : "mV"; }
 static void fmtW(char *b, int n, float w) {
-  if (isnan(w)) snprintf(b, n, "– W"); else snprintf(b, n, "%d W", (int)lroundf(w));
+  if (isnan(w)) snprintf(b, n, "– %s", eW()); else snprintf(b, n, "%d %s", (int)lroundf(w), eW());
 }
 // Zahl mit Komma, Minus als echtes Minuszeichen
 static void fmtKomma(char *b, int n, float v, int stellen) {
@@ -297,6 +301,7 @@ static void ikone(Leinwand &L, const float *ik, float dx, float dy, float s, flo
 struct Oberflaeche {
   Seite seite = S_FLUSS;
   int zustNr = 0, zustAnz = 1;           // Zustand: gezeigte Seite (bei mehreren Speichern 0 = Gesamt) und Zahl der Seiten
+  bool modVonFluss = false;              // Seite Modulleistung über den Solarkreis geöffnet: zurück geht es dorthin
   int zustModul = -1;                    // angetipptes Akkumodul, -1 = Übersicht
   bool ohneKopf = false, ohneEinst = false;                 // Kopfzeile (Logo, Stand, WLAN) weglassen, nur die Sonne (App, Vollbild rechts)
   int verlTag = 0;                       // Verlauf: 0 = heute, 1 = gestern … TAGE_MAX − 1
@@ -662,7 +667,7 @@ struct Oberflaeche {
     if (!f.ohnePv) {
       // 8 tiefer als die Kopfreihe: Abstand zum Kreis wie bei Netz und Haus (30.11.)
       L.text(AX(175), AY(-29), T(T_SOLAR), R165, C_MUTED, 1);
-      if (fremd && solarW > 0) { snprintf(b, sizeof b, "> %d W", (int)lroundf(solarW)); L.text(AX(175), AY(-4), b, S261, C_SOLAR, 1, true); }   // mindestens so viel
+      if (fremd && solarW > 0) { snprintf(b, sizeof b, "> %d %s", (int)lroundf(solarW), eW()); L.text(AX(175), AY(-4), b, S261, C_SOLAR, 1, true); }   // mindestens so viel
       else { fmtW(b, sizeof b, fremd || (stumm && f.solar <= 2) ? NAN : f.solar); wertFest(L, AX(175), AY(-4), b, S261, S261, solarW > 2 ? C_SOLAR : C_MUTED, true); }   // Zahl in Knotenfarbe
       L.scheibe(AX(175), AY(42), 30.5f * K, C_SOLARBG);
       int n = f.pvAnz; float gap = n == 2 ? 12 : 10;
@@ -678,6 +683,9 @@ struct Oberflaeche {
         if (q > 0.012f) L.bogen(AX(175), AY(42), 28 * K, 5 * K, a0, a0 + q * (a1 - a0), C_SOLAR);
       }
       ikone(L, IK_SOLAR, AX(160), AY(27), 1.25f * K, 1.6f * 1.25f * K, C_SOLAR);
+      // Solarkreis antippen: Einzelwerte je Speicher und Eingang (Patrizia, Eugen 25.12.). Nicht im rechten Vollbild und nicht
+      // bei der Dachanlage ohne Messung, dort gibt es keine
+      if (!fremd && !ohneEinst) knopf((int)AX(175) - 50, (int)AY(42) - 46, 100, 92, K_MODULE);
       // Beschriftung der Eingänge wie PV_POS / pvStellen() in der App
       for (int i = 0; n > 1 && i < n; i++) {
         float x, y; int anker;
@@ -959,7 +967,7 @@ struct Oberflaeche {
   void zustandModul(Leinwand &L, const Lage &g, const Werte &w, int nr, float y) {
     const Pack &p = w.pack[nr]; Zeile z[9]; int n = 0; char t[24];
     const float x0 = 12, bw = (456 - 12) / 2.0f;
-    const char *eL = sprache == 1 ? "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87" : "kWh", *eR = sprache == 1 ? "\xD0\xBC\xD0\x92" : "mV";
+    const char *eL = sprache == 1 ? "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87" : "kWh", *eR = eMV();
     float wh = p.wh; if (capFest(g) && w.wh > 0) wh = kapazitaet(w, g) * (float)p.wh / w.wh;
     fmtKomma(t, sizeof t, wh / 1000, 2);
     auto strich = [&](int i, float v) { if (isnan(v)) snprintf(z[i].v, 24, "–"); return !isnan(v); };
@@ -975,7 +983,7 @@ struct Oberflaeche {
       if (st == 0 && !(p.v[P_POWER] > 0)) snprintf(z[n].v, 24, "%s", T(T_RUHT));
       else if (st == 1 || st == 2) snprintf(z[n].v, 24, T(st == 1 ? T_LAEDT_W : T_ENTLAEDT_W), t);
       else snprintf(z[n].v, 24, "%s", t); } z[n++].c = C_TEXT;
-    z[n].l = T(T_PACKSPANNUNG); if (strich(n, p.v[P_TOTALVOL])) { fmtKomma(t, sizeof t, p.v[P_TOTALVOL] / UM_SPANNUNGTEILER, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
+    z[n].l = T(T_PACKSPANNUNG); if (strich(n, p.v[P_TOTALVOL])) { fmtKomma(t, sizeof t, p.v[P_TOTALVOL] / UM_SPANNUNGTEILER, 2); snprintf(z[n].v, 24, "%s %s", t, eV()); } z[n++].c = C_TEXT;
     float a = p.v[P_BATCUR]; if (a > UM_VORZEICHEN16BITGRENZE) a -= UM_VORZEICHEN16BITABZUG;
     z[n].l = T(T_AKKUSTROM); if (strich(n, a)) { fmtKomma(t, sizeof t, a / UM_STROMTEILER, 1); snprintf(z[n].v, 24, "%s A", t); } z[n++].c = C_TEXT;
     if (p.vollTag >= 0) {                                                  // nur am PV-Monitor, die App läuft nicht dauernd mit
@@ -983,8 +991,8 @@ struct Oberflaeche {
     }
     zKarte(L, x0, y, bw, T(T_AKKU), z, n, eL);
     n = 0; float mx = p.v[P_MAXVOL], mn = p.v[P_MINVOL];
-    z[n].l = T(T_HOECHSTE); if (strich(n, mx)) { fmtKomma(t, sizeof t, mx / 100, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
-    z[n].l = T(T_NIEDRIGSTE); if (strich(n, mn)) { fmtKomma(t, sizeof t, mn / 100, 2); snprintf(z[n].v, 24, "%s V", t); } z[n++].c = C_TEXT;
+    z[n].l = T(T_HOECHSTE); if (strich(n, mx)) { fmtKomma(t, sizeof t, mx / 100, 2); snprintf(z[n].v, 24, "%s %s", t, eV()); } z[n++].c = C_TEXT;
+    z[n].l = T(T_NIEDRIGSTE); if (strich(n, mn)) { fmtKomma(t, sizeof t, mn / 100, 2); snprintf(z[n].v, 24, "%s %s", t, eV()); } z[n++].c = C_TEXT;
     z[n].l = T(T_SPREIZUNG); z[n].c = C_TEXT;
     if (strich(n, mx - mn)) { int s = (int)lroundf(mx - mn); snprintf(z[n].v, 24, "%d %s", s * 10, eR); z[n].c = spreizFarbe(mx, s); }
     n++;
@@ -1138,7 +1146,7 @@ struct Oberflaeche {
         if (!isnan(tp)) snprintf(r.temp, sizeof r.temp, "%d °C", (int)lroundf(tp));
         const float mx = p.v[P_MAXVOL], mn = p.v[P_MINVOL];
         if (mx > 0 && mn > 0) {
-          const int s = (int)lroundf(mx - mn); const char *mv = sprache == 1 ? "мВ" : "mV";
+          const int s = (int)lroundf(mx - mn); const char *mv = eMV();
           if (w.packs > 4) snprintf(r.status, sizeof r.status, "%d %s", s * 10, mv); else snprintf(r.status, sizeof r.status, "%s %d %s", T(T_SPREIZUNG), s * 10, mv);
           r.c = spreizFarbe(mx, s);
         }
@@ -1264,7 +1272,7 @@ struct Oberflaeche {
       snprintf(t, sizeof t, "%d", 25 * (4 - i));
       if (i % 2 == 0) L.text(464, yy + 5, t, R125, C_MUTED, 2);
     }
-    L.text(38, Y0 - 9, "[W]", R125, C_MUTED, 2);
+    L.text(38, Y0 - 9, sprache == 1 ? "[Вт]" : "[W]", R125, C_MUTED, 2);
     L.text(464, Y0 - 9, "[%]", R125, C_MUTED, 2);
     static const char *STD[] = {"00", "06", "12", "18", "24"};
     for (int i = 0; i < 5; i++) L.text(X0 + (X1 - X0) * i / 4, 374, STD[i], R125, C_MUTED, i == 4 ? 2 : 0);
@@ -2180,7 +2188,7 @@ struct Oberflaeche {
         case K_HAUS: weihnacht = (weihnacht + 1) % 3; neu = true; break;
         case K_SPAETER: if (seite == S_START) { netzSeite = 0; gehe(S_NETZE); break; } einrichtung = false; gehe(S_FLUSS); break;
         case K_DANKE_ZU: gehe(S_FLUSS); break;
-        case K_MODULE: gehe(S_MODULE); break;
+        case K_MODULE: modVonFluss = seite == S_FLUSS; gehe(S_MODULE); break;
         case K_SH_SEITE: shBlatt = 0; gehe(S_SHELLY); break;
         case K_SH_BL: shBlatt++; neu = true; break;
         case K_SH_WEITER: gehe(einrichtung ? S_ANLAGE : S_FLUSS); break;
@@ -2220,7 +2228,7 @@ struct Oberflaeche {
           if (seite == S_EINST) gehe(S_FLUSS);
           else if (seite == S_UPDATE) gehe(S_EINST);
           else if (seite == S_RESET) gehe(S_UPDATE);
-          else if (seite == S_MODULE) gehe(einrichtung ? S_ANLAGE : S_EINST);
+          else if (seite == S_MODULE) gehe(einrichtung ? S_ANLAGE : modVonFluss ? S_FLUSS : S_EINST);
           else if (seite == S_SHELLY) gehe(S_SPEICHER);
           else if (seite == S_TASTATUR) gehe(S_NETZE);
           else if (seite == S_ZAHL) gehe(zahlFeld == 5 ? S_SPEICHER : zahlZurueck);

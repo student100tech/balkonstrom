@@ -1929,6 +1929,7 @@
   zeigeZustand(); showUpdate(); drawSun();
     monEinst();
   }
+  const eWp = () => lang === 'ru' ? 'Вт' : lang === 'fr' ? 'Wc' : 'Wp';   // Modulleistung, wie „PV%d [Wp]“ in texte.h (Eugen 25.12.)
   const fmtW = w => (w == null || isNaN(w)) ? ('– ' + t('u_w')) : `${Math.round(w)} ${t('u_w')}`;
   const kwh = (wh, dig = 2) => (wh/1000).toLocaleString(LOC(), {minimumFractionDigits:dig, maximumFractionDigits:dig});
   const isApp = !!window.Capacitor;
@@ -3717,10 +3718,10 @@
     wizQuellen().forEach(q => {
       const m = modulVon(q.nr), vor = cfg.mehr.length ? ' ' + (q.nr + 1) : '';
       if (m.g & 0x20) z.push(t('cfg_mod') + vor + ': ' + t('solar') + ' ' + t('z_off'));
-      else if (m.g & 0x0F) z.push(t('cfg_mod') + vor + ': ' + m.p.slice(0, q.n || 4).join(' / ') + ' Wp');
+      else if (m.g & 0x0F) z.push(t('cfg_mod') + vor + ': ' + m.p.slice(0, q.n || 4).join(' / ') + ' ' + eWp());
     });
-    cfg.sh.forEach((s, i) => { add('x' + i, [s.ip, s.ges ? 1 : 0, s.wp || 0, s.name || 'Shelly'].join(',')); z.push(t('sh_t') + ': ' + (s.name || s.ip) + (s.ges ? ' · ' + s.wp + ' Wp' : '')); });
-    if (ges & 0x10) { add('cap', cfg.cap); z.push(t('cfg_akku') + ': ' + cfg.cap + ' Wh'); }
+    cfg.sh.forEach((s, i) => { add('x' + i, [s.ip, s.ges ? 1 : 0, s.wp || 0, s.name || 'Shelly'].join(',')); z.push(t('sh_t') + ': ' + (s.name || s.ip) + (s.ges ? ' · ' + s.wp + ' ' + eWp() : '')); });
+    if (ges & 0x10) { add('cap', cfg.cap); z.push(t('cfg_akku') + ': ' + cfg.cap + (lang === 'ru' ? ' Вт·ч' : ' Wh')); }
     return { zeile: 'PVMCFG ' + k.join('&'), liste: z };
   }
   function zeigeKonfig(){
@@ -4125,7 +4126,7 @@
       const name = mehrere ? `<b>${q.nr + 1} · ${esc(q.d ? prodName(q.d.product, q.d) : 'SolarFlow')}</b><small>${esc(q.ip)}</small>` : '<b></b>';
       const pille = q.n ? `<button type="button" class="wzsol${aus ? '' : ' an'}" data-nr="${q.nr}" aria-pressed="${!aus}">${t('solar')}: ${t(aus ? 'z_off' : 'z_on')}</button>` : '';
       const felder = q.n && !aus ? Array.from({length: q.n}, (_, i) =>
-        `<label class="wzpv"><span>PV${i + 1} [Wp]</span><input id="wzPv${q.nr}_${i}" inputmode="numeric" value="${Number.isFinite(Number(p[i])) ? Number(p[i]) : ''}" autocomplete="off"></label>`).join('') : '';
+        `<label class="wzpv"><span>PV${i + 1} [${eWp()}]</span><input id="wzPv${q.nr}_${i}" inputmode="numeric" value="${Number.isFinite(Number(p[i])) ? Number(p[i]) : ''}" autocomplete="off"></label>`).join('') : '';
       return `<div class="wzsp"><div class="wzspk">${name}${pille}</div>${felder ? `<div class="wzgrid w2">${felder}</div>` : mehrere && !q.n ? `<p>${t('wz_kein_pv')}</p>` : ''}</div>`;
     }).join('');
     const sh = wizShellys();
@@ -4133,7 +4134,7 @@
       const an = !!wizSh[s.ip], g = cfg.sh.find(x => x.ip === s.ip);
       return `<div class="wzspk wzsh"><span><b>${esc(s.name)}</b><small>${[s.modell, s.w == null ? s.ip : fmtW(Math.round(s.w)) + (s.speist ? ' · ' + t('sh_speist') : '')].filter(Boolean).map(esc).join(' · ')}</small></span>`
         + `<button type="button" class="wzsol${an ? ' an' : ''}" data-sh="${esc(s.ip)}" aria-pressed="${an}">${t('solar')}: ${t(an ? 'z_on' : 'z_off')}</button></div>`
-        + (an ? `<div class="wzgrid w2"><label class="wzpv"><span>PV [Wp]</span><input id="wzSh${i}" data-ship="${esc(s.ip)}" inputmode="numeric" value="${g?.ges && g.wp || ''}" autocomplete="off"></label></div>` : '');
+        + (an ? `<div class="wzgrid w2"><label class="wzpv"><span>PV [${eWp()}]</span><input id="wzSh${i}" data-ship="${esc(s.ip)}" inputmode="numeric" value="${g?.ges && g.wp || ''}" autocomplete="off"></label></div>` : '');
     }).join('') + '</div>';
     $('wzPv').querySelectorAll('.wzsol').forEach(b => b.onclick = () => {
       const werte = [...$('wzPv').querySelectorAll('input')].map(x => [x.id, x.value]), ip = b.dataset.sh;
