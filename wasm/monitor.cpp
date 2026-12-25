@@ -217,6 +217,7 @@ EXPORT void mon_einzel(int i, int n) {           // Bericht eines einzelnen Spei
   if (n <= 0) { g.einzel[i].da = false; basisNeu = true; return; }
   puffer[n < (int)sizeof puffer ? n : (int)sizeof puffer - 1] = 0; leseBericht(puffer, g.einzel[i]); basisNeu = true;
 }
+EXPORT void mon_einzelwh(int i, int wh) { if (i >= 0 && i < SP_MAX && wh > 0) g.einzel[i].wh = wh; basisNeu = true; }   // Anker: Größe steht nicht im Bericht
 EXPORT void mon_da(int n) { g.spDa = n; basisNeu = true; }                // so viele Speicher antworten gerade
 EXPORT int mon_seite() { return o.seite; }
 EXPORT void mon_gehe(int s) { o.gehe((Seite)s); basisNeu = true; }

@@ -1993,6 +1993,44 @@
     if (txt.length > 65536) throw new Error('Antwort zu groß');   // Speicher liefert ~3 KB
     return JSON.parse(txt);
   }
+  // ---------- Anker Solarbank 4 Pro / Max (Eugen 25.12.) ----------
+  // Lokal nur über Modbus TCP, das Lesen übernimmt DiscoveryPlugin.java. Daraus wird ein Bericht in der Form von Zendure, dann
+  // rechnet alles andere wie gewohnt. Gleiche Register und Vorzeichen wie ankerWerte() in daten.h.
+  const istAnker = d => /^anker/i.test(String(d?.product || ''));
+  const spArt = {};                                   // IP -> 'anker' oder 'zendure', sobald einmal beantwortet
+  function ankerRechnen(r){
+    const a = r?.a, b = r?.b, i32 = (x, i) => (x[i] << 16) | x[i + 1], ok = v => v > -100000 && v < 100000;
+    if (!a || a.length !== 20 || !a.some(Boolean) || a[14] > 100) return null;
+    const pv = i32(a, 2), fremd = i32(a, 4), akku = i32(a, 8), haus = i32(a, 10), netz = i32(a, 12);
+    if (![pv, fremd, akku, haus, netz].every(ok)) return null;
+    const solar = Math.max(0, pv) + Math.max(0, fremd), laden = Math.max(0, -akku), entladen = Math.max(0, akku);
+    const ac = b?.length === 44 && ok(i32(b, 0)) ? i32(b, 0) : solar + entladen - laden;
+    const e = b?.length === 44 ? b[42] * 65536 + b[43] : 0;                    // Nennkapazität ÷ 10 kWh
+    const modell = (r.m || []).flatMap(v => [v >> 8, v & 255]).filter(c => c > 32 && c < 127).map(c => String.fromCharCode(c)).join('');
+    return { product: 'Anker Solarbank', modell, properties: { solarInputPower: solar, solarPower1: solar, electricLevel: a[14], outputPackPower: laden,
+      packInputPower: entladen, outputHomePower: Math.max(0, ac), gridInputPower: Math.max(0, -ac) },
+      ...(e > 0 && e < 2000 ? { wh: e * 100 } : {}), ...(netz !== 0 || haus > 0 ? { netzEigen: netz } : {}) };
+  }
+  async function ankerRoh(ip){
+    const cap = window.Capacitor, plug = cap?.Plugins?.Discovery;
+    return plug?.anker ? plug.anker({ ip }) : cap.nativePromise('Discovery', 'anker', { ip });
+  }
+  async function ankerBericht(ip){
+    const d = ankerRechnen(await ankerRoh(ip));
+    if (!d) throw new Error('keine Solarbank');
+    spArt[ip] = 'anker'; return d;
+  }
+  // Bericht eines Speichers. Antwortet dort kein Webserver, vielleicht eine Solarbank – wie holeBericht() in pvmonitor.ino
+  async function speicherBericht(ip){
+    if (demo) return fetchReport(ip);
+    const fund = gefunden?.find(d => d.ip === ip);   // beim Start noch nicht geladen
+    if (isApp && (spArt[ip] === 'anker' || (!spArt[ip] && istAnker(fund)))) return ankerBericht(ip);
+    try { const d = await fetchReport(ip); if (d?.properties) spArt[ip] = 'zendure'; return d; }
+    catch (e) {
+      if (!isApp || e.http || e instanceof SyntaxError || spArt[ip] || /^solarflow/i.test(fund?.product || '')) throw e;
+      try { return await ankerBericht(ip); } catch { throw e; }
+    }
+  }
   // ---------- mehrere Speicher ----------
   const SP_MAX = 4;                                   // wie in firmware/pvmonitor/daten.h
   const spIps = () => cfg.ip ? [cfg.ip, ...cfg.mehr] : [];
@@ -2044,6 +2082,7 @@
     return 1920;
   }
   function berichtWh(d){
+    if (d?.wh > 0) return d.wh;                                                // Anker nennt die Größe selbst
     const l = (d?.packData || []).slice(0, 6), n = Number(d?.properties?.packNum) || 0;
     return l.reduce((a, x) => a + packWh(x, d.product), 0) + (n > l.length && n <= 16 ? (n - l.length) * 1920 : 0);
   }
@@ -2054,9 +2093,9 @@
     return d;
   }
   async function holeSpeicher(){
-    if (demo || !cfg.mehr.length) { spDa = 1; return acOhneSolar(await fetchReport()); }
+    if (demo || !cfg.mehr.length) { spDa = 1; return acOhneSolar(await speicherBericht(cfg.ip)); }
     const ips = spIps();
-    const erg = await Promise.allSettled(ips.map(ip => fetchReport(ip)));
+    const erg = await Promise.allSettled(ips.map(ip => speicherBericht(ip)));
     const jetzt = Date.now(), gilt = Math.max(10000, cfg.interval * 2500);   // ein einzelner Aussetzer zählt noch nicht
     erg.forEach((e, i) => { if (e.status === 'fulfilled' && e.value?.properties) spStand[ips[i]] = { d: acOhneSolar(e.value), zeit: jetzt }; });
     if (!erg.some(e => e.status === 'fulfilled' && e.value?.properties)) throw erg[0].reason || new Error('kein Bericht');
@@ -2595,6 +2634,7 @@
       const cap = window.Capacitor, plug = cap?.Plugins?.Discovery, o = { ip: d.ip, unit: d.unit };
       a = plug?.modbus ? await plug.modbus(o) : await cap.nativePromise('Discovery', 'modbus', o);
     } catch (e) { log(' Auslesen fehlgeschlagen: ' + (e.message || e)); return; }
+    if (a.anker) ankerZeilen(a.anker).forEach(z => log(z));
     if (a.sma) smaZeilen(a.sma).forEach(z => log(z));
     for (const b of (a.blocks || [])) {
       if (b.error) { log(` -- ab ${b.start} (${b.count}) -- ${b.error}`); continue; }
@@ -2618,6 +2658,8 @@
   // Smart Meter getrennt abfragen – scheitert es, bleibt der Speicher davon unberuehrt
   async function holeMeter(){
     if (demo) { lastMeter = demoMeter(); if (last) render(last); else zeigeZustand(); return; }
+    // Die Solarbank misst das Netz über ihren eigenen Smart Meter; gilt nur, solange kein anderer eingetragen ist (wie am Board)
+    if (!cfg.meterIp && !cfg.mehr.length && Number.isFinite(last?.netzEigen)) { lastMeter = { total_power: last.netzEigen }; meterOk = new Date(); meterFails = 0; render(last); return; }
     if (!cfg.meterIp) { if (lastMeter) { lastMeter = null; zeigeZustand(); } return; }
     try {
       lastMeter = await fetchMeter(cfg.meterIp);
@@ -3001,7 +3043,7 @@
     MON.mon_zaehler(zw); MON.mon_demo(demo ? 1 : 0); MON.mon_da(spDa);
     // Dachanlage ohne Messung erkannt (Bit 6, seiten.h): merken, damit der Solarkreis nach einem Neustart gleich da ist
     if (!demo && (MON.mon_m(0, 4) & 0x40) && !(gesBits() & 0x40)) store.set('gesetzt', String(gesBits() | 0x40));
-    if (cfg.mehr.length && !demo) spEinzel.forEach((b, i) => MON.mon_einzel(i, b ? monSchreib(JSON.stringify(b)) : 0));
+    if (cfg.mehr.length && !demo) spEinzel.forEach((b, i) => { MON.mon_einzel(i, b ? monSchreib(JSON.stringify(b)) : 0); if (b?.wh > 0) MON.mon_einzelwh(i, b.wh); });
   }
   // Echter Verlauf in der App (Eugen 21.12.): Solange die App läuft – etwa im Vollbild auf einem Tablet –, bucht der
   // Monitorcode jeden frischen Bericht in seine Woche, genau wie am Display. Die Woche liegt als Bytes im Speicher des Handys.
@@ -3113,7 +3155,7 @@
     if (!ip) return;
     setzeSpeicher([ip, monLies(MON.mon_mehr(0)), monLies(MON.mon_mehr(1)), monLies(MON.mon_mehr(2))]); demo = false; fails = 0;
     $('setup').style.display = 'none'; showMsg(''); monEinst();
-    if (!cfg.mehr.length) toast(t('found_at', 'SolarFlow', ip), 2200);
+    if (!cfg.mehr.length) toast(t('found_at', istAnker(gefunden.find(d => d.ip === ip)) ? 'Anker Solarbank' : 'SolarFlow', ip), 2200);
     start();
   }
   let monPx = 480, monZuletzt = 0;                              // Bildpunkte je Kante: 960, damit es auf Tablets scharf ist
@@ -3340,8 +3382,25 @@
 
   // Ein Geraet vollstaendig ausgeben: lesbare Uebersicht und darunter die komplette
   // Rohantwort. Keine Auswahl, keine Kuerzung – nur Nummern und Schluessel sind gekuerzt.
+  function ankerZeilen(r){
+    const d = ankerRechnen(r), p = d?.properties, z = [];
+    z.push(` Anker über Modbus TCP, Geräteadresse ${r.unit}${d?.modell ? ', Modell ' + d.modell : ''}`);
+    if (!d) z.push(' Werte passen nicht zu einer Solarbank');
+    else z.push(` Solar ${p.solarInputPower} W · Akku ${p.electricLevel} %, lädt ${p.outputPackPower} W, entlädt ${p.packInputPower} W`,
+      ` Abgabe ${p.outputHomePower} W · aus dem Netz geladen ${p.gridInputPower} W · Netz ${d.netzEigen ?? '–'} W (+ Bezug) · Größe ${d.wh ?? '–'} Wh`);
+    for (const [k, ab] of [['a', 10000], ['b', 10208], ['m', 32768]]) {
+      const l = r[k]; if (!l) { z.push(` -- ab ${ab} -- keine Antwort`); continue; }
+      z.push(` -- ab ${ab} (${l.length} Register) --`);
+      for (let i = 0; i < l.length; i += 8) z.push('  ' + (ab + i) + ': ' + l.slice(i, i + 8).map(v => String(v).padStart(6, ' ')).join(''));
+    }
+    return z;
+  }
   async function berichte(log, titel, ip, pfad = '/properties/report'){
     log(`\n== ${titel} (…${String(ip).split('.').slice(-1)[0]}) ==`);
+    if (spArt[ip] === 'anker' || istAnker(gefunden.find(d => d.ip === ip))) {
+      try { ankerZeilen(await ankerRoh(ip)).forEach(z => log(z)); } catch (e) { log(' Anker, Modbus TCP: ' + (e.message || e)); }
+      return;
+    }
     try {
       const r = await http(`http://${ip}${pfad}`, {}, 8000);
       const roh = await r.json();
@@ -3419,6 +3478,7 @@
         schon.add(ip);
         const d = devs.find(x => x.ip === ip);
         if (d && d.modbus) await modbusBericht(log, d);
+        else if (istAnker(d)) await berichte(log, 'Weiterer Speicher', ip);
         else if (istShellyPv(d)) {                       // nur der Messwert, keine Namen und Adressen
           const x = shLies(d.roh); log(`\n== ${zModell(d)} (${letztes(ip)}) ==`);
           log(` Erzeugung nach unserer Rechnung: ${x ? x.w + ' W' + (x.speist ? ', speist ein' : '') : '–'}`);
@@ -3509,7 +3569,7 @@
         d.modbus ? 'Modbus TCP, Geräteadresse ' + d.unit
         : d.meter ? 'Smart Meter (' + (zModell(d) || 'Zendure') + ')'
         : istShellyPv(d) ? zModell(d) + ' (Messung)'
-        : 'Zendure ' + (d.product || '(ohne Namen)'))));
+        : istAnker(d) ? d.product + ' (Modbus TCP)' : 'Zendure ' + (d.product || '(ohne Namen)'))));
 
       log('');
       log('GoodWe-Rundruf (UDP 48899): ' + udp.length + ' Antwort(en)');
@@ -4027,7 +4087,7 @@
       sp.remove(); ico.style.display = ''; label.textContent = old; btn.disabled = false;
     }
   }
-  const istSpeicher = d => /^solarflow/i.test(String(d && d.product || ''));
+  const istSpeicher = d => /^(solarflow|anker)/i.test(String(d && d.product || ''));
   // Das Smart Meter nennt sich nicht selbst; die Suche markiert es anhand von total_power
   const istMeter = d => !!(d && (d.meter || /meter/i.test(String(d.product || ''))));
   // Ein Geraet, das nur Modbus spricht, ist kein Zendure-Geraet. Es darf vor allem
@@ -4037,7 +4097,7 @@
   // Als Solarquelle gewählt: dann ist er kein Smart Meter (und umgekehrt, siehe wizShellys)
   const istSolarSh = d => !!d && cfg.sh.some(s => s.ip === d.ip);
   const istShellyPv = d => !!(d && d.art === 'shellypv');
-  let gefunden = (() => { try { return JSON.parse(store.get('devs', '[]')); } catch { return []; } })();
+  var gefunden = (() => { try { return JSON.parse(store.get('devs', '[]')); } catch { return []; } })();
   function merkeListe(devs){
     gefunden = devs.map(d => ({ip: d.ip, sn: d.sn || '', product: d.product || '', meter: !!d.meter, art: d.art || '', modell: d.modell || '', eigen: d.eigen || '', ...(istShellyPv(d) ? shLies(d.roh) || {w:0, speist:false} : d.art === 'shelly' && d.roh ? shLies(d.roh) || {} : {})}));
     store.set('devs', JSON.stringify(gefunden));
@@ -4104,7 +4164,7 @@
     return (mehrere ? spIps() : [cfg.ip]).map((ip, nr) => {
       const d = mehrere ? spStand[ip]?.d : last, p = d?.properties;
       let n = 0; for (let i = 1; i <= 6; i++) if (p?.['solarPower' + i] != null) n = i;
-      return { nr, ip, d, n: !p ? 4 : !n && p.solarInputPower == null ? 0 : Math.min(4, Math.max(2, n)) };
+      return { nr, ip, d, n: !p ? 4 : istAnker(d) ? 1 : !n && p.solarInputPower == null ? 0 : Math.min(4, Math.max(2, n)) };
     });
   }
   // Messende Shellys: gefundene und schon gewählte. An = daran hängt eine Solaranlage.

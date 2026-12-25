@@ -237,7 +237,7 @@ public class DiscoveryPlugin extends Plugin {
 
     // ---------- Netz absuchen ----------
     private static boolean speicherDa(Map<String, JSObject> found) {
-        for (JSObject o : found.values()) if (o.optString("product", "").toLowerCase(java.util.Locale.ROOT).startsWith("solarflow")) return true;
+        for (JSObject o : found.values()) if (o.optString("product", "").toLowerCase(java.util.Locale.ROOT).matches("(solarflow|anker).*")) return true;
         return false;
     }
     /** von..bis: Adressen einschliesslich; bei grossen Netzen nacheinander in mehreren Teilen aufgerufen. */
@@ -310,6 +310,16 @@ public class DiscoveryPlugin extends Plugin {
             // Vielleicht spricht dort aber Modbus TCP – so meldet
             // sich z. B. ein GoodWe-Speicher am LAN-Dongle. Port 502 ist eindeutig
             // genug, im Heimnetz lauscht dort sonst praktisch nichts.
+            // Zuerst Anker: Die Solarbank weist kurz nach einer Verbindung die naechste vielleicht ab.
+            JSObject anker = ankerLesen(ip, Math.min(verbindenMs, 800), 1500);
+            if (anker != null && ankerDa(anker)) {
+                JSObject o = new JSObject();
+                o.put("ip", ip);
+                o.put("sn", "");
+                o.put("product", "Anker Solarbank");
+                o.put("meter", false);
+                return o;
+            }
             int unit = modbusUnit(ip);
             if (unit < 0) return null;
             JSObject o = new JSObject();
@@ -434,6 +444,85 @@ public class DiscoveryPlugin extends Plugin {
         }
     }
 
+    // ---------- Anker Solarbank 4 Pro / Max (Modbus TCP, Eugen 25.12.2026) ----------
+    // Nur lesen: Eingangsregister (Funktion 4), dieselben Bloecke wie holeAnker() in pvmonitor.ino. Alles ueber eine
+    // Verbindung. Ausgewertet wird in index.html (ankerBericht).
+
+    /** Bloecke a (ab 10000), b (ab 10208) und Modellname m (ab 32768) roh. null: Port 502 zu oder gar keine Antwort. */
+    private JSObject ankerLesen(String ip, int connectMs, int readMs) {
+        try (Socket so = new Socket()) {
+            so.connect(new InetSocketAddress(ip, 502), connectMs);
+            so.setSoTimeout(readMs);
+            OutputStream out = so.getOutputStream();
+            DataInputStream in = new DataInputStream(so.getInputStream());
+            JSObject o = new JSObject();
+            int[] a = new int[0];
+            int unit = 1;
+            for (int u : new int[] { 1, 2, 247 }) {
+                unit = u;
+                a = frage4(out, in, u, 10000, 20);
+                if (a.length == 20) break;                    // Fehlerantwort: naechste Geraeteadresse
+            }
+            o.put("unit", unit);
+            if (a.length != 20) return o;
+            o.put("a", liste(a));
+            try {
+                int[] b = frage4(out, in, unit, 10208, 44);
+                if (b.length == 44) o.put("b", liste(b));
+                int[] m = frage4(out, in, unit, 32768, 5);
+                if (m.length == 5) o.put("m", liste(m));
+            } catch (Exception ignored) { }                   // Block a genuegt
+            return o;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static JSArray liste(int[] r) {
+        JSArray v = new JSArray();
+        for (int x : r) v.put(x);
+        return v;
+    }
+
+    /** Eine Anfrage mit Funktion 4 auf offener Verbindung; leeres Feld bei Modbus-Fehlerantwort. */
+    private static int[] frage4(OutputStream out, DataInputStream in, int unit, int start, int count) throws java.io.IOException {
+        out.write(new byte[] { 0, 1, 0, 0, 0, 6, (byte) unit, 4, (byte) (start >> 8), (byte) start, (byte) (count >> 8), (byte) count });
+        out.flush();
+        byte[] head = new byte[8];
+        in.readFully(head);
+        if (head[2] != 0 || head[3] != 0) throw new java.io.IOException("kein Modbus");
+        int fc = head[7] & 0xFF;
+        if (fc == 0x84) { in.readUnsignedByte(); return new int[0]; }
+        if (fc != 4 || in.readUnsignedByte() != 2 * count) throw new java.io.IOException("unerwartete Antwort");
+        int[] regs = new int[count];
+        for (int i = 0; i < count; i++) regs[i] = in.readUnsignedShort();
+        return regs;
+    }
+
+    /** Sieht das nach einer Solarbank aus? Andere Modbus-Geraete antworten hier mit Fehler, lauter 0 oder 65535. */
+    private static boolean ankerDa(JSObject o) {
+        org.json.JSONArray a = o.optJSONArray("a");
+        if (a == null || a.length() != 20 || a.optInt(14) > 100) return false;
+        for (int i : new int[] { 2, 4, 8, 10, 12 }) {
+            int v = (a.optInt(i) << 16) | a.optInt(i + 1);
+            if (v <= -100000 || v >= 100000) return false;
+        }
+        boolean wert = false;
+        for (int i = 0; i < 20; i++) if (a.optInt(i) != 0) wert = true;
+        return wert;
+    }
+
+    /** Rohwerte einer Anker Solarbank fuer die laufende Anzeige. */
+    @PluginMethod
+    public void anker(PluginCall call) {
+        final String ip = call.getString("ip", "");
+        new Thread(() -> {
+            JSObject o = ip.isEmpty() ? null : ankerLesen(ip, 2500, 2500);
+            if (o == null) call.reject("Port 502 antwortet nicht");
+            else { o.put("da", ankerDa(o)); call.resolve(o); }
+        }).start();
+    }
+
     // SMA-Profil: Geraeteklasse, Geraetetyp, AC-Leistung (W), Gesamtertrag (kWh), Tagesertrag (Wh)
     private static final int[] SMA_REG = { 30051, 30053, 30775, 30531, 30535 };
 
@@ -474,6 +563,8 @@ public class DiscoveryPlugin extends Plugin {
                 ret.put("ip", ip);
                 ret.put("unit", unit);
                 if (unit < 0) { ret.put("blocks", new JSArray()); call.resolve(ret); return; }
+                JSObject anker = ankerLesen(ip, 1200, 2500);
+                if (anker != null && anker.has("a")) ret.put("anker", anker);   // nicht erkannt, aber mit Antwort: roh in den Bericht
                 JSObject sma = smaLesen(ip);
                 if (sma != null) {                         // SMA erkannt: die GoodWe-Bereiche gibt es dort nicht
                     ret.put("sma", sma); ret.put("blocks", new JSArray()); call.resolve(ret); return;
