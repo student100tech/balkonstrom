@@ -2598,7 +2598,7 @@
     let unten = t('bat_stored', kwh(cfg.cap * soc / 100));
     // Ein Speicher: selbst bis zur Entladegrenze rechnen, Zendures Wert zählt bis 0 % – gleiche Rechnung wie in seiten.h
     const rest = !cfg.mehr.length && cfg.cap && p.minSoc != null && discharge > 0 ? Math.floor(cfg.cap * (soc - min) / 100 / discharge * 60) : p.remainOutTime;
-    if (discharge > 0 && rest > 0 && rest < 59000) {
+    if (discharge > 0 && rest > 0 && rest < 2880) {
       unten = t('bat_left', ...hhmm(rest));
     } else if (charge > 0 && cfg.cap && soc < max) {
       const mins = cfg.cap * (max - soc) / 100 / charge * 60;

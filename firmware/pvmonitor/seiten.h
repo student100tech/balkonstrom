@@ -793,8 +793,9 @@ struct Oberflaeche {
     // einem einzelnen Speicher selbst rechnen; bei mehreren hat es fasseZusammen() schon getan. An der Grenze steht keine Zeit mehr.
     if (spAnz(g) == 1 && f.entladen > 0 && cap && w.hat(F_MINSOC)) {
       float min = cap * (f.soc - f.minSoc) / 100 / f.entladen * 60;
-      f.restMin = min >= 1 && min < 59000 ? (int)min : -1;
+      f.restMin = min >= 1 ? (int)min : -1;
     }
+    if (f.restMin >= 2880) f.restMin = -1;   // über 48 h sagt nichts mehr, wie bei „voll in“
     if (f.restMin >= 0) zeitText(unten, sizeof unten, f.restMin, T_NOCH_HM, T_NOCH_M);
     else if (f.laden > 0 && cap && f.soc < f.maxSoc) {
       float min = cap * (f.maxSoc - f.soc) / 100 / f.laden * 60;
@@ -913,14 +914,15 @@ struct Oberflaeche {
   struct Zeile { const char *l; char v[24]; uint16_t c; };
   // Leistungswert im Fluss mit fester Stelle (Eugen 13.12.): Die Einerstelle steht immer am selben Platz,
   // mehr Stellen wachsen nach links, die Einheit folgt rechts. Bezug ist ein dreistelliger Wert in fHaupt:
-  // mitte = true -> "000 W" steht mittig auf x, sonst beginnt "000" bei x. Ab vier Stellen fKlein.
+  // mitte = true -> "000 W" steht mittig auf x. Ab vier Stellen fKlein.
+  // mitte = false (Akku, Off-Grid): bündig unter der Beschriftung, die Zahl beginnt immer bei x (Eugen 26.12.: „44 W“ stand zu weit rechts).
   void wertFest(Leinwand &L, float x, float y, const char *b, const Schrift &fHaupt, const Schrift &fKlein,
                 uint16_t c, bool mitte) {
     char zahl[24]; const char *einh; const Schrift *fe;
     if (!zahlEinheit(b, fHaupt, zahl, sizeof zahl, einh, fe)) { L.text(x, y, b, fHaupt, c, mitte ? 1 : 0, true); return; }
     float n3 = Leinwand::breite("000", fHaupt, true), sp = Leinwand::breite(" ", *fe), u = Leinwand::breite(einh, *fe);
-    float xr = mitte ? x + (n3 - sp - u) / 2 : x + n3;   // rechte Kante der Zahl
     const Schrift &fz = ziffern(b) > 3 ? fKlein : fHaupt;
+    float xr = mitte ? x + (n3 - sp - u) / 2 : x + Leinwand::breite(zahl, fz, true);   // rechte Kante der Zahl
     const Schrift *fez = Leinwand::einheitSchrift ? Leinwand::einheitSchrift(fz) : nullptr;
     if (!fez || Leinwand::einheitAb(b) <= 0) fez = &fz;
     L.text(xr, y, zahl, fz, c, 2, true);
