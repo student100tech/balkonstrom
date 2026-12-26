@@ -3066,7 +3066,10 @@
     if (!MON || !MON.mon_buche || demo) return;
     const j = new Date(), gilt = Math.max(20000, cfg.interval * 3000);
     shMon();
-    const voll = spDa >= 1 + cfg.mehr.length && cfg.sh.every(s => { const x = shStand[s.ip]; return x?.zeit && Date.now() - x.zeit < gilt; });
+    const voll = spDa >= 1 + cfg.mehr.length && cfg.sh.every(s => {   // schweigt ein Shelly länger als 5 min, läuft der Verlauf ohne ihn weiter (wie am Board, 26.12.)
+      const x = shStand[s.ip] ||= { pfad: -1, fehler: 0, zeit: 0 }, alt = Date.now() - (x.zeit || (x.seit ||= Date.now()));
+      return x.zeit && alt < gilt || alt > 5 * 60000;
+    });
     MON.mon_buche(tagNr(j), j.getHours(), j.getMinutes(), Math.round(performance.now()) >>> 0, voll ? 1 : 0);
     if (Date.now() - wocheGesichert > 5 * 60000) monWocheSichern();
   }

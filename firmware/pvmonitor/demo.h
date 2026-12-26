@@ -140,5 +140,7 @@ static void demoVerlauf(Verlauf &v, int32_t heute, int vor, int bisSlot) {
 static void demoNachTipp(Oberflaeche &o, const Einst &demo, Einst &echt, bool &gesucht) {
   demoGemeinsam(echt, demo);
   if (o.wuensche & W_SUCHE) gesucht = true;
-  o.wuensche &= ~(uint32_t)(W_SUCHE | W_GERAET | W_ZAEHLER);
+  // Zurücksetzen in der Demo löscht nichts Echtes (Prüfung 26.12.); vorher traf es den Verlauf des Monitors
+  if (o.wuensche & W_RESET_ALLES) o.gehe(S_FLUSS);
+  o.wuensche &= ~(uint32_t)(W_SUCHE | W_GERAET | W_ZAEHLER | W_RESET_VERLAUF | W_RESET_ALLES);
 }

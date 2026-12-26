@@ -664,7 +664,7 @@ static int modbusFrage(WiFiClient &c, uint8_t unit, uint8_t fc, uint16_t start, 
 }
 // Bericht einer Anker Solarbank. Die Geräteadresse wird beim ersten Mal gesucht (1, sonst 2 oder 247) und gemerkt.
 static bool holeAnker(const char *ip, Werte &w, int timeoutMs) {
-  static char fuer[SP_MAX + 2][16]; static uint8_t einheit[SP_MAX + 2]; static char namen[SP_MAX + 2][32]; static int frei = 0;
+  static char fuer[SP_MAX + 2][16]; static uint8_t einheit[SP_MAX + 2]; static char namen[SP_MAX + 2][32]; static uint8_t versuche[SP_MAX + 2]; static int frei = 0;
   int platz = -1; for (int i = 0; i < SP_MAX + 2; i++) if (!strcmp(fuer[i], ip)) platz = i;
   WiFiClient c;                                                     // Wartezeiten regelt modbusFrage selbst
   IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
@@ -682,14 +682,18 @@ static bool holeAnker(const char *ip, Werte &w, int timeoutMs) {
     uint16_t rm[ANKER_MODELL_ANZ];
     if (modbusFrage(c, u, 4, ANKER_MODELL, ANKER_MODELL_ANZ, rm, timeoutMs) == 1)
       for (int i = 0, k = 0; i < ANKER_MODELL_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? rm[i] & 255 : rm[i] >> 8; if (z > 32 && z < 127) { modell[k++] = z; modell[k] = 0; } }
+  }
+  if (!name[0] && (platz < 0 || versuche[platz] < 20)) {            // schlägt es fehl, beim nächsten Bericht wieder (Prüfung 26.12.)
+    if (platz >= 0) versuche[platz]++;
     uint16_t rs[ANKER_SN_ANZ];                                      // nur für das Modell, die Nummer selbst wird nirgends gemerkt
     if (modbusFrage(c, u, 4, ANKER_SN, ANKER_SN_ANZ, rs, timeoutMs) == 1) snprintf(name, sizeof name, "%s", ankerName(rs));
+    if (platz >= 0) snprintf(namen[platz], sizeof namen[platz], "%s", name);
   }
   c.stop();
   if (!ankerWerte(ra, mitB ? rb : nullptr, modell, w, name)) return false;
   if (platz < 0) {
     platz = frei; frei = (frei + 1) % (SP_MAX + 2);
-    snprintf(fuer[platz], 16, "%s", ip); einheit[platz] = u; snprintf(namen[platz], sizeof namen[platz], "%s", name);
+    snprintf(fuer[platz], 16, "%s", ip); einheit[platz] = u; versuche[platz] = 0; snprintf(namen[platz], sizeof namen[platz], "%s", name);
     Serial.printf("Anker: Solarbank antwortet (Adresse %d%s%s)\n", u, modell[0] ? ", " : "", modell);
   }
   return true;
@@ -805,14 +809,16 @@ static void holeShelly(int nr, const char *ip) {
 
 // Alle Adressen des eigenen /24-Netzes auf Port 80 abklopfen, je 8 zugleich.
 // Gibt die letzte Stelle jeder Adresse zurück, die eine Verbindung annimmt.
-static int klopfeNetz(uint8_t *offen, int max, uint16_t port = 80) {
+// lebt: merkt sich je Adresse, ob dort überhaupt ein Gerät ist (nimmt an oder lehnt ab). nur: allein diese Adressen fragen.
+static int klopfeNetz(uint8_t *offen, int max, uint16_t port = 80, uint8_t *lebt = nullptr, const uint8_t *nur = nullptr) {
   IPAddress ich = WiFi.localIP();
   const int ZUGLEICH = 8;                 // lwIP hat nur wenige Sockets frei
   int anz = 0;
-  for (int start = 1; start < 255; start += ZUGLEICH) {
+  for (int i = 1; i < 255;) {
     int fd[ZUGLEICH], nr[ZUGLEICH], n = 0;
-    for (int i = start; i < start + ZUGLEICH && i < 255; i++) {
-      if (i == ich[3]) continue;
+    for (int m = 0; m < ZUGLEICH && i < 255; i++) {
+      if (i == ich[3] || (nur && !(nur[i >> 3] >> (i & 7) & 1))) continue;
+      m++;
       int so = socket(AF_INET, SOCK_STREAM, 0);
       if (so < 0) continue;
       fcntl(so, F_SETFL, O_NONBLOCK);
@@ -834,6 +840,7 @@ static int klopfeNetz(uint8_t *offen, int max, uint16_t port = 80) {
         int fehler = 0; socklen_t l = sizeof fehler;
         getsockopt(fd[k], SOL_SOCKET, SO_ERROR, &fehler, &l);
         fertig[k] = true;
+        if (lebt && (!fehler || fehler == ECONNREFUSED)) lebt[nr[k] >> 3] |= 1 << (nr[k] & 7);
         if (!fehler && anz < max) offen[anz++] = (uint8_t)nr[k];
       }
     }
@@ -907,9 +914,9 @@ static void sucheSpeicher() {
   Serial.printf("Suche: mDNS %d Treffer\n", n);
   // Zweiter Durchgang, wenn Speicher oder Smart Meter fehlt: bei schwachem WLAN geht eine Anfrage leicht verloren.
   // Beim Vater antwortete so nur ein einziges Gerät, nicht einmal der Router (20.12.). Die App sucht ebenso zweimal.
-  uint8_t offen[40]; int k = 0;
+  uint8_t offen[40], lebt[32] = {}; int k = 0;
   for (int lauf = 0; lauf < 2 && (lauf == 0 || !anz || !zanz); lauf++) {
-    uint8_t jetzt[40]; int kj = klopfeNetz(jetzt, 40), neu = 0;
+    uint8_t jetzt[40]; int kj = klopfeNetz(jetzt, 40, 80, lebt), neu = 0;
     for (int i = 0; i < kj; i++) {
       bool da = false; for (int m = 0; m < k; m++) if (offen[m] == jetzt[i]) da = true;
       if (!da && k < 40) { offen[k++] = jetzt[i]; neu++; }
@@ -922,11 +929,12 @@ static void sucheSpeicher() {
       aufnehmen("", ip);
     }
   }
-  // Kein Zendure gefunden: vielleicht eine Anker Solarbank 4 Pro. Die hat keinen Webserver, nur Modbus TCP (Port 502).
-  if (!anz) {
+  // Anker Solarbank: kein Webserver, nur Modbus TCP (Port 502). Seit 26.12. auch neben einem Zendure: dann werden nur Adressen
+  // gefragt, an denen eben ein Gerät war, das kostet kaum Zeit. Ohne jeden Speicher wird das ganze Netz abgesucht.
+  {
     int na = mdnsLaeuft ? MDNS.queryService("anker_power", "udp") : 0;
     for (int i = 0; i < na; i++) aufnehmen(MDNS.hostname(i).c_str(), MDNS.IP(i).toString().c_str());
-    uint8_t mb[24]; int km = anz ? 0 : klopfeNetz(mb, 24, ANKER_PORT);
+    uint8_t mb[24]; int km = klopfeNetz(mb, 24, ANKER_PORT, nullptr, anz ? lebt : nullptr);
     Serial.printf("Suche: Anker mDNS %d, Port 502 offen bei %d\n", na, km);
     IPAddress ich = WiFi.localIP();
     for (int i = 0; i < km; i++) { char ip[16]; snprintf(ip, sizeof ip, "%d.%d.%d.%d", ich[0], ich[1], ich[2], mb[i]); aufnehmen("", ip); }
@@ -1198,11 +1206,8 @@ static void netzTask(void *) {
 
     // Abfrage alle 3 s
     char ip[16]; sperren(); snprintf(ip, sizeof ip, "%s", ein.ip); freigeben();
-    if (demoAn) {
-      if (millis() - letzteAbfrage >= ZENDURE_ABSTAND_S * 1000UL) {
-        letzteAbfrage = letzteOk = millis(); datenNeu = true;          // die Werte kommen beim Zeichnen aus demo.h
-      }
-    } else if (verbunden && ip[0] && millis() - letzteAbfrage >= ZENDURE_ABSTAND_S * 1000UL) {
+    // Läuft auch im Demomodus weiter, sonst fehlt der Verlauf, solange die Demo an ist (Prüfung 26.12.)
+    if (verbunden && ip[0] && millis() - letzteAbfrage >= ZENDURE_ABSTAND_S * 1000UL) {
       letzteAbfrage = millis();
       // Alle gewählten Speicher nacheinander. Antwortet einer nicht, gilt sein letzter Wert noch
       // 10 s (ein einzelner Aussetzer), danach läuft die Anzeige ohne ihn weiter: „1 von 2“.
@@ -1222,6 +1227,13 @@ static void netzTask(void *) {
         static Werte neuW;
         if (holeBericht(sip[i], neuW, 2500)) {
           if (ersteAntwort || sfehler[i] >= 5) Serial.printf("Speicher %d: Antwort ok nach %lu ms\n", i + 1, (unsigned long)millis());
+          // Anker: Den Modellnamen gab es bei der Suche vielleicht noch nicht, dann hier nachtragen
+          if (istAnker(neuW.produkt) && strcmp(neuW.produkt, "Anker Solarbank")) {
+            bool nach = false; sperren();
+            char *zi = i ? (i <= ein.mehrAnz ? ein.mehr[i - 1].ip : nullptr) : ein.ip, *zp = i ? (i <= ein.mehrAnz ? ein.mehr[i - 1].produkt : nullptr) : ein.produkt;
+            if (zi && !strcmp(zi, sip[i]) && strcmp(zp, neuW.produkt)) { snprintf(zp, sizeof ein.produkt, "%s", neuW.produkt); nach = true; }
+            freigeben(); if (nach) einstSichern();
+          }
           ersteAntwort = false; sfehler[i] = 0; sw[i] = neuW; szeit[i] = millis(); frisch = true;
         } else if (++sfehler[i] == 5 || sfehler[i] % 20 == 0) {
           Serial.printf("Speicher %d: keine Antwort (%d)\n", i + 1, sfehler[i]);
@@ -1261,10 +1273,12 @@ static void netzTask(void *) {
         bool zOk = (zip[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < 15000;
         // Danach die Shellys mit weiteren Solaranlagen
         char shIp[SH_MAX][16] = {}; int shn; sperren(); shn = ein.shAnz; for (int i = 0; i < shn; i++) snprintf(shIp[i], 16, "%s", ein.sh[i].ip); freigeben();
-        float extra = 0; bool shOk = true;
+        // Schweigt ein Shelly länger als 5 min, läuft der Verlauf ohne ihn weiter: besser ohne seinen Ertrag als gar nichts (Prüfung 26.12.)
+        static uint32_t shGut[SH_MAX] = {}; float extra = 0; bool shOk = true;
         for (int i = 0; i < shn; i++) {
           holeShelly(i, shIp[i]);
-          if (shellyZeit[i] && millis() - shellyZeit[i] < 20000) extra += shellyW[i]; else shOk = false;
+          if (shellyZeit[i] && millis() - shellyZeit[i] < 20000) { extra += shellyW[i]; shGut[i] = millis(); }
+          else if (millis() - shGut[i] < 5UL * 60 * 1000) shOk = false;
         }
         // Hat der Nutzer während der Abfrage anders gewählt, gehört das Ergebnis zur alten Auswahl
         sperren();
@@ -1535,6 +1549,7 @@ static void lageHolen() {
   zeichenLage.wlanRssi = zeichenLage.wlanOk ? WiFi.RSSI() : 0;
   zeichenLage.verlauf = &verlUI;
   if (demoAn) {
+    zeichenLage.alterS = 0; zeichenLage.okHH = t.tm_hour; zeichenLage.okMM = t.tm_min; zeichenLage.okSS = t.tm_sec;
     demoGemeinsam(demoEin, ein);
     demoFuellen(zeichenLage, demoEin, demoSzene, millis(), demoGesucht);
     if (ui.seite == S_VERLAUF) { zeichenLage.verlTage = TAGE; demoVerlauf(verlUI, zeichenLage.datum, ui.verlTag, ui.verlTag ? SLOTS : zeichenLage.uhr ? (t.tm_hour * 60 + t.tm_min) / 5 : SLOTS); }
@@ -1790,7 +1805,6 @@ void loop() {
         demoAn = !demoAn;
         ui.e = demoAn ? &demoEin : &ein; ui.zustNr = 0;
         Serial.printf("Demo: %s\n", demoAn ? "an" : "aus");
-        sperren(); lage.w.leeren(); freigeben(); letzteOk = demoAn ? millis() : 0;
         ui.gehe(S_FLUSS);
       }
     }
@@ -1831,6 +1845,9 @@ void loop() {
   if (listeNeu) { listeNeu = false; if (ui.seite == S_NETZE || ui.seite == S_SHELLY || ui.seite == S_MODULE || ui.seite == S_SPEICHER || ui.seite == S_UPDATE || ui.seite == S_EINST) ui.neu = true; }
 
   // Neuerungen nur noch über den Knopf „Was ist neu?“, nicht mehr von selbst (Eugen 9.12.)
+  // Im Demomodus gibt ein eigener Takt vor, wann neu gezeichnet wird; die Werte kommen aus demo.h
+  static uint32_t demoTakt = 0;
+  if (demoAn && (datenNeu = jetzt - demoTakt >= ZENDURE_ABSTAND_S * 1000UL)) demoTakt = jetzt;
   if (datenNeu) { datenNeu = false; if (ui.hauptseite() || ui.seite == S_MODULE || ui.seite == S_ANLAGE) ui.neu = true; }
 
   // ---- Einmalig: Dank mit QR-Code zu Ko-fi, 5 Minuten nach dem Start ----
@@ -1863,7 +1880,7 @@ void loop() {
     // der Verlauf bekommt einmal je Minute neue Punkte.
     static bool warOffline = false;
     uint32_t ok = letzteOk;
-    bool offline = ok && millis() - ok > 10000;
+    bool offline = !demoAn && ok && millis() - ok > 10000;
     // Smart Meter: Wechsel frisch -> veraltet (15 s) sofort zeigen, auch wenn der Speicher gerade nichts schickt
     static bool warZaehler = false;
     bool zaehlerFrisch = (ein.zaehler[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < 15000;

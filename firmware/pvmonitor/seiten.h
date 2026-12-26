@@ -858,7 +858,7 @@ struct Oberflaeche {
     if (e->cap <= 0 || (e->cap == 1920 && w.wh > 0)) return w.wh;
     float alle = 0;
     if (e->mehrAnz) for (int i = 0; i <= e->mehrAnz; i++) alle += g.einzel[i].wh;
-    return alle > 0 && w.wh > 0 ? (int)lroundf(e->cap * w.wh / alle) : e->cap;
+    return alle > 0 && w.wh > 0 ? (int)lroundf((float)e->cap * w.wh / alle) : e->cap;
   }
   // Bereich, den ein Draht samt Strichen braucht (für das Teil-Neuzeichnen)
   static void drahtRahmen(const Draht &d, int &x, int &y, int &w, int &h) {
@@ -1012,7 +1012,7 @@ struct Oberflaeche {
   // Zeile der Geräteliste: Symbol, Name, Ladebalken, Prozent, darunter zwei Angaben
   // Akkuzeile (Eugen 23.12.): gr = Größe unter dem Namen, temp = oben rechts (Seite Gesamt: Zahl der Akkus), inhalt = in Klammern hinter der Prozentzahl,
   // die unter dem Balken steht. Leer, wo es das nicht gibt; ohne gr die alte Aufteilung
-  struct ZListe { char name[40], klein[48], status[48]; float soc; uint16_t c; int8_t arg; char gr[16] = "", temp[24] = "", inhalt[20] = ""; };
+  struct ZListe { char name[40], klein[48], status[48]; float soc; uint16_t c; int8_t arg; char gr[24] = "", temp[24] = "", inhalt[24] = ""; };
   // Beginn des Ladebalkens: hinter dem längsten Namen, damit die Balken einer Liste untereinander stehen
   static float balkenX(const ZListe *z, int n, float tx) {
     float x = 0;
@@ -1968,6 +1968,16 @@ struct Oberflaeche {
   }
 
   // ===================== Zahleneingabe =====================
+  // vier Zahlen bis 255, sonst bleibt „Übernehmen“ grau (Prüfung 26.12.: vorher ging auch „192.168“)
+  static bool ipGueltig(const char *s) {
+    int teile = 0;
+    for (;; s++) {
+      int n = 0, z = 0; while (*s >= '0' && *s <= '9' && n < 4) { z = z * 10 + (*s++ - '0'); n++; }
+      if (n < 1 || n > 3 || z > 255) return false;
+      if (++teile == 4) return !*s;
+      if (*s != '.') return false;
+    }
+  }
   void zahl(Leinwand &L, const Lage &g) {
     char t[48];
     if (zahlFeld < 4) {
@@ -1993,7 +2003,8 @@ struct Oberflaeche {
     L.rund(20 + 2 * (kw + 10), y, kw, kh, 8, C_SONDER);
     ikone(L, IK_LOESCHEN, 20 + 2 * (kw + 10) + kw / 2 - 13, y + kh / 2 - 13, 26 / 24.0f, 2.2f, C_MUTED2);
     knopf(20 + 2 * (kw + 10), y, kw, kh, K_ZAHL, 8);
-    taste(L, 20, 412, 440, 52, T(T_UEBERNEHMEN), S200, C_BAT, C_ONBAT, K_OK, 0);
+    const bool ok = zahlFeld != 5 || ipGueltig(eingabe);
+    taste(L, 20, 412, 440, 52, T(T_UEBERNEHMEN), S200, ok ? C_BAT : C_CARD, ok ? C_ONBAT : C_DIM, ok ? K_OK : 0, 0);
   }
 
   // ===================== Meldung =====================
@@ -2277,7 +2288,12 @@ struct Oberflaeche {
           }
           else if (zahlFeld == 6) { snprintf(e->plz, sizeof e->plz, "%s", eingabe); wuensche |= W_ZONE; }   // Kanaren: andere Zeitzone
           else {
-            snprintf(e->ip, sizeof e->ip, "%s", eingabe); e->host[0] = 0; e->produkt[0] = 0; e->mehrAnz = 0;
+            if (!ipGueltig(eingabe)) break;
+            // Ersetzt den ersten Speicher; die weiteren bleiben. Steht die Adresse schon dort, wird sie nicht doppelt geführt
+            if (strcmp(e->ip, eingabe)) {
+              for (int i = 0; i < e->mehrAnz; i++) if (!strcmp(e->mehr[i].ip, eingabe)) { spWeg(i + 1); e->cap = 0; e->gesetzt &= ~0x10; break; }
+              snprintf(e->ip, sizeof e->ip, "%s", eingabe); e->host[0] = 0; e->produkt[0] = 0;
+            }
             wuensche |= W_GERAET | W_SICHERN;
             if (einrichtung) gehe(S_ANLAGE); else gehe(S_FLUSS); break;
           }
