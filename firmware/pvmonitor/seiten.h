@@ -666,7 +666,7 @@ struct Oberflaeche {
     // Solar
     if (!f.ohnePv) {
       // 8 tiefer als die Kopfreihe: Abstand zum Kreis wie bei Netz und Haus (30.11.)
-      L.text(AX(175), AY(-29), T(T_SOLAR), R165, C_MUTED, 1);
+      L.text(AX(175), AY(-29), T(T_SOLAR), R165, C_SOLAR, 1);   // Überschriften in der Farbe ihres Kreises, alles Kleinere grau (Eugen 26.12.)
       if (fremd && solarW > 0) { snprintf(b, sizeof b, "> %d %s", (int)lroundf(solarW), eW()); L.text(AX(175), AY(-4), b, S261, C_SOLAR, 1, true); }   // mindestens so viel
       else { fmtW(b, sizeof b, fremd || (stumm && f.solar <= 2) ? NAN : f.solar); wertFest(L, AX(175), AY(-4), b, S261, solarW > 2 ? C_SOLAR : C_MUTED, true); }   // Zahl in Knotenfarbe
       L.scheibe(AX(175), AY(42), 30.5f * K, C_SOLARBG);
@@ -740,7 +740,7 @@ struct Oberflaeche {
     // Lange Beschriftungen (fr. Soutirage réseau) nicht über den Bildrand schieben (12.12.)
     auto knotenText = [&](float cx, const char *t) {
       float w = Leinwand::breite(t, R165);
-      L.text(klemm(AX(cx), 6 + w / 2, 474 - w / 2), AY(102), t, R165, C_MUTED, 1);
+      L.text(klemm(AX(cx), 6 + w / 2, 474 - w / 2), AY(102), t, R165, cx < 175 ? C_GRID : C_TEXT, 1);
     };
     knotenText(46, T(zl ? (einsp > 2 ? T_EINSPEISUNG : bezug > 2 ? T_NETZBEZUG : T_NETZ) : netzAkku > 2 ? T_NETZ_AKKU : T_NETZ));
     fmtW(b, sizeof b, netzW);
@@ -765,7 +765,7 @@ struct Oberflaeche {
       bool speist = f.offW < -2; float offB = fabsf(f.offW);
       { float q = klemm(offB / OFFGRID_MAX_W, 0, 1); if (q > 0.004f) L.bogen(AX(40), AY(248), 22 * K, 5 * K, 0, q * 360, speist ? C_SOLAR : C_HOME); }
       ikone(L, IK_DOSE, AX(29), AY(237), K, 2 * K, C_HOME);
-      L.text(AX(70), AY(234), T(T_OFFGRID), R165, C_MUTED);
+      L.text(AX(70), AY(234), T(T_OFFGRID), R165, C_TEXT);
       if (f.offW > 0 || speist) fmtW(b, sizeof b, offB); else snprintf(b, sizeof b, "%s", T(f.offBereit ? T_BEREIT : T_AUS));
       wertFest(L, AX(70), AY(270), b, S233, speist ? C_SOLAR : f.offW > 0 ? C_TEXT : C_MUTED, false);
     }
@@ -782,7 +782,7 @@ struct Oberflaeche {
     // Heizung an: drei Wellen links oben am Akkukreis
     if (w.n(F_HEAT)) ikone(L, IK_HEIZ, AX(136), AY(209), 0.7f * K, 1.8f * K, C_HEAT);
     // Nur „Akku“: Ob er lädt oder entlädt, zeigen die laufenden Striche; als Text steht es unter „Zustand“ (Eugen 26.12.)
-    L.text(AX(216), AY(217), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : T_AKKU), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_MUTED);
+    L.text(AX(216), AY(217), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : T_AKKU), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_BAT);
     fmtW(b, sizeof b, f.batW); wertFest(L, AX(216), AY(238.5f), b, S261, f.batW > 2 ? C_BAT : C_MUTED, false);
     // Unter der Akkuleistung: was gespeichert ist, darunter beim Laden und Entladen, wie lange noch (Jens, 23.12.: beides zugleich
     // sehen). Die Zeilen liegen immer an derselben Stelle, damit beim Wechsel nichts springt.
