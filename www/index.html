@@ -900,8 +900,9 @@
       <textarea id="netzOut" readonly></textarea>
       <div class="diagrow">
         <button class="btn" id="btnNetzCopy" data-i18n="d_copy">Kopieren</button>
-        <button class="btn primary" id="btnNetzShare" data-i18n="d_share">Teilen</button>
+        <button class="btn" id="btnNetzShare" data-i18n="d_share">Teilen</button>
       </div>
+      <button class="btn primary wide-btn" id="btnNetzMail" style="margin-top:8px" data-i18n="d_mail">Per E-Mail an den Entwickler</button>
     </div>
   </details>
 
@@ -915,8 +916,9 @@
       <textarea id="diagOut" readonly></textarea>
       <div class="diagrow">
         <button class="btn" id="btnDiagCopy" data-i18n="d_copy">Kopieren</button>
-        <button class="btn primary" id="btnDiagShare" data-i18n="d_share">Teilen</button>
+        <button class="btn" id="btnDiagShare" data-i18n="d_share">Teilen</button>
       </div>
+      <button class="btn primary wide-btn" id="btnDiagMail" style="margin-top:8px" data-i18n="d_mail">Per E-Mail an den Entwickler</button>
     </div>
   </details>
   <details class="card setgrp" id="secBoardLog">
@@ -929,8 +931,9 @@
       <textarea id="logOut" readonly></textarea>
       <div class="diagrow">
         <button class="btn" id="btnLogCopy" data-i18n="d_copy">Kopieren</button>
-        <button class="btn primary" id="btnLogShare" data-i18n="d_share">Teilen</button>
+        <button class="btn" id="btnLogShare" data-i18n="d_share">Teilen</button>
       </div>
+      <button class="btn primary wide-btn" id="btnLogMail" style="margin-top:8px" data-i18n="d_mail">Per E-Mail an den Entwickler</button>
     </div>
   </details>
   </div>
@@ -1243,7 +1246,7 @@
       dz_2:'Abend, Akku stützt', dz_3:'Nacht, nur Netz', dz_4:'Laden aus dem Netz', dz_5:'Störung',
       d_diag:'Alle Daten von Speicher und Smart Meter',
       d_diag_hint:'Hilft bei neuen Modellen: liest einmal den vollständigen Bericht von Speicher und Smart Meter im WLAN – auch Werte, die die App noch nicht zeigt. Kein Konto nötig, es wird nichts verändert. Geräte-Nummern und Namen sind gekürzt.',
-      d_diag_run:'Daten auslesen', d_copy:'Kopieren', d_share:'Teilen',
+      d_diag_run:'Daten auslesen', d_copy:'Kopieren', d_mail:'Per E-Mail an den Entwickler', d_share:'Teilen',
       nz_h:'WLAN nach Geräten durchsuchen', nz_run:'Suche starten',
       nz_hint:'Hilft, wenn dein Speicher nicht gefunden wird: sucht im WLAN nach allem, was antwortet – auch nach Geräten anderer Hersteller, etwa einem GoodWe-Speicher über Modbus TCP. Es wird nur gelesen, nichts verändert. Adressen und Nummern sind gekürzt.',
       nz_running:'Suche läuft – das dauert etwa eine halbe Minute', nz_done:'Fertig – jetzt teilen', nz_err:'Abgebrochen',
@@ -1408,7 +1411,7 @@
       dz_2:'Вечер, помогает АКБ', dz_3:'Ночь, только сеть', dz_4:'Заряд из сети', dz_5:'Неисправность',
       d_diag:'Все данные накопителя и счётчика',
       d_diag_hint:'Поможет с новыми моделями: один раз считывает полный отчёт накопителя и счётчика в Wi-Fi – включая значения, которые приложение пока не показывает. Аккаунт не нужен, ничего не меняется. Номера и имена устройств сокращены.',
-      d_diag_run:'Считать данные', d_copy:'Копировать', d_share:'Поделиться',
+      d_diag_run:'Считать данные', d_copy:'Копировать', d_mail:'Отправить разработчику', d_share:'Поделиться',
       nz_h:'Поиск устройств в Wi-Fi', nz_run:'Начать поиск',
       nz_hint:'Поможет, если накопитель не находится: ищет в Wi-Fi всё, что отвечает, – в том числе устройства других производителей, например накопитель GoodWe через Modbus TCP. Только чтение, ничего не меняется. Адреса и номера сокращены.',
       nz_running:'Идёт поиск — примерно полминуты', nz_done:'Готово — можно поделиться', nz_err:'Прервано',
@@ -1572,7 +1575,7 @@
       dz_2:'Evening, battery supports', dz_3:'Night, grid only', dz_4:'Charging from grid', dz_5:'Fault',
       d_diag:'All battery and smart meter data',
       d_diag_hint:'Helps with new models: reads the complete report of the battery and smart meter on Wi-Fi once – including values the app does not show yet. No account needed, nothing is changed. Device numbers and names are shortened.',
-      d_diag_run:'Read data', d_copy:'Copy', d_share:'Share',
+      d_diag_run:'Read data', d_copy:'Copy', d_mail:'Email to the developer', d_share:'Share',
       nz_h:'Search Wi-Fi for devices', nz_run:'Start search',
       nz_hint:'Helps if your battery is not found: searches the Wi-Fi for anything that responds – including devices from other manufacturers, e.g. a GoodWe battery via Modbus TCP. Read-only, nothing is changed. Addresses and numbers are shortened.',
       nz_running:'Searching – this takes about half a minute', nz_done:'Done – share now', nz_err:'Cancelled',
@@ -1736,7 +1739,7 @@
       dz_2:'Soir, la batterie aide', dz_3:'Nuit, réseau seul', dz_4:'Charge depuis le réseau', dz_5:'Panne',
       d_diag:'Toutes les données de la batterie et du compteur',
       d_diag_hint:'Utile pour les nouveaux modèles : cette fonction récupère une fois l’ensemble des données de la batterie et du compteur via Wi-Fi, y compris celles que l’application n’affiche pas encore. Aucun compte requis et aucune donnée modifiée. Les identifiants et noms des appareils sont abrégés.',
-      d_diag_run:'Lire les données', d_copy:'Copier', d_share:'Partager',
+      d_diag_run:'Lire les données', d_copy:'Copier', d_mail:'Envoyer au développeur par e-mail', d_share:'Partager',
       nz_h:'Chercher des appareils sur le Wi-Fi', nz_run:'Lancer la recherche',
       nz_hint:'Utile si votre batterie n’est pas détectée : cette fonction recherche sur le réseau Wi-Fi tous les appareils qui répondent, y compris ceux d’autres fabricants, par exemple un système de stockage GoodWe via Modbus TCP. Les données sont uniquement consultées, sans modification. Les adresses et identifiants sont abrégés.',
       nz_running:'Recherche – cela prend environ une demi-minute', nz_done:'Terminé – partager maintenant', nz_err:'Annulé',
@@ -1873,7 +1876,7 @@
       dz_2:'Tarde, la batería ayuda', dz_3:'Noche, solo red', dz_4:'Carga desde la red', dz_5:'Fallo',
       d_diag:'Todos los datos de la batería y del Smart Meter',
       d_diag_hint:'Ayuda con modelos nuevos: lee una vez el informe completo de la batería y del Smart Meter en el Wi-Fi, incluidos valores que la app aún no muestra. Sin cuenta, no se cambia nada. Los números y nombres de dispositivos se acortan.',
-      d_diag_run:'Leer datos', d_copy:'Copiar', d_share:'Compartir',
+      d_diag_run:'Leer datos', d_copy:'Copiar', d_mail:'Enviar por correo al desarrollador', d_share:'Compartir',
       nz_h:'Buscar dispositivos en el Wi-Fi', nz_run:'Iniciar búsqueda',
       nz_hint:'Ayuda si no se encuentra tu batería: busca en el Wi-Fi todo lo que responda, también dispositivos de otras marcas, p. ej. una batería GoodWe por Modbus TCP. Solo lectura, no se cambia nada. Direcciones y números se acortan.',
       nz_running:'Buscando – tarda unos 30 segundos', nz_done:'Listo – compartir ahora', nz_err:'Cancelado',
@@ -3427,7 +3430,7 @@
     const log = (...a) => L.push(a.join(' '));
     const zeig = () => { $('diagOut').value = L.join('\n'); };
     $('diagBox').style.display = 'block';
-    ['btnDiag', 'btnDiagCopy', 'btnDiagShare'].forEach(id => $(id).disabled = true);
+    ['btnDiag', 'btnDiagCopy', 'btnDiagShare', 'btnDiagMail'].forEach(id => $(id).disabled = true);
     const balken = $('diagSteps').children;
     const schritt = (n, text) => {
       for (let i = 0; i < balken.length; i++) {
@@ -3500,7 +3503,7 @@
       log('\nABBRUCH: ' + (e.message || e));
       schritt(4, t('dg_err'));
     } finally {
-      zeig(); ['btnDiag', 'btnDiagCopy', 'btnDiagShare'].forEach(id => $(id).disabled = false);
+      zeig(); ['btnDiag', 'btnDiagCopy', 'btnDiagShare', 'btnDiagMail'].forEach(id => $(id).disabled = false);
       $('diagOut').scrollTop = $('diagOut').scrollHeight;
     }
   }
@@ -3511,6 +3514,14 @@
     catch { ta.removeAttribute('readonly'); ta.select(); ta.setSelectionRange(0, ta.value.length);
             try { document.execCommand('copy'); toast(t('copied')); } catch { toast(t('copy_manual'), 4000); }
             ta.setAttribute('readonly', ''); }
+  }
+  const MAIL_AN = 'eauto.massstab@gmail.com';
+  // Bericht als fertige E-Mail; ohne E-Mail-App bleibt das gewöhnliche Teilen
+  async function maile(id, titel){
+    const cap = window.Capacitor, plug = cap?.Plugins?.Discovery;
+    const o = {an: MAIL_AN, betreff: 'PV-Monitor: ' + titel, text: t('mail_body') + '\n\n\n---\n' + $(id).value};
+    try { if (plug?.mail) await plug.mail(o); else await cap.nativePromise('Discovery', 'mail', o); }
+    catch { teile(id, titel); }
   }
   async function teile(id, titel){
     const txt = $(id).value, cap = window.Capacitor;
@@ -3526,6 +3537,7 @@
   $('btnDiag').onclick = runDiagnose;
   $('btnDiagCopy').onclick = () => kopiere('diagOut');
   $('btnDiagShare').onclick = () => teile('diagOut', 'PV-Monitor-Diagnose');
+  $('btnDiagMail').onclick = () => maile('diagOut', 'Bericht');
 
   // ---------- Netzprüfung: was antwortet im WLAN? ----------
   // Gedacht fuer Fremdgeraete, etwa einen GoodWe-Speicher: ein Knopf, ein kurzer
@@ -3544,7 +3556,7 @@
     const log = (...a) => L.push(a.join(' '));
     const zeig = () => { $('netzOut').value = L.join('\n'); };
     $('netzBox').style.display = 'block';
-    ['btnNetz', 'btnNetzCopy', 'btnNetzShare'].forEach(id => $(id).disabled = true);
+    ['btnNetz', 'btnNetzCopy', 'btnNetzShare', 'btnNetzMail'].forEach(id => $(id).disabled = true);
     $('netzNote').textContent = t('nz_running');
     L.push('PV-Monitor-Netzprüfung  ' + new Date().toLocaleString('de-DE'));   // Protokoll bleibt deutsch
     L.push('App-Version __APPVERSION__');
@@ -3591,13 +3603,14 @@
       $('netzNote').textContent = t('nz_err');
     } finally {
       zeig();
-      ['btnNetz', 'btnNetzCopy', 'btnNetzShare'].forEach(id => $(id).disabled = false);
+      ['btnNetz', 'btnNetzCopy', 'btnNetzShare', 'btnNetzMail'].forEach(id => $(id).disabled = false);
       $('netzOut').scrollTop = 0;
     }
   }
   $('btnNetz').onclick = runNetz;
   $('btnNetzCopy').onclick = () => kopiere('netzOut');
   $('btnNetzShare').onclick = () => teile('netzOut', 'PV-Monitor-Netzprüfung');
+  $('btnNetzMail').onclick = () => maile('netzOut', 'Netzprüfung');
   // ---------- Updates (GitHub-Releases, öffentlich) ----------
   const BUILD = Number('__BUILDNR__') || 0;
   // Play-Fassung: build-play.yml setzt hier 1. Updates kommen dort nur vom Play Store
@@ -3613,7 +3626,7 @@
     const modell = last?.product ? prodName(last.product, last) : '–';
     const android = (navigator.userAgent.match(/Android [\d.]+/) || ['–'])[0];
     const text = t('mail_body') + '\n\n\n---\nPV-Monitor __APPVERSION__' + (PLAY ? ' (Play)' : ' (GitHub)') + '\n' + modell + ' · ' + android;
-    $('lnkMail').href = 'mailto:eauto.massstab@gmail.com?subject=' + encodeURIComponent('PV-Monitor') + '&body=' + encodeURIComponent(text);
+    $('lnkMail').href = 'mailto:' + MAIL_AN + '?subject=' + encodeURIComponent('PV-Monitor') + '&body=' + encodeURIComponent(text);
   });
   // Firmware nach Datum (ab 11.12.2026): Nummer JJJJMMTTNN, gezeigt wird das Datum,
   // ein zweiter Bau am selben Tag mit .2. Kleine Zahlen sind alte Builds.
@@ -3963,6 +3976,7 @@
   };
   $('btnLogCopy').onclick = () => kopiere('logOut');
   $('btnLogShare').onclick = () => teile('logOut', 'PV-Monitor Board-Ausgabe');
+  $('btnLogMail').onclick = () => maile('logOut', 'Board-Ausgabe');
 
   // ---------- SolarFlow im WLAN suchen ----------
   // Android-Modul "Discovery": erst mDNS (_zendure._tcp), sonst alle Adressen im WLAN abfragen.

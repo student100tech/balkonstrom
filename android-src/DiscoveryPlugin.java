@@ -512,6 +512,22 @@ public class DiscoveryPlugin extends Plugin {
         return wert;
     }
 
+    /** Bericht als fertige E-Mail an den Entwickler oeffnen; abgeschickt wird erst vom Nutzer (Eugen 26.12.2026). */
+    @PluginMethod
+    public void mail(PluginCall call) {
+        try {
+            android.content.Intent m = new android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"));
+            m.putExtra(android.content.Intent.EXTRA_EMAIL, new String[] { call.getString("an", "") });
+            m.putExtra(android.content.Intent.EXTRA_SUBJECT, call.getString("betreff", "PV-Monitor"));
+            m.putExtra(android.content.Intent.EXTRA_TEXT, call.getString("text", ""));
+            m.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(m);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Keine E-Mail-App");
+        }
+    }
+
     /** Rohwerte einer Anker Solarbank fuer die laufende Anzeige. */
     @PluginMethod
     public void anker(PluginCall call) {
