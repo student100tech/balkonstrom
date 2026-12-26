@@ -263,15 +263,30 @@ static const int ANKER_PORT = 502;
 static const uint16_t ANKER_A = 10000, ANKER_A_ANZ = 20;   // Status, PV, Akku, Haus, Netz, Ladestand
 static const uint16_t ANKER_B = 10208, ANKER_B_ANZ = 44;   // AC-Ausgang (10208) … Nennkapazität (10250)
 static const uint16_t ANKER_MODELL = 32768, ANKER_MODELL_ANZ = 5;
+static const uint16_t ANKER_SN = 10100, ANKER_SN_ANZ = 12;
+// Modell aus der Seriennummer: 17 Zeichen -> Stelle 4–7, 16 Zeichen -> Stelle 4–6. Zuordnung wie Ankers Anbindung (config/*.yaml, 21.12.2026),
+// gleich ankerName() in DiscoveryPlugin.java. Unbekannt: nur „Anker Solarbank“.
+static const char *ankerName(const uint16_t *r) {
+  char sn[ANKER_SN_ANZ * 2 + 1]; int n = 0;
+  for (int i = 0; i < ANKER_SN_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? r[i] & 255 : r[i] >> 8; if (z > 32 && z < 127) sn[n++] = z; }
+  sn[n] = 0;
+  static const char *const MOD[][2] = { { "DMWH", "Solarbank Max AC" }, { "DMXU", "Solarbank Max AC" }, { "E25H", "Solarbank Max AC" },
+    { "DN7M", "Solarbank 4 Pro" }, { "DPM4", "Solarbank 4 Pro" }, { "DMY6", "Solarbank Max" }, { "DN9U", "Solarbank Max" }, { "DPTK", "Solarbank Max" },
+    { "DNMT", "XE" }, { "DPP5", "XE" }, { "DNN4", "XE" }, { "DNMS", "XE AC" }, { "DPP4", "XE AC" }, { "DNN3", "XE AC" } };
+  static char name[32];
+  if (n == 17) for (auto &m : MOD) if (!strncmp(sn + 3, m[0], 4)) { snprintf(name, sizeof name, "Anker %s", m[1]); return name; }
+  return "Anker Solarbank";
+}
 static inline int32_t ankerI32(const uint16_t *r) { return (int32_t)(((uint32_t)r[0] << 16) | r[1]); }
 // a = 20 Register ab 10000, b = 44 ab 10208 (oder nullptr), modell = Text aus 32768 (oder nullptr)
-static bool ankerWerte(const uint16_t *a, const uint16_t *b, const char *modell, Werte &w) {
+static bool ankerWerte(const uint16_t *a, const uint16_t *b, const char *modell, Werte &w, const char *name = nullptr) {
   w.leeren();
   const int32_t pv = ankerI32(a + 2), fremd = ankerI32(a + 4), akku = ankerI32(a + 8), haus = ankerI32(a + 10), netz = ankerI32(a + 12);
   const int soc = a[14];
   auto ok = [](int32_t x) { return x > -100000 && x < 100000; };
-  if (soc > 100 || !ok(pv) || !ok(fremd) || !ok(akku) || !ok(haus) || !ok(netz)) return false;   // kein solcher Speicher
-  snprintf(w.produkt, sizeof w.produkt, "Anker Solarbank");
+  bool wert = false; for (int i = 0; i < ANKER_A_ANZ; i++) if (a[i]) wert = true;       // lauter 0: ein anderes Modbus-Gerät
+  if (!wert || soc > 100 || !ok(pv) || !ok(fremd) || !ok(akku) || !ok(haus) || !ok(netz)) return false;   // kein solcher Speicher
+  snprintf(w.produkt, sizeof w.produkt, "%s", name && *name ? name : "Anker Solarbank");
   if (modell && *modell) snprintf(w.sn, sizeof w.sn, "%s", modell);
   w.f[F_SOLAR] = (float)(pv > 0 ? pv : 0) + (fremd > 0 ? fremd : 0);
   w.f[F_PV1] = w.f[F_SOLAR];                           // nur die Summe, als ein Eingang

@@ -316,7 +316,7 @@ public class DiscoveryPlugin extends Plugin {
                 JSObject o = new JSObject();
                 o.put("ip", ip);
                 o.put("sn", "");
-                o.put("product", "Anker Solarbank");
+                o.put("product", anker.has("name") ? anker.optString("name") : "Anker Solarbank");
                 o.put("meter", false);
                 return o;
             }
@@ -471,10 +471,31 @@ public class DiscoveryPlugin extends Plugin {
                 if (b.length == 44) o.put("b", liste(b));
                 int[] m = frage4(out, in, unit, 32768, 5);
                 if (m.length == 5) o.put("m", liste(m));
+                int[] sn = frage4(out, in, unit, 10100, 12);
+                String code = ankerCode(sn);                  // nur der Modellcode, die Seriennummer selbst bleibt hier
+                if (!code.isEmpty()) { o.put("code", code); o.put("name", ankerName(code)); }
             } catch (Exception ignored) { }                   // Block a genuegt
             return o;
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    /** Modellcode aus der Seriennummer: 17 Zeichen -> Stelle 4-7, 16 Zeichen -> Stelle 4-6 (Ankers ha-anker-solix-official, product_mapping.py). */
+    private static String ankerCode(int[] r) {
+        StringBuilder b = new StringBuilder();
+        for (int v : r) for (int z : new int[] { v >> 8, v & 255 }) if (z > 32 && z < 127) b.append((char) z);
+        return b.length() == 17 ? b.substring(3, 7) : b.length() == 16 ? b.substring(3, 6) : "";
+    }
+
+    private static String ankerName(String code) {
+        switch (code) {
+            case "DMWH": case "DMXU": case "E25H": return "Anker Solarbank Max AC";
+            case "DN7M": case "DPM4": return "Anker Solarbank 4 Pro";
+            case "DMY6": case "DN9U": case "DPTK": return "Anker Solarbank Max";
+            case "DNMT": case "DPP5": case "DNN4": return "Anker XE";
+            case "DNMS": case "DPP4": case "DNN3": return "Anker XE AC";
+            default: return "Anker Solarbank";
         }
     }
 

@@ -664,7 +664,7 @@ static int modbusFrage(WiFiClient &c, uint8_t unit, uint8_t fc, uint16_t start, 
 }
 // Bericht einer Anker Solarbank. Die Geräteadresse wird beim ersten Mal gesucht (1, sonst 2 oder 247) und gemerkt.
 static bool holeAnker(const char *ip, Werte &w, int timeoutMs) {
-  static char fuer[SP_MAX + 2][16]; static uint8_t einheit[SP_MAX + 2]; static int frei = 0;
+  static char fuer[SP_MAX + 2][16]; static uint8_t einheit[SP_MAX + 2]; static char namen[SP_MAX + 2][32]; static int frei = 0;
   int platz = -1; for (int i = 0; i < SP_MAX + 2; i++) if (!strcmp(fuer[i], ip)) platz = i;
   WiFiClient c;                                                     // Wartezeiten regelt modbusFrage selbst
   IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
@@ -677,17 +677,19 @@ static bool holeAnker(const char *ip, Werte &w, int timeoutMs) {
   }
   if (!ok) { c.stop(); return false; }
   bool mitB = modbusFrage(c, u, 4, ANKER_B, ANKER_B_ANZ, rb, timeoutMs) == 1;
-  char modell[12] = "";
+  char modell[12] = "", name[32] = ""; if (platz >= 0) snprintf(name, sizeof name, "%s", namen[platz]);
   if (platz < 0) {                                                  // Modellname nur beim ersten Mal
     uint16_t rm[ANKER_MODELL_ANZ];
     if (modbusFrage(c, u, 4, ANKER_MODELL, ANKER_MODELL_ANZ, rm, timeoutMs) == 1)
       for (int i = 0, k = 0; i < ANKER_MODELL_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? rm[i] & 255 : rm[i] >> 8; if (z > 32 && z < 127) { modell[k++] = z; modell[k] = 0; } }
+    uint16_t rs[ANKER_SN_ANZ];                                      // nur für das Modell, die Nummer selbst wird nirgends gemerkt
+    if (modbusFrage(c, u, 4, ANKER_SN, ANKER_SN_ANZ, rs, timeoutMs) == 1) snprintf(name, sizeof name, "%s", ankerName(rs));
   }
   c.stop();
-  if (!ankerWerte(ra, mitB ? rb : nullptr, modell, w)) return false;
+  if (!ankerWerte(ra, mitB ? rb : nullptr, modell, w, name)) return false;
   if (platz < 0) {
     platz = frei; frei = (frei + 1) % (SP_MAX + 2);
-    snprintf(fuer[platz], 16, "%s", ip); einheit[platz] = u;
+    snprintf(fuer[platz], 16, "%s", ip); einheit[platz] = u; snprintf(namen[platz], sizeof namen[platz], "%s", name);
     Serial.printf("Anker: Solarbank antwortet (Adresse %d%s%s)\n", u, modell[0] ? ", " : "", modell);
   }
   return true;

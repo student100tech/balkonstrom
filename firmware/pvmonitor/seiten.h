@@ -710,6 +710,9 @@ struct Oberflaeche {
     {
       L.karte(AX(125), AY(122), 100 * K, 40 * K, 9 * K, C_CARD2, C_LINE3);
       char name[40]; produktName(w.produkt[0] ? w.produkt : e->produkt, name, sizeof name);
+      if (!strncmp(name, "Anker Solarbank ", 16)) memmove(name, name + 6, strlen(name + 6) + 1);   // „Solarbank“ über „Max AC“, sonst zu breit
+      const bool ohneWlan = istAnker(w.produkt) && !w.hat(F_RSSI) && !e->mehrAnz;                   // Anker nennt keinen WLAN-Pegel
+      const float nx = AX(ohneWlan ? 175 : 167);
       char *rest = strchr(name, ' ');
       if (rest) *rest++ = 0;
       // Mehrere Speicher: statt des Modells ihre Zahl; fehlt einer, steht das vor jedem anderen Hinweis
@@ -719,11 +722,11 @@ struct Oberflaeche {
       int hinweis = (w.n(F_ISERR) || w.n(F_FAULT) >= SCHWELLE_FAULTLEVELSTOERUNGAB) ? T_DEV_ERR
                   : w.n(F_HEAT) ? T_DEV_HEAT : (!isnan(tpk) && tpk < 0) ? T_DEV_COLD
                   : w.n(F_DERATE) ? T_DEV_DERATE : -1;
-      L.text(AX(167), AY(139), name, S150, C_TEXT, 1);
-      if (fehlt) L.text(AX(167), AY(154), mz, R140, C_WARN, 1);
-      else if (hinweis >= 0) L.text(AX(167), AY(154), T(hinweis), R140, C_TEXT, 1);
-      else if (rest) L.text(AX(167), AY(154), rest, R140, C_MUTED, 1);
-      wlanBalken(L, AX(204), AY(141.1f), rssiStufe((int)w.n(F_RSSI)), 0.8f, false);
+      L.text(nx, AY(139), name, S150, C_TEXT, 1);
+      if (fehlt) L.text(nx, AY(154), mz, R140, C_WARN, 1);
+      else if (hinweis >= 0) L.text(nx, AY(154), T(hinweis), R140, C_TEXT, 1);
+      else if (rest) L.text(nx, AY(154), rest, R140, C_MUTED, 1);
+      if (!ohneWlan) wlanBalken(L, AX(204), AY(141.1f), rssiStufe((int)w.n(F_RSSI)), 0.8f, false);
     }
     // Ringe: nur der Akku zeigt einen Füllstand (Ladestand), Netz und Haus nicht
     auto knoten = [&](float cx, float cy, float r, uint16_t bg, uint16_t ln, uint16_t farbe, float q) {
@@ -775,7 +778,7 @@ struct Oberflaeche {
       float wi = (-90 + proz * 3.6f) * (float)M_PI / 180;
       L.linie(AX(175 + 24 * cosf(wi)), AY(248 + 24 * sinf(wi)), AX(175 + 32 * cosf(wi)), AY(248 + 32 * sinf(wi)), 2.5f * K, c);
     };
-    marke(f.minSoc, C_LIMLO); marke(f.maxSoc, C_LIMHI);
+    if (!istAnker(w.produkt) || w.hat(F_MINSOC)) { marke(f.minSoc, C_LIMLO); marke(f.maxSoc, C_LIMHI); }   // Anker nennt keine Grenzen
     // Heizung an: drei Wellen links oben am Akkukreis
     if (w.n(F_HEAT)) ikone(L, IK_HEIZ, AX(136), AY(209), 0.7f * K, 1.8f * K, C_HEAT);
     L.text(AX(216), AY(217), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_MUTED);
@@ -1179,7 +1182,7 @@ struct Oberflaeche {
       m++;
     }
     v[m].l = T(T_AUSGANGSLIMIT); fmtW(v[m].v, 24, w.f[F_OUTLIMIT]); v[m++].c = C_TEXT;
-    const int vn = y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
+    const int vn = istAnker(w.produkt) ? 1 : y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
     werteKarte(L, y, v, vn);
     y += 16 + (vn + 1) / 2 * 32 + 12;
     // Letzte Vollladung: das älteste Modul zählt. Nach 30 Tagen ohne 100 % kalibriert Zendure selbst, oft mit
