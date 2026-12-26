@@ -549,6 +549,17 @@ public class DiscoveryPlugin extends Plugin {
         }
     }
 
+    /** Ein einzelnes Geraet per IP erkennen, genau wie die Suche (Eugen 26.12.2026); leere Antwort: dort ist nichts Bekanntes. */
+    @PluginMethod
+    public void pruefe(PluginCall call) {
+        final String ip = call.getString("ip", "");
+        new Thread(() -> {
+            JSObject ret = new JSObject();
+            try { JSObject o = ip.isEmpty() ? null : probe(ip, 2500); if (o != null) ret.put("geraet", o); } catch (Exception ignored) { }
+            call.resolve(ret);
+        }).start();
+    }
+
     /** Rohwerte einer Anker Solarbank fuer die laufende Anzeige. */
     @PluginMethod
     public void anker(PluginCall call) {
