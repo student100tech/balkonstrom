@@ -789,6 +789,12 @@ struct Oberflaeche {
     char unten[64] = "", voll[64], kw[16];
     fmtKomma(kw, sizeof kw, cap * f.soc / 100 / 1000, 2);
     snprintf(voll, sizeof voll, T(T_GESPEICHERT_FMT), kw);
+    // Zendures remainOutTime zählt bis 0 % statt bis zur Entladegrenze (Berichte von André und Alexander, 26.12.). Deshalb auch bei
+    // einem einzelnen Speicher selbst rechnen; bei mehreren hat es fasseZusammen() schon getan. An der Grenze steht keine Zeit mehr.
+    if (spAnz(g) == 1 && f.entladen > 0 && cap && w.hat(F_MINSOC)) {
+      float min = cap * (f.soc - f.minSoc) / 100 / f.entladen * 60;
+      f.restMin = min >= 1 && min < 59000 ? (int)min : -1;
+    }
     if (f.restMin >= 0) zeitText(unten, sizeof unten, f.restMin, T_NOCH_HM, T_NOCH_M);
     else if (f.laden > 0 && cap && f.soc < f.maxSoc) {
       float min = cap * (f.maxSoc - f.soc) / 100 / f.laden * 60;
@@ -804,14 +810,31 @@ struct Oberflaeche {
       if (zmax >= 340 && f.soc >= 85 && zelleAb > 100) zelleAb = f.soc;
       if (zmax >= 340 || (zmax > 0 && zelleAb <= 100)) { char v[12]; fmtKomma(v, sizeof v, zmax / 100, 2); snprintf(unten, sizeof unten, T(T_ZELLE_V), v); }
     }
+    // Fast leer: Hat die niedrigste Zelle beim Entladen eine Minute lang höchstens 3,13 V, steht sie rot statt der Restzeit (Wunsch von
+    // André, 22.12.). Ohne Bedingung an den Ladestand: Der kann falsch sein (15 % bei 3,09 V, Bericht vom 17.11.). Bleibt, bis geladen
+    // wird oder die Zelle wieder 3,18 V hat, damit nichts hin und her springt.
+    bool zelleRot = false;
+    {
+      auto tiefste = [](const Werte &x, float m) {
+        auto nimm = [&](float v) { if (v > 0) m = isnan(m) ? v : fminf(m, v); };
+        nimm(x.pk[P_MINVOL]); for (int i = 0; i < x.packs && i < PACK_MAX; i++) nimm(x.pack[i].v[P_MINVOL]); return m; };
+      float zmin = spAnz(g) > 1 ? NAN : tiefste(w, NAN);
+      if (spAnz(g) > 1) for (int i = 0; i < spAnz(g) && i < SP_MAX; i++) if (g.einzel[i].da) zmin = tiefste(g.einzel[i], zmin);
+      const int jetzt = g.hh * 3600 + g.mm * 60 + g.ss;
+      if (isnan(zmin) || f.laden > 0 || zmin >= 318) { tiefSeit = -1; tiefRot = false; }
+      else if (zmin > 313 || f.entladen <= 0) tiefSeit = -1;
+      else if (tiefSeit < 0 || jetzt < tiefSeit) tiefSeit = jetzt;
+      else if (jetzt - tiefSeit >= 60) tiefRot = true;
+      if (tiefRot && f.entladen > 0) { zelleRot = true; char v[12]; fmtKomma(v, sizeof v, zmin / 100, 2); snprintf(unten, sizeof unten, T(T_ZELLE_V), v); }
+    }
     // größer seit 13.12.; lange Texte („1,50 kWh gespeichert“, fr/ru) kleiner, damit nichts über den Rand läuft
     const Schrift *mass = &R190;                                          // die zweite Zeile nie größer als die erste
-    auto zeile = [&](const char *t, float y) {
+    auto zeile = [&](const char *t, float y, uint16_t c = C_MUTED2) {
       const float frei = 474 - AX(216); if (mass == &R190 && Leinwand::breite(t, R190) > frei) mass = &R171;
       if (mass == &R171 && Leinwand::breite(t, R171) > frei) mass = &R150;
-      L.text(AX(216), AY(y), t, *mass, C_MUTED2);
+      L.text(AX(216), AY(y), t, *mass, c);
     };
-    zeile(voll, 260); if (unten[0]) zeile(unten, 279.5f);
+    zeile(voll, 260); if (unten[0]) zeile(unten, 279.5f, zelleRot ? C_WARN : C_MUTED2);
 
     // Laufende Striche: Farbe der Quelle, wie setWire() in der App
     uint16_t q[3]; int qn = 0;
@@ -1173,7 +1196,11 @@ struct Oberflaeche {
     }
     y += h + 12;
     Zeile v[4]; int m = 0;
-    v[m].l = T(T_GESPEICHERT); if (w.hat(F_SOC) && kapazitaet(w, g) > 0) kwhText(kapazitaet(w, g) * f.soc / 100, v[m].v, 24); else snprintf(v[m].v, 24, "–"); v[m++].c = C_TEXT;
+    // Ein einziger Akku: Was gespeichert ist, steht schon oben in Klammern. Hier dann, was davon bis zur Entladegrenze nutzbar ist
+    // (Eugen 26.12.); passt zur Restzeit im Fluss. Anker nennt keine Grenze, dort bleibt „Gespeichert“.
+    const bool nutzbar = sp >= 0 && w.packs == 1 && w.n(F_PACKNUM) <= 1 && w.hat(F_MINSOC);
+    v[m].l = T(nutzbar ? T_NUTZBAR : T_GESPEICHERT);
+    if (w.hat(F_SOC) && kapazitaet(w, g) > 0) kwhText(kapazitaet(w, g) * (nutzbar ? fmaxf(0, f.soc - f.minSoc) : f.soc) / 100, v[m].v, 24); else snprintf(v[m].v, 24, "–"); v[m++].c = C_TEXT;
     v[m].l = T(T_VERLUST); fmtW(v[m].v, 24, f.verlust); v[m++].c = C_TEXT;
     if (sp < 0) { v[m].l = T(T_MAX_ABGABE); fmtW(v[m].v, 24, w.f[F_INVMAX]); v[m++].c = C_TEXT; }
     else {
@@ -1938,6 +1965,7 @@ struct Oberflaeche {
   // gefundene Smart Meter ohne die, die eine Solaranlage messen
   int zSicht(const Lage &g) const { int n = 0; for (int i = 0; i < g.zfundAnz; i++) n += e->shNr(g.zfunde[i].ip) < 0; return n; }
   float zelleAb = 999;   // Ladestand, ab dem unter dem Akku die Zelle statt der Restzeit steht; 999 = noch nicht
+  int tiefSeit = -1; bool tiefRot = false;   // niedrigste Zelle unten: seit wann (Sekunde des Tages), rote Anzeige läuft
   int shBlatt = 0;
   void nachSpeicher(const Lage &g) { shBlatt = 0; gehe(shDa(g) ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS); }
   void shellySeite(Leinwand &L, const Lage &g) {

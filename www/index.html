@@ -779,9 +779,9 @@
   <details class="card setgrp geraete">
     <summary><span data-i18n="g_zg">Zendure-Speicher</span><span class="ganz"><span class="gdot"></span></span></summary>
     <div class="gstat ok"><span class="gdot"></span><span data-i18n="g_ok">Bestätigt</span></div>
-    <div class="gsp"><span>SolarFlow 800 Plus</span><span>SolarFlow 800 Pro</span><span>SolarFlow 800 Pro 2</span><span>SolarFlow 1600 AC+</span><span>SolarFlow 2400 AC</span><span>SolarFlow 2400 AC+</span><span>SolarFlow 2400 Pro</span><span>SolarFlow 4000 Mix Pro</span></div>
+    <div class="gsp"><span>SolarFlow 800</span><span>SolarFlow 800 Plus</span><span>SolarFlow 800 Pro</span><span>SolarFlow 800 Pro 2</span><span>SolarFlow 1600 AC+</span><span>SolarFlow 2400 AC</span><span>SolarFlow 2400 AC+</span><span>SolarFlow 2400 Pro</span><span>SolarFlow 4000 Mix Pro</span></div>
     <div class="gstat vm"><span class="gdot"></span><span data-i18n="g_vm">Sollte laufen (ungetestet)</span></div>
-    <div class="gsp"><span>SolarFlow 800</span><span>SolarFlow 3000 Mix AC+</span><span>SolarFlow 4000 Mix AC+</span></div>
+    <div class="gsp"><span>SolarFlow 3000 Mix AC+</span><span>SolarFlow 4000 Mix AC+</span></div>
     <div class="gstat no"><span class="gdot"></span><span data-i18n="g_no">Nicht möglich (keine lokale Schnittstelle)</span></div>
     <div class="gsp"><span>Hyper 2000</span><span>Hub 1200</span><span>Hub 2000</span><span>AIO 2400</span><span>Ace 1500</span></div>
   </details>
@@ -2596,8 +2596,10 @@
     // Nur wenn keine Zeit zu ermitteln ist, steht dort der gespeicherte Inhalt.
     const hhmm = m => [Math.floor(m / 60), Math.round(m % 60)];
     let unten = t('bat_stored', kwh(cfg.cap * soc / 100));
-    if (discharge > 0 && p.remainOutTime && p.remainOutTime < 59000) {
-      unten = t('bat_left', ...hhmm(p.remainOutTime));
+    // Ein Speicher: selbst bis zur Entladegrenze rechnen, Zendures Wert zählt bis 0 % – gleiche Rechnung wie in seiten.h
+    const rest = !cfg.mehr.length && cfg.cap && p.minSoc != null && discharge > 0 ? Math.floor(cfg.cap * (soc - min) / 100 / discharge * 60) : p.remainOutTime;
+    if (discharge > 0 && rest > 0 && rest < 59000) {
+      unten = t('bat_left', ...hhmm(rest));
     } else if (charge > 0 && cfg.cap && soc < max) {
       const mins = cfg.cap * (max - soc) / 100 / charge * 60;
       if (mins < 2880) unten = t('bat_full', ...hhmm(mins));
