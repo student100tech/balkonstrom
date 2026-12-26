@@ -668,7 +668,7 @@ struct Oberflaeche {
       // 8 tiefer als die Kopfreihe: Abstand zum Kreis wie bei Netz und Haus (30.11.)
       L.text(AX(175), AY(-29), T(T_SOLAR), R165, C_MUTED, 1);
       if (fremd && solarW > 0) { snprintf(b, sizeof b, "> %d %s", (int)lroundf(solarW), eW()); L.text(AX(175), AY(-4), b, S261, C_SOLAR, 1, true); }   // mindestens so viel
-      else { fmtW(b, sizeof b, fremd || (stumm && f.solar <= 2) ? NAN : f.solar); wertFest(L, AX(175), AY(-4), b, S261, S261, solarW > 2 ? C_SOLAR : C_MUTED, true); }   // Zahl in Knotenfarbe
+      else { fmtW(b, sizeof b, fremd || (stumm && f.solar <= 2) ? NAN : f.solar); wertFest(L, AX(175), AY(-4), b, S261, solarW > 2 ? C_SOLAR : C_MUTED, true); }   // Zahl in Knotenfarbe
       L.scheibe(AX(175), AY(42), 30.5f * K, C_SOLARBG);
       int n = f.pvAnz; float gap = n == 2 ? 12 : 10;
       // Leserichtung (Forum, Eugen 20.12.): PV1 oben links, PV2 rechts, PV3 unten links, PV4 unten rechts. Gleich PV_PLATZ in der App
@@ -744,7 +744,7 @@ struct Oberflaeche {
     };
     knotenText(46, T(zl ? (einsp > 2 ? T_EINSPEISUNG : bezug > 2 ? T_NETZBEZUG : T_NETZ) : netzAkku > 2 ? T_NETZ_AKKU : T_NETZ));
     fmtW(b, sizeof b, netzW);
-    wertFest(L, AX(46), AY(192), b, S261, S233, netzW > 2 ? C_GRID : C_MUTED, true);   // so groß wie Solar/Akku (13.12.)
+    wertFest(L, AX(46), AY(192), b, S261, netzW > 2 ? C_GRID : C_MUTED, true);   // so groß wie Solar/Akku (13.12.)
 
     knoten(304, 142, 26, C_HOMEBG, C_HOMELN, C_HOME, 0);   // kein Füllstand: das Haus hat keine Obergrenze (27.11.)
     ikone(L, IK_HAUS, AX(289), AY(127), 1.25f * K, 1.6f * 1.25f * K, C_HOME);
@@ -753,7 +753,7 @@ struct Oberflaeche {
     }
     knotenText(304, T(hausW > 2 ? T_INS_HAUS : T_HAUS));   // ruht: nur "Haus"
     fmtW(b, sizeof b, hausZahl);
-    wertFest(L, AX(304), AY(192), b, S261, S233, C_TEXT, true);
+    wertFest(L, AX(304), AY(192), b, S261, C_TEXT, true);
     if (weihnachtszeit(g) && weihnacht != 2) muetze(L);   // zuletzt: darf Beschriftung verdecken
 
     // Off-Grid-Dose
@@ -767,7 +767,7 @@ struct Oberflaeche {
       ikone(L, IK_DOSE, AX(29), AY(237), K, 2 * K, C_HOME);
       L.text(AX(70), AY(234), T(T_OFFGRID), R165, C_MUTED);
       if (f.offW > 0 || speist) fmtW(b, sizeof b, offB); else snprintf(b, sizeof b, "%s", T(f.offBereit ? T_BEREIT : T_AUS));
-      wertFest(L, AX(70), AY(270), b, S233, S233, speist ? C_SOLAR : f.offW > 0 ? C_TEXT : C_MUTED, false);
+      wertFest(L, AX(70), AY(270), b, S233, speist ? C_SOLAR : f.offW > 0 ? C_TEXT : C_MUTED, false);
     }
     // Akku
     knoten(175, 248, 28, C_BATBG, C_BATLN, C_BAT, f.soc / 100);
@@ -782,7 +782,7 @@ struct Oberflaeche {
     // Heizung an: drei Wellen links oben am Akkukreis
     if (w.n(F_HEAT)) ikone(L, IK_HEIZ, AX(136), AY(209), 0.7f * K, 1.8f * K, C_HEAT);
     L.text(AX(216), AY(217), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_MUTED);
-    fmtW(b, sizeof b, f.batW); wertFest(L, AX(216), AY(238.5f), b, S261, S233, f.batW > 2 ? C_BAT : C_MUTED, false);
+    fmtW(b, sizeof b, f.batW); wertFest(L, AX(216), AY(238.5f), b, S261, f.batW > 2 ? C_BAT : C_MUTED, false);
     // Unter der Akkuleistung: was gespeichert ist, darunter beim Laden und Entladen, wie lange noch (Jens, 23.12.: beides zugleich
     // sehen). Die Zeilen liegen immer an derselben Stelle, damit beim Wechsel nichts springt.
     int cap = kapazitaet(w, g);
@@ -865,7 +865,6 @@ struct Oberflaeche {
     else neuerDraht(225, 142, 275.5f, 142, hausW, false, &C_HOME, 1);
     reiter(L);
   }
-  static int ziffern(const char *s) { int n = 0; for (; *s; s++) if (*s >= '0' && *s <= '9') n++; return n; }
   void zeitText(char *b, int n, int min, int hm, int m) {
     int h = min / 60, mi = min % 60;
     if (h) snprintf(b, n, T(hm), h, mi); else snprintf(b, n, T(m), mi);
@@ -912,18 +911,15 @@ struct Oberflaeche {
 
   // ===================== Zustand =====================
   struct Zeile { const char *l; char v[24]; uint16_t c; };
-  // Leistungswert im Fluss mit fester Stelle (Eugen 13.12.): Die Einerstelle steht immer am selben Platz,
-  // mehr Stellen wachsen nach links, die Einheit folgt rechts. Bezug ist ein dreistelliger Wert in fHaupt:
-  // mitte = true -> "000 W" steht mittig auf x, ab vier Stellen in fKlein. Sonst (Akku, Off-Grid) beginnt "000" bei x;
-  // ab vier Stellen bleibt die Schrift gleich groß, die Zahl beginnt bei x und die Einheit rückt nach rechts (Eugen 26.12.).
-  // So bleibt die Einheit immer an derselben Stelle, auch bei Akku und Off-Grid. Nicht bündig machen (Eugen 26.12., probiert und verworfen).
-  void wertFest(Leinwand &L, float x, float y, const char *b, const Schrift &fHaupt, const Schrift &fKlein,
-                uint16_t c, bool mitte) {
+  // Leistungswert im Fluss mit fester Stelle (Eugen 13.12.): Bis drei Stellen steht die Einerstelle immer am selben Platz, mehr
+  // Stellen wachsen nach links, die Einheit folgt rechts und bleibt, wo sie ist. Nicht bündig machen (Eugen 26.12., probiert und verworfen).
+  // mitte = true: "000 W" steht mittig auf x (Solar, Netz, Haus), sonst beginnt "000" bei x (Akku, Off-Grid).
+  // Ab vier Stellen bleibt die Schrift gleich groß: mittig steht dann der ganze Wert, sonst rückt die Einheit nach rechts (Eugen 26.12.).
+  void wertFest(Leinwand &L, float x, float y, const char *b, const Schrift &fz, uint16_t c, bool mitte) {
     char zahl[24]; const char *einh; const Schrift *fe;
-    if (!zahlEinheit(b, fHaupt, zahl, sizeof zahl, einh, fe)) { L.text(x, y, b, fHaupt, c, mitte ? 1 : 0, true); return; }
-    float n3 = Leinwand::breite("000", fHaupt, true), sp = Leinwand::breite(" ", *fe), u = Leinwand::breite(einh, *fe);
-    const Schrift &fz = mitte && ziffern(b) > 3 ? fKlein : fHaupt;
-    float xr = mitte ? x + (n3 - sp - u) / 2 : x + fmaxf(n3, Leinwand::breite(zahl, fz, true));   // rechte Kante der Zahl
+    if (!zahlEinheit(b, fz, zahl, sizeof zahl, einh, fe)) { L.text(x, y, b, fz, c, mitte ? 1 : 0, true); return; }
+    const float n = fmaxf(Leinwand::breite("000", fz, true), Leinwand::breite(zahl, fz, true)), sp = Leinwand::breite(" ", *fe), u = Leinwand::breite(einh, *fe);
+    const float xr = mitte ? x + (n - sp - u) / 2 : x + n;   // rechte Kante der Zahl
     const Schrift *fez = Leinwand::einheitSchrift ? Leinwand::einheitSchrift(fz) : nullptr;
     if (!fez || Leinwand::einheitAb(b) <= 0) fez = &fz;
     L.text(xr, y, zahl, fz, c, 2, true);
