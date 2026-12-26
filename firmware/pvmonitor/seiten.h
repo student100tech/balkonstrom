@@ -781,7 +781,8 @@ struct Oberflaeche {
     if (!istAnker(w.produkt) || w.hat(F_MINSOC)) { marke(f.minSoc, C_LIMLO); marke(f.maxSoc, C_LIMHI); }   // Anker nennt keine Grenzen
     // Heizung an: drei Wellen links oben am Akkukreis
     if (w.n(F_HEAT)) ikone(L, IK_HEIZ, AX(136), AY(209), 0.7f * K, 1.8f * K, C_HEAT);
-    L.text(AX(216), AY(217), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_MUTED);
+    // Nur „Akku“: Ob er lädt oder entlädt, zeigen die laufenden Striche; als Text steht es unter „Zustand“ (Eugen 26.12.)
+    L.text(AX(216), AY(217), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : T_AKKU), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_MUTED);
     fmtW(b, sizeof b, f.batW); wertFest(L, AX(216), AY(238.5f), b, S261, f.batW > 2 ? C_BAT : C_MUTED, false);
     // Unter der Akkuleistung: was gespeichert ist, darunter beim Laden und Entladen, wie lange noch (Jens, 23.12.: beides zugleich
     // sehen). Die Zeilen liegen immer an derselben Stelle, damit beim Wechsel nichts springt.
@@ -1182,8 +1183,10 @@ struct Oberflaeche {
     if (sp >= 0) {
       geraet(sp, nm, sizeof nm); L.text(24, y + 29, nm, S200, C_TEXT);
       const float te = tempC(w.f[F_TEMP]); uint16_t c; char st[48];
-      snprintf(t, sizeof t, "%s", T(T_WECHSELRICHTER));
+      const char *zust = T(f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT);
+      snprintf(t, sizeof t, "%s · %s", T(T_WECHSELRICHTER), zust);
       if (!stoerung(w, st, sizeof st, c)) { st[0] = 0; c = C_OK; if (w.hat(F_FAULT) || w.hat(F_ISERR)) snprintf(st, sizeof st, "%s", T(T_KEINE_STOERUNG)); }
+      if (Leinwand::breite(t, R150) + Leinwand::breite(st, R150) > 416) snprintf(t, sizeof t, "%s", zust);   // langer Hinweis rechts: nur der Zustand
       L.text(24, y + 53, t, R150, C_MUTED); L.text(456, y + 53, st, R150, c, 2);
       if (!isnan(te)) { snprintf(t, sizeof t, "%d °C", (int)lroundf(te)); L.text(456, y + 29, t, R150, C_MUTED2, 2); }   // oben rechts (Eugen 23.12.)
     }
@@ -1195,11 +1198,17 @@ struct Oberflaeche {
     }
     y += h + 12;
     Zeile v[4]; int m = 0;
-    // Ein einziger Akku: Was gespeichert ist, steht schon oben in Klammern. Hier dann, was davon bis zur Entladegrenze nutzbar ist
-    // (Eugen 26.12.); passt zur Restzeit im Fluss. Anker nennt keine Grenze, dort bleibt „Gespeichert“.
-    const bool nutzbar = sp >= 0 && w.packs == 1 && w.n(F_PACKNUM) <= 1 && w.hat(F_MINSOC);
+    // Was gespeichert ist, steht schon oben in Klammern und im Fluss. Hier, was davon bis zur Entladegrenze nutzbar ist (Eugen 26.12.);
+    // passt zur Restzeit im Fluss. Mehrere Speicher: jeder mit seiner eigenen Grenze. Anker nennt keine, dort bleibt „Gespeichert“.
+    const bool nutzbar = w.hat(F_MINSOC);
+    float wh = NAN;
+    auto dazu = [&](const Werte &x) {
+      const float gr = kapazitaet(x, g); if (!x.da || !x.hat(F_SOC) || gr <= 0) return;
+      wh = (isnan(wh) ? 0 : wh) + gr * (nutzbar ? fmaxf(0, x.f[F_SOC] - x.n(F_MINSOC) / 10) : x.f[F_SOC]) / 100;
+    };
+    if (sp < 0) for (int i = 0; i < anzSp; i++) dazu(g.einzel[i]); else dazu(w);
     v[m].l = T(nutzbar ? T_NUTZBAR : T_GESPEICHERT);
-    if (w.hat(F_SOC) && kapazitaet(w, g) > 0) kwhText(kapazitaet(w, g) * (nutzbar ? fmaxf(0, f.soc - f.minSoc) : f.soc) / 100, v[m].v, 24); else snprintf(v[m].v, 24, "–"); v[m++].c = C_TEXT;
+    if (!isnan(wh)) kwhText(wh, v[m].v, 24); else snprintf(v[m].v, 24, "–"); v[m++].c = C_TEXT;
     v[m].l = T(T_VERLUST); fmtW(v[m].v, 24, f.verlust); v[m++].c = C_TEXT;
     if (sp < 0) { v[m].l = T(T_MAX_ABGABE); fmtW(v[m].v, 24, w.f[F_INVMAX]); v[m++].c = C_TEXT; }
     else {
