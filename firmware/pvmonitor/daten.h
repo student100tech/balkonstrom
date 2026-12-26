@@ -296,7 +296,10 @@ static bool ankerWerte(const uint16_t *a, const uint16_t *b, const char *modell,
   // Abgabe ans Haus: der AC-Ausgang, wenn gemeldet; sonst aus der Bilanz (Solar + Entladen − Laden)
   float ac = b ? (float)ankerI32(b) : NAN;
   if (b && !ok(ankerI32(b))) ac = NAN;
-  if (isnan(ac)) ac = w.f[F_SOLAR] + w.f[F_ENTLADEN] - w.f[F_LADEN];
+  // Der AC-Ausgang kommt ohne Vorzeichen: Max AC lädt mit 3530 W aus dem Netz und meldet +3530 (Bericht vom 26.12.). Die Richtung
+  // ergibt sich aus der Bilanz des Geräts. Fremd-PV am Smart Meter zählt zu Solar, also auch zur Abgabe, sonst fehlt sie beim Haus.
+  const float bilanz = (float)(pv > 0 ? pv : 0) + w.f[F_ENTLADEN] - w.f[F_LADEN];
+  ac = (isnan(ac) ? bilanz : bilanz > 0 ? fabsf(ac) : -fabsf(ac)) + (fremd > 0 ? fremd : 0);
   w.f[F_HOME] = ac > 0 ? ac : 0;
   w.f[F_GRID] = ac < 0 ? -ac : 0;                      // lädt der Speicher aus dem Netz
   if (b) { uint32_t e = ((uint32_t)b[42] << 16) | b[43]; if (e > 0 && e < 2000) w.wh = (int)(e * 100); }   // ÷10 kWh

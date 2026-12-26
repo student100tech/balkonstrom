@@ -2014,7 +2014,9 @@
     const pv = i32(a, 2), fremd = i32(a, 4), akku = i32(a, 8), haus = i32(a, 10), netz = i32(a, 12);
     if (![pv, fremd, akku, haus, netz].every(ok)) return null;
     const solar = Math.max(0, pv) + Math.max(0, fremd), laden = Math.max(0, -akku), entladen = Math.max(0, akku);
-    const ac = b?.length === 44 && ok(i32(b, 0)) ? i32(b, 0) : solar + entladen - laden;
+    // AC-Ausgang ohne Vorzeichen, Richtung aus der Bilanz; Fremd-PV zählt mit – Begründung bei ankerWerte() in daten.h
+    const bilanz = Math.max(0, pv) + entladen - laden, acR = b?.length === 44 && ok(i32(b, 0)) ? Math.abs(i32(b, 0)) : null;
+    const ac = (acR == null ? bilanz : bilanz > 0 ? acR : -acR) + Math.max(0, fremd);
     const e = b?.length === 44 ? b[42] * 65536 + b[43] : 0;                    // Nennkapazität ÷ 10 kWh
     const modell = (r.m || []).flatMap(v => [v >> 8, v & 255]).filter(c => c > 32 && c < 127).map(c => String.fromCharCode(c)).join('');
     return { product: r.name || 'Anker Solarbank', modell, code: r.code || '', properties: { solarInputPower: solar, solarPower1: solar, electricLevel: a[14], outputPackPower: laden,
