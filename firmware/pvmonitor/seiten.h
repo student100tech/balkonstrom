@@ -911,14 +911,14 @@ struct Oberflaeche {
 
   // ===================== Zustand =====================
   struct Zeile { const char *l; char v[24]; uint16_t c; };
-  // Leistungswert im Fluss mit fester Stelle (Eugen 13.12.): Bis drei Stellen steht die Einerstelle immer am selben Platz, mehr
-  // Stellen wachsen nach links, die Einheit folgt rechts und bleibt, wo sie ist. Nicht bündig machen (Eugen 26.12., probiert und verworfen).
-  // mitte = true: "000 W" steht mittig auf x (Solar, Netz, Haus), sonst beginnt "000" bei x (Akku, Off-Grid).
-  // Ab vier Stellen bleibt die Schrift gleich groß: mittig steht dann der ganze Wert, sonst rückt die Einheit nach rechts (Eugen 26.12.).
+  // Leistungswert im Fluss mit fester Einheit (Eugen 13.12. und 26.12.): Der Platz ist immer für vier Stellen bemessen, die Einheit
+  // steht dort fest, kürzere Zahlen stehen rechtsbündig davor. Nicht bündig machen und nicht nach Stellenzahl verschieben.
+  // mitte = true: "0000 W" steht mittig auf x (Solar, Netz, Haus), sonst beginnt "0000" bei x (Akku, Off-Grid).
+  // Erst ab fünf Stellen rückt die Einheit weiter.
   void wertFest(Leinwand &L, float x, float y, const char *b, const Schrift &fz, uint16_t c, bool mitte) {
     char zahl[24]; const char *einh; const Schrift *fe;
     if (!zahlEinheit(b, fz, zahl, sizeof zahl, einh, fe)) { L.text(x, y, b, fz, c, mitte ? 1 : 0, true); return; }
-    const float n = fmaxf(Leinwand::breite("000", fz, true), Leinwand::breite(zahl, fz, true)), sp = Leinwand::breite(" ", *fe), u = Leinwand::breite(einh, *fe);
+    const float n = fmaxf(Leinwand::breite("0000", fz, true), Leinwand::breite(zahl, fz, true)), sp = Leinwand::breite(" ", *fe), u = Leinwand::breite(einh, *fe);
     const float xr = mitte ? x + (n - sp - u) / 2 : x + n;   // rechte Kante der Zahl
     const Schrift *fez = Leinwand::einheitSchrift ? Leinwand::einheitSchrift(fz) : nullptr;
     if (!fez || Leinwand::einheitAb(b) <= 0) fez = &fz;
