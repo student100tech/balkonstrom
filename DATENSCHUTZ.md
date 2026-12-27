@@ -2,7 +2,7 @@
 
 *English version: [PRIVACY.md](PRIVACY.md)*
 
-Stand: 17. Dezember 2026
+Stand: 27. Dezember 2026
 
 Diese Erklärung gilt für die Android-App **PV-Monitor** (Google Play, Paket
 `de.elektroautonews.pvmonitor`, sowie die Fassung aus den GitHub-Freigaben)
@@ -57,6 +57,14 @@ und die installierten Module, um das Update und seine Größe zu bestimmen. Wir
 erhalten davon nichts. Datenschutzerklärung von Google:
 <https://policies.google.com/privacy>
 
+Auf Wunsch zeigt die App den **Börsenstrompreis** (ab Version 3.26). Nur wenn
+Sie ihn mit einem Tipp auf den Netzkreis einschalten, ruft die App einmal am
+Tag die Preise bei Energy-Charts ab (`api.energy-charts.info`, Fraunhofer ISE);
+ein weiterer Tipp schaltet ihn wieder aus.
+Übertragen werden nur das Datum und die Preiszone Ihres Landes, dazu technisch
+bedingt Ihre IP-Adresse, aber keine Werte Ihrer Anlage. Datenschutzhinweise:
+<https://energy-charts.info/data-protection.html>
+
 ## 6. USB-Zugriff
 
 Zum Aufspielen der Firmware greift die App auf ein per USB angeschlossenes
@@ -79,8 +87,10 @@ Die App enthält Links, die sich in Ihrem Browser oder der jeweiligen App
 - Bauteile bei AliExpress (Display-Board, Halterung) – mit * als
   Affiliate-Link gekennzeichnet. Bei einem Kauf erhalten wir unter Umständen
   eine Provision; für Sie ändert sich am Preis nichts.
-- USB-Adapter bei Amazon, 3D-Druckvorlage bei MakerWorld, Video bei YouTube,
-  Unterstützung über Ko-fi und die Bewertung bei Google Play – ohne Provision.
+- USB-Adapter bei Amazon – ebenfalls mit * gekennzeichnet: Als Amazon-Partner
+  verdienen wir an qualifizierten Verkäufen.
+- 3D-Druckvorlage bei MakerWorld, Video bei YouTube, Unterstützung über Ko-fi
+  und die Bewertung bei Google Play – ohne Provision.
 - E-Mail an uns über Ihr Mailprogramm.
 
 Die App selbst übermittelt beim Öffnen dieser Links keine Daten.
@@ -88,7 +98,7 @@ Die App selbst übermittelt beim Öffnen dieser Links keine Daten.
 ## 9. PV-Monitor-Tischgerät (Firmware)
 
 Das Tischgerät speichert WLAN-Zugang, Einstellungen und den Verlauf der
-letzten sieben Tage nur in seinem eigenen Speicher. Es verbindet sich mit
+letzten 31 Tage nur in seinem eigenen Speicher. Es verbindet sich mit
 Ihrem Speicher im WLAN, mit einem Zeitserver zum Stellen der Uhr und mit
 GitHub, um Firmware-Updates zu finden und zu laden. Mit „Alles
 zurücksetzen“ werden alle gespeicherten Daten gelöscht.
