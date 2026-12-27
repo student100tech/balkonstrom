@@ -3074,7 +3074,7 @@
     monSchreib(t('mon_handywlan')); MON.mon_text(0);
     monSchreib(cfg.meterIp || ''); MON.mon_text(3);
     if (!cfg.sh.length) MON.mon_sh(-1, 0, 0);
-    cfg.sh.forEach((x, i) => { monSchreib(x.ip + '\t' + String(x.name || '').replace(/\t/g, ' ')); MON.mon_sh(i, x.wp || 0, x.ges ? 1 : 0); });
+    cfg.sh.forEach((x, i) => { monSchreib(x.ip + '\t' + String(x.name || '').replace(/\t/g, ' ')); MON.mon_sh(i, x.wp || 800,   /* ohne Eingabe wie am Display, sonst ist der Solarring ab 25 W voll (Matthias, 27.12.) */ x.ges ? 1 : 0); });
     shMon();
     MON.mon_sprache(Math.max(0, SPRACHCODES.indexOf(lang)));
   }
@@ -3679,6 +3679,7 @@
       if (mb) log('FAZIT: Modbus TCP ist offen, Gerät ' + letztes(mb.ip) + '. Auslesen möglich.');
       else if (udp.length) log('FAZIT: Ein Dongle antwortet, Port 502 ist aber zu. In SolarGo freischalten: '
         + 'Einstellungen → Datenschutz und Sicherheit → Modbus TCP.');
+      else if (devs.some(d => istAnker(d) || istPlugName(d.modell))) log('FAZIT: Anker-Gerät über Modbus TCP gefunden.');
       else if (devs.length) log('FAZIT: Geräte gefunden, aber keines spricht Modbus TCP.');
       else log('FAZIT: Nichts gefunden. Entweder hängt das Gerät in einem anderen Netz, oder es antwortet nicht.');
       $('netzNote').textContent = t('nz_done');
@@ -4358,7 +4359,7 @@
     });
     cfg.sh = wizShellys().filter(s => wizSh[s.ip]).slice(0, 4).map(s => {
       const g = cfg.sh.find(x => x.ip === s.ip), v = Math.min(30000, Math.round(Number($('wzPv').querySelector(`[data-ship="${s.ip}"]`)?.value)));
-      return { ip: s.ip, name: s.name, wp: v > 0 ? v : g?.wp || 0, ges: v > 0 || g?.ges ? 1 : 0 };
+      return { ip: s.ip, name: s.name, wp: v > 0 ? v : g?.wp || 800, ges: v > 0 || g?.ges ? 1 : 0 };
     });
     shMerken();
     felderAktuell();
