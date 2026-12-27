@@ -481,6 +481,31 @@ public class DiscoveryPlugin extends Plugin {
         }
     }
 
+    /**
+     * Anker Smart Plug Gen 2 (Matthias, 27.12.2026), nur fuer den Bericht: Register 30029 bis 30037 (Schaltzustand, Leistung /10 W,
+     * Spannung /10 V, Strom /100 A, Energie /1000 kWh, ..., Temperatur /10). null: gar keine Antwort, ohne "r": Fehlerantwort.
+     */
+    private JSObject plugLesen(String ip, int unit, int connectMs, int readMs) {
+        try (Socket so = new Socket()) {
+            so.connect(new InetSocketAddress(ip, 502), connectMs);
+            so.setSoTimeout(readMs);
+            OutputStream out = so.getOutputStream();
+            DataInputStream in = new DataInputStream(so.getInputStream());
+            JSObject o = new JSObject();
+            int[] w = frage4(out, in, unit, 30029, 9);
+            if (w.length == 9) o.put("r", liste(w));
+            try {
+                int[] m = frage4(out, in, unit, 32768, 5);
+                if (m.length == 5) o.put("m", liste(m));
+                String code = ankerCode(frage4(out, in, unit, 30005, 8));   // nur der Modellcode, die Seriennummer selbst bleibt hier
+                if (!code.isEmpty()) o.put("code", code);
+            } catch (Exception ignored) { }
+            return o;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** Modellcode aus der Seriennummer: 17 Zeichen -> Stelle 4-7, 16 Zeichen -> Stelle 4-6 (Ankers ha-anker-solix-official, product_mapping.py). */
     private static String ankerCode(int[] r) {
         StringBuilder b = new StringBuilder();
@@ -616,6 +641,11 @@ public class DiscoveryPlugin extends Plugin {
                 JSObject sma = smaLesen(ip);
                 if (sma != null) {                         // SMA erkannt: die GoodWe-Bereiche gibt es dort nicht
                     ret.put("sma", sma); ret.put("blocks", new JSArray()); call.resolve(ret); return;
+                }
+                JSObject stecker = plugLesen(ip, unit, 1200, 2500);
+                if (stecker != null) {
+                    ret.put("plug", stecker);
+                    if (stecker.has("r")) { ret.put("blocks", new JSArray()); call.resolve(ret); return; }
                 }
                 int[][] bereiche = {
                     { 35000, 32 },    // Geraetetyp, Seriennummer, oft als Text

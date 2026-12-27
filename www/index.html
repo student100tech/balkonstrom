@@ -2642,6 +2642,13 @@
     return [` -- SMA erkannt, Geräteadresse ${s.unit} --`, z('Geräteklasse', 30051, ''), z('Gerätetyp', 30053, ''),
       z('AC-Leistung', 30775, ' W', true), z('Gesamtertrag', 30531, ' kWh'), z('Tagesertrag', 30535, ' Wh')];
   }
+  // Anker Smart Plug Gen 2: nur für den Bericht. Ob die Leistung beim Einspeisen ein Vorzeichen hat, ist offen – deshalb roh dazu
+  function plugZeilen(p){
+    const r = p.r, text = (p.m || []).map(v => String.fromCharCode(v >> 8, v & 255)).join('').replace(/[^\x20-\x7E]/g, '').trim();
+    const kopf = ' -- Anker Smart Plug (Register 30029 bis 30037)' + (text ? ', Modell ' + text : '') + (p.code ? ', Code ' + p.code : '') + ' --';
+    if (!r) return [kopf, '  Modbus-Fehlerantwort'];
+    return [kopf, '  roh: ' + r.join(' '), `  Schalter ${r[0]} · Leistung ${r[1] / 10} W · ${r[2] / 10} V · ${r[3] / 100} A · Energie ${((r[4] * 65536) + r[5]) / 1000} kWh · ${(r[8] << 16 >> 16) / 10} °C`];
+  }
   async function modbusBericht(log, d){
     log(`\n== Modbus-Gerät (…${String(d.ip).split('.').pop()}) ==`);
     log(` Geräteadresse: ${d.unit}   Port 502`);
@@ -2652,6 +2659,7 @@
     } catch (e) { log(' Auslesen fehlgeschlagen: ' + (e.message || e)); return; }
     if (a.anker) ankerZeilen(a.anker).forEach(z => log(z));
     if (a.sma) smaZeilen(a.sma).forEach(z => log(z));
+    if (a.plug) plugZeilen(a.plug).forEach(z => log(z));
     for (const b of (a.blocks || [])) {
       if (b.error) { log(` -- ab ${b.start} (${b.count}) -- ${b.error}`); continue; }
       const r = b.regs || [];
