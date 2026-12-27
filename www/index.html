@@ -2703,12 +2703,13 @@
 
   // ---------- Shelly als zweite Solarquelle (nur lesen) ----------
   // Auswertung und Rechnung stecken im Anzeigekern: leseShelly() in daten.h, flussVon() in seiten.h
-  const SH_PFADE = ['/rpc/Switch.GetStatus?id=0', '/rpc/PM1.GetStatus?id=0', '/meter/0', '/rpc/EM.GetStatus?id=0', '/api/livedata/status'];   // zuletzt OpenDTU
+  const SH_PFADE = ['/rpc/Switch.GetStatus?id=0', '/rpc/PM1.GetStatus?id=0', '/meter/0', '/rpc/EM.GetStatus?id=0', '/api/livedata/status', '/solar_api/v1/GetPowerFlowRealtimeData.fcgi'];   // zuletzt OpenDTU und Fronius
   // Dreiphasig (3EM-63 Gen3, Pro 3EM): Zählerstände nur für die Richtung, einmal je Shelly geholt (wie SH_EM_ZAEHLER in daten.h)
   const shEm = {};
   async function shRoh(ip, i){
     const j = await fetchReport(ip, SH_PFADE[i]);
     if (i === 4) return { inverters: [], total: j.total };   // nur die Summe, die ganze Antwort kann groß sein
+    if (i === 5) return { Site: j.Body?.Data?.Site };
     return i === 3 ? { ...j, ...(shEm[ip] ||= await fetchReport(ip, '/rpc/EMData.GetStatus?id=0')) } : j;
   }
   const shStand = {};
@@ -3570,6 +3571,7 @@
           const x = shLies(d.roh); log(`\n== ${zModell(d)} (${letztes(ip)}) ==`);
           if (istPlugName(d.modell)) try { plugZeilen(JSON.parse(d.roh)).forEach(z => log(z)); } catch {}
           log(` Erzeugung nach unserer Rechnung: ${x ? x.w + ' W' + (x.speist ? ', speist ein' : '') : '–'}`);
+          if (d.modell === 'Fronius') log(' ' + d.roh);
           if (d.modell === 'OpenDTU') try { const j = JSON.parse(d.roh); log(` Wechselrichter: ${j.anzahl} · Summen: ${JSON.stringify(j.total)}`); } catch {}
           try { const j = JSON.parse(d.roh); ['apower', 'power', 'output', 'source'].forEach(k => { if (j[k] != null) log(` ${k}: ${j[k]}`); });
             ['aenergy', 'ret_aenergy'].forEach(k => { if (j[k]?.total != null) log(` ${k}.total: ${j[k].total}`); }); } catch {}
@@ -4077,7 +4079,7 @@
   const ZAEHLER_FREMD = { homewizard: 'HomeWizard P1', tasmota: 'Tasmota', fronius: 'Fronius' };
   const zModell = d => d.art === 'ecotracker' ? (d.modell || 'EcoTracker')
     : ZAEHLER_FREMD[d.art] ? ZAEHLER_FREMD[d.art]
-    : istPlugName(d.modell) || d.modell === 'OpenDTU' ? d.modell
+    : istPlugName(d.modell) || /^(OpenDTU|Fronius)$/.test(d.modell) ? d.modell
     : /^shelly/.test(d.art || '') ? (SHELLY_MODELL[d.modell] || ('Shelly ' + (d.modell || '')).trim())
     : d.product ? prodName(d.product) : '';
   function prodName(p, d){
@@ -4283,7 +4285,7 @@
   }
   // Messende Shellys: gefundene und schon gewählte. An = daran hängt eine Solaranlage.
   function wizShellys(){
-    const l = gefunden.filter(d => d.w != null && d.ip !== cfg.meterIp).sort((a, b) => b.speist - a.speist || b.w - a.w).map(d => ({ ip: d.ip, name: d.eigen || zModell(d), modell: d.eigen ? zModell(d) : istPlugName(d.modell) || d.modell === 'OpenDTU' ? d.ip : '', w: d.w, speist: d.speist }));
+    const l = gefunden.filter(d => d.w != null && d.ip !== cfg.meterIp).sort((a, b) => b.speist - a.speist || b.w - a.w).map(d => ({ ip: d.ip, name: d.eigen || zModell(d), modell: d.eigen ? zModell(d) : istPlugName(d.modell) || /^(OpenDTU|Fronius)$/.test(d.modell) ? d.ip : '', w: d.w, speist: d.speist }));
     cfg.sh.forEach(s => { if (!l.some(x => x.ip === s.ip)) l.unshift({ ip: s.ip, name: s.name || 'Shelly', modell: '' }); });
     return l;
   }

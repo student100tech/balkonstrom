@@ -578,9 +578,15 @@ struct Oberflaeche {
     return n;
   }
   int shAnz(const Lage &g) const { return e->shAnz; }
+  // Fronius schläft nachts und antwortet dann oft gar nicht: im Dunkeln gilt Schweigen als 0 W, sonst bliebe das Haus die ganze Nacht „–“
+  float shWert(const Lage &g, int i) const {
+    if (!isnan(g.shW[i]) || !strstr(e->sh[i].name, FRO_NAME) || !g.uhr) return g.shW[i];
+    const bool dunkel = g.sonneF < 0 ? g.hh < 9 || g.hh >= 16 : g.sonneF < 0.08f || g.sonneF > 0.92f;
+    return dunkel ? 0 : NAN;
+  }
   // Solarleistung an allen gewählten Shellys; schweigende zählen nicht
-  float extra(const Lage &g) const { float s = 0; for (int i = 0; i < shAnz(g); i++) if (!isnan(g.shW[i])) s += g.shW[i]; return s; }
-  bool shStumm(const Lage &g) const { for (int i = 0; i < shAnz(g); i++) if (isnan(g.shW[i])) return true; return false; }   // ein gewählter Shelly antwortet nicht
+  float extra(const Lage &g) const { float s = 0; for (int i = 0; i < shAnz(g); i++) { float w = shWert(g, i); if (!isnan(w)) s += w; } return s; }
+  bool shStumm(const Lage &g) const { for (int i = 0; i < shAnz(g); i++) if (isnan(shWert(g, i))) return true; return false; }   // ein gewählter Shelly antwortet nicht
   // Rechnung fürs Diagramm, pvWp[] = Modulleistung zu pv[]; pvAnz 1 = nur die Summe. pvSh = Zahl der Shellys am Ende von pv[].
   // Ihr Ertrag zählt zum Solarkreis dazu (Eugen 20.12.), f.solar ist dann die ganze Sonne.
   Fluss flussVon(const Lage &g, float *pvWp) const {
@@ -603,7 +609,7 @@ struct Oberflaeche {
       bool stumm = !w.da || (summe == 0 && w.n(F_SOLAR) > 2);      // unter etwa 10 W je Eingang kommt nur die Summe
       for (int i = 0; i < m; i++) { if (weg && pvLeer(g, s, i)) continue; f.pvNr[k] = pvAb(g, s) + i; f.pv[k] = stumm || !w.hat(F_PV1 + i) ? NAN : w.f[F_PV1 + i]; pvWp[k++] = wpVon(s, i); }
     }
-    for (int i = 0; i < sh; i++, k++) { f.pv[k] = g.shW[i]; pvWp[k] = e->sh[i].wp; }
+    for (int i = 0; i < sh; i++, k++) { f.pv[k] = shWert(g, i); pvWp[k] = e->sh[i].wp; }
     f.pvAnz = n; return f;
   }
   // Dachanlage ohne Messung (Igbert, Frank; Eugen 23.12.): Lädt ein AC-Speicher aus dem Hausnetz und geht trotzdem Strom hinaus,
@@ -1663,7 +1669,7 @@ struct Oberflaeche {
       snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly");
       while (Leinwand::breite(b, S150) > 200 && strlen(b) > 4) { size_t n = strlen(b) - 1; while (n && (b[n] & 0xC0) == 0x80) n--; b[n] = 0; }
       L.text(24, y + 22, b, S150, C_TEXT); L.text(24, y + 40, x.ip, R130, C_MUTED);
-      fmtW(b, sizeof b, g.shW[i]); L.text(340, y + 31, b, R140, C_SOLAR, 2);
+      fmtW(b, sizeof b, shWert(g, i)); L.text(340, y + 31, b, R140, C_SOLAR, 2);
       snprintf(b, sizeof b, "%d %s", x.wp, wpEinheit());
       wertPille(L, 354, y + 10, 102, b, x.ges & 1 ? C_BAT : C_SOLAR, false, false, K_FELD, (SP_MAX + i) * 16);
     }

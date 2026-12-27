@@ -796,7 +796,7 @@ static bool holePlug(const char *ip, float &w, int timeoutMs, bool pruefen) {   
 }
 static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs, String *zst = nullptr) {   // welche Bauart? -1 = keine Messung; zst = Zählerstände (3EM)
   for (int i = 0; i < SH_PFADE; i++) {
-    String b; int code = holeAntwort(ip, SH_PFAD[i], timeoutMs, b);
+    String b; int code = holeAntwort(ip, SH_PFAD[i], i == SH_FRO ? 3000 : timeoutMs, b);
     if (code <= 0) { speist = false; return !i && holePlug(ip, w, timeoutMs, true) ? SH_PLUG : -1; }   // kein Webserver: vielleicht ein Smart Plug
     if (code == 200 && i == SH_EM) {                       // ohne Zählerstände wäre die Richtung geraten: später noch einmal
       String z; if (holeAntwort(ip, SH_EM_ZAEHLER, timeoutMs, z) != 200) return -1;
@@ -817,7 +817,7 @@ static void holeShelly(int nr, const char *ip) {
   float w = 0; bool speist; String b; bool ok;
   if (pfad[nr] < 0) ok = (pfad[nr] = shellyPfad(ip, w, speist, 1500, &zst[nr])) >= 0;
   else if (pfad[nr] == SH_PLUG) ok = holePlug(ip, w, 1500, false);
-  else { ok = holeAntwort(ip, SH_PFAD[pfad[nr]], 1500, b) == 200; if (ok && pfad[nr] == SH_EM) b += zst[nr]; ok = ok && leseShelly(b.c_str(), w, speist); }
+  else { ok = holeAntwort(ip, SH_PFAD[pfad[nr]], pfad[nr] == SH_FRO ? 3000 : 1500, b) == 200; if (ok && pfad[nr] == SH_EM) b += zst[nr]; ok = ok && leseShelly(b.c_str(), w, speist); }
   if (ok) { shellyW[nr] = w; shellyZeit[nr] = millis(); fehler[nr] = 0; }
   else if (++fehler[nr] % 10 == 0) pfad[nr] = -1;
 }
@@ -909,6 +909,9 @@ static void sucheSpeicher() {
       } else if (b = "", holeAntwort(ip, SH_PFAD[SH_DTU], 2000, b) == 200 && leseShelly(b.c_str(), f.w, f.speist)) {
         snprintf(f.modell, sizeof f.modell, "%s", DTU_NAME); snprintf(f.ip, sizeof f.ip, "%s", ip); sf[sanz++] = f;
         Serial.println("Suche: OpenDTU gefunden");
+      } else if (b = "", holeAntwort(ip, SH_PFAD[SH_FRO], 3000, b) == 200 && leseShelly(b.c_str(), f.w, f.speist)) {   // mit Smart Meter steht er schon bei den Zählern
+        snprintf(f.modell, sizeof f.modell, "%s", FRO_NAME); snprintf(f.ip, sizeof f.ip, "%s", ip); sf[sanz++] = f;
+        Serial.println("Suche: Fronius gefunden");
       }
     }
     if (!was && code <= 0 && sanz < 12) {          // kein Webserver, aber vielleicht ein Anker Smart Plug

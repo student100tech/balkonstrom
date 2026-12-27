@@ -309,6 +309,8 @@ public class DiscoveryPlugin extends Plugin {
             if (sh != null) return sh;
             JSObject dtu = web ? dtuMessung(ip) : null;      // OpenDTU: Summe aller Hoymiles-Wechselrichter
             if (dtu != null) return dtu;
+            JSObject fro = web ? froniusMessung(ip) : null;  // Fronius ohne Smart Meter und ohne Akku
+            if (fro != null) return fro;
             // Vielleicht spricht dort aber Modbus TCP – so meldet
             // sich z. B. ein GoodWe-Speicher am LAN-Dongle. Port 502 ist eindeutig
             // genug, im Heimnetz lauscht dort sonst praktisch nichts.
@@ -410,12 +412,34 @@ public class DiscoveryPlugin extends Plugin {
         }
     }
 
-    private JSONObject json(String ip, String pfad) {
+    /** Fronius-Wechselrichter als Solarquelle: nur der Block Site. Mit Smart Meter ist er schon als Zaehler erkannt. */
+    private JSObject froniusMessung(String ip) {
+        try {
+            JSONObject j = json(ip, "/solar_api/v1/GetPowerFlowRealtimeData.fcgi", 5000);
+            JSONObject s = j == null ? null : j.getJSONObject("Body").getJSONObject("Data").getJSONObject("Site");
+            if (s == null || !s.has("P_PV") || !s.isNull("P_Akku")) return null;
+            JSObject o = new JSObject();
+            o.put("ip", ip);
+            o.put("sn", "");
+            o.put("product", "");
+            o.put("meter", false);
+            o.put("art", "shellypv");
+            o.put("modell", "Fronius");
+            o.put("roh", new JSONObject().put("Site", s).toString());
+            return o;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private JSONObject json(String ip, String pfad) { return json(ip, pfad, 2500); }
+
+    private JSONObject json(String ip, String pfad, int leseMs) {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL("http://" + ip + pfad).openConnection();
             c.setConnectTimeout(1500);                    // EcoTracker fehlte am 19.12. einmal in der Suche
-            c.setReadTimeout(2500);
+            c.setReadTimeout(leseMs);
             return c.getResponseCode() == 200 ? new JSONObject(read(c.getInputStream())) : null;
         } catch (Exception e) {
             return null;
