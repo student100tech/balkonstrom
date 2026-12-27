@@ -402,8 +402,8 @@ static bool textFeld(const char *text, const char *schl, char *ziel, int max) {
 // ---------- Shelly als zweite Solarquelle (Alexander, ZenUser106TV48S, 20.12.) ----------
 // Ein messender Shelly (1PM, Plug S …) vor einem fremden Wechselrichter. Nur lesen. Ob wirklich Solar daran hängt,
 // weiß er nicht: der Nutzer tippt ihn an. Geprüft mit echten Antworten: Switch.GetStatus von 1PM und Plug S Gen3.
-static const int SH_MAX = 4, SH_PFADE = 4, SH_EM = 3;             // vier seit 22.12. (Jens, Forum); gleich in www/index.html
-static const char *const SH_PFAD[SH_PFADE] = { "/rpc/Switch.GetStatus?id=0", "/rpc/PM1.GetStatus?id=0", "/meter/0", "/rpc/EM.GetStatus?id=0" };
+static const int SH_MAX = 4, SH_PFADE = 5, SH_EM = 3, SH_DTU = 4;             // vier seit 22.12. (Jens, Forum); gleich in www/index.html
+static const char *const SH_PFAD[SH_PFADE] = { "/rpc/Switch.GetStatus?id=0", "/rpc/PM1.GetStatus?id=0", "/meter/0", "/rpc/EM.GetStatus?id=0", "/api/livedata/status" };
 // Dreiphasig (3EM-63 Gen3, Pro 3EM) vor einem Wechselrichter (Henry, Forum 21.12.): Leistung und Zählerstände kommen aus zwei
 // Antworten. Die Zählerstände braucht nur die Richtung, sie werden einmal geholt und an jede Leistungsantwort angehängt.
 // Als Smart Meter gewählt, ist er keine Solarquelle, und umgekehrt.
@@ -411,10 +411,11 @@ static const char *const SH_EM_ZAEHLER = "/rpc/EMData.GetStatus?id=0";
 // Anker Smart Plug Gen 2 (Matthias, 27.12.) als Solarquelle: kein Webserver, nur Modbus TCP, Funktion 4. Steht als fünfte Bauart hinter den
 // Shelly-Pfaden. 30029 an/aus, 30030 Leistung ÷10 W OHNE Vorzeichen: Beim Einspeisen meldet er den Betrag (NEP am Plug: 14,2 W, Zähler läuft mit).
 // Ob er an einem Wechselrichter hängt, entscheidet deshalb allein der Nutzer. Erkannt wird er an der Seriennummer (16 Zeichen, Stelle 4–6 = QNA).
-static const int SH_PLUG = SH_PFADE;
+static const int SH_PLUG = SH_PFADE;                              // hinter allen Webpfaden
 static const uint16_t PLUG_WERTE = 30029, PLUG_ANZ = 2, PLUG_SN = 30005, PLUG_SN_ANZ = 8;
-static const char *const PLUG_NAME = "Anker Smart Plug";
-static bool istPlug(const char *name) { return name && strstr(name, PLUG_NAME); }
+static const char *const PLUG_NAME = "Anker Smart Plug", *const DTU_NAME = "OpenDTU";
+// Kurzname im Energiefluss
+static const char *shKurz(const char *name) { return !name ? "Shelly" : strstr(name, PLUG_NAME) ? "Plug" : strstr(name, DTU_NAME) ? "DTU" : "Shelly"; }
 static bool plugSn(const uint16_t *r) {
   char sn[PLUG_SN_ANZ * 2 + 1]; int n = 0;
   for (int i = 0; i < PLUG_SN_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? r[i] & 255 : r[i] >> 8; if (z > 32 && z < 127) sn[n++] = z; }
@@ -435,6 +436,12 @@ static float zahlNach(const char *s, const char *schl) {
 // Erzeugung in W, nie negativ. Das Vorzeichen hängt vom Einbau ab: Ist fast alles Gezählte zurückgeflossen
 // (ret_aenergy), heißt negativ Erzeugung. Nur der Betrag wäre falsch, nachts verbraucht der Wechselrichter selbst.
 static bool leseShelly(const char *text, float &watt, bool &speist) {
+  // OpenDTU (Henry, 27.12.): Summe aller Hoymiles-Wechselrichter, total.Power.v in W. Immer Erzeugung. "total" steht hinter den Wechselrichtern
+  if (strstr(text, "\"inverters\"") && strstr(text, "\"YieldDay\"")) {
+    const char *t = strstr(text, "\"total\""); t = t ? strstr(t, "\"Power\"") : nullptr;
+    float p = zahlNach(t, "\"v\""); if (isnan(p) || p < -1000 || p > 100000) return false;
+    watt = p < 3 ? 0 : p; speist = true; return true;
+  }
   const bool em = strstr(text, "\"total_act_power\"");
   float p = zahlNach(text, em ? "\"total_act_power\"" : "\"apower\"");
   if (em && isnan(p)) return false;

@@ -62,7 +62,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Mehrere Smart Meter: den am Netzanschluss antippen", "Smart Meter nicht gefunden", "Speicher nicht gefunden",
     "%d Speicher", "%d von %d", "Alles antippen, was zu deiner Anlage gehört", "Gesamt", "%d Akkus", "Akku %d von %d", "Ladestand", "Leistung", "keine Störung", "Ladebereich", "lädt %s", "entlädt %s", "ruht", "Zuletzt voll", "vor %d Tagen", "Kapazität", "Akku voll", "Hinweis",
     "Kein Solareingang", "Wird nicht angezeigt",
-    "Solar über Shelly/Plug?", "%d Geräte mit Messung", "Hängt an einem davon eine Solaranlage?", "Dann antippen. Sonst einfach weiter.", "speist ein", "Weiter ohne", "Solar über Shelly/Plug", "%d gewählt",
+    "Weitere Solarquelle?", "%d Geräte mit Messung", "Hängt an einem davon eine Solaranlage?", "Dann antippen. Sonst einfach weiter.", "speist ein", "Weiter ohne", "Weitere Solarquellen", "%d gewählt",
     "Zelle %s V", "Nach 30 Tagen lädt Zendure selbst voll",
     "Akku gesamt [Wh]", "Nutzbar"
   },
@@ -98,7 +98,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Несколько счётчиков: нажмите тот, что на вводе", "Умный счётчик не найден", "Накопитель не найден",
     "%d накопителя", "%d из %d", "Отметьте всё, что относится к вашей системе", "Всего", "АКБ: %d", "АКБ %d из %d", "Заряд", "Мощность", "неисправностей нет", "Диапазон", "заряд %s", "разряд %s", "в покое", "Полный заряд", "%d дн. назад", "Ёмкость", "АКБ заряжен", "Инфо",
     "Нет входа для панелей", "Не показывается",
-    "Солнце: Shelly/Plug?", "Устройств с измерением: %d", "К одному из них подключены панели?", "Нажмите на него. Если нет – просто дальше.", "отдаёт энергию", "Дальше без них", "Солнце: Shelly/Plug", "выбрано: %d",
+    "Ещё источник солнца?", "Устройств с измерением: %d", "К одному из них подключены панели?", "Нажмите на него. Если нет – просто дальше.", "отдаёт энергию", "Дальше без них", "Другие источники", "выбрано: %d",
     "Ячейка %s В", "Через 30 дней Zendure сам зарядит полностью",
     "АКБ всего [Вт·ч]", "Доступно"
   },
@@ -133,7 +133,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "New since %s", "… and %d more", "What's new? (%d updates)", "Several smart meters: tap the one at the grid connection", "Smart meter not found", "Storage not found",
     "%d batteries", "%d of %d", "Tap everything that belongs to your system", "Total", "%d packs", "Pack %d of %d", "Charge level", "Power", "no fault", "Charge range", "charging %s", "discharging %s", "idle", "Last full", "%d days ago", "Capacity", "Battery full", "Note",
     "No solar input", "Not shown",
-    "Solar via Shelly/plug?", "%d devices with metering", "Is a solar system connected to one of them?", "Tap it. If not, just continue.", "feeding in", "Continue without", "Solar via Shelly/plug", "%d selected",
+    "Other solar source?", "%d devices with metering", "Is a solar system connected to one of them?", "Tap it. If not, just continue.", "feeding in", "Continue without", "Other solar sources", "%d selected",
     "Cell %s V", "After 30 days Zendure charges to full itself",
     "Total battery [Wh]", "Usable"
   },
@@ -173,7 +173,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Quoi de neuf ? (%d mises à jour)", "Plusieurs compteurs : touchez celui du raccordement", "Compteur non trouvé", "Batterie non trouvée",
     "%d batteries", "%d sur %d", "Touchez tout ce qui fait partie de l’installation", "Total", "%d packs", "Pack %d sur %d", "Charge", "Puissance", "aucun défaut", "Plage de charge", "charge %s", "décharge %s", "au repos", "Pleine charge", "il y a %d j", "Capacité", "Batterie pleine", "Info",
     "Pas d'entrée solaire", "Non affiché",
-    "Solaire : Shelly/prise ?", "%d appareils avec mesure", "Une installation solaire est-elle raccordée ?", "Touchez le bon appareil. Sinon, continuez.", "injecte", "Continuer sans", "Solaire : Shelly/prise", "%d choisi(s)",
+    "Autre source solaire ?", "%d appareils avec mesure", "Une installation solaire est-elle raccordée ?", "Touchez le bon appareil. Sinon, continuez.", "injecte", "Continuer sans", "Autres sources solaires", "%d choisi(s)",
     "Cellule %s V", "Après 30 jours, Zendure charge à fond seul",
     "Batterie totale [Wh]", "Utilisable"
   },
@@ -211,7 +211,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Varios Smart Meter: toca el de la conexión a la red", "Smart Meter no encontrado", "Batería no encontrada",
     "%d baterías", "%d de %d", "Toca todo lo que pertenece a tu instalación", "Total", "%d packs", "Pack %d de %d", "Carga", "Potencia", "sin fallos", "Rango de carga", "carga %s", "descarga %s", "en reposo", "Carga completa", "hace %d días", "Capacidad", "Batería llena", "Aviso",
     "Sin entrada solar", "No se muestra",
-    "¿Solar: Shelly/enchufe?", "%d aparatos con medición", "¿Hay placas solares en alguno de ellos?", "Tócalo. Si no, continúa.", "vierte", "Continuar sin ellos", "Solar: Shelly/enchufe", "%d elegido(s)",
+    "¿Otra fuente solar?", "%d aparatos con medición", "¿Hay placas solares en alguno de ellos?", "Tócalo. Si no, continúa.", "vierte", "Continuar sin ellos", "Otras fuentes solares", "%d elegido(s)",
     "Celda %s V", "Tras 30 días Zendure carga al máximo solo",
     "Batería total [Wh]", "Disponible"
   }

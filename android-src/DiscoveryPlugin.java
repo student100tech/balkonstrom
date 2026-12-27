@@ -307,6 +307,8 @@ public class DiscoveryPlugin extends Plugin {
             }
             JSObject sh = web ? shellyMessung(ip) : null;    // messender Shelly: daran kann eine Solaranlage haengen
             if (sh != null) return sh;
+            JSObject dtu = web ? dtuMessung(ip) : null;      // OpenDTU: Summe aller Hoymiles-Wechselrichter
+            if (dtu != null) return dtu;
             // Vielleicht spricht dort aber Modbus TCP – so meldet
             // sich z. B. ein GoodWe-Speicher am LAN-Dongle. Port 502 ist eindeutig
             // genug, im Heimnetz lauscht dort sonst praktisch nichts.
@@ -383,6 +385,29 @@ public class DiscoveryPlugin extends Plugin {
         if (!s.isNull("name")) o.put("eigen", s.optString("name", ""));
         o.put("roh", j.toString());
         return o;
+    }
+
+    /** OpenDTU, nur die Summen. Seriennummern und Namen der Wechselrichter bleiben hier. */
+    private JSObject dtuMessung(String ip) {
+        try {
+            JSONObject j = json(ip, "/api/livedata/status");
+            if (j == null || !j.has("inverters") || !j.getJSONObject("total").getJSONObject("Power").has("v")) return null;
+            JSONObject r = new JSONObject();
+            r.put("inverters", new org.json.JSONArray());
+            r.put("anzahl", j.getJSONArray("inverters").length());
+            r.put("total", j.getJSONObject("total"));
+            JSObject o = new JSObject();
+            o.put("ip", ip);
+            o.put("sn", "");
+            o.put("product", "");
+            o.put("meter", false);
+            o.put("art", "shellypv");
+            o.put("modell", "OpenDTU");
+            o.put("roh", r.toString());
+            return o;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private JSONObject json(String ip, String pfad) {

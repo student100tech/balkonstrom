@@ -906,6 +906,9 @@ static void sucheSpeicher() {
         textFeld(b.c_str(), "name", f.name, sizeof f.name); shellyModell(kennung, f.modell, sizeof f.modell);
         snprintf(f.ip, sizeof f.ip, "%s", ip); sf[sanz++] = f;
         Serial.println("Suche: Shelly mit Messung gefunden");
+      } else if (b = "", holeAntwort(ip, SH_PFAD[SH_DTU], 2000, b) == 200 && leseShelly(b.c_str(), f.w, f.speist)) {
+        snprintf(f.modell, sizeof f.modell, "%s", DTU_NAME); snprintf(f.ip, sizeof f.ip, "%s", ip); sf[sanz++] = f;
+        Serial.println("Suche: OpenDTU gefunden");
       }
     }
     if (!was && code <= 0 && sanz < 12) {          // kein Webserver, aber vielleicht ein Anker Smart Plug
