@@ -474,11 +474,31 @@ public class DiscoveryPlugin extends Plugin {
                 int[] sn = frage4(out, in, unit, 10100, 12);
                 String code = ankerCode(sn);                  // nur der Modellcode, die Seriennummer selbst bleibt hier
                 if (!code.isEmpty()) { o.put("code", code); o.put("name", ankerName(code)); }
+                ankerGrenzen(out, in, ip, unit, o);
             } catch (Exception ignored) { }                   // Block a genuegt
             return o;
         } catch (Exception e) {
             return null;
         }
+    }
+
+    // Ladegrenzen (32775 = welche es gibt, Halteregister 60000 bis 60003, nur lesen): hoechstens einmal je Minute, dazwischen die
+    // gemerkten Werte. Antwortet das Geraet darauf gar nicht, erst nach zehn Minuten wieder. Wie holeAnker() in pvmonitor.ino.
+    private static final java.util.Map<String, Object[]> GRENZEN = new java.util.concurrent.ConcurrentHashMap<>();
+    private void ankerGrenzen(OutputStream out, DataInputStream in, String ip, int unit, JSObject o) {
+        long jetzt = android.os.SystemClock.elapsedRealtime();
+        Object[] alt = GRENZEN.get(ip);
+        int[] k = alt == null ? null : (int[]) alt[1], g = alt == null ? null : (int[]) alt[2];
+        if (alt == null || jetzt >= (Long) alt[0]) {
+            long pause = 600000;
+            try {
+                int[] kn = frage4(out, in, unit, 32775, 1), gn = frage(out, in, unit, 3, 60000, 4);
+                k = kn; if (gn.length == 4) { g = gn; pause = 60000; }
+            } catch (Exception ignored) { }
+            GRENZEN.put(ip, new Object[] { jetzt + pause, k, g });
+        }
+        if (k != null && k.length == 1) o.put("k", k[0]);
+        if (g != null) o.put("g", liste(g));
     }
 
     /**
@@ -532,14 +552,17 @@ public class DiscoveryPlugin extends Plugin {
 
     /** Eine Anfrage mit Funktion 4 auf offener Verbindung; leeres Feld bei Modbus-Fehlerantwort. */
     private static int[] frage4(OutputStream out, DataInputStream in, int unit, int start, int count) throws java.io.IOException {
-        out.write(new byte[] { 0, 1, 0, 0, 0, 6, (byte) unit, 4, (byte) (start >> 8), (byte) start, (byte) (count >> 8), (byte) count });
+        return frage(out, in, unit, 4, start, count);
+    }
+    private static int[] frage(OutputStream out, DataInputStream in, int unit, int fkt, int start, int count) throws java.io.IOException {
+        out.write(new byte[] { 0, 1, 0, 0, 0, 6, (byte) unit, (byte) fkt, (byte) (start >> 8), (byte) start, (byte) (count >> 8), (byte) count });
         out.flush();
         byte[] head = new byte[8];
         in.readFully(head);
         if (head[2] != 0 || head[3] != 0) throw new java.io.IOException("kein Modbus");
         int fc = head[7] & 0xFF;
-        if (fc == 0x84) { in.readUnsignedByte(); return new int[0]; }
-        if (fc != 4 || in.readUnsignedByte() != 2 * count) throw new java.io.IOException("unerwartete Antwort");
+        if (fc == (0x80 | fkt)) { in.readUnsignedByte(); return new int[0]; }
+        if (fc != fkt || in.readUnsignedByte() != 2 * count) throw new java.io.IOException("unerwartete Antwort");
         int[] regs = new int[count];
         for (int i = 0; i < count; i++) regs[i] = in.readUnsignedShort();
         return regs;

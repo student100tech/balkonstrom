@@ -689,11 +689,19 @@ static bool holeAnker(const char *ip, Werte &w, int timeoutMs) {
     if (modbusFrage(c, u, 4, ANKER_SN, ANKER_SN_ANZ, rs, timeoutMs) == 1) snprintf(name, sizeof name, "%s", ankerName(rs));
     if (platz >= 0) snprintf(namen[platz], sizeof namen[platz], "%s", name);
   }
+  // Ladegrenzen höchstens einmal je Minute; antwortet das Gerät darauf gar nicht, erst nach zehn Minuten wieder
+  static uint16_t kann[SP_MAX + 2], gr[SP_MAX + 2][ANKER_GRENZEN_ANZ]; static uint32_t grAb[SP_MAX + 2]; static bool grDa[SP_MAX + 2];
+  if (platz >= 0 && (!grAb[platz] || (int32_t)(millis() - grAb[platz]) >= 0)) {
+    uint16_t k = 0xFFFF, r[ANKER_GRENZEN_ANZ]; int e1 = modbusFrage(c, u, 4, ANKER_KANN, 1, &k, timeoutMs), e2 = e1 < 0 ? -1 : modbusFrage(c, u, 3, ANKER_GRENZEN, ANKER_GRENZEN_ANZ, r, timeoutMs);
+    if (e2 == 1) { grDa[platz] = true; kann[platz] = e1 == 1 ? k : 0xFFFF; memcpy(gr[platz], r, sizeof r); }
+    grAb[platz] = millis() + (e2 == 1 ? 60000UL : 600000UL); if (!grAb[platz]) grAb[platz] = 1;
+  }
   c.stop();
   if (!ankerWerte(ra, mitB ? rb : nullptr, modell, w, name)) return false;
+  if (platz >= 0 && grDa[platz]) ankerGrenzen(kann[platz], gr[platz], w);
   if (platz < 0) {
     platz = frei; frei = (frei + 1) % (SP_MAX + 2);
-    snprintf(fuer[platz], 16, "%s", ip); einheit[platz] = u; versuche[platz] = 0; snprintf(namen[platz], sizeof namen[platz], "%s", name);
+    snprintf(fuer[platz], 16, "%s", ip); einheit[platz] = u; versuche[platz] = 0; grAb[platz] = 0; grDa[platz] = false; snprintf(namen[platz], sizeof namen[platz], "%s", name);
     Serial.printf("Anker: Solarbank antwortet (Adresse %d%s%s)\n", u, modell[0] ? ", " : "", modell);
   }
   return true;

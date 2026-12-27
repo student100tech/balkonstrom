@@ -175,7 +175,11 @@ struct Einst {
   int lage = 0;                          // 0 = 3D-Ständer (Board 90° gedreht), 1 = Halterung (Board gerade)
 };
 
+// Börsenpreise je Viertelstunde ab 0 Uhr heute, in ct/kWh
+struct Preis { enum { NICHTS, LAEDT, DA, FEHLT, KEIN_LAND }; int status = NICHTS, anz = 0, heute = 96; float ct[200] = {}; };
+
 struct Lage {
+  Preis preis; bool preisGeht = false;   // nur wer Preise holen kann (App), macht den Netzkreis antippbar
   Werte w;
   Werte einzel[SP_MAX];                  // bei mehreren: jeder Speicher für sich (Zustand), .da = antwortet gerade
   int spDa = 1;                          // so viele der gewählten Speicher antworten gerade
@@ -213,7 +217,7 @@ struct Lage {
 enum KnopfId {
   K_NETZ = 1, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_SH_SEITE
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_SH_SEITE, K_PREIS
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -250,12 +254,12 @@ static const int SPRACH_REIHE[] = {0, 2, 4, 3, 1};   // Deutsch, English, Españ
 
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
 
-enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET, S_DANKE, S_START, S_ANLAGE, S_NEU, S_MODULE, S_SHELLY };
+enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET, S_DANKE, S_START, S_ANLAGE, S_NEU, S_MODULE, S_SHELLY, S_PREIS };
 
 // Wünsche an die Hardware
 enum { W_SCAN = 1, W_VERBINDEN = 2, W_SUCHE = 4, W_SICHERN = 8, W_GERAET = 16, W_HELL = 32, W_ZONE = 64,
        W_UPD_PRUEFEN = 128, W_UPD_LADEN = 256, W_LOGO = 512, W_VERL_TAG = 1024,
-       W_RESET_VERLAUF = 2048, W_RESET_ALLES = 4096, W_LAGE = 8192, W_ZAEHLER = 16384 };
+       W_RESET_VERLAUF = 2048, W_RESET_ALLES = 4096, W_LAGE = 8192, W_ZAEHLER = 16384, W_PREIS = 32768 };
 
 // Eine Leitung im Flussdiagramm mit ihren laufenden Strichen
 struct Draht { float x0, y0, x1, y1; uint16_t farbe[3]; int anz; bool rueck; bool an; float dicke; };
@@ -737,6 +741,7 @@ struct Oberflaeche {
     };
     knoten(46, 142, 26, C_GRIDBG, C_GRIDLN, C_GRID, 0);   // kein Füllstand: das Netz hat keine Obergrenze (27.11.)
     ikone(L, IK_MAST, 0, AY(0), K, 2 * K, C_GRID);
+    if (g.preisGeht) knopf((int)AX(46) - 50, (int)AY(142) - 46, 100, 92, K_PREIS);
     // Lange Beschriftungen (fr. Soutirage réseau) nicht über den Bildrand schieben (12.12.)
     auto knotenText = [&](float cx, const char *t) {
       float w = Leinwand::breite(t, R165);
@@ -1217,7 +1222,8 @@ struct Oberflaeche {
       m++;
     }
     v[m].l = T(T_AUSGANGSLIMIT); fmtW(v[m].v, 24, w.f[F_OUTLIMIT]); v[m++].c = C_TEXT;
-    const int vn = istAnker(w.produkt) ? 1 : y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
+    const int vn = istAnker(w.produkt) ? (sp >= 0 && w.hat(F_MINSOC) ? 2 : 1) : y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
+    if (vn == 2 && istAnker(w.produkt)) v[1] = v[2];                                                // Anker: neben „Nutzbar“ der Ladebereich, mehr nennt er nicht
     werteKarte(L, y, v, vn);
     y += 16 + (vn + 1) / 2 * 32 + 12;
     // Letzte Vollladung: das älteste Modul zählt. Nach 30 Tagen ohne 100 % kalibriert Zendure selbst, oft mit
@@ -1685,6 +1691,74 @@ struct Oberflaeche {
         wertPille(L, x, y + 60, fw, b, (e->ges(s) >> i) & 1 ? C_BAT : C_SOLAR, false, false, K_FELD, s * 16 + i);
       }
     }
+  }
+  // Börsenpreis (Matthias/Eugen 27.12.): erscheint nur nach einem Tipp auf den Netzkreis, erst dann wird er geholt. Viertelstunden von
+  // heute und, ab etwa 13 Uhr, morgen. Grün = unter dem Schnitt des Tages, orange = darüber. Quelle muss genannt werden (CC BY 4.0).
+  static void fmtCt(char *b, int n, float ct, int stellen = 1) { char z[16]; fmtKomma(z, sizeof z, ct, stellen); snprintf(b, n, "%s ct", z); }
+  void preisSeite(Leinwand &L, const Lage &g) {
+    titel(L, T(T_STROMPREIS), nullptr, true);
+    const Preis &p = g.preis;
+    if (p.status != Preis::DA || p.anz < 1) {
+      umbruch(L, 34, 236, 412, T(p.status == Preis::FEHLT ? T_PREIS_FEHLER : p.status == Preis::KEIN_LAND ? T_PREIS_LAND : T_PREIS_LAEDT), R150, C_MUTED);
+      return;
+    }
+    const int tag = p.heute > 0 && p.heute < p.anz ? p.heute : p.anz;
+    int jetzt = g.uhr ? g.hh * 4 + g.mm / 15 : 0; if (tag != 96 && g.hh >= 3) jetzt += tag - 96;   // Tage der Zeitumstellung: 92 oder 100
+    if (jetzt >= tag) jetzt = tag - 1; if (jetzt < 0) jetzt = 0;
+    float sH = 0, sM = 0, lo = p.ct[0], hi = lo;
+    for (int i = 0; i < p.anz; i++) { (i < tag ? sH : sM) += p.ct[i]; lo = fminf(lo, p.ct[i]); hi = fmaxf(hi, p.ct[i]); }
+    sH /= tag; if (p.anz > tag) sM /= p.anz - tag;
+    auto uhr = [&](int i) { const int m = i >= tag; int s = m ? i - tag : i; if (!m && tag != 96 && s >= 12) s -= tag - 96; return s; };   // Viertelstunde des Tages
+    auto farbe = [&](int i) { return p.ct[i] <= (i < tag ? sH : sM) ? C_BAT : C_SOLAR; };
+    char b[48], c[24];
+    // links: jetzt
+    fmtKomma(b, sizeof b, p.ct[jetzt], 1);
+    float x = 24 + L.text(24, 108, b, S261, farbe(jetzt), 0, true) + 6;
+    L.text(x, 108, "ct/kWh", R150, C_MUTED2);
+    { const int s = uhr(jetzt), n = s + 1; snprintf(b, sizeof b, "%02d:%02d–%02d:%02d", s / 4 % 24, s % 4 * 15, n / 4 % 24, n % 4 * 15); L.text(24, 132, b, R140, C_MUTED); }
+    // rechts: Schnitt heute und die günstigste volle Stunde, die noch kommt
+    fmtCt(c, sizeof c, sH); snprintf(b, sizeof b, "%s %s", T(T_PREIS_SCHNITT), c); L.text(456, 98, b, R140, C_MUTED2, 2);
+    int best = -1; float bs = 0;
+    for (int i = jetzt; i + 4 <= p.anz; i++) { if (uhr(i) % 4) continue; const float m = (p.ct[i] + p.ct[i + 1] + p.ct[i + 2] + p.ct[i + 3]) / 4; if (best < 0 || m < bs - 0.005f) { best = i; bs = m; } }
+    if (best >= 0) {
+      L.text(456, 118, T(T_PREIS_TIEF), R140, C_MUTED, 2);
+      const int h = uhr(best) / 4; fmtCt(c, sizeof c, bs);
+      snprintf(b, sizeof b, "%s %02d–%02d · %s", T(best >= tag ? T_MORGEN : T_HEUTE), h, h + 1, c); L.text(456, 138, b, S150, C_BAT, 2);
+    }
+    // Diagramm
+    static const float SCHRITT[] = {0.5f, 1, 2, 2.5f, 5, 10, 20, 25, 50, 100, 200};
+    float sch = 200; if (lo > 0) lo = 0; if (hi < 1) hi = 1;
+    for (float s : SCHRITT) if ((ceilf(hi / s) - floorf(lo / s)) <= 5) { sch = s; break; }
+    const float o = ceilf(hi / sch) * sch, u = floorf(lo / sch) * sch, X0 = 44, X1 = 460, Y0 = 182, Y1 = 394;
+    auto sx = [&](float i) { return X0 + (X1 - X0) * i / p.anz; };
+    auto sy = [&](float v) { return Y1 - (Y1 - Y0) * (v - u) / (o - u); };
+    for (float v = u; v <= o + sch / 2; v += sch) {
+      L.flaeche((int)X0, (int)sy(v), (int)(X1 - X0), 1, fabsf(v) < sch / 4 ? C_LINE : C_LINE2);
+      fmtKomma(b, sizeof b, v, sch < 1 || sch == 2.5f ? 1 : 0); L.text(38, sy(v) + 5, b, R125, C_MUTED, 2);
+    }
+    L.text(38, Y0 - 12, "[ct]", R125, C_MUTED, 2);
+    const float y0 = sy(0);
+    for (int i = 0; i < p.anz; i++) {
+      const float yv = sy(p.ct[i]); const uint16_t f = farbe(i); const bool vorbei = i < jetzt;
+      const int xa = (int)sx(i), xb = (int)sx(i + 1);
+      const float ob = fminf(yv, y0), un = fmaxf(yv, y0);
+      if (xb > xa) {
+        if (un - ob >= 1) L.flaeche(xa, (int)ob, xb - xa, (int)(un - ob), mische(f, C_BG, vorbei ? 28 : 72));
+        L.flaeche(xa, (int)yv - 1, xb - xa, 2, vorbei ? mische(f, C_BG, 110) : f);
+      }
+    }
+    if (p.anz > tag) {
+      L.flaeche((int)sx(tag), (int)Y0 - 18, 1, (int)(Y1 - Y0) + 18, C_LINE);
+      L.text(sx(tag / 2.0f), Y0 - 12, T(T_HEUTE), R130, C_MUTED, 1); L.text(sx((tag + p.anz) / 2.0f), Y0 - 12, T(T_MORGEN), R130, C_MUTED, 1);
+    }
+    { const float xj = sx(jetzt + 0.5f); for (float yy = Y0; yy < Y1; yy += 7) L.flaeche((int)xj, (int)yy, 1, 3, C_MUTED2); L.scheibe(xj, sy(p.ct[jetzt]), 4.5f, C_TEXT); L.scheibe(xj, sy(p.ct[jetzt]), 3, farbe(jetzt)); }
+    for (int d = 0; d < (p.anz > tag ? 2 : 1); d++) {
+      const int ab = d ? tag : 0, bis = d ? p.anz : tag;
+      static const char *STD[] = {"00", "06", "12", "18", "24"};
+      for (int i = 0; i < 5; i++) { if (i == 4 && !d && p.anz > tag) continue; L.text(sx(ab + (bis - ab) * i / 4.0f), 412, STD[i], R125, C_MUTED, i == 4 ? 2 : i || d ? 1 : 0); }
+    }
+    L.text(24, 444, T(T_PREIS_INFO), R140, C_MUTED2);
+    L.text(24, 464, "Energy-Charts.info · Bundesnetzagentur | SMARD.de · CC BY 4.0", R120, C_MUTED);
   }
   void anlage(Leinwand &L, const Lage &g) {
     char s1[32]; snprintf(s1, sizeof s1, T(T_SCHRITT), 5);
@@ -2196,6 +2270,7 @@ struct Oberflaeche {
       case S_SPEICHER: speicher(L, g); break;
       case S_ZAHL: zahl(L, g); break;
       case S_MODULE: moduleSeite(L, g); break;
+      case S_PREIS: preisSeite(L, g); break;
       case S_SHELLY: shellySeite(L, g); break;
       case S_MELDUNG: meldungSeite(L, g); break;
       case S_UPDATE: update(L, g); break;
@@ -2240,6 +2315,7 @@ struct Oberflaeche {
         case K_SPAETER: if (seite == S_START) { netzSeite = 0; gehe(S_NETZE); break; } einrichtung = false; gehe(S_FLUSS); break;
         case K_DANKE_ZU: gehe(S_FLUSS); break;
         case K_MODULE: modVonFluss = seite == S_FLUSS; gehe(S_MODULE); break;
+        case K_PREIS: wuensche |= W_PREIS; gehe(S_PREIS); break;
         case K_SH_SEITE: shBlatt = 0; gehe(S_SHELLY); break;
         case K_SH_BL: shBlatt++; neu = true; break;
         case K_SH_WEITER: gehe(einrichtung ? S_ANLAGE : S_FLUSS); break;
@@ -2276,7 +2352,7 @@ struct Oberflaeche {
         case K_VERBINDEN: bestaetige(); neu = true; break;
         case K_NOCHMAL: eingabe[0] = 0; snprintf(eingabe, sizeof eingabe, "%s", e->pass); tastZweck = 0; gehe(S_TASTATUR); break;
         case K_ZURUECK:
-          if (seite == S_EINST) gehe(S_FLUSS);
+          if (seite == S_EINST || seite == S_PREIS) gehe(S_FLUSS);
           else if (seite == S_UPDATE) gehe(S_EINST);
           else if (seite == S_RESET) gehe(S_UPDATE);
           else if (seite == S_MODULE) gehe(einrichtung ? S_ANLAGE : modVonFluss || ohneEinst ? S_FLUSS : S_EINST);

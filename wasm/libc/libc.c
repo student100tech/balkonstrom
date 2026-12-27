@@ -54,7 +54,7 @@ int vsnprintf(char*out,size_t cap,const char*f,va_list ap){
         do{t[k++]='0'+ip%10;ip/=10;}while(ip); if(neg)t[k++]='-'; for(int i=0;i<k;i++)buf[i]=t[k-1-i]; len=k;
         if(prec){ buf[len++]='.'; for(int i=prec-1;i>=0;i--){ buf[len+i]='0'+fp%10; fp/=10; } len+=prec; }
         break; }
-      case 's': s=va_arg(ap,const char*); if(!s)s="(null)"; len=(int)strlen(s); break;
+      case 's': s=va_arg(ap,const char*); if(!s)s="(null)"; len=0; while((prec<0||len<prec)&&s[len])len++; break;   // %.*s: höchstens prec Zeichen (Zeilenumbruch)
       case 'c': buf[0]=(char)va_arg(ap,int); len=1; break;
       case '%': buf[0]='%'; len=1; break;
       default: buf[0]='?'; len=1; break;

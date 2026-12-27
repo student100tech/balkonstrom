@@ -2,7 +2,7 @@
 
 *Deutsche Fassung: [DATENSCHUTZ.md](DATENSCHUTZ.md)*
 
-Last updated: 17 December 2026
+Last updated: 27 December 2026
 
 This policy applies to the Android app **PV-Monitor** (Google Play, package
 `de.elektroautonews.pvmonitor`, and the version from the GitHub releases)
@@ -55,6 +55,13 @@ Google, it processes device metadata, the app version and the installed modules
 to determine the update and its size. We receive none of this. Google's privacy
 policy: <https://policies.google.com/privacy>
 
+If you wish, the app shows the **electricity exchange price** (version 3.26 and
+later). Only when you open the price page by tapping the grid circle does the
+app fetch the prices from Energy-Charts (`api.energy-charts.info`, Fraunhofer
+ISE). It sends only the date and the price zone of your country and, for
+technical reasons, your IP address, but no values from your system. Privacy
+information: <https://energy-charts.info/data-protection.html>
+
 ## 6. USB access
 
 To flash the firmware, the app accesses a board connected via USB – only
@@ -76,8 +83,10 @@ privacy policy of the respective provider applies there:
 - Parts on AliExpress (display board, holder) – marked with * as affiliate
   links. If you buy something, we may receive a commission; the price for
   you does not change.
-- USB adapter on Amazon, 3D print model on MakerWorld, video on YouTube,
-  support via Ko-fi and the rating on Google Play – without commission.
+- USB adapter on Amazon – also marked with *: as an Amazon Associate we earn
+  from qualifying purchases.
+- 3D print model on MakerWorld, video on YouTube, support via Ko-fi and the
+  rating on Google Play – without commission.
 - Email to us via your mail app.
 
 The app itself does not transmit any data when these links are opened.
@@ -85,7 +94,7 @@ The app itself does not transmit any data when these links are opened.
 ## 9. PV-Monitor desk display (firmware)
 
 The desk display stores its Wi-Fi credentials, settings and the history of
-the last seven days only in its own memory. It connects to your storage on
+the last 31 days only in its own memory. It connects to your storage on
 your Wi-Fi, to a time server to set the clock and to GitHub to find and
 download firmware updates. “Reset everything” deletes all stored data.
 

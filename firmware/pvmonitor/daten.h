@@ -308,6 +308,16 @@ static bool ankerWerte(const uint16_t *a, const uint16_t *b, const char *modell,
   w.da = true;
   return true;
 }
+// Ladegrenzen (Ankers config/*.yaml, 27.12.; an keinem Gerät geprüft): Halteregister, Funktion 3, nur gelesen. Welche es gibt, sagt
+// Eingangsregister 32775: Bit 0 Lade-, Bit 1 Entladegrenze, Bit 2 Notstromreserve, Bit 3 Reserve an/aus. koennen = 0xFFFF: nicht gemeldet.
+static const uint16_t ANKER_KANN = 32775, ANKER_GRENZEN = 60000, ANKER_GRENZEN_ANZ = 4;   // laden bis, entladen bis, Reserve, Reserve an
+static void ankerGrenzen(uint16_t koennen, const uint16_t *r, Werte &w) {
+  if ((koennen & 2) && r[1] <= 50) {
+    int unten = r[1]; if ((koennen & 12) == 12 && r[3] == 1 && r[2] > unten && r[2] <= 100) unten = r[2];   // Reserve an: bis dort wird entladen
+    w.f[F_MINSOC] = unten * 10.0f;
+  }
+  if ((koennen & 1) && r[0] >= 50 && r[0] <= 100) w.f[F_SOCSET] = r[0] * 10.0f;
+}
 static bool istAnker(const char *produkt) { return produkt && !strncmp(produkt, "Anker", 5); }
 
 // ---------- Smart Meter ----------

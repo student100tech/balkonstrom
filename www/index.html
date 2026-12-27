@@ -2008,6 +2008,14 @@
   // rechnet alles andere wie gewohnt. Gleiche Register und Vorzeichen wie ankerWerte() in daten.h.
   const istAnker = d => /^anker/i.test(String(d?.product || ''));
   const spArt = {};                                   // IP -> 'anker' oder 'zendure', sobald einmal beantwortet
+  // Lade- und Entladegrenze in Promille wie bei Zendure – gleiche Regeln wie ankerGrenzen() in daten.h
+  function ankerGrenzen(r){
+    const g = r.g, k = r.k ?? 0xFFFF, o = {};
+    if (!g || g.length !== 4) return o;
+    if (k & 2 && g[1] <= 50) o.minSoc = 10 * ((k & 12) === 12 && g[3] === 1 && g[2] > g[1] && g[2] <= 100 ? g[2] : g[1]);
+    if (k & 1 && g[0] >= 50 && g[0] <= 100) o.socSet = 10 * g[0];
+    return o;
+  }
   function ankerRechnen(r){
     const a = r?.a, b = r?.b, i32 = (x, i) => (x[i] << 16) | x[i + 1], ok = v => v > -100000 && v < 100000;
     if (!a || a.length !== 20 || !a.some(Boolean) || a[14] > 100) return null;
@@ -2020,7 +2028,7 @@
     const e = b?.length === 44 ? b[42] * 65536 + b[43] : 0;                    // Nennkapazität ÷ 10 kWh
     const modell = (r.m || []).flatMap(v => [v >> 8, v & 255]).filter(c => c > 32 && c < 127).map(c => String.fromCharCode(c)).join('');
     return { product: r.name || 'Anker Solarbank', modell, code: r.code || '', properties: { solarInputPower: solar, solarPower1: solar, electricLevel: a[14], outputPackPower: laden,
-      packInputPower: entladen, outputHomePower: Math.max(0, ac), gridInputPower: Math.max(0, -ac) },
+      packInputPower: entladen, outputHomePower: Math.max(0, ac), gridInputPower: Math.max(0, -ac), ...ankerGrenzen(r) },
       ...(e > 0 && e < 2000 ? { wh: e * 100 } : {}), ...(netz !== 0 || haus > 0 ? { netzEigen: netz } : {}) };
   }
   async function ankerRoh(ip){
@@ -3107,6 +3115,47 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) monWocheSichern(); });
   addEventListener('pagehide', monWocheSichern);
+  // ---------- Börsenpreis (Matthias/Eugen 27.12.) ----------
+  // Geholt wird nur, solange die Preisseite offen ist (Tipp auf den Netzkreis), dann höchstens einmal je Stunde. Energy-Charts.info erlaubt
+  // zwei Abfragen je Minute. Freie Lizenz (CC BY 4.0) nur für diese Zonen; Spanien fehlt deshalb. Reihenfolge wie ZONEN in texte.h
+  const PREIS_ZONE = ['DE-LU', 'AT', 'CH', 'NL', 'FR', 'BE', null];
+  let preis = null, preisLaeuft = false, preisVersuch = 0;      // { zone, tag, zeit, werte, heute }
+  const preisZeige = (st, w = [], heute = 96) => { if (!MON?.mon_preis) return; new Float32Array(MON.memory.buffer, MON.mon_preise(), 200).set(w.slice(0, 200)); MON.mon_preis(st, w.length, heute); monZweitZeit = 0; };
+  // Antwort (Unixzeit, EUR/MWh) in Viertelstunden ab 0 Uhr heute, ct/kWh. Stundenwerte gelten für alle vier Viertel. Lücke am Ende: morgen fehlt noch
+  function preisWerte(d, jetzt = new Date()){
+    const t0 = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate()) / 1000, t1 = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() + 1) / 1000;
+    const u = d?.unix_seconds, p = d?.price, w = [];
+    if (!Array.isArray(u) || !Array.isArray(p) || u.length !== p.length || !u.length || d.unit !== 'EUR / MWh' || !/CC BY 4\.0/.test(d.license_info || '')) return null;
+    const schritt = u.length > 1 ? Math.min(3600, Math.max(900, u[1] - u[0])) : 3600;
+    for (let t = t0, i = 0; w.length < 200; t += 900) {
+      while (i + 1 < u.length && u[i + 1] <= t) i++;
+      if (u[i] > t || t >= u[i] + schritt || !Number.isFinite(p[i])) break;
+      w.push(p[i] / 10);
+    }
+    const heute = Math.round((t1 - t0) / 900);
+    return w.length >= heute ? { werte: w, heute } : null;
+  }
+  async function holePreis(){
+    const offen = MON && (MON.mon_seite() === PREIS_SEITE || (vollPlatz && MON.mon_seite2() === PREIS_SEITE));
+    if (!offen || preisLaeuft) return;
+    if (demo) { if (preis?.zone !== 'demo') { preis = { zone: 'demo' }; preisZeige(2, Array.from({ length: 192 }, (_, i) => 9 + 5 * Math.sin((i - 40) / 96 * 4 * Math.PI) + (i > 96 ? -3 : 0) + (i % 4) * .15)); } return; }
+    const j = new Date(), tag = tagNr(j), zone = PREIS_ZONE[MON.mon_e(5)];
+    if (!zone) { if (preis?.zone !== '-') { preis = { zone: '-' }; preisZeige(4); } return; }
+    const passt = preis && preis.zone === zone && preis.tag === tag;
+    if (passt && (preis.werte.length > preis.heute || j.getHours() < 13 || j - preis.zeit < 36e5)) return;
+    if (!passt && preis) { preis = null; preisVersuch = 0; }
+    if (j - preisVersuch < 6e4) return;                              // nach einem Fehler frühestens nach einer Minute wieder
+    preisLaeuft = true; preisVersuch = +j; if (!passt) preisZeige(1);
+    try {
+      const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const r = await http(`https://api.energy-charts.info/price?bzn=${zone}&start=${iso(j)}&end=${iso(new Date(j.getFullYear(), j.getMonth(), j.getDate() + 1))}`, {}, 15000);
+      const p = r.ok ? preisWerte(await r.json(), j) : null;
+      if (!p) throw new Error('keine Preise');
+      preis = { zone, tag, zeit: +j, ...p }; preisZeige(2, p.werte, p.heute);
+    } catch { if (passt) preis.zeit = +j; else preisZeige(3); }
+    finally { preisLaeuft = false; }
+  }
+  const PREIS_SEITE = 17;                                           // S_PREIS in seiten.h
   function monZeit(){
     const j = new Date(), a = lastOk ? Math.round((j - lastOk) / 1000) : -1, o = lastOk || j;
     MON.mon_zeit(j.getHours(), j.getMinutes(), j.getSeconds(), a, o.getHours(), o.getMinutes(), o.getSeconds());
@@ -3191,7 +3240,7 @@
     monZuletzt = ms;
     if (MON && !document.hidden && $('vLive').classList.contains('active')) {
       if (MON.mon_tabs() && Date.now() > monTabsBis) MON.mon_tabs_aus();
-      monZeit();
+      monZeit(); holePreis();
       const p = MON.mon_bild(Math.round(ms) >>> 0);
       const px = new Uint8ClampedArray(MON.memory.buffer, p, monPx * monPx * 4);
       monCtx.putImageData(new ImageData(px, monPx, monPx), 0, 0);
@@ -3415,6 +3464,7 @@
     if (!d) z.push(' Werte passen nicht zu einer Solarbank');
     else z.push(` Solar ${p.solarInputPower} W · Akku ${p.electricLevel} %, lädt ${p.outputPackPower} W, entlädt ${p.packInputPower} W`,
       ` Abgabe ${p.outputHomePower} W · aus dem Netz geladen ${p.gridInputPower} W · Netz ${d.netzEigen ?? '–'} W (+ Bezug) · Größe ${d.wh ?? '–'} Wh`);
+    z.push(' Grenzen (60000 bis 60003): ' + (r.g ? `laden bis ${r.g[0]} %, entladen bis ${r.g[1]} %, Reserve ${r.g[2]} % ${r.g[3] ? 'an' : 'aus'}` : 'keine Antwort') + `, Kennung 32775: ${r.k ?? '–'}`);
     for (const [k, ab] of [['a', 10000], ['b', 10208], ['m', 32768]]) {
       const l = r[k]; if (!l) { z.push(` -- ab ${ab} -- keine Antwort`); continue; }
       z.push(` -- ab ${ab} (${l.length} Register) --`);
