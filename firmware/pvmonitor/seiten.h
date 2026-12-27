@@ -702,7 +702,7 @@ struct Oberflaeche {
           anker = fabsf(cosf(wi)) <= 0.05f ? 1 : cosf(wi) > 0.05f ? 0 : 2;
         }
         char z[16]; fmtW(z, sizeof z, f.pv[i]);
-        if (!f.pvNr[i]) snprintf(b, sizeof b, "Shelly \xC2\xB7 %s", z);
+        if (!f.pvNr[i]) { const int k = i - (n - shAnz(g)); snprintf(b, sizeof b, "%s \xC2\xB7 %s", k >= 0 && istPlug(e->sh[k].name) ? "Plug" : "Shelly", z); }
         else snprintf(b, sizeof b, "PV%d \xC2\xB7 %s", f.pvNr[i], z);
         L.text(AX(x), AY(y), b, M171, C_MUTED2, anker);
       }

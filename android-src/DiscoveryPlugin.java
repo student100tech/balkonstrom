@@ -322,11 +322,19 @@ public class DiscoveryPlugin extends Plugin {
             }
             int unit = modbusUnit(ip);
             if (unit < 0) return null;
+            JSObject stecker = plugLesen(ip, unit, 1200, 2500);          // Anker Smart Plug: kann eine Solaranlage messen, wie ein Shelly
             JSObject o = new JSObject();
             o.put("ip", ip);
             o.put("sn", "");
             o.put("product", "");
             o.put("meter", false);
+            if (stecker != null && stecker.has("r") && "QNA".equals(stecker.optString("code"))) {
+                o.put("art", "shellypv");
+                o.put("modell", "Anker Smart Plug");
+                o.put("unit", unit);
+                o.put("roh", stecker.toString());
+                return o;
+            }
             o.put("modbus", true);
             o.put("unit", unit);
             return o;
@@ -616,6 +624,21 @@ public class DiscoveryPlugin extends Plugin {
             JSObject o = ip.isEmpty() ? null : ankerLesen(ip, 2500, 2500);
             if (o == null) call.reject("Port 502 antwortet nicht");
             else { o.put("da", ankerDa(o)); call.resolve(o); }
+        }).start();
+    }
+
+    /** Anker Smart Plug fuer die laufende Anzeige: nur Schaltzustand und Leistung (30029, 30030). */
+    @PluginMethod
+    public void plug(PluginCall call) {
+        final String ip = call.getString("ip", "");
+        new Thread(() -> {
+            try (Socket so = new Socket()) {
+                so.connect(new InetSocketAddress(ip, 502), 2000);
+                so.setSoTimeout(2500);
+                int[] r = frage4(so.getOutputStream(), new DataInputStream(so.getInputStream()), 1, 30029, 2);
+                if (r.length != 2) { call.reject("kein Smart Plug"); return; }
+                JSObject o = new JSObject(); o.put("r", liste(r)); call.resolve(o);
+            } catch (Exception e) { call.reject("Port 502 antwortet nicht"); }
         }).start();
     }
 

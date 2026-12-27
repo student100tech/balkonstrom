@@ -408,6 +408,23 @@ static const char *const SH_PFAD[SH_PFADE] = { "/rpc/Switch.GetStatus?id=0", "/r
 // Antworten. Die Zählerstände braucht nur die Richtung, sie werden einmal geholt und an jede Leistungsantwort angehängt.
 // Als Smart Meter gewählt, ist er keine Solarquelle, und umgekehrt.
 static const char *const SH_EM_ZAEHLER = "/rpc/EMData.GetStatus?id=0";
+// Anker Smart Plug Gen 2 (Matthias, 27.12.) als Solarquelle: kein Webserver, nur Modbus TCP, Funktion 4. Steht als fünfte Bauart hinter den
+// Shelly-Pfaden. 30029 an/aus, 30030 Leistung ÷10 W OHNE Vorzeichen: Beim Einspeisen meldet er den Betrag (NEP am Plug: 14,2 W, Zähler läuft mit).
+// Ob er an einem Wechselrichter hängt, entscheidet deshalb allein der Nutzer. Erkannt wird er an der Seriennummer (16 Zeichen, Stelle 4–6 = QNA).
+static const int SH_PLUG = SH_PFADE;
+static const uint16_t PLUG_WERTE = 30029, PLUG_ANZ = 2, PLUG_SN = 30005, PLUG_SN_ANZ = 8;
+static const char *const PLUG_NAME = "Anker Smart Plug";
+static bool istPlug(const char *name) { return name && strstr(name, PLUG_NAME); }
+static bool plugSn(const uint16_t *r) {
+  char sn[PLUG_SN_ANZ * 2 + 1]; int n = 0;
+  for (int i = 0; i < PLUG_SN_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? r[i] & 255 : r[i] >> 8; if (z > 32 && z < 127) sn[n++] = z; }
+  return n == 16 && !strncmp(sn + 3, "QNA", 3);
+}
+static bool plugWatt(const uint16_t *r, float &watt) {
+  if (r[0] > 1 || r[1] > 60000) return false;                      // 230 V × 16 A = 3680 W; 65535 = kein Wert
+  watt = r[1] / 10.0f; if (watt < 3) watt = 0;                      // Eigenverbrauch des Wechselrichters, wie beim Shelly
+  return true;
+}
 struct ShFund { char ip[16] = ""; char modell[32] = ""; char name[32] = ""; float w = 0; bool speist = false; };
 // Zahl hinter "schl": ab der Stelle s; NAN, wenn sie fehlt
 static float zahlNach(const char *s, const char *schl) {

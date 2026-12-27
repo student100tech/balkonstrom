@@ -788,10 +788,16 @@ static float zaehlerW = NAN; static uint32_t zaehlerZeit = 0;   // letzter Zähl
 static volatile bool zaehlerEigen = false;                        // Wert kommt vom Speicher selbst (Anker Solarbank)
 
 // ---------- Shelly als zweite Solarquelle (nur lesen) ----------
+static bool holePlug(const char *ip, float &w, int timeoutMs, bool pruefen) {   // Anker Smart Plug; pruefen: zuerst die Seriennummer (Suche)
+  WiFiClient c; IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
+  uint16_t sn[PLUG_SN_ANZ], r[PLUG_ANZ];
+  bool ok = (!pruefen || (modbusFrage(c, 1, 4, PLUG_SN, PLUG_SN_ANZ, sn, timeoutMs) == 1 && plugSn(sn))) && modbusFrage(c, 1, 4, PLUG_WERTE, PLUG_ANZ, r, timeoutMs) == 1 && plugWatt(r, w);
+  c.stop(); return ok;
+}
 static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs, String *zst = nullptr) {   // welche Bauart? -1 = keine Messung; zst = Zählerstände (3EM)
   for (int i = 0; i < SH_PFADE; i++) {
     String b; int code = holeAntwort(ip, SH_PFAD[i], timeoutMs, b);
-    if (code <= 0) return -1;
+    if (code <= 0) { speist = false; return !i && holePlug(ip, w, timeoutMs, true) ? SH_PLUG : -1; }   // kein Webserver: vielleicht ein Smart Plug
     if (code == 200 && i == SH_EM) {                       // ohne Zählerstände wäre die Richtung geraten: später noch einmal
       String z; if (holeAntwort(ip, SH_EM_ZAEHLER, timeoutMs, z) != 200) return -1;
       b += z; if (zst) *zst = z;
@@ -810,6 +816,7 @@ static void holeShelly(int nr, const char *ip) {
   wann[nr] = millis();
   float w = 0; bool speist; String b; bool ok;
   if (pfad[nr] < 0) ok = (pfad[nr] = shellyPfad(ip, w, speist, 1500, &zst[nr])) >= 0;
+  else if (pfad[nr] == SH_PLUG) ok = holePlug(ip, w, 1500, false);
   else { ok = holeAntwort(ip, SH_PFAD[pfad[nr]], 1500, b) == 200; if (ok && pfad[nr] == SH_EM) b += zst[nr]; ok = ok && leseShelly(b.c_str(), w, speist); }
   if (ok) { shellyW[nr] = w; shellyZeit[nr] = millis(); fehler[nr] = 0; }
   else if (++fehler[nr] % 10 == 0) pfad[nr] = -1;
@@ -900,6 +907,9 @@ static void sucheSpeicher() {
         snprintf(f.ip, sizeof f.ip, "%s", ip); sf[sanz++] = f;
         Serial.println("Suche: Shelly mit Messung gefunden");
       }
+    }
+    if (!was && code <= 0 && sanz < 12) {          // kein Webserver, aber vielleicht ein Anker Smart Plug
+      ShFund f; if (holePlug(ip, f.w, 2000, true)) { snprintf(f.ip, sizeof f.ip, "%s", ip); snprintf(f.modell, sizeof f.modell, "%s", PLUG_NAME); sf[sanz++] = f; Serial.println("Suche: Anker Smart Plug gefunden"); }
     }
     if (was != 1) return;
     antworten++;
