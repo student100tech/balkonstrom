@@ -685,7 +685,7 @@ struct Oberflaeche {
       ikone(L, IK_SOLAR, AX(160), AY(27), 1.25f * K, 1.6f * 1.25f * K, C_SOLAR);
       // Solarkreis antippen: Einzelwerte je Speicher und Eingang (Patrizia, Eugen 25.12.). Nicht im rechten Vollbild und nicht
       // bei der Dachanlage ohne Messung, dort gibt es keine
-      if (!fremd && !ohneEinst) knopf((int)AX(175) - 50, (int)AY(42) - 46, 100, 92, K_MODULE);
+      if (!fremd) knopf((int)AX(175) - 50, (int)AY(42) - 46, 100, 92, K_MODULE);
       // Beschriftung der Eingänge wie PV_POS / pvStellen() in der App
       for (int i = 0; n > 1 && i < n; i++) {
         float x, y; int anker;
@@ -2229,6 +2229,7 @@ struct Oberflaeche {
     for (int i = knAnz - 1; i >= 0; i--) {
       const Knopf &k = kn[i];
       if (x < k.x || y < k.y || x >= k.x + k.w || y >= k.y + k.h) continue;
+      if (ohneEinst && seite == S_MODULE && k.id != K_ZURUECK) return;   // zweite Vollbildhälfte: nur ansehen, nichts verstellen
       switch (k.id) {
         case K_TAB: if (k.arg == 3) wuensche |= W_UPD_PRUEFEN; gehe(k.arg == 3 ? S_EINST : (Seite)k.arg); break;
         case K_UPDATE: wuensche |= W_UPD_PRUEFEN; gehe(S_UPDATE); break;
@@ -2278,7 +2279,7 @@ struct Oberflaeche {
           if (seite == S_EINST) gehe(S_FLUSS);
           else if (seite == S_UPDATE) gehe(S_EINST);
           else if (seite == S_RESET) gehe(S_UPDATE);
-          else if (seite == S_MODULE) gehe(einrichtung ? S_ANLAGE : modVonFluss ? S_FLUSS : S_EINST);
+          else if (seite == S_MODULE) gehe(einrichtung ? S_ANLAGE : modVonFluss || ohneEinst ? S_FLUSS : S_EINST);
           else if (seite == S_SHELLY) gehe(S_SPEICHER);
           else if (seite == S_TASTATUR) gehe(S_NETZE);
           else if (seite == S_ZAHL) gehe(zahlFeld == 5 ? S_SPEICHER : zahlZurueck);

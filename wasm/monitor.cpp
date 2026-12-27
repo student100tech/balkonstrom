@@ -237,7 +237,8 @@ EXPORT int mon_tippe(int x, int y) {
 }
 // Zweite Hälfte des Vollbilds (Eugen 21.12.): ein zweiter Monitor mit Fluss, Zustand oder Verlauf, eigene Reiter.
 // Einstellungen und Einrichtung bleiben links: rechts hat die Reiterleiste nur Fluss, Zustand, Verlauf.
-static bool seite2Erlaubt(Seite s) { return s == S_FLUSS || s == S_ZUSTAND || s == S_VERLAUF; }
+// Tipp auf den Solarkreis zeigt auch hier die Eingänge (Patrizia, 27.12.), aber nur zum Ansehen: Dort wirkt nur „Zurück“.
+static bool seite2Erlaubt(Seite s) { return s == S_FLUSS || s == S_ZUSTAND || s == S_VERLAUF || s == S_MODULE; }
 EXPORT uint32_t *mon_bild2(uint32_t ms) {
   if (!seite2Erlaubt(o2.seite)) o2.gehe(S_ZUSTAND);
   demoMs = ms;
