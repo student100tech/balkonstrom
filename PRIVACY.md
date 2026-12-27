@@ -56,9 +56,9 @@ to determine the update and its size. We receive none of this. Google's privacy
 policy: <https://policies.google.com/privacy>
 
 If you wish, the app shows the **electricity exchange price** (version 3.26 and
-later). Only when you open the price page by tapping the grid circle does the
-app fetch the prices from Energy-Charts (`api.energy-charts.info`, Fraunhofer
-ISE). It sends only the date and the price zone of your country and, for
+later). Only if you switch it on by tapping the grid circle does the app fetch
+the prices from Energy-Charts (`api.energy-charts.info`, Fraunhofer ISE) once a
+day; another tap switches it off again. It sends only the date and the price zone of your country and, for
 technical reasons, your IP address, but no values from your system. Privacy
 information: <https://energy-charts.info/data-protection.html>
 

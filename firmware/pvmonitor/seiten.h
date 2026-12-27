@@ -175,11 +175,9 @@ struct Einst {
   int lage = 0;                          // 0 = 3D-Ständer (Board 90° gedreht), 1 = Halterung (Board gerade)
 };
 
-// Börsenpreise je Viertelstunde ab 0 Uhr heute, in ct/kWh
-struct Preis { enum { NICHTS, LAEDT, DA, FEHLT, KEIN_LAND }; int status = NICHTS, anz = 0, heute = 96; float ct[200] = {}; };
-
 struct Lage {
-  Preis preis; bool preisGeht = false;   // nur wer Preise holen kann (App), macht den Netzkreis antippbar
+  // Börsenpreis in ct/kWh über dem Netzkreis, ein Tipp auf den Kreis schaltet ihn um (Matthias/Eugen 27.12.). Nur diese eine Zahl, keine eigene Seite.
+  bool preisGeht = false, preisAn = false; float preis = NAN;   // preisGeht: nur wer ihn holen kann (App); NAN = noch keiner da
   Werte w;
   Werte einzel[SP_MAX];                  // bei mehreren: jeder Speicher für sich (Zustand), .da = antwortet gerade
   int spDa = 1;                          // so viele der gewählten Speicher antworten gerade
@@ -254,7 +252,7 @@ static const int SPRACH_REIHE[] = {0, 2, 4, 3, 1};   // Deutsch, English, Españ
 
 struct Knopf { int16_t x, y, w, h; uint8_t id; int16_t arg; };
 
-enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET, S_DANKE, S_START, S_ANLAGE, S_NEU, S_MODULE, S_SHELLY, S_PREIS };
+enum Seite { S_FLUSS, S_ZUSTAND, S_VERLAUF, S_EINST, S_NETZE, S_TASTATUR, S_SPEICHER, S_ZAHL, S_MELDUNG, S_UPDATE, S_RESET, S_DANKE, S_START, S_ANLAGE, S_NEU, S_MODULE, S_SHELLY };
 
 // Wünsche an die Hardware
 enum { W_SCAN = 1, W_VERBINDEN = 2, W_SUCHE = 4, W_SICHERN = 8, W_GERAET = 16, W_HELL = 32, W_ZONE = 64,
@@ -747,6 +745,10 @@ struct Oberflaeche {
       float w = Leinwand::breite(t, R165);
       L.text(klemm(AX(cx), 6 + w / 2, 474 - w / 2), AY(102), t, R165, cx < 175 ? C_GRID : C_TEXT, 1);
     };
+    if (g.preisGeht && g.preisAn) {                              // aktueller Börsenpreis über der Überschrift
+      char ct[24], z[16]; if (isnan(g.preis)) snprintf(ct, sizeof ct, "– ct"); else { fmtKomma(z, sizeof z, g.preis, 1); snprintf(ct, sizeof ct, "%s ct", z); }
+      L.text(AX(46), AY(102) - 23, ct, S160, C_TEXT, 1, true);
+    }
     knotenText(46, T(zl ? (einsp > 2 ? T_EINSPEISUNG : bezug > 2 ? T_NETZBEZUG : T_NETZ) : netzAkku > 2 ? T_NETZ_AKKU : T_NETZ));
     fmtW(b, sizeof b, netzW);
     wertFest(L, AX(46), AY(192), b, S261, netzW > 2 ? C_GRID : C_MUTED, true);   // so groß wie Solar/Akku (13.12.)
@@ -1692,74 +1694,6 @@ struct Oberflaeche {
       }
     }
   }
-  // Börsenpreis (Matthias/Eugen 27.12.): erscheint nur nach einem Tipp auf den Netzkreis, erst dann wird er geholt. Viertelstunden von
-  // heute und, ab etwa 13 Uhr, morgen. Grün = unter dem Schnitt des Tages, orange = darüber. Quelle muss genannt werden (CC BY 4.0).
-  static void fmtCt(char *b, int n, float ct, int stellen = 1) { char z[16]; fmtKomma(z, sizeof z, ct, stellen); snprintf(b, n, "%s ct", z); }
-  void preisSeite(Leinwand &L, const Lage &g) {
-    titel(L, T(T_STROMPREIS), nullptr, true);
-    const Preis &p = g.preis;
-    if (p.status != Preis::DA || p.anz < 1) {
-      umbruch(L, 34, 236, 412, T(p.status == Preis::FEHLT ? T_PREIS_FEHLER : p.status == Preis::KEIN_LAND ? T_PREIS_LAND : T_PREIS_LAEDT), R150, C_MUTED);
-      return;
-    }
-    const int tag = p.heute > 0 && p.heute < p.anz ? p.heute : p.anz;
-    int jetzt = g.uhr ? g.hh * 4 + g.mm / 15 : 0; if (tag != 96 && g.hh >= 3) jetzt += tag - 96;   // Tage der Zeitumstellung: 92 oder 100
-    if (jetzt >= tag) jetzt = tag - 1; if (jetzt < 0) jetzt = 0;
-    float sH = 0, sM = 0, lo = p.ct[0], hi = lo;
-    for (int i = 0; i < p.anz; i++) { (i < tag ? sH : sM) += p.ct[i]; lo = fminf(lo, p.ct[i]); hi = fmaxf(hi, p.ct[i]); }
-    sH /= tag; if (p.anz > tag) sM /= p.anz - tag;
-    auto uhr = [&](int i) { const int m = i >= tag; int s = m ? i - tag : i; if (!m && tag != 96 && s >= 12) s -= tag - 96; return s; };   // Viertelstunde des Tages
-    auto farbe = [&](int i) { return p.ct[i] <= (i < tag ? sH : sM) ? C_BAT : C_SOLAR; };
-    char b[48], c[24];
-    // links: jetzt
-    fmtKomma(b, sizeof b, p.ct[jetzt], 1);
-    float x = 24 + L.text(24, 108, b, S261, farbe(jetzt), 0, true) + 6;
-    L.text(x, 108, "ct/kWh", R150, C_MUTED2);
-    { const int s = uhr(jetzt), n = s + 1; snprintf(b, sizeof b, "%02d:%02d–%02d:%02d", s / 4 % 24, s % 4 * 15, n / 4 % 24, n % 4 * 15); L.text(24, 132, b, R140, C_MUTED); }
-    // rechts: Schnitt heute und die günstigste volle Stunde, die noch kommt
-    fmtCt(c, sizeof c, sH); snprintf(b, sizeof b, "%s %s", T(T_PREIS_SCHNITT), c); L.text(456, 98, b, R140, C_MUTED2, 2);
-    int best = -1; float bs = 0;
-    for (int i = jetzt; i + 4 <= p.anz; i++) { if (uhr(i) % 4) continue; const float m = (p.ct[i] + p.ct[i + 1] + p.ct[i + 2] + p.ct[i + 3]) / 4; if (best < 0 || m < bs - 0.005f) { best = i; bs = m; } }
-    if (best >= 0) {
-      L.text(456, 118, T(T_PREIS_TIEF), R140, C_MUTED, 2);
-      const int h = uhr(best) / 4; fmtCt(c, sizeof c, bs);
-      snprintf(b, sizeof b, "%s %02d–%02d · %s", T(best >= tag ? T_MORGEN : T_HEUTE), h, h + 1, c); L.text(456, 138, b, S150, C_BAT, 2);
-    }
-    // Diagramm
-    static const float SCHRITT[] = {0.5f, 1, 2, 2.5f, 5, 10, 20, 25, 50, 100, 200};
-    float sch = 200; if (lo > 0) lo = 0; if (hi < 1) hi = 1;
-    for (float s : SCHRITT) if ((ceilf(hi / s) - floorf(lo / s)) <= 5) { sch = s; break; }
-    const float o = ceilf(hi / sch) * sch, u = floorf(lo / sch) * sch, X0 = 44, X1 = 460, Y0 = 182, Y1 = 394;
-    auto sx = [&](float i) { return X0 + (X1 - X0) * i / p.anz; };
-    auto sy = [&](float v) { return Y1 - (Y1 - Y0) * (v - u) / (o - u); };
-    for (float v = u; v <= o + sch / 2; v += sch) {
-      L.flaeche((int)X0, (int)sy(v), (int)(X1 - X0), 1, fabsf(v) < sch / 4 ? C_LINE : C_LINE2);
-      fmtKomma(b, sizeof b, v, sch < 1 || sch == 2.5f ? 1 : 0); L.text(38, sy(v) + 5, b, R125, C_MUTED, 2);
-    }
-    L.text(38, Y0 - 12, "[ct]", R125, C_MUTED, 2);
-    const float y0 = sy(0);
-    for (int i = 0; i < p.anz; i++) {
-      const float yv = sy(p.ct[i]); const uint16_t f = farbe(i); const bool vorbei = i < jetzt;
-      const int xa = (int)sx(i), xb = (int)sx(i + 1);
-      const float ob = fminf(yv, y0), un = fmaxf(yv, y0);
-      if (xb > xa) {
-        if (un - ob >= 1) L.flaeche(xa, (int)ob, xb - xa, (int)(un - ob), mische(f, C_BG, vorbei ? 28 : 72));
-        L.flaeche(xa, (int)yv - 1, xb - xa, 2, vorbei ? mische(f, C_BG, 110) : f);
-      }
-    }
-    if (p.anz > tag) {
-      L.flaeche((int)sx(tag), (int)Y0 - 18, 1, (int)(Y1 - Y0) + 18, C_LINE);
-      L.text(sx(tag / 2.0f), Y0 - 12, T(T_HEUTE), R130, C_MUTED, 1); L.text(sx((tag + p.anz) / 2.0f), Y0 - 12, T(T_MORGEN), R130, C_MUTED, 1);
-    }
-    { const float xj = sx(jetzt + 0.5f); for (float yy = Y0; yy < Y1; yy += 7) L.flaeche((int)xj, (int)yy, 1, 3, C_MUTED2); L.scheibe(xj, sy(p.ct[jetzt]), 4.5f, C_TEXT); L.scheibe(xj, sy(p.ct[jetzt]), 3, farbe(jetzt)); }
-    for (int d = 0; d < (p.anz > tag ? 2 : 1); d++) {
-      const int ab = d ? tag : 0, bis = d ? p.anz : tag;
-      static const char *STD[] = {"00", "06", "12", "18", "24"};
-      for (int i = 0; i < 5; i++) { if (i == 4 && !d && p.anz > tag) continue; L.text(sx(ab + (bis - ab) * i / 4.0f), 412, STD[i], R125, C_MUTED, i == 4 ? 2 : i || d ? 1 : 0); }
-    }
-    L.text(24, 444, T(T_PREIS_INFO), R140, C_MUTED2);
-    L.text(24, 464, "Energy-Charts.info · Bundesnetzagentur | SMARD.de · CC BY 4.0", R120, C_MUTED);
-  }
   void anlage(Leinwand &L, const Lage &g) {
     char s1[32]; snprintf(s1, sizeof s1, T(T_SCHRITT), 5);
     titel(L, T(T_ANLAGE_T), s1, false);
@@ -2270,7 +2204,6 @@ struct Oberflaeche {
       case S_SPEICHER: speicher(L, g); break;
       case S_ZAHL: zahl(L, g); break;
       case S_MODULE: moduleSeite(L, g); break;
-      case S_PREIS: preisSeite(L, g); break;
       case S_SHELLY: shellySeite(L, g); break;
       case S_MELDUNG: meldungSeite(L, g); break;
       case S_UPDATE: update(L, g); break;
@@ -2315,7 +2248,7 @@ struct Oberflaeche {
         case K_SPAETER: if (seite == S_START) { netzSeite = 0; gehe(S_NETZE); break; } einrichtung = false; gehe(S_FLUSS); break;
         case K_DANKE_ZU: gehe(S_FLUSS); break;
         case K_MODULE: modVonFluss = seite == S_FLUSS; gehe(S_MODULE); break;
-        case K_PREIS: wuensche |= W_PREIS; gehe(S_PREIS); break;
+        case K_PREIS: wuensche |= W_PREIS; neu = true; break;
         case K_SH_SEITE: shBlatt = 0; gehe(S_SHELLY); break;
         case K_SH_BL: shBlatt++; neu = true; break;
         case K_SH_WEITER: gehe(einrichtung ? S_ANLAGE : S_FLUSS); break;
@@ -2352,7 +2285,7 @@ struct Oberflaeche {
         case K_VERBINDEN: bestaetige(); neu = true; break;
         case K_NOCHMAL: eingabe[0] = 0; snprintf(eingabe, sizeof eingabe, "%s", e->pass); tastZweck = 0; gehe(S_TASTATUR); break;
         case K_ZURUECK:
-          if (seite == S_EINST || seite == S_PREIS) gehe(S_FLUSS);
+          if (seite == S_EINST) gehe(S_FLUSS);
           else if (seite == S_UPDATE) gehe(S_EINST);
           else if (seite == S_RESET) gehe(S_UPDATE);
           else if (seite == S_MODULE) gehe(einrichtung ? S_ANLAGE : modVonFluss || ohneEinst ? S_FLUSS : S_EINST);

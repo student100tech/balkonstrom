@@ -109,7 +109,7 @@ static const Lage &sicht(const Oberflaeche &ob) {
 }
 
 EXPORT void mon_start() {
-  tannePuffer = tanneBuf; g.preisGeht = true;
+  tannePuffer = tanneBuf;
   L.init(bild, 0, 0, 480, 480);
   o.e = &e; o.einrichtung = false; o.seite = S_FLUSS;
   L2.init(bild2, 0, 0, 480, 480); o2.e = &e; o2.einrichtung = false; o2.seite = S_ZUSTAND; o2.ohneEinst = true;
@@ -219,9 +219,11 @@ EXPORT void mon_einzel(int i, int n) {           // Bericht eines einzelnen Spei
 }
 EXPORT void mon_einzelwh(int i, int wh) { if (i >= 0 && i < SP_MAX && wh > 0) g.einzel[i].wh = wh; basisNeu = true; }   // Anker: Größe steht nicht im Bericht
 EXPORT void mon_da(int n) { g.spDa = n; basisNeu = true; }                // so viele Speicher antworten gerade
-// Börsenpreise: status wie Preis::…, die Werte stehen als float[200] ab mon_preise(), anz Viertelstunden, heute davon am heutigen Tag
-EXPORT float *mon_preise() { return g.preis.ct; }
-EXPORT void mon_preis(int status, int anz, int heute) { g.preis.status = status; g.preis.anz = anz > 200 ? 200 : anz < 0 ? 0 : anz; g.preis.heute = heute; basisNeu = true; }
+// Börsenpreis über dem Netzkreis: geht = in diesem Land verfügbar, an = eingeschaltet, ct = aktueller Preis oder NAN
+EXPORT void mon_preis(int geht, int an, float ct) {
+  if (g.preisGeht == (geht != 0) && g.preisAn == (an != 0) && (g.preis == ct || (isnan(g.preis) && isnan(ct)))) return;
+  g.preisGeht = geht; g.preisAn = an; g.preis = ct; basisNeu = true;
+}
 EXPORT int mon_seite() { return o.seite; }
 EXPORT void mon_gehe(int s) { o.gehe((Seite)s); basisNeu = true; }
 EXPORT int mon_tabs() { return o.tabs; }
@@ -241,7 +243,7 @@ EXPORT int mon_tippe(int x, int y) {
 // Zweite Hälfte des Vollbilds (Eugen 21.12.): ein zweiter Monitor mit Fluss, Zustand oder Verlauf, eigene Reiter.
 // Einstellungen und Einrichtung bleiben links: rechts hat die Reiterleiste nur Fluss, Zustand, Verlauf.
 // Tipp auf den Solarkreis zeigt auch hier die Eingänge (Patrizia, 27.12.), aber nur zum Ansehen: Dort wirkt nur „Zurück“.
-static bool seite2Erlaubt(Seite s) { return s == S_FLUSS || s == S_ZUSTAND || s == S_VERLAUF || s == S_MODULE || s == S_PREIS; }
+static bool seite2Erlaubt(Seite s) { return s == S_FLUSS || s == S_ZUSTAND || s == S_VERLAUF || s == S_MODULE; }
 EXPORT uint32_t *mon_bild2(uint32_t ms) {
   if (!seite2Erlaubt(o2.seite)) o2.gehe(S_ZUSTAND);
   demoMs = ms;
@@ -259,7 +261,7 @@ EXPORT int mon_tippe2(int x, int y) {          // wie links: ins Leere blendet d
   const Seite vorher = o2.seite;
   bool direkt = !(o2.hauptseite() && !o2.tabs) || o2.treffer(x, y) >= 0;
   if (!direkt) { o2.tabs = true; return 0; }
-  o2.wuensche = 0; o2.tippe(x, y, g.demo ? sicht(o2) : g); const int w = (int)o2.wuensche & W_PREIS; o2.wuensche = 0;   // rechts nur Preise holen, sonst nichts
+  o2.wuensche = 0; o2.tippe(x, y, g.demo ? sicht(o2) : g); const int w = (int)o2.wuensche & W_PREIS; o2.wuensche = 0;   // rechts nur den Preis umschalten, sonst nichts
   if (!seite2Erlaubt(o2.seite)) o2.gehe(vorher);
   return w;
 }

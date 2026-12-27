@@ -60,4 +60,8 @@ SOFTWARE.
    in der Firmware und der App-Vorschau für die beiden kleinsten Textgrößen
    (als Bitmap-Schrift). SIL Open Font License 1.1 – https://openfontlicense.org
 
+5) Börsenstrompreise – Bundesnetzagentur | SMARD.de über Energy-Charts.info
+   (Fraunhofer ISE), CC BY 4.0 – https://creativecommons.org/licenses/by/4.0/
+   Umgerechnet von EUR/MWh in ct/kWh.
+
 Alle übrigen Symbole und Grafiken sind eigene Zeichnungen des PV-Monitor-Projekts.
