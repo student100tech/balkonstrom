@@ -24,7 +24,7 @@ enum Txt {
   T_ANLAGE_T, T_ANLAGE_INFO, T_FERTIG, T_GLEICH_WEITER, T_NEU_SEIT, T_UND_WEITERE, T_WAS_NEU, T_ZAEHLER_WAHL, T_ZAEHLER_FEHLT,
   T_SPEICHER_FEHLT, T_N_SPEICHER, T_N_VON_M, T_WAHL_ALLE, T_GESAMT, T_N_MODULE, T_MODUL_N, T_LADESTAND, T_LEISTUNG, T_KEINE_STOERUNG, T_LADEBEREICH, T_LAEDT_W, T_ENTLAEDT_W, T_RUHT, T_ZULETZT_VOLL, T_VOR_TAGEN, T_KAPAZITAET_AKKU, T_AKKU_VOLL, T_HINWEIS,
   T_KEIN_PV, T_SOLAR_WEG, T_SH_T, T_SH_N, T_SH_FRAGE, T_SH_ANT, T_SPEIST, T_SH_OHNE, T_SH_ZEILE, T_SH_GEWAEHLT, T_ZELLE_V, T_KALIB_BALD, T_AKKU_GES, T_NUTZBAR,
-  T_OHNE_WEITER, T_OHNE_SP, T_QUELLEN, T_ANLAGE_OHNE, T_EIGEN_ANTEIL,
+  T_OHNE_WEITER, T_OHNE_SP, T_QUELLEN, T_ANLAGE_OHNE, T_EIGEN_ANTEIL, T_SELBST,
   T_ANZ
 };
 
@@ -59,15 +59,15 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Bild um 90° drehen (Ständer / Halterung)", "Sprache und Land",
     "Das Land bestimmt die PLZ – daraus folgen Sonnenauf- und -untergang.", "Meine Anlage",
     "Leistung der Module je Eingang und Akku-Größe – für eine genaue Anzeige.", "Fertig",
-    "Gefunden – es geht gleich weiter …", "Neu seit %s", "… und %d weitere", "Was ist neu? (%d Updates)",
+    "Stimmt alles? Dann weiter.", "Neu seit %s", "… und %d weitere", "Was ist neu? (%d Updates)",
     "Mehrere Smart Meter: den am Netzanschluss antippen", "Smart Meter nicht gefunden", "Speicher nicht gefunden",
     "%d Speicher", "%d von %d", "Alles antippen, was zu deiner Anlage gehört", "Gesamt", "%d Akkus", "Akku %d von %d", "Ladestand", "Leistung", "keine Störung", "Ladebereich", "lädt %s", "entlädt %s", "ruht", "Zuletzt voll", "vor %d Tagen", "Kapazität", "Akku voll", "Hinweis",
     "Kein Solareingang", "Wird nicht angezeigt",
-    "Weitere Solarquelle?", "%d Geräte mit Messung", "Hängt an einem davon eine Solaranlage?", "Dann antippen. Sonst einfach weiter.", "speist ein", "Weiter ohne", "Weitere Solarquellen", "%d gewählt",
+    "Weitere Solarquelle?", "%d Geräte mit Messung", "Hängt an einem davon eine Solaranlage?", "Dann antippen. Nicht, wenn dein Speicher selbst daran hängt.", "speist ein", "Weiter ohne", "Weitere Solarquellen", "%d gewählt",
     "Zelle %s V", "Nach 30 Tagen lädt Zendure selbst voll",
     "Akku gesamt [Wh]", "Nutzbar",
     "Weiter ohne Speicher", "Ohne Speicher", "Solarquellen", "Leistung der Module je Solarquelle. Ein Speicher, den der PV-Monitor nicht kennt, verfälscht den Hausverbrauch.",
-    "Eigenverbrauch"
+    "Eigenverbrauch", "Hängt der Speicher daran?"
   },
   { // Русский
     "Солнце", "Сеть", "Сеть → АКБ", "В дом", "Аккумулятор", "АКБ в покое", "АКБ заряжается", "АКБ разряжается",
@@ -97,15 +97,15 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Повернуть на 90° (подставка / держатель)", "Язык и страна",
     "Страна задаёт индекс – по нему считаются восход и закат.", "Моя установка",
     "Мощность панелей на каждый вход и ёмкость АКБ – для точной индикации.", "Готово",
-    "Найдено – сейчас продолжим …", "Новое после %s", "… и ещё %d", "Что нового? (обновлений: %d)",
+    "Всё верно? Тогда дальше.", "Новое после %s", "… и ещё %d", "Что нового? (обновлений: %d)",
     "Несколько счётчиков: нажмите тот, что на вводе", "Умный счётчик не найден", "Накопитель не найден",
     "%d накопителя", "%d из %d", "Отметьте всё, что относится к вашей системе", "Всего", "АКБ: %d", "АКБ %d из %d", "Заряд", "Мощность", "неисправностей нет", "Диапазон", "заряд %s", "разряд %s", "в покое", "Полный заряд", "%d дн. назад", "Ёмкость", "АКБ заряжен", "Инфо",
     "Нет входа для панелей", "Не показывается",
-    "Ещё источник солнца?", "Устройств с измерением: %d", "К одному из них подключены панели?", "Нажмите на него. Если нет – просто дальше.", "отдаёт энергию", "Дальше без них", "Другие источники", "выбрано: %d",
+    "Ещё источник солнца?", "Устройств с измерением: %d", "К одному из них подключены панели?", "Нажмите. Но не если к нему подключён накопитель.", "отдаёт энергию", "Дальше без них", "Другие источники", "выбрано: %d",
     "Ячейка %s В", "Через 30 дней Zendure сам зарядит полностью",
     "АКБ всего [Вт·ч]", "Доступно",
     "Дальше без накопителя", "Без накопителя", "Источники солнца", "Мощность панелей каждого источника. Неизвестный монитору накопитель искажает расход дома.",
-    "Самопотребление"
+    "Самопотребление", "Подключён накопитель?"
   },
   { // English
     "Solar", "Grid", "Grid → battery", "To home", "Battery", "Battery idle", "Battery charging",
@@ -134,15 +134,15 @@ static const char *const TEXTE[5][T_ANZ] = {
        "Enjoying your PV-Monitor?", "Scan with your phone camera –",
     "support it voluntarily via Ko-fi.", "Close", "Rotate 90° (stand / holder)", "Language and country",
     "The country sets the postcode – used for sunrise and sunset.", "My system",
-    "Panel power per input and battery size – for an accurate display.", "Done", "Found – continuing in a moment …",
+    "Panel power per input and battery size – for an accurate display.", "Done", "All correct? Then continue.",
     "New since %s", "… and %d more", "What's new? (%d updates)", "Several smart meters: tap the one at the grid connection", "Smart meter not found", "Storage not found",
     "%d batteries", "%d of %d", "Tap everything that belongs to your system", "Total", "%d packs", "Pack %d of %d", "Charge level", "Power", "no fault", "Charge range", "charging %s", "discharging %s", "idle", "Last full", "%d days ago", "Capacity", "Battery full", "Note",
     "No solar input", "Not shown",
-    "Other solar source?", "%d devices with metering", "Is a solar system connected to one of them?", "Tap it. If not, just continue.", "feeding in", "Continue without", "Other solar sources", "%d selected",
+    "Other solar source?", "%d devices with metering", "Is a solar system connected to one of them?", "Tap it, but not if your battery itself is connected to it.", "feeding in", "Continue without", "Other solar sources", "%d selected",
     "Cell %s V", "After 30 days Zendure charges to full itself",
     "Total battery [Wh]", "Usable",
     "Continue without battery", "No battery", "Solar sources", "Panel power of each solar source. A battery the PV-Monitor does not support distorts the house consumption.",
-    "Self-use"
+    "Self-use", "Battery connected here?"
   },
   { // Français
     "Solaire", "Réseau", "Réseau → batterie", "Vers la maison", "Batterie", "Batterie au repos",
@@ -176,15 +176,15 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Pivoter de 90° (support / fixation)", "Langue et pays",
     "Le pays détermine le format du code postal et les heures du soleil.", "Mon installation",
     "Puissance PV par entrée et capacité batterie : affichage précis.", "Terminé",
-    "Trouvé – on continue dans un instant …", "Nouveau depuis %s", "… et %d de plus",
+    "Tout est correct ? Continuez.", "Nouveau depuis %s", "… et %d de plus",
     "Quoi de neuf ? (%d mises à jour)", "Plusieurs compteurs : touchez celui du raccordement", "Compteur non trouvé", "Batterie non trouvée",
     "%d batteries", "%d sur %d", "Touchez tout ce qui fait partie de l’installation", "Total", "%d packs", "Pack %d sur %d", "Charge", "Puissance", "aucun défaut", "Plage de charge", "charge %s", "décharge %s", "au repos", "Pleine charge", "il y a %d j", "Capacité", "Batterie pleine", "Info",
     "Pas d'entrée solaire", "Non affiché",
-    "Autre source solaire ?", "%d appareils avec mesure", "Une installation solaire est-elle raccordée ?", "Touchez le bon appareil. Sinon, continuez.", "injecte", "Continuer sans", "Autres sources solaires", "%d choisi(s)",
+    "Autre source solaire ?", "%d appareils avec mesure", "Une installation solaire est-elle raccordée ?", "Touchez-le, sauf si la batterie elle-même y est branchée.", "injecte", "Continuer sans", "Autres sources solaires", "%d choisi(s)",
     "Cellule %s V", "Après 30 jours, Zendure charge à fond seul",
     "Batterie totale [Wh]", "Utilisable",
     "Continuer sans batterie", "Sans batterie", "Sources solaires", "Puissance PV de chaque source. Une batterie non reconnue fausse la consommation de la maison.",
-    "Autoconso."
+    "Autoconso.", "Batterie branchée ici ?"
   },
   { // Español (13.12.)
     "Solar", "Red", "Red → batería", "A la casa", "Batería", "Batería en reposo", "Batería cargando",
@@ -216,15 +216,15 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Girar 90° (soporte / base)", "Idioma y país",
     "El país define el código postal, usado para la salida y puesta del sol.", "Mi instalación",
     "Potencia por entrada y capacidad de la batería, para una vista exacta.", "Listo",
-    "Encontrado – seguimos en un momento …", "Novedades desde %s", "… y %d más", "¿Qué hay de nuevo? (%d act.)",
+    "¿Todo correcto? Continúa.", "Novedades desde %s", "… y %d más", "¿Qué hay de nuevo? (%d act.)",
     "Varios Smart Meter: toca el de la conexión a la red", "Smart Meter no encontrado", "Batería no encontrada",
     "%d baterías", "%d de %d", "Toca todo lo que pertenece a tu instalación", "Total", "%d packs", "Pack %d de %d", "Carga", "Potencia", "sin fallos", "Rango de carga", "carga %s", "descarga %s", "en reposo", "Carga completa", "hace %d días", "Capacidad", "Batería llena", "Aviso",
     "Sin entrada solar", "No se muestra",
-    "¿Otra fuente solar?", "%d aparatos con medición", "¿Hay placas solares en alguno de ellos?", "Tócalo. Si no, continúa.", "vierte", "Continuar sin ellos", "Otras fuentes solares", "%d elegido(s)",
+    "¿Otra fuente solar?", "%d aparatos con medición", "¿Hay placas solares en alguno de ellos?", "Tócalo, pero no si la propia batería está conectada a él.", "vierte", "Continuar sin ellos", "Otras fuentes solares", "%d elegido(s)",
     "Celda %s V", "Tras 30 días Zendure carga al máximo solo",
     "Batería total [Wh]", "Disponible",
     "Seguir sin batería", "Sin batería", "Fuentes solares", "Potencia de paneles de cada fuente. Una batería no compatible altera el consumo de la casa.",
-    "Autoconsumo"
+    "Autoconsumo", "¿Batería conectada aquí?"
   }
 };
 

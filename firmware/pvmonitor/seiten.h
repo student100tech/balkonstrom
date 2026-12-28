@@ -2055,7 +2055,8 @@ struct Oberflaeche {
       if (rechts) L.text(444, yt, rechts, R140, C_MUTED2, 2);
       zeile++;
     };
-    bool spWahl = g.fundAnz > 1 && !g.sucheLaeuft; int spGew = 0;   // mehrere Speicher: alle antippen, die zur Anlage gehören
+    // Mehrere Speicher: alle antippen, die zur Anlage gehören. Beim Einrichten auch bei einem: auswählen und bestätigen, nichts geht von selbst weiter (Eugen 28.12.)
+    bool spWahl = (g.fundAnz > 1 || (einrichtung && g.fundAnz == 1)) && !g.sucheLaeuft; int spGew = 0;
     for (int i = 0; i < g.fundAnz && i < SP_MAX; i++) {
       const Fund &fd = g.funde[i];
       char name[40]; produktName(fd.produkt, name, sizeof name);
@@ -2089,10 +2090,8 @@ struct Oberflaeche {
       if (88 + zeile * schritt <= 286) { suchAnim = true; suchPunkte(L, 0); }        // Ring unter der Liste
     } else {
       if (!fertig && g.fundAnz == 0) L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
-      // Beim Einrichten mit genau einem Speicher geht es gleich weiter, sonst Suchzahlen
-      if (spWahl) { L.text(240, 88 + zeile * schritt < 340 ? 352 : 361, T(T_WAHL_ALLE), R140, spGew ? C_MUTED : C_SOLAR, 1); }
+      if (spWahl) { const bool zFehlt = wahl && !gewaehlt; L.text(240, 88 + zeile * schritt < 340 ? 352 : 361, T(zFehlt && spGew ? T_ZAEHLER_WAHL : g.fundAnz == 1 && spGew ? T_GLEICH_WEITER : T_WAHL_ALLE), R140, spGew && !zFehlt ? C_MUTED : C_SOLAR, 1); }
       else if (wahl || (zn == 1 && !gewaehlt)) { if (88 + zeile * schritt < 340) L.text(240, 352, T(T_ZAEHLER_WAHL), R140, gewaehlt ? C_MUTED : C_SOLAR, 1); }
-      else if (einrichtung && g.fundAnz == 1) L.text(240, 352, T(T_GLEICH_WEITER), R150, C_BAT, 1);
       else if (g.sucheMdns >= 0) {
         char z[64]; snprintf(z, sizeof z, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort);
         L.text(240, 352, z, R125, C_DIM, 1);
@@ -2100,7 +2099,7 @@ struct Oberflaeche {
     }
     // Nur Smart Meter und Solarquelle da: Es geht auch ohne Speicher (Eugen 28.12.)
     if (fertig && e->zaehler[0] && !e->ohneSp() && shDa(g) && (g.fundAnz == 0 || (spWahl && !spGew)))
-      taste(L, 20, 432, 440, 44, T(T_OHNE_WEITER), S180, e->ip[0] ? C_CARD : C_BAT, e->ip[0] ? C_MUTED2 : C_ONBAT, K_OHNE_SP, 0);   // grün nur, wenn noch kein Speicher eingetragen ist
+      taste(L, 20, 432, 440, 44, T(T_OHNE_WEITER), S180, e->ip[0] || g.fundAnz ? C_CARD : C_BAT, e->ip[0] || g.fundAnz ? C_MUTED2 : C_ONBAT, K_OHNE_SP, 0);   // grün nur, wenn kein Speicher eingetragen oder gefunden ist
     taste(L, 20, 372, 215, 52, T(T_NEU_SUCHEN), R150, C_CARD, g.sucheLaeuft ? C_DIM : C_MUTED2, g.sucheLaeuft ? 0 : K_NEU_SUCHEN, 0);
     if (spWahl) { taste(L, 245, 372, 215, 52, T(einrichtung ? T_WEITER : T_FERTIG), R150, spGew ? C_BAT : C_CARD, spGew ? C_ONBAT : C_DIM, spGew ? K_SP_FERTIG : 0, 0); return; }
     taste(L, 245, 372, 215, 52, T(T_IP_EINTIPPEN), R150, C_CARD, C_MUTED2, K_IP, 0);
@@ -2129,6 +2128,15 @@ struct Oberflaeche {
   int shBlatt = 0;
   bool ohneWahl = false;                 // „Weiter ohne Speicher“ getippt: gilt erst, wenn eine Solarquelle gewählt ist
   void nachSpeicher(const Lage &g) { shBlatt = 0; ohneWahl = false; gehe(shDa(g) ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS); }
+  // Misst dieses Gerät fast genau, was ein Speicher gerade abgibt? Dann hängt er vermutlich selbst daran, und seine Abgabe zählte
+  // doppelt, einmal als Solar (Andreas 28.12.: 166 W „Solar“ im Dunkeln). Nur ein Hinweis, die Wahl bleibt beim Nutzer.
+  bool speicherDran(const Lage &g, float w) const {
+    auto gleich = [&](const Werte &x) { const float a = x.n(F_HOME); return x.da && a >= 20 && fabsf(w - a) <= fmaxf(8, a * 0.1f); };
+    if (isnan(w) || w < 20 || !e->ip[0]) return false;
+    if (gleich(g.w)) return true;
+    for (int i = 0; e->mehrAnz && i <= e->mehrAnz && i < SP_MAX; i++) if (gleich(g.einzel[i])) return true;
+    return false;
+  }
   void shellySeite(Leinwand &L, const Lage &g) {
     ShFund z[SH_LISTE]; int n = shListe(g, z), bl = n > 3 ? (n + 2) / 3 : 1; shBlatt %= bl;
     char b[64]; snprintf(b, sizeof b, T(T_SH_N), n);
@@ -2143,8 +2151,9 @@ struct Oberflaeche {
       ikone(L, IK_SOLAR, 34, y + 16, 1.0f, 2.0f, gew ? C_BAT : f.speist ? C_SOLAR : C_MUTED);
       snprintf(b, sizeof b, "%s", f.name[0] ? f.name : mod);
       L.text(68, y + 26, b, Leinwand::breite(b, R160) <= 280 ? R160 : R140, C_TEXT);
-      if (f.speist) snprintf(b, sizeof b, "%s \xC2\xB7 %s", f.name[0] ? mod : f.ip, T(T_SPEIST)); else snprintf(b, sizeof b, "%s", f.name[0] && f.modell[0] ? mod : f.ip);
-      L.text(68, y + 45, b, R130, C_MUTED2);
+      const bool dran = speicherDran(g, f.w);
+      if (f.speist || dran) snprintf(b, sizeof b, "%s \xC2\xB7 %s", f.name[0] ? mod : f.ip, T(dran ? T_SELBST : T_SPEIST)); else snprintf(b, sizeof b, "%s", f.name[0] && f.modell[0] ? mod : f.ip);
+      L.text(68, y + 45, b, R130, dran ? C_WARN : C_MUTED2);
       fmtW(b, sizeof b, f.w); L.text(444, y + 34, b, S180, f.speist ? C_SOLAR : C_MUTED2, 2);
       knopf(20, (int)y, 440, 56, K_SHELLY, i);
     }
@@ -2451,8 +2460,9 @@ struct Oberflaeche {
           break;
         case K_GERAET:
           if (k.arg >= g.fundAnz) break;
+          if (einrichtung && g.fundAnz == 1 && spNr(g.funde[0].ip) >= 0) { while (e->mehrAnz) spWeg(e->mehrAnz); spWeg(0); wuensche |= W_GERAET | W_SICHERN; neu = true; break; }   // wieder abwählen
           spTippe(g, k.arg); wuensche |= W_GERAET | W_SICHERN;
-          if (g.fundAnz > 1) { neu = true; break; }                    // mehrere: erst „Fertig“ geht weiter
+          if (g.fundAnz > 1 || einrichtung) { neu = true; break; }     // erst „Weiter“ bzw. „Fertig“ geht weiter
           nachSpeicher(g); break;
         case K_SP_FERTIG: nachSpeicher(g); break;
         case K_ZAEHLER:

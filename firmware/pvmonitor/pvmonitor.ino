@@ -1865,26 +1865,22 @@ void loop() {
       } else { ui.einrichtung = false; ui.gehe(S_FLUSS); }
     } else ui.zeigeMeldung(T(T_VERB_FEHLER), true);
   }
-  // Beim ersten Einrichten: Erst wenn die Suche ganz fertig ist (auch der Smart Meter),
-  // das Ergebnis 3 s zeigen und bei genau einem Speicher von selbst weiter zu
-  // „Meine Anlage“. Bei mehreren wählt man selbst (Eugen 6.12.).
+  // Beim ersten Einrichten: Ist die Suche fertig und genau ein Speicher da, ihn einmal vorwählen. Weiter geht es
+  // erst mit „Weiter“, damit man sieht und bestätigt, was übernommen wird (Eugen 28.12., vorher nach 3 s von selbst).
   {
-    static uint32_t fundSeit = 0;
+    static bool vorgewaehlt = false;
     sperren(); int n = lage.fundAnz; Fund f0 = lage.funde[0]; bool laeuft = lage.sucheLaeuft;
-    // Mehrere Smart Meter und noch keiner gewählt: warten, bis einer angetippt ist
-    bool offen = ui.zSicht(lage) > 1;
-    for (int i = 0; i < lage.zfundAnz; i++) if (!strcmp(lage.zfunde[i].ip, ein.zaehler)) offen = false;
     freigeben();
-    if (ui.einrichtung && ui.seite == S_SPEICHER && n >= 1 && !laeuft && !offen) {
-      if (!fundSeit) fundSeit = jetzt;
-      else if (jetzt - fundSeit > 3000 && n == 1) {
+    if (ui.einrichtung && ui.seite == S_SPEICHER && !laeuft) {
+      if (!vorgewaehlt && n == 1 && !ein.ip[0]) {
         sperren();
         snprintf(ein.ip, sizeof ein.ip, "%s", f0.ip); snprintf(ein.host, sizeof ein.host, "%s", f0.host);
         snprintf(ein.produkt, sizeof ein.produkt, "%s", f0.produkt);
         freigeben();
-        einstSichern(); ui.nachSpeicher(lage); fundSeit = 0;
+        einstSichern(); ui.neu = true;
       }
-    } else fundSeit = 0;
+      vorgewaehlt = true;
+    } else if (laeuft) vorgewaehlt = false;
   }
   if (listeNeu) { listeNeu = false; if (ui.seite == S_NETZE || ui.seite == S_SHELLY || ui.seite == S_MODULE || ui.seite == S_SPEICHER || ui.seite == S_UPDATE || ui.seite == S_EINST) ui.neu = true; }
 
@@ -1892,7 +1888,7 @@ void loop() {
   // Im Demomodus gibt ein eigener Takt vor, wann neu gezeichnet wird; die Werte kommen aus demo.h
   static uint32_t demoTakt = 0;
   if (demoAn && (datenNeu = jetzt - demoTakt >= ZENDURE_ABSTAND_S * 1000UL)) demoTakt = jetzt;
-  if (datenNeu) { datenNeu = false; if (ui.hauptseite() || ui.seite == S_MODULE || ui.seite == S_ANLAGE) ui.neu = true; }
+  if (datenNeu) { datenNeu = false; if (ui.hauptseite() || ui.seite == S_MODULE || ui.seite == S_ANLAGE || ui.seite == S_SHELLY) ui.neu = true; }
 
   // ---- Einmalig: Dank mit QR-Code zu Ko-fi, 5 Minuten nach dem Start ----
   // Nur auf dem Fluss und wenn niemand gerade tippt; einmal weggetippt, kommt er nie wieder.
