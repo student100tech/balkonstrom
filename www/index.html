@@ -317,6 +317,9 @@
   .wzsh{margin-top:10px} .wzsh>span{flex:1;min-width:0} .wzsh small{display:block}
   .wzspk b{font-size:15px;font-weight:600} .wzspk small{font-size:12px;color:var(--muted);flex:1} .wzspk b:empty{flex:1}
   .wzsol{margin-left:auto;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px;white-space:nowrap}
+  .msw{display:flex;gap:6px;width:100%} .msw button{flex:1;min-height:44px;padding:4px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px}
+  .msw button.an{color:var(--batText);border-color:var(--bat);border-width:2px;font-weight:600} .msw button.an.rest{color:var(--tx);border-color:var(--muted)}
+  #ipOrt2,#ipOrt3{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px} #ipOrt3:empty{display:none}
   .wzsol.an{color:var(--batText);border-color:var(--bat)}
   .wzpv{display:flex;flex-direction:column;gap:4px;text-align:left}
   .wzpv span{font-size:13px;color:var(--muted)}
@@ -375,17 +378,30 @@
       </div>
       <div class="wzstep" id="wz2" hidden>
         <div class="wzkopf"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M1.5 9a15 15 0 0 1 21 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg></div>
-        <h3 data-i18n="setup_h">Geräte suchen</h3></div>
+        <h3 data-i18n="setup_h">Speicher suchen</h3></div>
         <p data-i18n="setup_p">Die App sucht deinen Speicher und weitere Geräte wie das Smart Meter im WLAN. Dein Handy muss dafür im selben WLAN sein.</p>
         <button class="btn primary" id="btnFind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-i18n="find_btn">Geräte suchen</span></button>
         <div class="found" id="findResult" aria-live="polite"></div>
-        <button class="linkbtn" id="btnManual" data-i18n="manual_ip">Gerät per IP-Adresse hinzufügen</button>
+        <div id="ipOrt2">
+        <button class="linkbtn" id="btnManual" data-i18n="ip_sp">Speicher per IP-Adresse hinzufügen</button>
         <form class="ipform" id="ipForm" hidden novalidate>
           <div class="ipzeile"><input id="ipHand" inputmode="decimal" placeholder="192.168.178.52" autocomplete="off" aria-label="IP"><button class="btn primary" id="ipOk" type="submit"><span data-i18n="ip_dazu">Hinzufügen</span></button></div>
           <div class="hint warn" id="ipFehler" hidden></div>
         </form>
+        </div>
         <button class="linkbtn" id="wz2Skip" data-i18n="wz_skip" hidden>Überspringen</button>
         <button class="linkbtn" id="wz2Zurueck" data-i18n="wz_zurueck">Zurück</button>
+      </div>
+      <!-- Was misst welches Gerät? Netzanschluss (nur eins), Solaranlage oder etwas anderes (Eugen 28.12.) -->
+      <div class="wzstep" id="wzM" hidden>
+        <div class="wzkopf"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
+        <h3 data-i18n="ms_h">Was messen diese Geräte?</h3></div>
+        <p id="msP" data-i18n="ms_p">Tippe bei jedem Gerät an, was es misst.</p>
+        <div class="wzsps" id="msListe"></div>
+        <div class="hint" id="msHinweis" aria-live="polite"></div>
+        <button class="btn primary" id="msWeiter"><span data-i18n="wz_weiter">Weiter</span></button>
+        <div id="ipOrt3"></div>
+        <button class="linkbtn" id="msZurueck" data-i18n="wz_zurueck">Zurück</button>
       </div>
       <div class="wzstep" id="wz3" hidden>
         <div class="wzkopf"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h16l-2-8H6z"/><path d="M12 6v8"/><path d="M5 10h14"/><path d="M9 14l-1 5h8l-1-5"/></svg></div>
@@ -565,7 +581,6 @@
       <div><div class="f" id="pSpLbl" data-i18n="p_sp">Speicher</div><button class="pill" id="pSpeicher"></button></div>
       <div><div class="f" data-i18n="p_zl">Zähler</div><button class="pill" id="pZaehler"></button></div>
     </div>
-    <div class="found" id="findResultDlg" aria-live="polite" style="margin-top:8px"></div>
     <div id="devList"></div>
     <details class="manual">
       <summary data-i18n="p_manual">IP-Adressen und Takt selbst einstellen</summary>
@@ -943,13 +958,13 @@
   // ---------- Sprachen / Языки ----------
   const L10N = {
     de: {
-      ohne_sp:'Ohne Speicher', ohne_weiter:'Weiter ohne Speicher', ohne_quellen:'Solarquellen', ohne_info:'Ohne Speicher geht es mit einem Smart Meter und einer Solarquelle: Shelly, OpenDTU, AhoyDTU, Fronius oder Anker Smart Plug.', ohne_wahl:'Bitte mindestens eine Solarquelle einschalten', wz3_ohne:'Schalte ein, was deine Solaranlage misst, und trage die Modulleistung ein. Ein Speicher, den die App nicht kennt, verfälscht den Hausverbrauch.',
+      ohne_sp:'Ohne Speicher', ohne_weiter:'Ich habe keinen Speicher', ohne_quellen:'Solarquellen', ohne_info:'Ohne Speicher geht es mit einem Smart Meter und einer Solarquelle: Shelly, OpenDTU, AhoyDTU, Fronius oder Anker Smart Plug.', wz3_ohne:'Trage die Modulleistung deiner Solaranlage ein. Ein Speicher, den die App nicht kennt, verfälscht den Hausverbrauch.',
       no_conn_z:ip=>`Keine Verbindung zum Smart Meter unter <b>${ip}</b>.<br>Ist das Handy im selben WLAN? Vielleicht hat er eine neue IP-Adresse bekommen.<br><button class="btn" id="msgFind">Geräte suchen</button>`,
       u_w:'W', u_dbm:'dBm', 
       connecting:'Verbinde…', not_connected:'Nicht verbunden', offline:'Offline', demo_pfx:'Demo ',
-      setup_h:'Geräte suchen',
-      setup_p:'Die App sucht deinen Speicher und weitere Geräte wie das Smart Meter im WLAN. Dein Handy muss dafür im selben WLAN sein.',
-      find_btn:'Geräte suchen', manual_ip:'Gerät per IP-Adresse hinzufügen', ip_dazu:'Hinzufügen',
+      setup_h:'Speicher suchen',
+      setup_p:'Zuerst sucht die App deinen Speicher. Dein Handy muss dafür im selben WLAN sein.',
+      find_btn:'Geräte suchen', ip_sp:'Speicher per IP-Adresse hinzufügen', ip_me:'Messgerät per IP-Adresse hinzufügen', ip_spaeter:'Messgerät hinzugefügt – es kommt im nächsten Schritt.', sp_liste:'Diese Speicher anzeigen? Ausgewählte sind grün umrandet. Antippen wählt ab oder wieder an.', sp_nehmen:n=>n===1?'Diesen Speicher anzeigen':`Diese ${n} Speicher anzeigen`, sp_stumm:'antwortet gerade nicht', ms_da:n=>n===1?'Außerdem 1 Messgerät gefunden – das kommt im nächsten Schritt.':`Außerdem ${n} Messgeräte gefunden – die kommen im nächsten Schritt.`, ms_h:'Was messen diese Geräte?', ms_p:'Tippe bei jedem Gerät an, was es misst. Hängt ein Verbraucher oder dein Speicher selbst daran? Dann „Etwas anderes“.', ms_netz:'Netzanschluss', ms_solar:'Solaranlage', ms_rest:'Etwas anderes', ms_kein:'Keine Messgeräte gefunden. Es geht auch ohne.', ms_ohne:'Kein Gerät für den Netzanschluss gewählt. Dann fehlen Netzbezug und Einspeisung.', ip_dazu:'Hinzufügen',
       
       
       
@@ -984,7 +999,7 @@
       
       
       d_meter_hint:'Nur bei Anlagen mit Smart Meter (Zendure, Shelly 3EM oder EcoTracker). Die Suche trägt es selbst ein.',
-      found_two:(a,b,ip)=>`${a} gefunden – und ein zweites Gerät: ${b} (${ip})`,
+      
       found_meter:(n,ip)=>`Zweites Gerät gefunden: ${n} · ${ip}`,
       d_cap_hint:n=>`Das Gerät meldet ${n} Akkupack${n>1?'s':''}. Die Kapazität selbst steht nicht im Bericht – bei den gängigen Packs sind es 1920 Wh pro Stück.`,
       state:'Zustand', no_data:'noch keine Daten', u_v:'V', u_a:'A', u_mv:'mV',
@@ -1031,7 +1046,7 @@
       d_cap:'Akku-Kapazität [Wh]', d_peak:'Modulleistung je Eingang',
       d_peak_sum:(w, n) => `Zusammen ${w} Wp an ${n} Eingängen. Daran füllt sich jeder Bogen im Solarkreis.`,
       d_peak_max:(m, e) => `Der Eingang selbst verträgt ${m} W; Zendure empfiehlt Module bis ${e} Wp je Eingang, weil sie ihre Nennleistung selten erreichen.`, d_int:'Aktualisierung alle … Sekunden (min. 3)',
-      m_cfg_wlan:'Das WLAN wählst du danach am PV-Monitor.', m_cfg_t:'Einstellungen aus dieser App mitflashen', m_cfg_none:'Noch nichts eingerichtet – der PV-Monitor fragt alles selbst ab.', m_cfg_ok:'Einstellungen übertragen ✓', m_cfg_fail:'Einstellungen kamen nicht an – bitte am PV-Monitor einrichten.', cfg_sp:'Speicher', cfg_zl:'Smart Meter', cfg_ort:'Ort', cfg_spr:'Sprache', cfg_mod:'Module', cfg_akku:'Akku', bau_title:'So baust du deinen PV-Monitor selbst', bau_1:'Bauteile besorgen', bau_1_hint:'Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.', bau_2:'Firmware aufspielen (flashen)', bau_3:'Zusammenbauen', bau_3_hint:'3D-Ständer: Display um 90° gedreht in den Rahmen schieben, USB-C-Buchse nach unten, 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display aufsetzen – ohne Schrauben. Fertige Halterung: Display in normaler Lage einsetzen und am PV-Monitor beim Einrichten oder unter Einstellungen → Firmware auf „↻ 90°“ tippen.', bau_4:'Strom anschließen – fertig', bau_4_hint:'Der PV-Monitor zeigt kurz das Intro und fragt dann nach dem WLAN. Hast du die Einstellungen mitgegeben, kennt er deinen Speicher schon und zeigt gleich den Energiefluss – sonst sucht er ihn selbst.', m_flash_go:'Jetzt flashen', tm_halter:'Ohne 3D-Drucker: fertige Halterung bei AliExpress*', bau_video:'Video: Zusammenbau mit 3D-Ständer (1 Minute)', fl_1:'Board per USB-C-Kabel ans Handy stecken', fl_neu:'Erneut prüfen', fl_2:'Einstellungen prüfen', fl_3:'Flashen – etwa 2 Minuten, Kabel nicht ziehen', mon_lbl:'Vorschau', mon_muster:'MUSTER', wz_nr:n=>`Schritt ${n} von 3`, wz1_h:'Sprache und Land', wz1_p:'Daraus berechnet der PV-Monitor Sonnenauf- und -untergang.', wz_plz:'PLZ', wz_sprache:'Sprache', wz_land:'Land', wz_weiter:'Weiter', wz_skip:'Überspringen', wz_zurueck:'Zurück', wz3_h:'Meine Anlage', wz3_p:'Leistung der Module je Eingang und die Akku-Größe. Was der Speicher meldet, ist schon eingetragen.', ip_falsch:'Das ist keine gültige IP-Adresse, z. B. 192.168.178.52', ip_stumm:x=>`Unter ${x} antwortet kein bekannter Speicher, Smart Meter oder Shelly.`, sh_max:'Höchstens vier Geräte', sh_gleich:'Solarquelle: Auswahl im nächsten Schritt', sh_t:'Weitere Solarquellen', sh_frage:'Hängt an einem davon eine Solaranlage? Dann einschalten. Nicht einschalten, wenn dein Speicher selbst daran hängt.', sh_selbst:'Misst fast dasselbe, was dein Speicher gerade abgibt. Hängt er selbst daran? Dann bitte aus lassen, sonst zählt sein Strom doppelt.', sh_speist:'speist ein', wz_kein_pv:'Kein Solareingang', wz_akku:'Akku gesamt [Wh]', wz_fertig:'Fertig', wz_neu:'Einrichtung wiederholen', wz_ok:'Eingerichtet – so sieht dein PV-Monitor aus.', find_lauf:s=>`Suche läuft … ${s} s`, find_pruef:'Grün umrandet ist ausgewählt. Stimmt alles? Dann auf „Weiter“ tippen.', find_kein_z:'Smart Meter nicht gefunden', find_kein_s:'Speicher nicht gefunden', m_flash:'PV-Monitor flashen',
+      m_cfg_wlan:'Das WLAN wählst du danach am PV-Monitor.', m_cfg_t:'Einstellungen aus dieser App mitflashen', m_cfg_none:'Noch nichts eingerichtet – der PV-Monitor fragt alles selbst ab.', m_cfg_ok:'Einstellungen übertragen ✓', m_cfg_fail:'Einstellungen kamen nicht an – bitte am PV-Monitor einrichten.', cfg_sp:'Speicher', cfg_zl:'Smart Meter', cfg_ort:'Ort', cfg_spr:'Sprache', cfg_mod:'Module', cfg_akku:'Akku', bau_title:'So baust du deinen PV-Monitor selbst', bau_1:'Bauteile besorgen', bau_1_hint:'Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.', bau_2:'Firmware aufspielen (flashen)', bau_3:'Zusammenbauen', bau_3_hint:'3D-Ständer: Display um 90° gedreht in den Rahmen schieben, USB-C-Buchse nach unten, 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display aufsetzen – ohne Schrauben. Fertige Halterung: Display in normaler Lage einsetzen und am PV-Monitor beim Einrichten oder unter Einstellungen → Firmware auf „↻ 90°“ tippen.', bau_4:'Strom anschließen – fertig', bau_4_hint:'Der PV-Monitor zeigt kurz das Intro und fragt dann nach dem WLAN. Hast du die Einstellungen mitgegeben, kennt er deinen Speicher schon und zeigt gleich den Energiefluss – sonst sucht er ihn selbst.', m_flash_go:'Jetzt flashen', tm_halter:'Ohne 3D-Drucker: fertige Halterung bei AliExpress*', bau_video:'Video: Zusammenbau mit 3D-Ständer (1 Minute)', fl_1:'Board per USB-C-Kabel ans Handy stecken', fl_neu:'Erneut prüfen', fl_2:'Einstellungen prüfen', fl_3:'Flashen – etwa 2 Minuten, Kabel nicht ziehen', mon_lbl:'Vorschau', mon_muster:'MUSTER', wz_nr:n=>`Schritt ${n} von 4`, wz1_h:'Sprache und Land', wz1_p:'Daraus berechnet der PV-Monitor Sonnenauf- und -untergang.', wz_plz:'PLZ', wz_sprache:'Sprache', wz_land:'Land', wz_weiter:'Weiter', wz_skip:'Überspringen', wz_zurueck:'Zurück', wz3_h:'Meine Anlage', wz3_p:'Leistung der Module je Eingang und die Akku-Größe. Was der Speicher meldet, ist schon eingetragen.', ip_falsch:'Das ist keine gültige IP-Adresse, z. B. 192.168.178.52', ip_stumm:x=>`Unter ${x} antwortet kein bekannter Speicher, Smart Meter oder Shelly.`, sh_max:'Höchstens vier Geräte', sh_t:'Weitere Solarquellen', sh_selbst:'Misst fast dasselbe, was dein Speicher gerade abgibt. Hängt er selbst daran? Dann bitte „Etwas anderes“ wählen, sonst zählt sein Strom doppelt.', sh_speist:'speist ein', wz_kein_pv:'Kein Solareingang', wz_akku:'Akku gesamt [Wh]', wz_fertig:'Fertig', wz_neu:'Einrichtung wiederholen', wz_ok:'Eingerichtet – so sieht dein PV-Monitor aus.', find_lauf:s=>`Suche läuft … ${s} s`, find_kein_s:'Speicher nicht gefunden', m_flash:'PV-Monitor flashen',
       m_hint:'Spielt die Firmware auf den PV-Monitor. Board mit einem USB-C-Kabel ans Handy stecken, dann flashen. Danach holt sich der PV-Monitor seine Updates selbst über WLAN.',
       d_lic:'Open-Source-Lizenzen', d_legal:'Rechtliches', d_privacy:'Datenschutz', d_indep:'PV-Monitor ist ein unabhängiges Projekt. Es besteht keine Verbindung zu Zendure oder anderen Herstellern.', 
       m_none:'Kein Board gefunden – Board einstecken und Nachfrage von Android bestätigen.',
@@ -1079,9 +1094,9 @@
       upd_failed:'Update-Prüfung fehlgeschlagen: ',
       zendure_dev:'Zendure-Gerät', find_app_only:'Die Suche funktioniert nur in der App auf dem Handy.',
       searching:'Suche läuft…', 
-      find_none:'Kein Gerät gefunden. Ist der Speicher eingeschaltet und im WLAN? Ist dein Handy im selben WLAN (nicht mobile Daten oder Gäste-WLAN)?',
-      find_alle:'Alles antippen, was zu deiner Anlage gehört. Mehrere Speicher werden zusammengerechnet:', find_ok:'Weiter', sp_n:n=>`${n} Speicher`, sp_von:(a,b)=>`${a} von ${b}`, sp_max:n=>`Höchstens ${n} Speicher`,
-      find_zwahl:'Mehrere Smart Meter gefunden – bitte den am Netzanschluss antippen:',
+      find_none:'Ist der Speicher eingeschaltet und im WLAN? Ist dein Handy im selben WLAN (nicht mobile Daten oder Gäste-WLAN)?',
+      sp_n:n=>`${n} Speicher`, sp_von:(a,b)=>`${a} von ${b}`, sp_max:n=>`Höchstens ${n} Speicher`,
+      
       found_at:(p,ip)=>`${p} gefunden: ${ip}`,
       
       
@@ -1091,13 +1106,13 @@
       peak:w=>`Spitze ${w}`
     },
     ru: {
-      ohne_sp:'Без накопителя', ohne_weiter:'Дальше без накопителя', ohne_quellen:'Источники солнца', ohne_info:'Без накопителя нужны Smart Meter и источник солнечной энергии: Shelly, OpenDTU, AhoyDTU, Fronius или Anker Smart Plug.', ohne_wahl:'Включите хотя бы один источник солнечной энергии', wz3_ohne:'Включите то, что измеряет вашу солнечную установку, и укажите мощность панелей. Накопитель, который приложение не знает, искажает расход дома.',
+      ohne_sp:'Без накопителя', ohne_weiter:'У меня нет накопителя', ohne_quellen:'Источники солнца', ohne_info:'Без накопителя нужны Smart Meter и источник солнечной энергии: Shelly, OpenDTU, AhoyDTU, Fronius или Anker Smart Plug.', wz3_ohne:'Укажите мощность панелей. Накопитель, который приложение не знает, искажает расход дома.',
       no_conn_z:ip=>`Нет связи со Smart Meter по адресу <b>${ip}</b>.<br>Телефон в той же сети Wi-Fi? Возможно, он получил новый IP-адрес.<br><button class="btn" id="msgFind">Искать устройства</button>`,
       u_w:'Вт', u_dbm:'дБм', 
       connecting:'Подключение…', not_connected:'Нет подключения', offline:'Не в сети', demo_pfx:'Демо ',
-      setup_h:'Поиск устройств',
-      setup_p:'Приложение ищет ваш накопитель и другие устройства, например умный счётчик, в сети Wi-Fi. Телефон должен быть в той же сети.',
-      find_btn:'Найти устройства', manual_ip:'Добавить устройство по IP-адресу', ip_dazu:'Добавить',
+      setup_h:'Поиск накопителя',
+      setup_p:'Сначала приложение ищет ваш накопитель. Телефон должен быть в той же сети Wi-Fi.',
+      find_btn:'Найти устройства', ip_sp:'Добавить накопитель по IP-адресу', ip_me:'Добавить измеритель по IP-адресу', ip_spaeter:'Измеритель добавлен – он появится на следующем шаге.', sp_liste:'Показывать эти накопители? Выбранные обведены зелёным. Нажмите, чтобы убрать или вернуть.', sp_nehmen:n=>n===1?'Показывать этот накопитель':`Показывать эти накопители: ${n}`, sp_stumm:'сейчас не отвечает', ms_da:n=>`Найдены измерители: ${n} – они появятся на следующем шаге.`, ms_h:'Что измеряют эти устройства?', ms_p:'Укажите для каждого устройства, что оно измеряет. К нему подключён потребитель или сам накопитель? Тогда «Другое».', ms_netz:'Ввод сети', ms_solar:'Панели', ms_rest:'Другое', ms_kein:'Измерители не найдены. Можно и без них.', ms_ohne:'Не выбран прибор на вводе сети. Потребление из сети и отдача не будут показаны.', ip_dazu:'Добавить',
       
       
       
@@ -1132,7 +1147,7 @@
       
       
       d_meter_hint:'Только для систем со счётчиком (Zendure, Shelly 3EM или EcoTracker). Поиск впишет его сам.',
-      found_two:(a,b,ip)=>`Найден ${a} — и второе устройство: ${b} (${ip})`,
+      
       found_meter:(n,ip)=>`Найдено второе устройство: ${n} · ${ip}`,
       d_cap_hint:n=>`Устройство сообщает ${n} ${n===1?'батарейный блок':n<5?'батарейных блока':'батарейных блоков'}. Самой ёмкости в отчёте нет — у обычных блоков это 1920 Вт·ч за штуку.`,
       state:'Состояние', no_data:'пока нет данных', u_v:'В', u_a:'А', u_mv:'мВ',
@@ -1180,7 +1195,7 @@
       d_cap:'Ёмкость аккумулятора [Вт·ч]', d_peak:'Мощность модуля на каждом входе',
       d_peak_sum:(w, n) => `Всего ${w} Вт·п на ${n} входах. По этим значениям заполняется каждая дуга.`,
       d_peak_max:(m, e) => `Сам вход рассчитан на ${m} Вт; Zendure рекомендует модули до ${e} Вт·п на вход — номинал достигается редко.`, d_int:'Обновление каждые … секунд (мин. 3)',
-      m_cfg_wlan:'Wi-Fi затем выберите на PV-Monitor.', m_cfg_t:'Прошить вместе с настройками из этого приложения', m_cfg_none:'Пока ничего не настроено – PV-Monitor всё спросит сам.', m_cfg_ok:'Настройки переданы ✓', m_cfg_fail:'Настройки не дошли – настройте на PV-Monitor.', cfg_sp:'Накопитель', cfg_zl:'Счётчик', cfg_ort:'Место', cfg_spr:'Язык', cfg_mod:'Модули', cfg_akku:'АКБ', bau_title:'Как собрать PV-Monitor самому', bau_1:'Купить детали', bau_1_hint:'Плюс кабель USB-C и USB-блок питания (5 В), как для телефона.', bau_2:'Записать прошивку', bau_3:'Собрать', bau_3_hint:'3D-подставка: вставьте дисплей в рамку, повернув на 90°, разъёмом USB-C вниз, вставьте угловой адаптер 90°, проведите кабель через основание и поставьте дисплей – без винтов. Готовый держатель: вставьте дисплей в обычном положении и на PV-Monitor при настройке или в «Настройки → Прошивка» нажмите «↻ 90°».', bau_4:'Подключить питание – готово', bau_4_hint:'PV-Monitor коротко покажет заставку и спросит Wi-Fi. Если вы передали настройки, он уже знает ваш накопитель и сразу покажет поток энергии – иначе найдёт его сам.', m_flash_go:'Прошить сейчас', tm_halter:'Без 3D-принтера: готовый держатель на AliExpress*', bau_video:'Видео: сборка с 3D-подставкой (1 минута)', fl_1:'Подключите плату к телефону кабелем USB-C', fl_neu:'Проверить снова', fl_2:'Проверьте настройки', fl_3:'Прошивка – около 2 минут, не отключайте кабель', mon_lbl:'Предпросмотр', mon_muster:'ОБРАЗЕЦ', wz_nr:n=>`Шаг ${n} из 3`, wz1_h:'Язык и страна', wz1_p:'По нему PV-Monitor считает восход и закат.', wz_plz:'Индекс', wz_sprache:'Язык', wz_land:'Страна', wz_weiter:'Далее', wz_skip:'Пропустить', wz_zurueck:'Назад', wz3_h:'Моя установка', wz3_p:'Мощность панелей на каждый вход и ёмкость АКБ. То, что сообщает накопитель, уже заполнено.', ip_falsch:'Неверный IP-адрес, пример: 192.168.178.52', ip_stumm:x=>`По адресу ${x} не отвечает известный накопитель, счётчик или Shelly.`, sh_max:'Не больше четырёх устройств', sh_gleich:'Источник солнца: выбор на следующем шаге', sh_t:'Другие источники солнца', sh_frage:'К одному из них подключены панели? Тогда включите. Не включайте, если к устройству подключён сам накопитель.', sh_selbst:'Показывает почти столько же, сколько сейчас отдаёт накопитель. Он подключён сюда? Тогда не включайте, иначе его энергия посчитается дважды.', sh_speist:'отдаёт энергию', wz_kein_pv:'Нет входа для панелей', wz_akku:'АКБ всего [Вт·ч]', wz_fertig:'Готово', wz_neu:'Повторить настройку', wz_ok:'Готово – так выглядит ваш PV-Monitor.', find_lauf:s=>`Идёт поиск … ${s} с`, find_pruef:'Выбранное обведено зелёным. Всё верно? Нажмите «Далее».', find_kein_z:'Умный счётчик не найден', find_kein_s:'Накопитель не найден', m_flash:'Прошить PV-Monitor',
+      m_cfg_wlan:'Wi-Fi затем выберите на PV-Monitor.', m_cfg_t:'Прошить вместе с настройками из этого приложения', m_cfg_none:'Пока ничего не настроено – PV-Monitor всё спросит сам.', m_cfg_ok:'Настройки переданы ✓', m_cfg_fail:'Настройки не дошли – настройте на PV-Monitor.', cfg_sp:'Накопитель', cfg_zl:'Счётчик', cfg_ort:'Место', cfg_spr:'Язык', cfg_mod:'Модули', cfg_akku:'АКБ', bau_title:'Как собрать PV-Monitor самому', bau_1:'Купить детали', bau_1_hint:'Плюс кабель USB-C и USB-блок питания (5 В), как для телефона.', bau_2:'Записать прошивку', bau_3:'Собрать', bau_3_hint:'3D-подставка: вставьте дисплей в рамку, повернув на 90°, разъёмом USB-C вниз, вставьте угловой адаптер 90°, проведите кабель через основание и поставьте дисплей – без винтов. Готовый держатель: вставьте дисплей в обычном положении и на PV-Monitor при настройке или в «Настройки → Прошивка» нажмите «↻ 90°».', bau_4:'Подключить питание – готово', bau_4_hint:'PV-Monitor коротко покажет заставку и спросит Wi-Fi. Если вы передали настройки, он уже знает ваш накопитель и сразу покажет поток энергии – иначе найдёт его сам.', m_flash_go:'Прошить сейчас', tm_halter:'Без 3D-принтера: готовый держатель на AliExpress*', bau_video:'Видео: сборка с 3D-подставкой (1 минута)', fl_1:'Подключите плату к телефону кабелем USB-C', fl_neu:'Проверить снова', fl_2:'Проверьте настройки', fl_3:'Прошивка – около 2 минут, не отключайте кабель', mon_lbl:'Предпросмотр', mon_muster:'ОБРАЗЕЦ', wz_nr:n=>`Шаг ${n} из 4`, wz1_h:'Язык и страна', wz1_p:'По нему PV-Monitor считает восход и закат.', wz_plz:'Индекс', wz_sprache:'Язык', wz_land:'Страна', wz_weiter:'Далее', wz_skip:'Пропустить', wz_zurueck:'Назад', wz3_h:'Моя установка', wz3_p:'Мощность панелей на каждый вход и ёмкость АКБ. То, что сообщает накопитель, уже заполнено.', ip_falsch:'Неверный IP-адрес, пример: 192.168.178.52', ip_stumm:x=>`По адресу ${x} не отвечает известный накопитель, счётчик или Shelly.`, sh_max:'Не больше четырёх устройств', sh_t:'Другие источники солнца', sh_selbst:'Показывает почти столько же, сколько сейчас отдаёт накопитель. Он подключён сюда? Тогда выберите «Другое», иначе его энергия посчитается дважды.', sh_speist:'отдаёт энергию', wz_kein_pv:'Нет входа для панелей', wz_akku:'АКБ всего [Вт·ч]', wz_fertig:'Готово', wz_neu:'Повторить настройку', wz_ok:'Готово – так выглядит ваш PV-Monitor.', find_lauf:s=>`Идёт поиск … ${s} с`, find_kein_s:'Накопитель не найден', m_flash:'Прошить PV-Monitor',
       m_hint:'Записывает прошивку на PV-Monitor. Подключите плату к телефону кабелем USB-C и запустите прошивку. Дальше PV-Monitor обновляется сам по Wi-Fi.',
       d_lic:'Лицензии открытого ПО', d_legal:'Правовая информация', d_privacy:'Конфиденциальность (нем.)', d_indep:'PV-Monitor – независимый проект, не связанный с Zendure или другими производителями.', 
       m_none:'Плата не найдена — подключите её и подтвердите запрос Android.',
@@ -1228,9 +1243,9 @@
       upd_failed:'Не удалось проверить обновление: ',
       zendure_dev:'Устройство Zendure', find_app_only:'Поиск работает только в приложении на телефоне.',
       searching:'Идёт поиск…', 
-      find_none:'Устройства не найдены. Накопитель включён и подключён к Wi-Fi? Телефон в той же сети (не мобильный интернет и не гостевая сеть)?',
-      find_alle:'Отметьте всё, что относится к вашей системе. Значения накопителей складываются:', find_ok:'Далее', sp_n:n=>`${n} накопителя`, sp_von:(a,b)=>`${a} из ${b}`, sp_max:n=>`Не больше ${n} накопителей`,
-      find_zwahl:'Найдено несколько счётчиков – нажмите тот, что стоит на вводе в дом:',
+      find_none:'Накопитель включён и подключён к Wi-Fi? Телефон в той же сети (не мобильный интернет и не гостевая сеть)?',
+      sp_n:n=>`${n} накопителя`, sp_von:(a,b)=>`${a} из ${b}`, sp_max:n=>`Не больше ${n} накопителей`,
+      
       found_at:(p,ip)=>`${p} найден: ${ip}`,
       
       
@@ -1240,13 +1255,13 @@
       peak:w=>`Пик ${w}`
     },
     en: {
-      ohne_sp:'No battery', ohne_weiter:'Continue without battery', ohne_quellen:'Solar sources', ohne_info:'Without a battery you need a smart meter and a solar source: Shelly, OpenDTU, AhoyDTU, Fronius or Anker Smart Plug.', ohne_wahl:'Please switch on at least one solar source', wz3_ohne:'Switch on whatever measures your solar system and enter the panel power. A battery the app does not support distorts the house consumption.',
+      ohne_sp:'No battery', ohne_weiter:'I have no battery', ohne_quellen:'Solar sources', ohne_info:'Without a battery you need a smart meter and a solar source: Shelly, OpenDTU, AhoyDTU, Fronius or Anker Smart Plug.', wz3_ohne:'Enter the panel power of your solar system. A battery the app does not support distorts the house consumption.',
       no_conn_z:ip=>`No connection to the smart meter at <b>${ip}</b>.<br>Is the phone on the same Wi-Fi? Maybe it got a new IP address.<br><button class="btn" id="msgFind">Search devices</button>`,
       u_w:'W', u_dbm:'dBm', 
       connecting:'Connecting…', not_connected:'Not connected', offline:'Offline', demo_pfx:'Demo ',
-      setup_h:'Find devices',
-      setup_p:'The app looks for your storage and other devices such as the smart meter on your Wi-Fi. Your phone must be on the same Wi-Fi.',
-      find_btn:'Find devices', manual_ip:'Add a device by IP address', ip_dazu:'Add',
+      setup_h:'Find your battery',
+      setup_p:'First the app looks for your battery. Your phone must be on the same Wi-Fi.',
+      find_btn:'Find devices', ip_sp:'Add a battery by IP address', ip_me:'Add a meter by IP address', ip_spaeter:'Meter added – it appears in the next step.', sp_liste:'Show these batteries? Selected ones have a green frame. Tap to remove or add them.', sp_nehmen:n=>n===1?'Show this battery':`Show these ${n} batteries`, sp_stumm:'not responding right now', ms_da:n=>n===1?'1 meter found as well – it comes in the next step.':`${n} meters found as well – they come in the next step.`, ms_h:'What do these devices measure?', ms_p:'Tap what each device measures. Is an appliance or the battery itself connected to it? Then choose “Other”.', ms_netz:'Grid connection', ms_solar:'Solar system', ms_rest:'Other', ms_kein:'No meters found. It works without them, too.', ms_ohne:'No device selected for the grid connection. Grid import and export will be missing.', ip_dazu:'Add',
       
       
       
@@ -1281,7 +1296,7 @@
       
       
       d_meter_hint:'Only for systems with a smart meter (Zendure, Shelly 3EM or EcoTracker). The search adds it automatically.',
-      found_two:(a,b,ip)=>`${a} found – and a second device: ${b} (${ip})`,
+      
       found_meter:(n,ip)=>`Second device found: ${n} · ${ip}`,
       d_cap_hint:n=>`The device reports ${n} battery pack${n>1?'s':''}. The capacity itself is not in the report – common packs have 1920 Wh each.`,
       state:'Status', no_data:'no data yet', u_v:'V', u_a:'A', u_mv:'mV',
@@ -1328,7 +1343,7 @@
       d_cap:'Battery capacity [Wh]', d_peak:'Module power per input',
       d_peak_sum:(w, n) => `Together ${w} Wp on ${n} inputs. Each arc in the solar circle fills up to this.`,
       d_peak_max:(m, e) => `The input itself handles ${m} W; Zendure recommends modules up to ${e} Wp per input, because they rarely reach their rated power.`, d_int:'Refresh every … seconds (min. 3)',
-      m_cfg_wlan:'You then choose the Wi-Fi on the PV-Monitor.', m_cfg_t:'Flash with the settings from this app', m_cfg_none:'Nothing set up yet – the PV-Monitor will ask for everything itself.', m_cfg_ok:'Settings transferred ✓', m_cfg_fail:'Settings did not arrive – please set up on the PV-Monitor.', cfg_sp:'Battery', cfg_zl:'Smart meter', cfg_ort:'Location', cfg_spr:'Language', cfg_mod:'Modules', cfg_akku:'Battery', bau_title:'How to build your PV-Monitor yourself', bau_1:'Get the parts', bau_1_hint:'Plus a USB-C cable and a USB power adapter (5 V), like for a phone.', bau_2:'Install the firmware (flash)', bau_3:'Assemble', bau_3_hint:'3D-printed stand: slide the display into the frame rotated by 90°, USB-C socket facing down, plug in the 90° adapter, route the cable through the base and set the display on – no screws. Ready-made holder: insert the display in its normal orientation and tap “↻ 90°” on the PV-Monitor during setup or under Settings → Firmware.', bau_4:'Connect power – done', bau_4_hint:'The PV-Monitor briefly shows the intro and then asks for the Wi-Fi. If you sent your settings along, it already knows your battery and shows the energy flow right away – otherwise it finds it itself.', m_flash_go:'Flash now', tm_halter:'No 3D printer: ready-made holder on AliExpress*', bau_video:'Video: assembly with the 3D-printed stand (1 minute)', fl_1:'Connect the board to the phone with a USB-C cable', fl_neu:'Check again', fl_2:'Check the settings', fl_3:'Flash – about 2 minutes, do not unplug the cable', mon_lbl:'Preview', mon_muster:'SAMPLE', wz_nr:n=>`Step ${n} of 3`, wz1_h:'Language and country', wz1_p:'The PV-Monitor uses it for sunrise and sunset.', wz_plz:'Postcode', wz_sprache:'Language', wz_land:'Country', wz_weiter:'Next', wz_skip:'Skip', wz_zurueck:'Back', wz3_h:'My system', wz3_p:'Panel power per input and battery size. What the storage reports is already filled in.', ip_falsch:'Not a valid IP address, e.g. 192.168.178.52', ip_stumm:x=>`No known battery, smart meter or Shelly answers at ${x}.`, sh_max:'Four devices at most', sh_gleich:'Solar source: select it in the next step', sh_t:'Other solar sources', sh_frage:'Is a solar system connected to one of them? Then switch it on. Leave it off if your battery itself is connected to it.', sh_selbst:'Reads almost the same as your battery is delivering right now. Is the battery connected to it? Then leave it off, or its power counts twice.', sh_speist:'feeding in', wz_kein_pv:'No solar input', wz_akku:'Total battery [Wh]', wz_fertig:'Done', wz_neu:'Repeat setup', wz_ok:'All set – this is your PV-Monitor.', find_lauf:s=>`Searching … ${s} s`, find_pruef:'Selected devices have a green frame. All correct? Then tap “Continue”.', find_kein_z:'Smart meter not found', find_kein_s:'Storage not found', m_flash:'Flash PV-Monitor',
+      m_cfg_wlan:'You then choose the Wi-Fi on the PV-Monitor.', m_cfg_t:'Flash with the settings from this app', m_cfg_none:'Nothing set up yet – the PV-Monitor will ask for everything itself.', m_cfg_ok:'Settings transferred ✓', m_cfg_fail:'Settings did not arrive – please set up on the PV-Monitor.', cfg_sp:'Battery', cfg_zl:'Smart meter', cfg_ort:'Location', cfg_spr:'Language', cfg_mod:'Modules', cfg_akku:'Battery', bau_title:'How to build your PV-Monitor yourself', bau_1:'Get the parts', bau_1_hint:'Plus a USB-C cable and a USB power adapter (5 V), like for a phone.', bau_2:'Install the firmware (flash)', bau_3:'Assemble', bau_3_hint:'3D-printed stand: slide the display into the frame rotated by 90°, USB-C socket facing down, plug in the 90° adapter, route the cable through the base and set the display on – no screws. Ready-made holder: insert the display in its normal orientation and tap “↻ 90°” on the PV-Monitor during setup or under Settings → Firmware.', bau_4:'Connect power – done', bau_4_hint:'The PV-Monitor briefly shows the intro and then asks for the Wi-Fi. If you sent your settings along, it already knows your battery and shows the energy flow right away – otherwise it finds it itself.', m_flash_go:'Flash now', tm_halter:'No 3D printer: ready-made holder on AliExpress*', bau_video:'Video: assembly with the 3D-printed stand (1 minute)', fl_1:'Connect the board to the phone with a USB-C cable', fl_neu:'Check again', fl_2:'Check the settings', fl_3:'Flash – about 2 minutes, do not unplug the cable', mon_lbl:'Preview', mon_muster:'SAMPLE', wz_nr:n=>`Step ${n} of 4`, wz1_h:'Language and country', wz1_p:'The PV-Monitor uses it for sunrise and sunset.', wz_plz:'Postcode', wz_sprache:'Language', wz_land:'Country', wz_weiter:'Next', wz_skip:'Skip', wz_zurueck:'Back', wz3_h:'My system', wz3_p:'Panel power per input and battery size. What the storage reports is already filled in.', ip_falsch:'Not a valid IP address, e.g. 192.168.178.52', ip_stumm:x=>`No known battery, smart meter or Shelly answers at ${x}.`, sh_max:'Four devices at most', sh_t:'Other solar sources', sh_selbst:'Reads almost the same as your battery is delivering right now. Is the battery connected to it? Then choose “Other”, or its power counts twice.', sh_speist:'feeding in', wz_kein_pv:'No solar input', wz_akku:'Total battery [Wh]', wz_fertig:'Done', wz_neu:'Repeat setup', wz_ok:'All set – this is your PV-Monitor.', find_lauf:s=>`Searching … ${s} s`, find_kein_s:'Storage not found', m_flash:'Flash PV-Monitor',
       m_hint:'Installs the firmware on the PV-Monitor. Connect the board to the phone with a USB-C cable, then flash. After that, the PV-Monitor fetches its updates over Wi-Fi by itself.',
       d_lic:'Open-source licenses', d_legal:'Legal', d_privacy:'Privacy policy', d_indep:'PV-Monitor is an independent project. It is not affiliated with Zendure or any other manufacturer.', 
       m_none:'No board found – plug in the board and confirm the Android prompt.',
@@ -1376,9 +1391,9 @@
       upd_failed:'Update check failed: ',
       zendure_dev:'Zendure device', find_app_only:'The search only works in the app on the phone.',
       searching:'Searching…', 
-      find_none:'No device found. Is the storage switched on and on Wi-Fi? Is your phone on the same Wi-Fi (not mobile data or guest Wi-Fi)?',
-      find_alle:'Tap everything that belongs to your system. Several batteries are added up:', find_ok:'Continue', sp_n:n=>`${n} batteries`, sp_von:(a,b)=>`${a} of ${b}`, sp_max:n=>`${n} batteries at most`,
-      find_zwahl:'Several smart meters found – please tap the one at the grid connection:',
+      find_none:'Is the storage switched on and on Wi-Fi? Is your phone on the same Wi-Fi (not mobile data or guest Wi-Fi)?',
+      sp_n:n=>`${n} batteries`, sp_von:(a,b)=>`${a} of ${b}`, sp_max:n=>`${n} batteries at most`,
+      
       found_at:(p,ip)=>`${p} found: ${ip}`,
       
       
@@ -1388,13 +1403,13 @@
       peak:w=>`Peak ${w}`
     },
     fr: {
-      ohne_sp:'Sans batterie', ohne_weiter:'Continuer sans batterie', ohne_quellen:'Sources solaires', ohne_info:'Sans batterie, il faut un Smart Meter et une source solaire : Shelly, OpenDTU, AhoyDTU, Fronius ou Anker Smart Plug.', ohne_wahl:'Activez au moins une source solaire', wz3_ohne:'Activez ce qui mesure votre installation solaire et indiquez la puissance des panneaux. Une batterie que l’app ne connaît pas fausse la consommation de la maison.',
+      ohne_sp:'Sans batterie', ohne_weiter:'Je n’ai pas de batterie', ohne_quellen:'Sources solaires', ohne_info:'Sans batterie, il faut un Smart Meter et une source solaire : Shelly, OpenDTU, AhoyDTU, Fronius ou Anker Smart Plug.', wz3_ohne:'Indiquez la puissance de vos panneaux. Une batterie que l’app ne connaît pas fausse la consommation de la maison.',
       no_conn_z:ip=>`Pas de connexion au Smart Meter à <b>${ip}</b>.<br>Le téléphone est-il sur le même Wi-Fi ? Il a peut-être reçu une nouvelle adresse IP.<br><button class="btn" id="msgFind">Rechercher les appareils</button>`,
       u_w:'W', u_dbm:'dBm', 
       connecting:'Connexion…', not_connected:'Non connecté', offline:'Hors ligne', demo_pfx:'Démo ',
-      setup_h:'Chercher les appareils',
-      setup_p:'L’application recherche votre batterie et d’autres appareils, comme le compteur intelligent, sur votre réseau Wi-Fi. Votre téléphone doit être connecté au même réseau.',
-      find_btn:'Chercher les appareils', manual_ip:'Ajouter un appareil par adresse IP', ip_dazu:'Ajouter',
+      setup_h:'Chercher la batterie',
+      setup_p:'L’application cherche d’abord votre batterie. Votre téléphone doit être sur le même Wi-Fi.',
+      find_btn:'Chercher les appareils', ip_sp:'Ajouter une batterie par adresse IP', ip_me:'Ajouter un compteur par adresse IP', ip_spaeter:'Compteur ajouté – il apparaît à l’étape suivante.', sp_liste:'Afficher ces batteries ? Celles choisies sont encadrées en vert. Touchez pour retirer ou remettre.', sp_nehmen:n=>n===1?'Afficher cette batterie':`Afficher ces ${n} batteries`, sp_stumm:'ne répond pas pour le moment', ms_da:n=>n===1?'1 appareil de mesure trouvé aussi – à l’étape suivante.':`${n} appareils de mesure trouvés aussi – à l’étape suivante.`, ms_h:'Que mesurent ces appareils ?', ms_p:'Indiquez ce que mesure chaque appareil. Un consommateur ou la batterie elle-même y est branché ? Alors « Autre ».', ms_netz:'Réseau', ms_solar:'Solaire', ms_rest:'Autre', ms_kein:'Aucun appareil de mesure trouvé. Cela fonctionne aussi sans.', ms_ohne:'Aucun appareil choisi pour le réseau. Le soutirage et l’injection ne seront pas affichés.', ip_dazu:'Ajouter',
       
       
       
@@ -1429,7 +1444,7 @@
       
       
       d_meter_hint:'Uniquement pour les installations avec un compteur intelligent (Zendure, Shelly 3EM ou EcoTracker). La recherche l’ajoute automatiquement.',
-      found_two:(a,b,ip)=>`${a} trouvé – et un second appareil : ${b} (${ip})`,
+      
       found_meter:(n,ip)=>`Second appareil trouvé : ${n} · ${ip}`,
       d_cap_hint:n=>`L’appareil signale ${n} pack${n>1?'s':''} de batterie. La capacité n’est pas dans le rapport – les packs courants font 1920 Wh chacun.`,
       state:'État', no_data:'pas encore de données', u_v:'V', u_a:'A', u_mv:'mV',
@@ -1476,7 +1491,7 @@
       d_cap:'Capacité de la batterie [Wh]', d_peak:'Puissance des modules par entrée',
       d_peak_sum:(w, n) => `Puissance totale : ${w} Wc sur ${n} entrées. Chaque arc du cercle solaire se remplit en fonction de cette puissance.`,
       d_peak_max:(m, e) => `L’entrée supporte ${m} W ; Zendure recommande des modules jusqu’à ${e} Wc par entrée, car ils atteignent rarement leur puissance nominale.`, d_int:'Actualiser toutes les … secondes (min. 3)',
-      m_cfg_wlan:'Vous choisirez ensuite le Wi-Fi sur le PV-Monitor.', m_cfg_t:'Flasher le firmware avec les paramètres de cette application', m_cfg_none:'Rien n’est encore configuré – le PV-Monitor demandera tout lui-même.', m_cfg_ok:'Réglages transmis ✓', m_cfg_fail:'Les paramètres n’ont pas été transmis. Effectuez la configuration directement sur le PV-Monitor.', cfg_sp:'Batterie', cfg_zl:'Compteur', cfg_ort:'Lieu', cfg_spr:'Langue', cfg_mod:'Modules', cfg_akku:'Batterie', bau_title:'Construire soi-même son PV-Monitor', bau_1:'Se procurer les pièces', bau_1_hint:'Plus un câble USB-C et un chargeur USB (5 V), comme pour un téléphone.', bau_2:'Installer le micrologiciel (flasher)', bau_3:'Assembler', bau_3_hint:'Support imprimé en 3D : faites pivoter l’écran de 90° et glissez-le dans le cadre, prise USB-C vers le bas. Branchez l’adaptateur coudé à 90°, faites passer le câble dans le socle et installez l’écran, sans vis. Support prêt à l’emploi : insérez l’écran dans son orientation normale, puis touchez « ↻ 90° » sur le PV-Monitor lors de la configuration ou dans Réglages → Firmware.', bau_4:'Brancher – terminé', bau_4_hint:'Le PV-Monitor affiche brièvement l’intro puis demande le Wi-Fi. Si vous avez envoyé vos réglages, il connaît déjà votre batterie et affiche tout de suite le flux d’énergie – sinon il la trouve lui-même.', m_flash_go:'Flasher maintenant', tm_halter:'Sans imprimante 3D : support tout fait sur AliExpress*', bau_video:'Vidéo : montage avec le support imprimé en 3D (1 minute)', fl_1:'Reliez la carte au téléphone avec un câble USB-C', fl_neu:'Vérifier à nouveau', fl_2:'Vérifier les réglages', fl_3:'Flasher – env. 2 minutes, ne pas débrancher le câble', mon_lbl:'Aperçu', mon_muster:'EXEMPLE', wz_nr:n=>`Étape ${n} sur 3`, wz1_h:'Langue et pays', wz1_p:'Le PV-Monitor utilise ces informations pour calculer les heures de lever et de coucher du soleil.', wz_plz:'Code postal', wz_sprache:'Langue', wz_land:'Pays', wz_weiter:'Suivant', wz_skip:'Ignorer', wz_zurueck:'Retour', wz3_h:'Mon installation', wz3_p:'Puissance des modules par entrée et capacité de la batterie. Les valeurs transmises par la batterie sont déjà renseignées.', ip_falsch:'Adresse IP non valide, p. ex. 192.168.178.52', ip_stumm:x=>`Aucune batterie, aucun compteur ni Shelly connu ne répond à ${x}.`, sh_max:'Quatre appareils au maximum', sh_gleich:'Source solaire : à choisir à l’étape suivante', sh_t:'Autres sources solaires', sh_frage:'Une installation solaire est-elle raccordée à l’un d’eux ? Activez-le. Laissez-le désactivé si la batterie elle-même y est branchée.', sh_selbst:'Mesure presque la même puissance que celle fournie par la batterie. Est-elle branchée ici ? Laissez désactivé, sinon son courant compte double.', sh_speist:'injecte', wz_kein_pv:'Pas d’entrée solaire', wz_akku:'Batterie totale [Wh]', wz_fertig:'Terminé', wz_neu:'Refaire la configuration', wz_ok:'C’est prêt – voici votre PV-Monitor.', find_lauf:s=>`Recherche … ${s} s`, find_pruef:'Les appareils choisis sont encadrés en vert. Tout est correct ? Touchez « Continuer ».', find_kein_z:'Compteur non trouvé', find_kein_s:'Batterie non trouvée', m_flash:'Flasher le PV-Monitor',
+      m_cfg_wlan:'Vous choisirez ensuite le Wi-Fi sur le PV-Monitor.', m_cfg_t:'Flasher le firmware avec les paramètres de cette application', m_cfg_none:'Rien n’est encore configuré – le PV-Monitor demandera tout lui-même.', m_cfg_ok:'Réglages transmis ✓', m_cfg_fail:'Les paramètres n’ont pas été transmis. Effectuez la configuration directement sur le PV-Monitor.', cfg_sp:'Batterie', cfg_zl:'Compteur', cfg_ort:'Lieu', cfg_spr:'Langue', cfg_mod:'Modules', cfg_akku:'Batterie', bau_title:'Construire soi-même son PV-Monitor', bau_1:'Se procurer les pièces', bau_1_hint:'Plus un câble USB-C et un chargeur USB (5 V), comme pour un téléphone.', bau_2:'Installer le micrologiciel (flasher)', bau_3:'Assembler', bau_3_hint:'Support imprimé en 3D : faites pivoter l’écran de 90° et glissez-le dans le cadre, prise USB-C vers le bas. Branchez l’adaptateur coudé à 90°, faites passer le câble dans le socle et installez l’écran, sans vis. Support prêt à l’emploi : insérez l’écran dans son orientation normale, puis touchez « ↻ 90° » sur le PV-Monitor lors de la configuration ou dans Réglages → Firmware.', bau_4:'Brancher – terminé', bau_4_hint:'Le PV-Monitor affiche brièvement l’intro puis demande le Wi-Fi. Si vous avez envoyé vos réglages, il connaît déjà votre batterie et affiche tout de suite le flux d’énergie – sinon il la trouve lui-même.', m_flash_go:'Flasher maintenant', tm_halter:'Sans imprimante 3D : support tout fait sur AliExpress*', bau_video:'Vidéo : montage avec le support imprimé en 3D (1 minute)', fl_1:'Reliez la carte au téléphone avec un câble USB-C', fl_neu:'Vérifier à nouveau', fl_2:'Vérifier les réglages', fl_3:'Flasher – env. 2 minutes, ne pas débrancher le câble', mon_lbl:'Aperçu', mon_muster:'EXEMPLE', wz_nr:n=>`Étape ${n} sur 4`, wz1_h:'Langue et pays', wz1_p:'Le PV-Monitor utilise ces informations pour calculer les heures de lever et de coucher du soleil.', wz_plz:'Code postal', wz_sprache:'Langue', wz_land:'Pays', wz_weiter:'Suivant', wz_skip:'Ignorer', wz_zurueck:'Retour', wz3_h:'Mon installation', wz3_p:'Puissance des modules par entrée et capacité de la batterie. Les valeurs transmises par la batterie sont déjà renseignées.', ip_falsch:'Adresse IP non valide, p. ex. 192.168.178.52', ip_stumm:x=>`Aucune batterie, aucun compteur ni Shelly connu ne répond à ${x}.`, sh_max:'Quatre appareils au maximum', sh_t:'Autres sources solaires', sh_selbst:'Mesure presque la même puissance que celle fournie par la batterie. Est-elle branchée ici ? Choisissez « Autre », sinon son courant compte double.', sh_speist:'injecte', wz_kein_pv:'Pas d’entrée solaire', wz_akku:'Batterie totale [Wh]', wz_fertig:'Terminé', wz_neu:'Refaire la configuration', wz_ok:'C’est prêt – voici votre PV-Monitor.', find_lauf:s=>`Recherche … ${s} s`, find_kein_s:'Batterie non trouvée', m_flash:'Flasher le PV-Monitor',
       m_hint:'Installe le firmware sur le PV-Monitor. Reliez la carte au téléphone avec un câble USB-C, puis flashez. Ensuite, le PV-Monitor récupère lui-même ses mises à jour par Wi-Fi.',
       d_lic:'Licences open source', d_legal:'Mentions légales', d_privacy:'Politique de confidentialité', d_indep:'PV-Monitor est un projet indépendant. Il n’est lié ni à Zendure ni à aucun autre fabricant.', 
       m_none:'Aucune carte trouvée – branchez la carte et confirmez la demande d’Android.',
@@ -1524,9 +1539,9 @@
       upd_failed:'Échec de la vérification : ',
       zendure_dev:'Appareil Zendure', find_app_only:'La recherche ne fonctionne que dans l’app sur le téléphone.',
       searching:'Recherche…', 
-      find_none:'Aucun appareil trouvé. La batterie est-elle allumée et sur le Wi-Fi ? Votre téléphone est-il sur le même Wi-Fi (pas de données mobiles ni de Wi-Fi invité) ?',
-      find_alle:'Touchez tout ce qui fait partie de l’installation. Les batteries sont additionnées :', find_ok:'Continuer', sp_n:n=>`${n} batteries`, sp_von:(a,b)=>`${a} sur ${b}`, sp_max:n=>`${n} batteries au maximum`,
-      find_zwahl:'Plusieurs compteurs trouvés – touchez celui du raccordement au réseau :',
+      find_none:'La batterie est-elle allumée et sur le Wi-Fi ? Votre téléphone est-il sur le même Wi-Fi (pas de données mobiles ni de Wi-Fi invité) ?',
+      sp_n:n=>`${n} batteries`, sp_von:(a,b)=>`${a} sur ${b}`, sp_max:n=>`${n} batteries au maximum`,
+      
       found_at:(p,ip)=>`${p} trouvé : ${ip}`,
       
       
@@ -1536,13 +1551,13 @@
       peak:w=>`Pic ${w}`
     },
     es: {
-      ohne_sp:'Sin batería', ohne_weiter:'Seguir sin batería', ohne_quellen:'Fuentes solares', ohne_info:'Sin batería hacen falta un Smart Meter y una fuente solar: Shelly, OpenDTU, AhoyDTU, Fronius o Anker Smart Plug.', ohne_wahl:'Activa al menos una fuente solar', wz3_ohne:'Activa lo que mide tu instalación solar e indica la potencia de los paneles. Una batería que la app no conoce altera el consumo de la casa.',
+      ohne_sp:'Sin batería', ohne_weiter:'No tengo batería', ohne_quellen:'Fuentes solares', ohne_info:'Sin batería hacen falta un Smart Meter y una fuente solar: Shelly, OpenDTU, AhoyDTU, Fronius o Anker Smart Plug.', wz3_ohne:'Indica la potencia de tus paneles. Una batería que la app no conoce altera el consumo de la casa.',
       no_conn_z:ip=>`Sin conexión con el Smart Meter en <b>${ip}</b>.<br>¿Está el móvil en el mismo Wi-Fi? Puede que tenga una nueva dirección IP.<br><button class="btn" id="msgFind">Buscar dispositivos</button>`,
       u_w:'W', u_dbm:'dBm',
       connecting:'Conectando…', not_connected:'Sin conexión', offline:'Sin conexión', demo_pfx:'Demo ',
-      setup_h:'Buscar dispositivos',
-      setup_p:'La app busca tu batería y otros dispositivos, como el Smart Meter, en tu Wi-Fi. El móvil debe estar en el mismo Wi-Fi.',
-      find_btn:'Buscar dispositivos', manual_ip:'Añadir un dispositivo por IP', ip_dazu:'Añadir',
+      setup_h:'Buscar la batería',
+      setup_p:'Primero la app busca tu batería. El móvil debe estar en el mismo Wi-Fi.',
+      find_btn:'Buscar dispositivos', ip_sp:'Añadir una batería por IP', ip_me:'Añadir un medidor por IP', ip_spaeter:'Medidor añadido: aparece en el siguiente paso.', sp_liste:'¿Mostrar estas baterías? Las elegidas tienen un marco verde. Toca para quitarlas o volver a añadirlas.', sp_nehmen:n=>n===1?'Mostrar esta batería':`Mostrar estas ${n} baterías`, sp_stumm:'no responde ahora', ms_da:n=>n===1?'También se encontró 1 medidor: viene en el siguiente paso.':`También se encontraron ${n} medidores: vienen en el siguiente paso.`, ms_h:'¿Qué miden estos dispositivos?', ms_p:'Indica qué mide cada dispositivo. ¿Tiene conectado un consumidor o la propia batería? Entonces «Otra cosa».', ms_netz:'Red eléctrica', ms_solar:'Placas solares', ms_rest:'Otra cosa', ms_kein:'No se encontraron medidores. También funciona sin ellos.', ms_ohne:'Ningún dispositivo elegido para la red. Faltarán el consumo y el vertido a la red.', ip_dazu:'Añadir',
       d_loc:'Ubicación (para la salida y puesta del sol)',
       plz_unknown:'Código postal no encontrado – ubicación sin cambios',
       solar:'Solar', grid_bat:'Red → batería', to_home:'A la casa', house:'Casa',
@@ -1570,7 +1585,7 @@
       dev_found_n:n=>`${n} dispositivo${n>1?'s':''} encontrado${n>1?'s':''} en el Wi-Fi`,
       
       d_meter_hint:'Solo para instalaciones con Smart Meter (Zendure, Shelly 3EM o EcoTracker). La búsqueda lo añade sola.',
-      found_two:(a,b,ip)=>`${a} encontrado – y un segundo dispositivo: ${b} (${ip})`,
+      
       found_meter:(n,ip)=>`Segundo dispositivo encontrado: ${n} · ${ip}`,
       d_cap_hint:n=>`El dispositivo informa ${n} pack${n>1?'s':''} de batería. La capacidad no viene en el informe; los packs habituales tienen 1920 Wh cada uno.`,
       state:'Estado', no_data:'aún sin datos', u_v:'V', u_a:'A', u_mv:'mV',
@@ -1603,7 +1618,7 @@
       d_cap:'Capacidad de la batería [Wh]', d_peak:'Potencia de paneles por entrada',
       d_peak_sum:(w, n) => `En total ${w} Wp en ${n} entradas. Cada arco del círculo solar se llena hasta este valor.`,
       d_peak_max:(m, e) => `La entrada admite ${m} W; Zendure recomienda paneles de hasta ${e} Wp por entrada, porque rara vez alcanzan su potencia nominal.`, d_int:'Actualizar cada … segundos (mín. 3)',
-      m_cfg_wlan:'El Wi-Fi lo eliges después en el PV-Monitor.', m_cfg_t:'Flashear con los ajustes de esta app', m_cfg_none:'Aún no hay nada configurado – el PV-Monitor lo preguntará todo.', m_cfg_ok:'Ajustes transferidos ✓', m_cfg_fail:'Los ajustes no llegaron – configúralo en el PV-Monitor.', cfg_sp:'Batería', cfg_zl:'Smart Meter', cfg_ort:'Ubicación', cfg_spr:'Idioma', cfg_mod:'Paneles', cfg_akku:'Batería', bau_title:'Cómo montar tu propio PV-Monitor', bau_1:'Conseguir las piezas', bau_1_hint:'Además, un cable USB-C y un cargador USB (5 V), como el de un móvil.', bau_2:'Instalar el firmware (flashear)', bau_3:'Montar', bau_3_hint:'Soporte impreso en 3D: mete la pantalla en el marco girada 90°, con el conector USB-C hacia abajo, conecta el adaptador de 90°, pasa el cable por la base y coloca la pantalla, sin tornillos. Soporte comprado: coloca la pantalla en su posición normal y toca «↻ 90°» en el PV-Monitor durante la configuración o en Ajustes → Firmware.', bau_4:'Conectar la corriente – listo', bau_4_hint:'El PV-Monitor muestra brevemente la introducción y luego pide el Wi-Fi. Si enviaste tus ajustes, ya conoce tu batería y muestra el flujo de energía enseguida; si no, la busca él mismo.', m_flash_go:'Flashear ahora', tm_halter:'Sin impresora 3D: soporte listo en AliExpress*', bau_video:'Vídeo: montaje con el soporte impreso en 3D (1 minuto)', fl_1:'Conecta la placa al móvil con un cable USB-C', fl_neu:'Comprobar de nuevo', fl_2:'Revisar los ajustes', fl_3:'Flashear – unos 2 minutos, no desconectes el cable', mon_lbl:'Vista previa', mon_muster:'EJEMPLO', wz_nr:n=>`Paso ${n} de 3`, wz1_h:'Idioma y país', wz1_p:'El PV-Monitor lo usa para la salida y puesta del sol.', wz_plz:'Código postal', wz_sprache:'Idioma', wz_land:'País', wz_weiter:'Siguiente', wz_skip:'Omitir', wz_zurueck:'Atrás', wz3_h:'Mi instalación', wz3_p:'Potencia de paneles por entrada y tamaño de la batería. Lo que informa la batería ya está rellenado.', ip_falsch:'Dirección IP no válida, p. ej. 192.168.178.52', ip_stumm:x=>`Ninguna batería, medidor o Shelly conocido responde en ${x}.`, sh_max:'Máximo cuatro aparatos', sh_gleich:'Fuente solar: se elige en el siguiente paso', sh_t:'Otras fuentes solares', sh_frage:'¿Hay placas solares en alguno de ellos? Actívalo. Déjalo apagado si la propia batería está conectada a él.', sh_selbst:'Mide casi lo mismo que entrega ahora la batería. ¿Está conectada aquí? Déjalo apagado; si no, su energía cuenta doble.', sh_speist:'vierte', wz_kein_pv:'Sin entrada solar', wz_akku:'Batería total [Wh]', wz_fertig:'Listo', wz_neu:'Repetir configuración', wz_ok:'Todo listo – este es tu PV-Monitor.', find_lauf:s=>`Buscando … ${s} s`, find_pruef:'Lo elegido tiene un marco verde. ¿Todo correcto? Toca «Continuar».', find_kein_z:'Smart Meter no encontrado', find_kein_s:'Batería no encontrada', m_flash:'Flashear PV-Monitor',
+      m_cfg_wlan:'El Wi-Fi lo eliges después en el PV-Monitor.', m_cfg_t:'Flashear con los ajustes de esta app', m_cfg_none:'Aún no hay nada configurado – el PV-Monitor lo preguntará todo.', m_cfg_ok:'Ajustes transferidos ✓', m_cfg_fail:'Los ajustes no llegaron – configúralo en el PV-Monitor.', cfg_sp:'Batería', cfg_zl:'Smart Meter', cfg_ort:'Ubicación', cfg_spr:'Idioma', cfg_mod:'Paneles', cfg_akku:'Batería', bau_title:'Cómo montar tu propio PV-Monitor', bau_1:'Conseguir las piezas', bau_1_hint:'Además, un cable USB-C y un cargador USB (5 V), como el de un móvil.', bau_2:'Instalar el firmware (flashear)', bau_3:'Montar', bau_3_hint:'Soporte impreso en 3D: mete la pantalla en el marco girada 90°, con el conector USB-C hacia abajo, conecta el adaptador de 90°, pasa el cable por la base y coloca la pantalla, sin tornillos. Soporte comprado: coloca la pantalla en su posición normal y toca «↻ 90°» en el PV-Monitor durante la configuración o en Ajustes → Firmware.', bau_4:'Conectar la corriente – listo', bau_4_hint:'El PV-Monitor muestra brevemente la introducción y luego pide el Wi-Fi. Si enviaste tus ajustes, ya conoce tu batería y muestra el flujo de energía enseguida; si no, la busca él mismo.', m_flash_go:'Flashear ahora', tm_halter:'Sin impresora 3D: soporte listo en AliExpress*', bau_video:'Vídeo: montaje con el soporte impreso en 3D (1 minuto)', fl_1:'Conecta la placa al móvil con un cable USB-C', fl_neu:'Comprobar de nuevo', fl_2:'Revisar los ajustes', fl_3:'Flashear – unos 2 minutos, no desconectes el cable', mon_lbl:'Vista previa', mon_muster:'EJEMPLO', wz_nr:n=>`Paso ${n} de 4`, wz1_h:'Idioma y país', wz1_p:'El PV-Monitor lo usa para la salida y puesta del sol.', wz_plz:'Código postal', wz_sprache:'Idioma', wz_land:'País', wz_weiter:'Siguiente', wz_skip:'Omitir', wz_zurueck:'Atrás', wz3_h:'Mi instalación', wz3_p:'Potencia de paneles por entrada y tamaño de la batería. Lo que informa la batería ya está rellenado.', ip_falsch:'Dirección IP no válida, p. ej. 192.168.178.52', ip_stumm:x=>`Ninguna batería, medidor o Shelly conocido responde en ${x}.`, sh_max:'Máximo cuatro aparatos', sh_t:'Otras fuentes solares', sh_selbst:'Mide casi lo mismo que entrega ahora la batería. ¿Está conectada aquí? Elige «Otra cosa»; si no, su energía cuenta doble.', sh_speist:'vierte', wz_kein_pv:'Sin entrada solar', wz_akku:'Batería total [Wh]', wz_fertig:'Listo', wz_neu:'Repetir configuración', wz_ok:'Todo listo – este es tu PV-Monitor.', find_lauf:s=>`Buscando … ${s} s`, find_kein_s:'Batería no encontrada', m_flash:'Flashear PV-Monitor',
       m_hint:'Instala el firmware en el PV-Monitor. Conecta la placa al móvil con un cable USB-C y flashea. Después, el PV-Monitor descarga sus actualizaciones solo por Wi-Fi.',
       d_lic:'Licencias de código abierto', d_legal:'Legal', d_privacy:'Política de privacidad', d_indep:'PV-Monitor es un proyecto independiente. No tiene relación con Zendure ni con ningún otro fabricante.', 
       m_none:'No se encontró ninguna placa – conéctala y confirma el aviso de Android.',
@@ -1650,9 +1665,9 @@
       upd_failed:'Error al buscar actualizaciones: ',
       zendure_dev:'Dispositivo Zendure', find_app_only:'La búsqueda solo funciona en la app del móvil.',
       searching:'Buscando…',
-      find_none:'No se encontró ningún dispositivo. ¿Está la batería encendida y en el Wi-Fi? ¿Está tu móvil en el mismo Wi-Fi (no datos móviles ni Wi-Fi de invitados)?',
-      find_alle:'Toca todo lo que pertenece a tu instalación. Las baterías se suman:', find_ok:'Continuar', sp_n:n=>`${n} baterías`, sp_von:(a,b)=>`${a} de ${b}`, sp_max:n=>`Máximo ${n} baterías`,
-      find_zwahl:'Varios Smart Meter encontrados: toca el de la conexión a la red:',
+      find_none:'¿Está la batería encendida y en el Wi-Fi? ¿Está tu móvil en el mismo Wi-Fi (no datos móviles ni Wi-Fi de invitados)?',
+      sp_n:n=>`${n} baterías`, sp_von:(a,b)=>`${a} de ${b}`, sp_max:n=>`Máximo ${n} baterías`,
+      
       found_at:(p,ip)=>`${p} encontrado: ${ip}`,
       peak:w=>`Pico ${w}`
     }
@@ -2166,14 +2181,15 @@
     last = d;
     monBericht(d);
     if (d.ohne) { zeigeZustand(); return; }              // kein Speicher: Akku-Größe und Ersatzbild gibt es nicht
-    if (wizOffen && wizStufe === 3) { if (wizStand() !== wizSig) wizAnlage(); else zeigeDran(); }
+    if (wizOffen && wizStufe === 4 && wizStand() !== wizSig) wizAnlage();
+    if (wizOffen && wizStufe === 3) zeigeDran();
     const p = d.properties || {};
     // Die Akku-Groesse folgt den erkannten Modulen (auch wenn spaeter eins dazukommt), solange
     // niemand selbst eine eingetragen hat.
     const alleDa = demo || spDa >= 1 + cfg.mehr.length, wh = d.wh ?? berichtWh(d);
     if (wh > 0 && wh !== cfg.cap && (demo ? !store.get('cap', '') : alleDa && !capHand())) {
       cfg.cap = wh;
-      if (wizOffen && wizStufe === 3 && !$('wzCap').dataset.hand) $('wzCap').value = cfg.cap;
+      if (wizOffen && wizStufe === 4 && !$('wzCap').dataset.hand) $('wzCap').value = cfg.cap;
       if (!demo) { store.set('cap', cfg.cap); store.set('gesetzt', String(gesBits() & ~0x10)); }
       monEinst();
       if ($('inCap')) $('inCap').value = cfg.cap;
@@ -2542,7 +2558,7 @@
       if (fails === 2 && !ohneSp()) autoSuche('verloren');
       if (fails >= 2 && !$('msgFind')) {
         showMsg(ohneSp() ? t('no_conn_z', cfg.meterIp.replace(/[<>&"']/g, '')) : t('no_conn_html', spIps().join(', ').replace(/[<>&"']/g, '')));
-        $('msgFind').onclick = () => { showMsg(''); $('setup').style.display = 'flex'; window.scrollTo(0, 0); runFind($('btnFind'), $('findResult'), fundNehmen()); };
+        $('msgFind').onclick = () => { showMsg(''); wizVonSet = false; wizSuchen(); };
       }
     } finally { tickLaeuft = false; }
   }
@@ -2553,8 +2569,13 @@
     if (!isApp || sucheLaeuft || Date.now() - letzteSuche < 120000) return;
     sucheLaeuft = true; letzteSuche = Date.now();
     try {
-      if (grund === 'setup') { $('setup').style.display = 'flex'; }
-      await runFind($('btnFind'), $('findResult'), fundNehmen());
+      if (grund === 'setup') { $('setup').style.display = 'flex'; await runFind(); return; }
+      // Speicher verloren: Gibt es genau einen und nur einen eingetragenen, hat er wohl eine neue Adresse bekommen. Sonst wählt der Nutzer.
+      const devs = await discover(), sp = devs.filter(istSpeicher);
+      if (devs.length) merkeListe(devs);
+      if (wizOffen || demo || spIps().length !== 1 || sp.length !== 1 || sp[0].ip === cfg.ip) return;
+      setzeSpeicher([sp[0].ip]); merkeZweites(devs); monEinst(); fails = 0; showMsg('');
+      toast(t('found_at', prodName(sp[0].product, sp[0]), sp[0].ip), 3500); start();
     } catch {}
     finally { sucheLaeuft = false; }
   }
@@ -2935,7 +2956,7 @@
     if (cfg.meterIp || (demo && lastMeter)) { zl.textContent = 'Smart Meter'; zl.className = 'pill ' + (frisch(meterOk) || (demo && lastMeter) ? 'ok' : 'warn'); }
     else { zl.textContent = t('p_zl_find'); zl.className = 'pill'; }
   }
-  $('pSpeicher').onclick = $('pZaehler').onclick = () => $('btnFindDlg').click();
+  $('pSpeicher').onclick = $('pZaehler').onclick = $('btnFindDlg').onclick = () => { wizVonSet = true; zuReiter('vLive'); wizSuchen(); };
   function ladeEinstellungen(){
     zeigePills();
     $('inIp').value = cfg.ip; $('inMeterIp').value = cfg.meterIp; $('inCap').value = cfg.cap; $('inInt').value = cfg.interval;
@@ -2944,7 +2965,6 @@
     const pn = Number(last?.properties?.packNum) || 0;
     $('capHint').textContent = pn ? t('d_cap_hint', pn) : '';
     $('inPlz').value = cfg.plz; zeigeOrt(); zeigeLand();
-    $('findResultDlg').innerHTML = '';
   }
   // Kein Speichern-Knopf: jedes Feld wird uebernommen, sobald man es verlaesst.
   // Sprache, Darstellung und Schriftgroesse wirken ohnehin schon sofort.
@@ -3747,96 +3767,74 @@
     await Promise.all(devs.filter(d => d.art === 'shelly').map(async d => { try { d.roh = JSON.stringify(await shRoh(d.ip, 3)); } catch {} }));
     return devs;
   }
-  // Eine Zeile je Gerät: Symbol, Name, Adresse; ok = Häkchen statt Antippen
-  const ZAEHLER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>';
-  const geraetZeile = (d, i, ok) =>
-    `<button class="devbtn${ok ? ' fest' : ''}" data-i="${i}"><span class="di">${istMeter(d) || istShellyPv(d) ? ZAEHLER_ICON : DEV_ICON}</span><span><b>${esc(prodName(d.product, d))}</b><small>${d.eigen ? esc(d.eigen) + ' · ' : ''}${esc(d.ip)}${d.sn ? ' · SN …' + esc(String(d.sn).slice(-5)) : ''}${istShellyPv(d) ? '<br>' + t('sh_gleich') : ''}</small></span>${ok && !istShellyPv(d) ? '<span class="ok">✓</span>' : ''}</button>`;
-  // Antwortet bei mehreren gewählten Speichern nur einer, bleibt die Auswahl trotzdem bestehen
-  const behalte = d => spIps().includes(d.ip) ? spIps() : [d.ip];
-  // Von Hand per IP eingetragene Geräte (Patrizia, Eugen 26.12.); eine laufende oder neue Suche behält sie
-  var handGeraete = [], fundListe = [], fundWahl = null;
+  // Eine Zeile je Speicher: Symbol, Name, Adresse; fest = nur Anzeige während der Suche
+  const geraetZeile = (d, i, fest) =>
+    `<button class="devbtn${fest ? ' fest' : ''}" data-i="${i}"><span class="di">${DEV_ICON}</span><span><b>${esc(prodName(d.product, d))}</b><small>${d.eigen ? esc(d.eigen) + ' · ' : ''}${esc(d.ip)}${d.sn ? ' · SN …' + esc(String(d.sn).slice(-5)) : ''}${d.stumm ? '<br>' + t('sp_stumm') : ''}</small></span><span class="ok">${fest ? '✓' : ''}</span></button>`;
+  // Schritt 2, Speicher: Gefundene sind vorgewählt, der Nutzer bestätigt. Von Hand per IP eingetragene Geräte (Patrizia, Eugen 26.12.)
+  // behält auch eine neue Suche. fundSchon = schon gezeigt, dort gilt die Wahl des Nutzers in fundWahl.
+  var handGeraete = [], fundListe = [], fundWahl = [], fundSchon = new Set();
   const mitHand = l => [...l, ...handGeraete.filter(h => !l.some(d => d.ip === h.ip))];
-  // Ohne Speicher weiter: Smart Meter gewählt und etwas gefunden, das Solarstrom misst
-  const kannOhne = () => !!cfg.meterIp && wizShellys().length > 0;
-  function wizOhneAn(out){ out.innerHTML = ''; wizOhne = true; wizOffen = true; fails = 0; showMsg(''); wizGehe(3); }
-  const ohneKnopf = '<button class="btn primary" id="findOhne" style="margin-top:8px"><span></span></button>';
-  function zeigeWahl(devs, out, onPick){
-    const speicher = devs.filter(istSpeicher);
-    // Mehrere Speicher: alle antippen, die zur Anlage gehören, ihre Werte werden zusammengerechnet (Eugen 17.12.)
-    let gew = speicher.filter(d => fundWahl ? fundWahl.includes(d.ip) : spIps().includes(d.ip) || speicher.length === 1 && !(wizWieder && spIps().length)).map(d => d.ip).slice(0, SP_MAX);
-    out.innerHTML = (devs.length > 1 ? `<div class="hint">${t('find_alle')}</div>` : '') + devs.map((d, i) => geraetZeile(d, i, !istSpeicher(d) && !istMeter(d))).join('')
-      + (devs.some(istMeter) ? '' : `<div class="devbtn fest fehlt"><span class="di" style="color:var(--solar)">${ZAEHLER_ICON}</span><span><b style="color:var(--solar)">${t('find_kein_z')}</b></span></div>`)
-      + (speicher.length ? '' : `<div class="hint warn">${t('find_kein_s')}</div>`)
-      + `<div class="hint" id="findHinweis"></div>`
-      + `<button class="btn primary" id="findWeiter" style="margin-top:8px"><span>${t('find_ok')}</span></button>` + ohneKnopf
-      + (speicher.length ? '' : `<div id="findOhneInfo"><div class="hint">${t('ohne_info')}</div></div>`);
-    const knopf = out.querySelector('#findWeiter'), ohne = out.querySelector('#findOhne');
-    ohne.firstChild.textContent = t('ohne_weiter'); ohne.onclick = () => wizOhneAn(out);
+  const kannMessen = d => !istSpeicher(d) && !istModbus(d) && (istMeter(d) || istShellyPv(d) || d.w != null);
+  const mehrDa = devs => { const n = devs.filter(kannMessen).length; return n ? `<div class="hint">${t('ms_da', n)}</div>` : ''; };
+  function zeigeWahl(devs){
+    const out = $('findResult'), da = devs.filter(istSpeicher);
+    // Beim Wiederholen: eingetragene zuerst, auch wenn sie gerade nicht antworten; neu gefundene sind dann nicht vorgewählt
+    const alt = spIps().map(ip => da.find(d => d.ip === ip) || { ip, product: gefunden.find(d => d.ip === ip)?.product || spStand[ip]?.d?.product || 'solarFlow', stumm: true });
+    const speicher = [...alt, ...da.filter(d => !spIps().includes(d.ip))];
+    const vor = d => fundSchon.has(d.ip) ? fundWahl.includes(d.ip) : !(wizWieder && alt.length) || spIps().includes(d.ip) || handGeraete.some(h => h.ip === d.ip);
+    let gew = speicher.filter(vor).map(d => d.ip).slice(0, SP_MAX);
+    speicher.forEach(d => fundSchon.add(d.ip));
+    out.innerHTML = (speicher.length ? `<div class="hint">${t('sp_liste')}</div>` + speicher.map((d, i) => geraetZeile(d, i)).join('')
+        : `<div class="devbtn fest fehlt"><span class="di" style="color:var(--warn)">${DEV_ICON}</span><span><b style="color:var(--warn)">${t('find_kein_s')}</b></span></div><div class="hint">${t('find_none')}</div>`)
+      + mehrDa(devs) + `<button class="btn primary" id="findWeiter" style="margin-top:8px"><span></span></button><button class="btn" id="findOhne" style="margin-top:8px"><span>${t('ohne_weiter')}</span></button>`;
+    const knopf = $('findWeiter');
+    $('btnFind').classList.toggle('primary', !speicher.length);          // nur ein grüner Knopf: der zum Bestätigen
     const zeig = () => {
       fundWahl = gew;
-      out.querySelectorAll('.devbtn[data-i]').forEach(x => { const d = devs[Number(x.dataset.i)], an = istSpeicher(d) ? gew.includes(d.ip) : istMeter(d) && d.ip === cfg.meterIp; x.style.borderColor = an ? 'var(--bat)' : ''; x.setAttribute('aria-pressed', an); });
-      knopf.disabled = !gew.length; knopf.style.opacity = gew.length ? '' : .4;
-      // Kein Speicher da oder keiner gewählt: Es geht auch ohne (Eugen 28.12.)
-      const geht = !gew.length && kannOhne();
-      ohne.style.display = geht ? '' : 'none'; knopf.style.display = geht && !speicher.length ? 'none' : '';
-      const info = out.querySelector('#findOhneInfo'); if (info) info.hidden = geht;
-      // Mehrere Smart Meter und keiner gewählt: darauf hinweisen, sonst zum Bestätigen auffordern
-      const zOffen = devs.filter(d => istMeter(d) && !istSolarSh(d)).length > 1 && !devs.some(d => istMeter(d) && d.ip === cfg.meterIp), hw = out.querySelector('#findHinweis');
-      hw.textContent = !gew.length ? '' : t(zOffen ? 'find_zwahl' : 'find_pruef'); hw.classList.toggle('warn', zOffen);
+      out.querySelectorAll('.devbtn[data-i]').forEach(x => { const an = gew.includes(speicher[Number(x.dataset.i)].ip); x.style.borderColor = an ? 'var(--bat)' : ''; x.setAttribute('aria-pressed', an); x.querySelector('.ok').textContent = an ? '✓' : ''; });
+      knopf.firstChild.textContent = t('sp_nehmen', gew.length);
+      knopf.style.display = gew.length ? '' : 'none'; $('findOhne').style.display = gew.length ? 'none' : '';   // keiner gewählt: Es geht auch ohne (Eugen 28.12.)
     };
-    merkeZweites(devs); zeig();
-    out.querySelectorAll('.devbtn[data-i]:not(.fest)').forEach(b => b.onclick = () => {
-      const d = devs[Number(b.dataset.i)];
-      if (istSpeicher(d)) {
-        if (gew.includes(d.ip)) gew = gew.filter(x => x !== d.ip);
-        else if (gew.length < SP_MAX) gew.push(d.ip);
-        else toast(t('sp_max', SP_MAX), 3000);
-      } else { cfg.meterIp = d.ip; store.set('meterIp', cfg.meterIp); cfg.sh = cfg.sh.filter(s => s.ip !== d.ip); shMerken(); }   // Smart Meter: nur als Zähler merken
+    zeig();
+    out.querySelectorAll('.devbtn[data-i]').forEach(b => b.onclick = () => {
+      const ip = speicher[Number(b.dataset.i)].ip;
+      if (gew.includes(ip)) gew = gew.filter(x => x !== ip);
+      else if (gew.length < SP_MAX) gew = speicher.map(d => d.ip).filter(x => x === ip || gew.includes(x));
+      else toast(t('sp_max', SP_MAX), 3000);
       zeig();
     });
-    knopf.onclick = () => { out.innerHTML = ''; const wahl = speicher.find(d => d.ip === gew[0]); onPick(wahl, devs, speicher.length === 1 ? behalte(wahl) : gew); };   // einer gefunden: weitere eingetragene bleiben
+    knopf.onclick = () => { wizOhne = false; setzeSpeicher(gew); demo = false; fails = 0; showMsg(''); monEinst(); wizGehe(3); start(); };
+    $('findOhne').onclick = () => { wizOhne = true; fails = 0; showMsg(''); wizGehe(3); };
   }
-  async function runFind(btn, out, onPick){
-    const label = btn.querySelector('span'), old = label.textContent, ico = btn.querySelector('svg');
-    btn.disabled = true; label.textContent = t('searching'); ico.style.display = 'none';
+  async function runFind(){
+    const btn = $('btnFind'), out = $('findResult'), label = btn.querySelector('span'), ico = btn.querySelector('svg');
+    if (btn.disabled) return;
+    btn.disabled = true; btn.classList.add('primary'); ico.style.display = 'none';
     const sp = document.createElement('i'); sp.className = 'spin'; btn.prepend(sp);
-    // Während der Suche: Sekunden im Knopf, jedes Gerät, sobald es antwortet (Eugen 7.12./14.12.)
+    // Während der Suche: Sekunden im Knopf, jeder Speicher, sobald er antwortet (Eugen 7.12./14.12.); Messgeräte nur als Zahl
     const live = [], t0 = Date.now();
     const zeigeLive = () => {
+      const l = mitHand(live);
       label.textContent = t('find_lauf', Math.round((Date.now() - t0) / 1000));
-      out.innerHTML = mitHand(live).map((d, i) => geraetZeile(d, i, true)).join('');
+      out.innerHTML = l.filter(istSpeicher).map((d, i) => geraetZeile(d, i, true)).join('') + mehrDa(l);
     };
     zeigeLive();
     const takt = setInterval(zeigeLive, 1000);
     let hoerer = null;
     try {
       const plug = window.Capacitor?.Plugins?.Discovery;
-      if (plug?.addListener) hoerer = await plug.addListener('fund', d => { if (d && !istShellyPv(d) && !live.some(x => x.ip === d.ip)) { live.push(d); zeigeLive(); } });
+      if (plug?.addListener) hoerer = await plug.addListener('fund', d => { if (d && !live.some(x => x.ip === d.ip)) { live.push(d); zeigeLive(); } });
     } catch {}
     try {
-      const alle = mitHand(await discover()), devs = alle.filter(d => !istShellyPv(d) || handGeraete.some(h => h.ip === d.ip));   // messende Shellys fragt erst der nächste Schritt ab
-      clearInterval(takt);
+      const alle = mitHand(await discover());
       if (alle.length) merkeListe(alle);
-      fundListe = devs;
-      const speicher = devs.filter(istSpeicher);
-      // Fehlt ein Gerät, steht es trotzdem in der Liste: Smart Meter gelb, Speicher rot (Eugen 7.12.)
-      const fehlt = (icon, farbe, text) =>
-        `<div class="devbtn fest fehlt"><span class="di" style="color:var(${farbe})">${icon}</span><span><b style="color:var(${farbe})">${text}</b></span></div>`;
-      const keinZ = devs.some(istMeter) ? '' : fehlt(ZAEHLER_ICON, '--solar', t('find_kein_z'));
-      const keinS = speicher.length ? '' : fehlt(DEV_ICON, '--warn', t('find_kein_s'));
-      if (!speicher.length) {
-        // kein Speicher: Fehlendes zeigen, andere Funde darunter, dann die Erklärung
-        // Mit Smart Meter geht es vielleicht trotzdem weiter, siehe zeigeWahl()
-        if (devs.some(istMeter)) zeigeWahl(devs, out, onPick);
-        else out.innerHTML = keinS + devs.map((d, i) => geraetZeile(d, i, true)).join('') + keinZ + `<div class="hint">${t('ohne_info')}</div><div class="hint">${t('find_none')}</div>`;
-      } else zeigeWahl(devs, out, onPick);   // auch bei einem Speicher: auswählen und bestätigen, nichts geht von selbst weiter (Eugen 28.12.)
+      zeigeWahl(fundListe = alle);         // auswählen und bestätigen, nichts geht von selbst weiter (Eugen 28.12.)
     } catch (e) {
-      clearInterval(takt);
       out.innerHTML = `<div class="hint warn">${esc(e?.message || e)}</div>`;
     } finally {
       clearInterval(takt);
       try { hoerer?.remove?.(); } catch {}
-      sp.remove(); ico.style.display = ''; label.textContent = old; btn.disabled = false;
+      sp.remove(); ico.style.display = ''; label.textContent = t('find_btn'); btn.disabled = false;
     }
   }
   const istSpeicher = d => /^(solarflow|anker)/i.test(String(d && d.product || ''));
@@ -3866,39 +3864,39 @@
         `<div class="hint" style="margin-top:4px">· ${esc(prodName(d.product, d))} — ${esc(d.ip)}`
         + (d.sn ? ' · SN …' + esc(String(d.sn).slice(-4)) : '') + '</div>').join('');
   }
-  // Smart Meter aus den Funden uebernehmen. Vorrang wie ZAEHLER_RANG in daten.h: Zendure und
+  // Smart Meter aus den Funden waehlen. Vorrang wie ZAEHLER_RANG in daten.h: Zendure und
   // EcoTracker sitzen am Hauszaehler, ein Shelly kann auch PV oder Wallbox messen.
-  function merkeZweites(devs){
+  function besterZaehler(devs){
     const rang = d => !d.art ? 3 : /^(ecotracker|homewizard|tasmota|fronius)$/.test(d.art) ? 2 : 1;
     const alle = devs.filter(d => istMeter(d) && !istSpeicher(d) && !istModbus(d) && !istSolarSh(d));
     const beste = alle.filter(d => rang(d) === Math.max(...alle.map(rang)));
-    const m = alle.find(d => d.ip === cfg.meterIp) || (beste.length === 1 ? beste[0] : null);   // der eingetragene bleibt; mehrere: antippen lassen
+    return alle.find(d => d.ip === cfg.meterIp) || (beste.length === 1 ? beste[0] : null);   // der eingetragene bleibt; mehrere: der Nutzer wählt
+  }
+  function merkeZweites(devs){
+    const m = besterZaehler(devs);
     if (m) { cfg.meterIp = m.ip; store.set('meterIp', cfg.meterIp); }
     return m;
   }
-  function useIp(d, devs, ips){
-    wizOhne = false; setzeSpeicher(ips || [d.ip]); monEinst(); demo = false; fails = 0;
-    if (wizOffen) wizGehe(3); else $('setup').style.display = 'none';
-    showMsg('');
-    const m = devs ? merkeZweites(devs) : null;
-    toast(m ? t('found_two', prodName(d.product, d), prodName(m.product, m), m.ip)
-            : t('found_at', prodName(d.product, d), d.ip), m ? 5000 : 2600);
-    start();
-  }
-  // Wer die Suche beim Wiederholen übersprungen hat, bekommt ihr Ergebnis nicht nachträglich untergeschoben
-  const fundNehmen = () => wizWieder ? (...a) => { if (wizWieder && wizOffen && wizStufe === 2) useIp(...a); } : useIp;
-  $('btnFind').onclick = () => runFind($('btnFind'), $('findResult'), fundNehmen());
+  $('btnFind').onclick = () => runFind();
 
   // ---------- Einrichtungs-Assistent (Eugen 7.12.) ----------
   var wizWieder = false;                // Einrichtung wiederholt, Speicher schon bekannt
   var wizOhne = false;                  // „Weiter ohne Speicher“ gewählt, gilt erst mit „Fertig“
   var wizOffen = false, wizStufe = 1;   // var: start() kann vor dieser Zeile laufen
+  var wizVonSet = false;                // aus den Einstellungen geöffnet: „Zurück“ führt wieder dorthin
+  const WZ_SEITEN = ['wz1', 'wz2', 'wzM', 'wz3'];     // Sprache, Speicher, Messgeräte, Meine Anlage
   function wizGehe(n){
     wizStufe = n;
-    [1, 2, 3].forEach(i => { $('wz' + i).hidden = i !== n; });
+    WZ_SEITEN.forEach((id, i) => { $(id).hidden = i !== n - 1; });
+    if (n === 2 || n === 3) {                          // das Eingabefeld für die IP wandert mit
+      const ort = $('ipOrt' + n);
+      ort.append($('btnManual'), $('ipForm')); $('ipForm').hidden = true;
+      $('btnManual').textContent = t(n === 2 ? 'ip_sp' : 'ip_me'); $('btnManual').dataset.i18n = n === 2 ? 'ip_sp' : 'ip_me';
+    }
     $('wzNr').textContent = t('wz_nr', n);
     if (n === 1) wizSprache();
-    if (n === 3) wizAnlage();
+    if (n === 3) wizMess();
+    if (n === 4) wizAnlage();
     $('setup').style.display = 'flex';
     window.scrollTo(0, 0);              // nach der Tastatur (PLZ) stand die Seite sonst verschoben (Video 7.12.)
   }
@@ -3929,13 +3927,59 @@
   }
   // Misst ein Gerät fast genau, was ein Speicher gerade abgibt, hängt der vermutlich selbst daran (Andreas 28.12.); wie speicherDran() in seiten.h
   const speicherDran = w => w >= 20 && !demo && wizQuellen().some(q => { const a = Number(q.d?.properties?.outputHomePower || 0); return a >= 20 && Math.abs(w - a) <= Math.max(8, a * .1); });
-  const zeigeDran = () => $('wzPv').querySelectorAll('[data-dran]').forEach(x => { if (x.hidden && speicherDran(Number(x.dataset.dran))) x.hidden = false; });   // bleibt stehen, springt nicht
-  let wizSh = {};                                        // ip -> an, gilt erst mit „Fertig“
+  const zeigeDran = () => $('msListe').querySelectorAll('[data-dran]').forEach(x => { if (x.hidden && speicherDran(Number(x.dataset.dran))) x.hidden = false; });   // bleibt stehen, springt nicht
+  // Schritt 3: je Gerät 'netz', 'solar' oder '' (etwas anderes). Angeboten wird nur, was das Gerät messen kann.
+  let wizRolle = {};
+  const wizRest = () => Object.keys(wizRolle).filter(ip => wizRolle[ip] === 'solar');
+  function wizGeraete(){
+    const l = gefunden.filter(kannMessen).map(d => ({ d, ip: d.ip, netz: istMeter(d), solar: d.w != null }));
+    if (cfg.meterIp && !l.some(x => x.ip === cfg.meterIp)) l.unshift({ d: { ip: cfg.meterIp, meter: true }, ip: cfg.meterIp, netz: true });
+    cfg.sh.forEach(s => { const x = l.find(x => x.ip === s.ip); if (x) x.solar = true; else l.push({ d: { ip: s.ip, art: 'shellypv', eigen: s.name }, ip: s.ip, solar: true }); });
+    return l.sort((a, b) => !!b.netz - !!a.netz);
+  }
+  function wizMess(){
+    const l = wizGeraete(), bester = besterZaehler(gefunden)?.ip || cfg.meterIp;
+    l.forEach(x => {
+      if (wizRolle[x.ip] !== undefined) return;
+      const dtu = /^(OpenDTU|AhoyDTU|Fronius)$/.test(x.d.modell || '') && !x.netz;      // misst nichts als Solarstrom
+      wizRolle[x.ip] = x.netz && x.ip === bester && !l.some(y => wizRolle[y.ip] === 'netz') ? 'netz' : istSolarSh(x.d) || dtu && !wizWieder && wizRest().length < 4 ? 'solar' : '';
+    });
+    $('msP').hidden = !l.length;
+    $('msListe').innerHTML = l.map(({ d, ip, netz, solar }) => {
+      const name = d.eigen || prodName(d.product, d), modell = d.eigen && zModell(d) !== d.eigen && d.modell ? zModell(d) : '';
+      const knopf = (rolle, text) => `<button type="button" data-ip="${esc(ip)}" data-rolle="${rolle}" class="${wizRolle[ip] === rolle ? 'an' + (rolle ? '' : ' rest') : ''}" aria-pressed="${wizRolle[ip] === rolle}">${t(text)}</button>`;
+      return `<div class="wzsp"><div class="wzspk wzsh" style="margin-top:0"><span><b>${esc(name)}</b><small>${[modell, ip, d.w == null ? '' : fmtW(Math.round(d.w)) + (d.speist ? ' · ' + t('sh_speist') : '')].filter(Boolean).map(esc).join(' · ')}</small></span></div>`
+        + `<div class="msw">${netz ? knopf('netz', 'ms_netz') : ''}${solar ? knopf('solar', 'ms_solar') : ''}${knopf('', 'ms_rest')}</div>`
+        + (wizRolle[ip] === 'solar' ? `<p data-dran="${Number(d.w) || 0}" style="color:var(--warn);margin-top:8px" hidden>${t('sh_selbst')}</p>` : '') + '</div>';
+    }).join('');
+    $('msListe').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const { ip, rolle } = b.dataset;
+      if (rolle === 'solar' && wizRolle[ip] !== 'solar' && wizRest().length >= 4) { toast(t('sh_max'), 3000); return; }
+      if (rolle === 'netz') Object.keys(wizRolle).forEach(x => { if (wizRolle[x] === 'netz') wizRolle[x] = ''; });   // den Netzanschluss gibt es nur einmal
+      wizRolle[ip] = rolle; wizMess();
+    });
+    const netz = l.some(x => wizRolle[x.ip] === 'netz'), sperre = wizOhne && !(netz && l.some(x => wizRolle[x.ip] === 'solar'));
+    const text = sperre ? 'ohne_info' : !l.length ? 'ms_kein' : !netz ? 'ms_ohne' : '';
+    $('msHinweis').textContent = text ? t(text) : ''; $('msHinweis').hidden = !text; $('msHinweis').classList.toggle('warn', !!text && text !== 'ms_kein');
+    $('msWeiter').disabled = sperre; $('msWeiter').style.opacity = sperre ? .4 : '';
+    zeigeDran();
+  }
+  $('msWeiter').onclick = () => {
+    const l = wizGeraete(), netz = l.find(x => wizRolle[x.ip] === 'netz')?.ip || '';
+    if (netz !== cfg.meterIp) {
+      cfg.meterIp = netz; store.set('meterIp', netz); lastMeter = null; meterFails = 0;
+      if (cfg.sh.some(s => s.ip === netz)) { cfg.sh = cfg.sh.filter(s => s.ip !== netz); shMerken(); }
+      monEinst(); if (netz) holeMeter();
+    }
+    wizSh = Object.fromEntries(l.filter(x => wizRolle[x.ip] === 'solar').map(x => [x.ip, true]));
+    wizGehe(4);
+  };
+  $('msZurueck').onclick = () => wizGehe(2);
+  let wizSh = {};                                        // gewählte Solarquellen, gilt erst mit „Fertig“
   const wizStand = () => wizQuellen().map(q => q.n).join();
   let wizSolarAus = {}, wizSig = '';                    // im Assistenten umgeschaltet, gilt erst mit „Fertig“
   function wizAnlage(neu = true){
     const l = wizQuellen(), mehrere = l.length > 1;
-    if (neu) wizSh = Object.fromEntries(cfg.sh.map(s => [s.ip, true]));
     ['wz3P', 'wzCapL', 'wzCap'].forEach(id => $(id).hidden = wizOhne); $('wz3Ohne').hidden = !wizOhne;
     if (neu) wizSolarAus = Object.fromEntries(l.map(q => [q.nr, !!(modulVon(q.nr).g & 0x20)]));
     wizSig = wizStand();
@@ -3947,24 +3991,18 @@
         `<label class="wzpv"><span>PV${i + 1} [${eWp()}]</span><input id="wzPv${q.nr}_${i}" inputmode="numeric" value="${Number.isFinite(Number(p[i])) ? Number(p[i]) : ''}" autocomplete="off"></label>`).join('') : '';
       return `<div class="wzsp"><div class="wzspk">${name}${pille}</div>${felder ? `<div class="wzgrid w2">${felder}</div>` : mehrere && !q.n ? `<p>${t('wz_kein_pv')}</p>` : ''}</div>`;
     }).join('');
-    const sh = wizShellys();
-    if (sh.length) $('wzPv').innerHTML += `<div class="wzsp"><div class="wzspk"><b>${t(wizOhne ? 'ohne_quellen' : 'sh_t')}</b></div>${wizOhne ? '' : `<p>${t('sh_frage')}</p>`}` + sh.map((s, i) => {
-      const an = !!wizSh[s.ip], g = cfg.sh.find(x => x.ip === s.ip);
-      return `<div class="wzspk wzsh"><span><b>${esc(s.name)}</b><small>${[s.modell, s.w == null ? s.ip : fmtW(Math.round(s.w)) + (s.speist ? ' · ' + t('sh_speist') : '')].filter(Boolean).map(esc).join(' · ')}</small></span>`
-        + `<button type="button" class="wzsol${an ? ' an' : ''}" data-sh="${esc(s.ip)}" aria-pressed="${an}">${t('solar')}: ${t(an ? 'z_on' : 'z_off')}</button></div>`
-        + `<p data-dran="${Number(s.w) || 0}" style="color:var(--warn)" hidden>${t('sh_selbst')}</p>`
-        + (an ? `<div class="wzgrid w2"><label class="wzpv"><span>PV [${eWp()}]</span><input id="wzSh${i}" data-ship="${esc(s.ip)}" inputmode="numeric" value="${g?.ges && g.wp || ''}" autocomplete="off"></label></div>` : '');
+    const sh = wizShellys().filter(s => wizSh[s.ip]);     // gewählt in Schritt 3, hier nur noch die Modulleistung
+    if (sh.length) $('wzPv').innerHTML += `<div class="wzsp"><div class="wzspk"><b>${t(wizOhne ? 'ohne_quellen' : 'sh_t')}</b></div>` + sh.map((s, i) => {
+      const g = cfg.sh.find(x => x.ip === s.ip);
+      return `<div class="wzspk wzsh"><span><b>${esc(s.name)}</b><small>${[s.modell, s.w == null ? s.ip : fmtW(Math.round(s.w)) + (s.speist ? ' · ' + t('sh_speist') : '')].filter(Boolean).map(esc).join(' · ')}</small></span></div>`
+        + `<div class="wzgrid w2"><label class="wzpv"><span>PV [${eWp()}]</span><input id="wzSh${i}" data-ship="${esc(s.ip)}" inputmode="numeric" value="${g?.ges && g.wp || ''}" autocomplete="off"></label></div>`;
     }).join('') + '</div>';
     $('wzPv').querySelectorAll('.wzsol').forEach(b => b.onclick = () => {
-      const werte = [...$('wzPv').querySelectorAll('input')].map(x => [x.id, x.value]), ip = b.dataset.sh;
-      if (ip) {
-        if (!wizSh[ip] && Object.values(wizSh).filter(Boolean).length >= 4) { toast(t('sh_max'), 3000); return; }
-        wizSh[ip] = !wizSh[ip];
-      } else wizSolarAus[b.dataset.nr] = !wizSolarAus[b.dataset.nr];
+      const werte = [...$('wzPv').querySelectorAll('input')].map(x => [x.id, x.value]);
+      wizSolarAus[b.dataset.nr] = !wizSolarAus[b.dataset.nr];
       wizAnlage(false);
       werte.forEach(([id, v]) => { if ($(id)) $(id).value = v; });
     });
-    zeigeDran();
     if (!$('wzCap').dataset.hand) $('wzCap').value = cfg.cap || '';
   }
   const wizLang = d => {
@@ -3988,15 +4026,21 @@
     $('inPlz').value = String($('wzPlz').value || '').replace(/\D/g, '').slice(0, plzStellen(cfg.land));
     landGeaendert = true; uebernehmen();
     store.set('wz1', '1');
-    // Auch beim Wiederholen suchen: Meist hat sich an den Geräten etwas geändert (Eugen 23.12.). Bekanntes bleibt, Überspringen geht.
-    wizWieder = (!!cfg.ip || ohneSp()) && !demo; wizOhne = ohneSp(); $('wz2Skip').hidden = !wizWieder;
-    wizGehe(2); letzteSuche = 0; autoSuche('setup');
+    wizSuchen();
   };
+  // Auch beim Wiederholen suchen: Meist hat sich an den Geräten etwas geändert (Eugen 23.12.). Bekanntes bleibt, Überspringen geht.
+  function wizSuchen(){
+    wizOffen = true; wizWieder = (!!cfg.ip || ohneSp()) && !demo; wizOhne = ohneSp(); wizRolle = {}; fundSchon.clear(); $('wz2Skip').hidden = !wizWieder;
+    wizGehe(2); letzteSuche = 0; autoSuche('setup');
+  }
+  function wizZu(){
+    wizOffen = false; wizWieder = false; wizOhne = false; wizVonSet = false; handGeraete = []; fundListe = []; fundSchon.clear(); delete $('wzCap').dataset.hand;
+    $('setup').style.display = 'none';
+  }
   $('wz2Skip').onclick = () => wizGehe(3);
-  $('wz2Zurueck').onclick = () => wizGehe(1);
-  $('wz3Zurueck').onclick = () => wizGehe(2);
+  $('wz2Zurueck').onclick = () => { if (wizVonSet && wizWieder) { wizZu(); zuReiter('vSet'); } else wizGehe(1); };
+  $('wz3Zurueck').onclick = () => wizGehe(3);
   $('wzFertig').onclick = () => {
-    if (wizOhne && !Object.values(wizSh).some(Boolean)) { toast(t('ohne_wahl'), 3500); return; }
     wizQuellen().forEach(q => {
       const m = modulVon(q.nr);
       for (let i = 0; i < 4; i++) {
@@ -4015,13 +4059,12 @@
     felderAktuell();
     $('inCap').value = $('wzCap').value || cfg.cap;
     uebernehmen();
-    wizOffen = false; wizWieder = false; wizOhne = false; handGeraete = []; fundListe = []; fundWahl = null; delete $('wzCap').dataset.hand; store.set('wzFertig', '1');
-    $('setup').style.display = 'none';
+    wizZu(); store.set('wzFertig', '1');
     toast(t('wz_ok'), 3500);
     start();
   };
   $('btnWizNeu').onclick = () => {
-    wizOffen = true; wizGehe(1);
+    wizOffen = true; wizVonSet = false; wizGehe(1);
     document.querySelector('nav.tabs button[data-v="vLive"]').click();
     window.scrollTo(0, 0);
   };
@@ -4040,24 +4083,17 @@
       if (d.art === 'shelly') try { d.roh = JSON.stringify(await shRoh(ip, 3)); } catch {}
       demo = false;
       handGeraete = [...handGeraete.filter(h => h.ip !== ip), d];
-      if (istSpeicher(d)) fundWahl = [...new Set([...(fundWahl || spIps()), ip])];
-      if (istMeter(d)) { cfg.meterIp = ip; store.set('meterIp', ip); cfg.sh = cfg.sh.filter(s => s.ip !== ip); shMerken(); }
+      if (istSpeicher(d)) fundSchon.delete(ip); else delete wizRolle[ip];          // eben eingetragen: vorgewählt
       merkeListe([...gefunden.filter(g => g.ip !== ip).map(g => ({...g, fertig: 1})), d]);
       $('ipHand').value = '';
-      if (!sucheLaeuft && !$('btnFind').disabled) zeigeWahl(fundListe = mitHand(fundListe), $('findResult'), fundNehmen());
+      fundListe = mitHand(fundListe);
+      if (wizStufe === 3 && !istSpeicher(d)) { wizMess(); return; }
+      if (wizStufe === 3) wizGehe(2);                                              // ein Speicher: gehört in Schritt 2
+      else if (!istSpeicher(d)) { $('ipFehler').textContent = t('ip_spaeter'); $('ipFehler').hidden = false; }
+      if (!$('btnFind').disabled) zeigeWahl(fundListe);
     } catch { fehler(t('ip_stumm', ip)); }
     finally { $('ipOk').disabled = false; }
   };
-  $('btnFindDlg').onclick = () => runFind($('btnFindDlg'), $('findResultDlg'), (d, devs, ips) => {
-    setzeSpeicher(ips || [d.ip]); demo = false; start();
-    $('inIp').value = cfg.ip;
-    const m = devs ? merkeZweites(devs) : null;
-    $('inMeterIp').value = cfg.meterIp;
-    uebernehmen();
-    $('findResultDlg').innerHTML = `<div class="hint">${t('found_at', esc(prodName(d.product, d)), esc(d.ip))}`
-      + (m ? '<br>' + t('found_meter', esc(prodName(m.product, m)), esc(m.ip)) : '') + '</div>';
-  });
-
   // ---------- Sonnenbogen ----------
   function sunTimes(date){
     const rad = Math.PI/180, start = new Date(date.getFullYear(), 0, 0);
