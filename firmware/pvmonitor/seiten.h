@@ -1754,10 +1754,14 @@ struct Oberflaeche {
     for (int s = 0; s < nSp; s++) for (int i = 0; i < pvAnz(s); i++) if (!leer(s, i) && pvAb(g, s) + i <= 4) spalten |= 1 << (pvAb(g, s) + i - 1);
     for (int k = 0; k < 4; k++) if (spalten >> k & 1) { snprintf(b, sizeof b, "PV%d", k + 1); L.text(24 + k * (fw + 12) + fw, 78, b, R150, C_MUTED, 2); }
     float y = spalten ? 86 : 64;
-    const bool paar = nSp * 67 + nSh * 47 > 393; const int rSh = paar ? (nSh + 1) / 2 : nSh;   // vier Speicher und mehr als zwei Quellen: je zwei in einer Zeile
+    const bool paar = nSp * 70 + nSh * 47 > 393; const int rSh = paar ? (nSh + 1) / 2 : nSh;   // vier Speicher und mehr als zwei Quellen: je zwei in einer Zeile
     const float luft = nSp * 70 + rSh * 50 > 394 ? 5 : 8, frei = 472 - y - (nSp + rSh - 1) * luft;
     const float hSh = klemm(frei / (nSp * 1.5f + rSh), 42, 60), hS = nSp ? klemm((frei - rSh * hSh) / nSp, 58, 88) : 0;
-    auto kuerze = [&](const Schrift &s, float bis) { while (Leinwand::breite(b, s) > bis && strlen(b) > 4) { size_t n = strlen(b) - 1; while (n && (b[n] & 0xC0) == 0x80) n--; b[n] = 0; } };
+    auto kuerze = [&](const Schrift &s, float bis) {                         // zu lang: am Ende „…“
+      if (Leinwand::breite(b, s) <= bis) return;
+      size_t n = strlen(b); if (n > sizeof b - 4) n = sizeof b - 4;
+      do { while (n && (b[--n] & 0xC0) == 0x80) {} while (n && b[n - 1] == ' ') n--; strcpy(b + n, "\xE2\x80\xA6"); } while (n > 1 && Leinwand::breite(b, s) > bis);
+    };
     // größte Schrift, in der der Wert in die Breite passt
     auto gross = [&](const char *t, float bis) -> const Schrift & { const Schrift *S[] = {&S261, &S233, &S200, &S180, &S160}; for (const Schrift *q : S) if (Leinwand::breite(t, *q) <= bis) return *q; return S140; };
     const Schrift *sf = &S261;                                             // alle PV-Werte gleich groß: die größte Schrift, die für jeden passt
@@ -1779,11 +1783,12 @@ struct Oberflaeche {
       if (m > 1) { fmtW(b, sizeof b, w.da ? w.f[F_SOLAR] : NAN); L.text(456, y + 20, b, R140, C_MUTED2, 2, true); }   // bei einem Eingang steht dieselbe Zahl schon darunter
     }
     for (int i = 0; i < nSh; i++) {                                      // Shelly, DTU, Fronius, Plug: eine Zeile
-      const Einst::Sh &x = e->sh[i]; const float watt = shWert(g, i), bk = paar ? 224 : 456, x0 = 12 + (paar && i % 2 ? 232 : 0), yz = y + (paar ? i / 2 : i) * (hSh + luft), re = x0 + bk - 12;
+      const Einst::Sh &x = e->sh[i]; const float watt = shWert(g, i), bk = !paar ? 456 : i % 2 ? 216 : 234, x0 = 12 + (paar && i % 2 ? 240 : 0), yz = y + (paar ? i / 2 : i) * (hSh + luft), re = x0 + bk - 12;
       L.karte(x0, yz, bk, hSh, 12, C_CARD, C_LINE2);
-      snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly"); kuerze(R150, paar ? 108 : 290);
-      L.text(x0 + 12, yz + hSh / 2 + 6, b, R150, C_MUTED2);
-      fmtW(b, sizeof b, watt); L.text(re, yz + hSh / 2 + 9, b, gross(b, paar ? 88 : 130), watt > 2 ? C_SOLAR : C_MUTED, 2, true);
+      snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly"); char wt[16]; fmtW(wt, sizeof wt, watt); const Schrift &sw = gross(wt, paar ? 92 : 130); const float platz = bk - 24 - Leinwand::breite(wt, sw) - 10;
+      const Schrift &sn = Leinwand::breite(b, R150) <= platz ? R150 : R130; kuerze(sn, platz);   // paarweise ist es eng: erst kleiner, dann kürzen; links endet die Zahl unter PV2
+      L.text(x0 + 12, yz + hSh / 2 + 6, b, sn, C_MUTED2);
+      L.text(re, yz + hSh / 2 + 9, wt, sw, watt > 2 ? C_SOLAR : C_MUTED, 2, true);
     }
   }
   void moduleSeite(Leinwand &L, const Lage &g) {
