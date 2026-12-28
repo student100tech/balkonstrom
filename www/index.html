@@ -3828,6 +3828,7 @@
     out.querySelectorAll('.devbtn[data-i]').forEach(b => b.onclick = () => {
       const ip = speicher[Number(b.dataset.i)].ip;
       if (gew.includes(ip)) gew = gew.filter(x => x !== ip);
+      else if (!gew.some(x => speicher.some(d => d.ip === x && !d.stumm))) gew = [ip];      // der bisherige antwortet nicht: wohl neue Adresse, der neue ersetzt ihn (wie spTippe in seiten.h)
       else if (gew.length < SP_MAX) gew = speicher.map(d => d.ip).filter(x => x === ip || gew.includes(x));
       else toast(t('sp_max', SP_MAX), 3000);
       zeig();

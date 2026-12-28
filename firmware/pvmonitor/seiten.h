@@ -219,7 +219,7 @@ struct Lage {
 enum KnopfId {
   K_NETZ = 1, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_SH_SEITE, K_PREIS, K_OHNE_SP, K_KURVE
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_PREIS, K_OHNE_SP, K_KURVE
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -325,6 +325,8 @@ struct Oberflaeche {
   int tastModus = 0;                  // 0 klein, 1 groß, 2 Zeichen, 3 Zeichen 2
   int tastZweck = 0;                  // 0 Passwort, 1 Netzname
   char zielSsid[33] = "";
+  // Einrichtung: Auswahl der Speicher, gilt erst mit dem Bestätigen. wahlDa = für diese Suche schon vorbelegt
+  char wahl[SP_MAX][16] = {}; int wahlAnz = 0; bool wahlDa = false, dtuVor = false;
   int zahlFeld = 0; int zahlSp = 0;                   // 0..3 PV, 4 Kapazität, 5 IP
   Seite zahlZurueck = S_EINST;        // wohin nach der Zahleneingabe
   int neuSeite = 0, neuGezeigt = 0;   // Fenster „Neu seit Build“: Blattseite, zuletzt gezeigt für Build
@@ -1836,7 +1838,7 @@ struct Oberflaeche {
     }
   }
   void anlage(Leinwand &L, const Lage &g) {
-    char s1[32]; snprintf(s1, sizeof s1, T(T_SCHRITT), 5);
+    char s1[32]; snprintf(s1, sizeof s1, T(T_SCHRITT), 6);
     titel(L, T(T_ANLAGE_T), s1, false);
     float y = 92;
     modulKarte(L, g, y, 20, 440);
@@ -2011,123 +2013,144 @@ struct Oberflaeche {
       memcpy(e->wp(s), merk[i % 4].wp, sizeof merk[0].wp); e->ges(s) = (e->ges(s) & 0x10) | merk[i % 4].ges; break;
     }
   }
-  // Antippen schaltet um. Gewählt ist danach genau, was grün umrandet ist: Adressen, die die Suche
-  // nicht mehr gefunden hat (altes Gerät, neue IP), fallen weg. Einer bleibt immer gewählt.
-  void spTippe(const Lage &g, int nr) {
-    const Fund f = g.funde[nr];
-    int vorher = e->ip[0] ? 1 + e->mehrAnz : 0;
-    for (int i = e->mehrAnz; i >= 0; i--) {
-      const char *ip = i ? e->mehr[i - 1].ip : e->ip; bool da = false;
-      for (int k = 0; k < g.fundAnz && k < SP_MAX; k++) if (!strcmp(g.funde[k].ip, ip)) da = true;
-      if (!da) spWeg(i);
-    }
-    int i = spNr(f.ip);
-    if (g.fundAnz == 1) { while (e->mehrAnz) spWeg(e->mehrAnz); spWeg(0); spDazu(f); }
-    else if (i < 0) spDazu(f);
-    else if (e->mehrAnz) spWeg(i);
-    // Andere Zahl an Speichern: die eingetragene Akku-Größe stimmt nicht mehr, wieder aus den Packs rechnen
-    if (vorher && vorher != 1 + e->mehrAnz) { e->cap = 0; e->gesetzt &= ~0x10; }
+  static bool gefunden(const Lage &g, const char *ip) { for (int i = 0; i < g.fundAnz; i++) if (!strcmp(g.funde[i].ip, ip)) return true; return false; }
+  int wahlNr(const char *ip) const { for (int i = 0; i < wahlAnz; i++) if (!strcmp(wahl[i], ip)) return i; return -1; }
+  void wahlWeg(int i) { for (; i + 1 < wahlAnz; i++) memcpy(wahl[i], wahl[i + 1], sizeof wahl[0]); if (wahlAnz) wahlAnz--; }
+  void wahlDazu(const char *ip) { if (wahlAnz < SP_MAX && wahlNr(ip) < 0) snprintf(wahl[wahlAnz++], sizeof wahl[0], "%s", ip); }
+  // Vorwahl nach der Suche: die eingetragenen Speicher, bei der ersten Einrichtung alle gefundenen (Eugen 28.12.)
+  void vorwahl(const Lage &g) {
+    if (wahlDa) return;
+    wahlDa = true; wahlAnz = 0;
+    if (e->ip[0]) { wahlDazu(e->ip); for (int i = 0; i < e->mehrAnz; i++) wahlDazu(e->mehr[i].ip); }
+    else if (!e->ohneSp()) for (int i = 0; i < g.fundAnz; i++) wahlDazu(g.funde[i].ip);
   }
-  void speicher(Leinwand &L, const Lage &g) {
-    char unter[64], s1[32], s2[32];
-    snprintf(s1, sizeof s1, T(T_SCHRITT), 4);
-    if (g.sucheLaeuft) snprintf(unter, sizeof unter, "%s · %s", s1, T(T_SUCHE_GERAETE));
-    else { snprintf(s2, sizeof s2, T(T_N_GEFUNDEN), g.fundAnz + g.zfundAnz); snprintf(unter, sizeof unter, "%s · %s", s1, s2); }
-    titel(L, T(T_SPEICHER_SUCHEN), unter, !einrichtung);
-    // Liste: Speicher (antippbar) und darunter der Smart Meter, beides sobald gefunden.
-    // Nach der Suche stehen Fehlende trotzdem da: Speicher rot, Smart Meter gelb (Eugen 7.12.)
-    int zeile = 0;
-    // Passt nicht alles in vier Zeilen (vier Speicher und ein Smart Meter), werden die Zeilen niedriger
-    const int zn = zSicht(g);
-    bool shZeile = !einrichtung && !g.sucheLaeuft && shDa(g);
-    bool eng = (g.fundAnz < SP_MAX ? g.fundAnz : SP_MAX) + (zn ? zn : 1) + shZeile > 4;
-    const int schritt = eng ? 43 : 66, hoch = eng ? 38 : 56, platzZ = eng ? 6 : 4;
-    auto zeileKarte = [&](const float *ik, uint16_t ikFarbe, const char *name, uint16_t nameFarbe, const char *rechts,
-                          const char *klein = nullptr, uint16_t rahmen = C_LINE2) {
-      float y = 88 + zeile * schritt;
-      L.karte(20, y, 440, hoch, 11, C_CARD, rahmen);
-      ikone(L, ik, 34, y + (eng ? 7 : 16), 1.0f, 2.0f, ikFarbe);
-      float platz = 444 - 68 - 12 - (rechts ? L.breite(rechts, R140) : 0);
-      const Schrift &sn = L.breite(name, R160) <= platz ? R160 : L.breite(name, R150) <= platz ? R150 : R140;
-      bool zwei = klein && *klein && !eng; float yt = y + (eng ? 25 : 34);
-      L.text(68, zwei ? y + 26 : yt, name, sn, nameFarbe);
-      if (zwei) L.text(68, y + 45, klein, R130, C_MUTED2);
-      if (rechts) L.text(444, yt, rechts, R140, C_MUTED2, 2);
-      zeile++;
-    };
-    // Mehrere Speicher: alle antippen, die zur Anlage gehören. Beim Einrichten auch bei einem: auswählen und bestätigen, nichts geht von selbst weiter (Eugen 28.12.)
-    bool spWahl = (g.fundAnz > 1 || (einrichtung && g.fundAnz == 1)) && !g.sucheLaeuft; int spGew = 0;
-    for (int i = 0; i < g.fundAnz && i < SP_MAX; i++) {
-      const Fund &fd = g.funde[i];
-      char name[40]; produktName(fd.produkt, name, sizeof name);
-      // Solange gesucht wird, ist die Liste unvollständig: dann nur wie bisher den einen Fund antippen lassen
-      if (!g.sucheLaeuft || (g.fundAnz == 1 && !e->mehrAnz)) knopf(20, 88 + zeile * schritt, 440, hoch, K_GERAET, i);
-      bool gew = spNr(fd.ip) >= 0; spGew += gew;
-      zeileKarte(IK_AKKU, gew || !spWahl ? C_BAT : C_MUTED, fd.produkt[0] ? name : fd.host, C_TEXT, fd.ip, nullptr, gew && spWahl ? C_BAT : C_LINE2);
-    }
-    bool fertig = !g.sucheLaeuft && g.sucheMdns >= 0;           // eine Suche ist wirklich gelaufen
-    if (fertig && g.fundAnz == 0) { const uint16_t c = e->ohneSp() ? C_MUTED : C_WARN; zeileKarte(IK_AKKU, c, T(T_SPEICHER_FEHLT), c, nullptr); }
-    // Smart Meter mit Modell und eigenem Namen. Bei mehreren: antippen, der gewählte ist grün umrandet und steht oben
-    bool wahl = zn > 1 && !g.sucheLaeuft, gewaehlt = false;
-    for (int lauf = 0; lauf < 2; lauf++) for (int i = 0; i < g.zfundAnz && zeile < platzZ; i++) {
-      const ZFund &z = g.zfunde[i]; bool gew = !strcmp(z.ip, e->zaehler); gewaehlt |= gew;
-      if (gew != (lauf == 0) || e->shNr(z.ip) >= 0) continue;    // misst eine Solaranlage: steht auf der Shelly-Seite
-      const char *name = z.modell[0] ? z.modell : T(T_ZAEHLER_NAME);   // das Symbol sagt schon, dass es ein Smart Meter ist (Eugen 17.12.)
-      // Auch ein einzelner Zähler lässt sich antippen: wurde er nicht von selbst übernommen, sonst kein Weg dahin (Frank, 21.12.)
-      if (!g.sucheLaeuft) knopf(20, 88 + zeile * schritt, 440, hoch, K_ZAEHLER, i);
-      const bool tipp = wahl || (!g.sucheLaeuft && !gew);
-      zeileKarte(IK_ZAEHLER, gew || !tipp ? C_BAT : C_MUTED, name, C_TEXT, z.ip, z.name, gew && !g.sucheLaeuft ? C_BAT : C_LINE2);
-    }
-    if (shZeile && zeile < platzZ) {   // beim Einrichten kommt die Seite von selbst
-      knopf(20, 88 + zeile * schritt, 440, hoch, K_SH_SEITE);
-      char sh[40]; snprintf(sh, sizeof sh, T(T_SH_GEWAEHLT), e->shAnz);
-      zeileKarte(IK_SOLAR, e->shAnz ? C_BAT : C_MUTED, T(T_SH_ZEILE), C_TEXT, sh);
-    }
-    if (zn) ;
-    else if (fertig && zeile < platzZ) zeileKarte(IK_ZAEHLER, C_SOLAR, T(T_ZAEHLER_FEHLT), C_SOLAR, nullptr);
-    if (g.sucheLaeuft) {
-      if (zeile == 0) L.text(240, 220, T(T_SUCHE_GERAETE), R150, C_MUTED, 1);
-      if (88 + zeile * schritt <= 286) { suchAnim = true; suchPunkte(L, 0); }        // Ring unter der Liste
-    } else {
-      if (!fertig && g.fundAnz == 0) L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
-      if (spWahl) { const bool zFehlt = wahl && !gewaehlt; L.text(240, 88 + zeile * schritt < 340 ? 352 : 361, T(zFehlt && spGew ? T_ZAEHLER_WAHL : g.fundAnz == 1 && spGew ? T_GLEICH_WEITER : T_WAHL_ALLE), R140, spGew && !zFehlt ? C_MUTED : C_SOLAR, 1); }
-      else if (wahl || (zn == 1 && !gewaehlt)) { if (88 + zeile * schritt < 340) L.text(240, 352, T(T_ZAEHLER_WAHL), R140, gewaehlt ? C_MUTED : C_SOLAR, 1); }
-      else if (g.sucheMdns >= 0) {
-        char z[64]; snprintf(z, sizeof z, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort);
-        L.text(240, 352, z, R125, C_DIM, 1);
-      }
-    }
-    // Nur Smart Meter und Solarquelle da: Es geht auch ohne Speicher (Eugen 28.12.)
-    if (fertig && e->zaehler[0] && !e->ohneSp() && shDa(g) && (g.fundAnz == 0 || (spWahl && !spGew)))
-      taste(L, 20, 432, 440, 44, T(T_OHNE_WEITER), S180, e->ip[0] || g.fundAnz ? C_CARD : C_BAT, e->ip[0] || g.fundAnz ? C_MUTED2 : C_ONBAT, K_OHNE_SP, 0);   // grün nur, wenn kein Speicher eingetragen oder gefunden ist
-    taste(L, 20, 372, 215, 52, T(T_NEU_SUCHEN), R150, C_CARD, g.sucheLaeuft ? C_DIM : C_MUTED2, g.sucheLaeuft ? 0 : K_NEU_SUCHEN, 0);
-    if (spWahl) { taste(L, 245, 372, 215, 52, T(einrichtung ? T_WEITER : T_FERTIG), R150, spGew ? C_BAT : C_CARD, spGew ? C_ONBAT : C_DIM, spGew ? K_SP_FERTIG : 0, 0); return; }
-    taste(L, 245, 372, 215, 52, T(T_IP_EINTIPPEN), R150, C_CARD, C_MUTED2, K_IP, 0);
-  }
-
-  // ===================== Solar über Shelly =====================
-  // Eigene Seite nach der Gerätesuche, nur wenn Shellys mit Messung da sind (Entwurf 20.12.)
-  static const int SH_LISTE = 12 + SH_MAX;
-  // Gefundene, einspeisende zuerst, dann nach Leistung; gewählte, die gerade nicht antworten, stehen trotzdem dabei
-  int shListe(const Lage &g, ShFund *z) const {
+  // Zeilen der Liste: gefundene Speicher, danach eingetragene, die gerade nicht antworten
+  int spZeilen(const Lage &g, Fund *z, bool *stumm) const {
     int n = 0;
-    for (int i = 0; i < g.shfundAnz && i < 12; i++) if (strcmp(g.shfunde[i].ip, e->zaehler)) z[n++] = g.shfunde[i];   // der Smart Meter ist keine Solarquelle
-    for (int i = 0; i < e->shAnz; i++) {
-      bool da = false; for (int k = 0; k < g.shfundAnz && k < 12; k++) if (!strcmp(g.shfunde[k].ip, e->sh[i].ip)) da = true;
-      if (!da) { ShFund &f = z[n++]; f = ShFund(); snprintf(f.ip, sizeof f.ip, "%s", e->sh[i].ip); snprintf(f.name, sizeof f.name, "%s", e->sh[i].name); f.w = NAN; }
+    for (int i = 0; i < g.fundAnz && n < SP_MAX; i++) { stumm[n] = false; z[n++] = g.funde[i]; }
+    for (int i = 0; !g.sucheLaeuft && e->ip[0] && i <= e->mehrAnz && n < SP_MAX; i++) {
+      const char *ip = i ? e->mehr[i - 1].ip : e->ip; if (gefunden(g, ip)) continue;
+      stumm[n] = true; Fund &f = z[n++]; f = Fund(); snprintf(f.ip, sizeof f.ip, "%s", ip); snprintf(f.produkt, sizeof f.produkt, "%s", i ? e->mehr[i - 1].produkt : e->produkt); snprintf(f.host, sizeof f.host, "%s", i ? e->mehr[i - 1].host : e->host);
     }
-    auto wert = [](const ShFund &f) { return (f.speist ? 1e6f : 0) + (isnan(f.w) ? 0 : f.w); };
-    for (int i = 1; i < n; i++) { ShFund t = z[i]; int k = i; for (; k > 0 && wert(z[k - 1]) < wert(t); k--) z[k] = z[k - 1]; z[k] = t; }
     return n;
   }
-  bool shDa(const Lage &g) const { ShFund z[SH_LISTE]; return shListe(g, z) > 0; }
-  // gefundene Smart Meter ohne die, die eine Solaranlage messen
-  int zSicht(const Lage &g) const { int n = 0; for (int i = 0; i < g.zfundAnz; i++) n += e->shNr(g.zfunde[i].ip) < 0; return n; }
+  void spTippe(const Lage &g, const char *ip) {
+    const int nr = wahlNr(ip);
+    if (nr >= 0) { wahlWeg(nr); return; }
+    // Antwortet keiner der bisher gewählten, hat der Speicher wohl eine neue Adresse: der neue ersetzt sie
+    bool einer = false; for (int i = 0; i < wahlAnz; i++) einer |= gefunden(g, wahl[i]);
+    if (!einer) wahlAnz = 0;
+    wahlDazu(ip);
+  }
+  // Auswahl übernehmen; true = es hat sich etwas geändert
+  bool wahlNehmen(const Lage &g) {
+    const int vorher = e->ip[0] ? 1 + e->mehrAnz : 0; bool neuer = false;
+    if (!wahlAnz) return false;
+    for (int i = e->mehrAnz; i >= 0 && e->ip[0]; i--) if (wahlNr(i ? e->mehr[i - 1].ip : e->ip) < 0) { spWeg(i); neuer = true; }
+    for (int i = 0; i < wahlAnz; i++) if (spNr(wahl[i]) < 0) {
+      Fund f; snprintf(f.ip, sizeof f.ip, "%s", wahl[i]);
+      for (int k = 0; k < g.fundAnz; k++) if (!strcmp(g.funde[k].ip, wahl[i])) f = g.funde[k];
+      spDazu(f); neuer = true;
+    }
+    // Andere Zahl an Speichern: die eingetragene Akku-Größe stimmt nicht mehr, wieder aus den Packs rechnen
+    if (vorher && vorher != 1 + e->mehrAnz) { e->cap = 0; e->gesetzt &= ~0x10; }
+    return neuer;
+  }
+  // Schritt 4: nur Speicher. Alle gefundenen sind vorgewählt, der Nutzer bestätigt; nichts geht von selbst weiter (Eugen 28.12.)
+  void speicher(Leinwand &L, const Lage &g) {
+    char unter[96], s1[40] = "", s2[48];
+    if (einrichtung) { snprintf(s1, sizeof s1, T(T_SCHRITT), 4); strcat(s1, " \xC2\xB7 "); }
+    if (!g.sucheLaeuft) snprintf(s2, sizeof s2, T(T_N_GEFUNDEN), g.fundAnz);
+    snprintf(unter, sizeof unter, "%s%s", s1, g.sucheLaeuft ? T(T_SUCHE_GERAETE) : s2);
+    titel(L, T(T_SPEICHER_SUCHEN), unter, !einrichtung);
+    const bool fertig = !g.sucheLaeuft && g.sucheMdns >= 0;     // eine Suche ist wirklich gelaufen
+    if (fertig) vorwahl(g);
+    Fund z[SP_MAX]; bool stumm[SP_MAX]; const int n = spZeilen(g, z, stumm);
+    auto karte = [&](int zeile, uint16_t farbe, const char *name, uint16_t nameFarbe, const char *rechts, const char *klein, uint16_t rahmen) {
+      float y = 84 + zeile * 64;
+      L.karte(20, y, 440, 56, 11, C_CARD, rahmen);
+      ikone(L, IK_AKKU, 34, y + 16, 1.0f, 2.0f, farbe);
+      float platz = 444 - 68 - 12 - (rechts ? L.breite(rechts, R140) : 0);
+      L.text(68, klein ? y + 26 : y + 34, name, L.breite(name, R160) <= platz ? R160 : L.breite(name, R150) <= platz ? R150 : R140, nameFarbe);
+      if (klein) L.text(68, y + 45, klein, R130, C_MUTED2);
+      if (rechts) L.text(444, y + 34, rechts, R140, C_MUTED2, 2);
+    };
+    for (int i = 0; i < n; i++) {
+      char name[40]; produktName(z[i].produkt, name, sizeof name);
+      const bool gew = fertig && wahlNr(z[i].ip) >= 0;
+      if (fertig) knopf(20, 84 + i * 64, 440, 56, K_GERAET, i);
+      karte(i, gew || !fertig ? C_BAT : C_MUTED, z[i].produkt[0] ? name : z[i].host[0] ? z[i].host : T(T_SPEICHER), C_TEXT, z[i].ip, stumm[i] ? T(T_SP_STUMM) : nullptr, gew ? C_BAT : C_LINE2);
+    }
+    if (g.sucheLaeuft) {
+      if (n == 0) L.text(240, 220, T(T_SUCHE_GERAETE), R150, C_MUTED, 1);
+      if (84 + n * 64 <= 286) { suchAnim = true; suchPunkte(L, 0); }        // Ring unter der Liste
+    } else if (n == 0) {
+      const bool ohne = e->ohneSp();
+      if (fertig) karte(0, ohne ? C_MUTED : C_WARN, T(T_SPEICHER_FEHLT), ohne ? C_MUTED : C_WARN, nullptr, nullptr, C_LINE2);
+      L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
+      if (fertig) { char zl[64]; snprintf(zl, sizeof zl, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort); L.text(240, 352, zl, R125, C_DIM, 1); }
+    }
+    if (fertig) {
+      const int m = messListe(g); char t[72];
+      if (m && n < 4) { snprintf(t, sizeof t, T(T_MS_DA), m); L.text(240, 84 + (n ? n : 2) * 64 + 24, t, R130, C_MUTED, 1); }
+      if (n) L.text(240, 361, T(T_WAHL_ALLE), R130, C_MUTED, 1);
+      if (wahlAnz) { if (wahlAnz == 1) snprintf(t, sizeof t, "%s", T(T_SP_EINER)); else snprintf(t, sizeof t, T(T_SP_ALLE), wahlAnz); taste(L, 20, 418, 440, 52, t, L.breite(t, S200) <= 420 ? S200 : S180, C_BAT, C_ONBAT, K_SP_FERTIG, 0); }
+      else taste(L, 20, 418, 440, 52, T(T_OHNE_WEITER), S180, C_CARD, C_TEXT, K_OHNE_SP, 0);
+    }
+    taste(L, 20, 370, 215, 42, T(T_NEU_SUCHEN), R150, C_CARD, g.sucheLaeuft ? C_DIM : C_MUTED2, g.sucheLaeuft ? 0 : K_NEU_SUCHEN, 0);
+    taste(L, 245, 370, 215, 42, T(T_IP_EINTIPPEN), R150, C_CARD, C_MUTED2, K_IP, 0);
+  }
+
+  // ===================== Messgeräte =====================
+  // Schritt 5: je Gerät Netzanschluss (nur eines), Solaranlage oder etwas anderes. Angeboten wird nur, was das Gerät messen kann.
+  // Gleich wizMess() in www/index.html (Eugen 28.12.)
+  struct Mess { char ip[16], modell[32], name[32]; float w; bool speist, netz, solar; };
+  static const int MESS_MAX = 4 + 12 + 1 + SH_MAX;
+  Mess mess[MESS_MAX]; int messAnz = 0;
+  Mess *messNr(const char *ip) { for (int i = 0; i < messAnz; i++) if (!strcmp(mess[i].ip, ip)) return &mess[i]; return nullptr; }
+  Mess &messDazu(const char *ip, const char *modell, const char *name) {
+    Mess &m = mess[messAnz < MESS_MAX ? messAnz++ : MESS_MAX - 1]; m = Mess(); m.w = NAN;
+    snprintf(m.ip, sizeof m.ip, "%s", ip); snprintf(m.modell, sizeof m.modell, "%s", modell); snprintf(m.name, sizeof m.name, "%s", name); return m;
+  }
+  int messListe(const Lage &g) {
+    messAnz = 0;
+    for (int i = 0; i < g.zfundAnz && i < 4; i++) if (!messNr(g.zfunde[i].ip)) messDazu(g.zfunde[i].ip, g.zfunde[i].modell[0] ? g.zfunde[i].modell : T(T_ZAEHLER_NAME), g.zfunde[i].name).netz = true;
+    if (e->zaehler[0] && !messNr(e->zaehler)) messDazu(e->zaehler, T(T_ZAEHLER_NAME), "").netz = true;      // eingetragen, antwortet gerade nicht
+    const int ab = messAnz;
+    for (int i = 0; i < g.shfundAnz && i < 12; i++) {
+      const ShFund &f = g.shfunde[i]; Mess *m = messNr(f.ip); if (!m) m = &messDazu(f.ip, f.modell, f.name);
+      m->w = f.w; m->speist = f.speist; m->solar = true;
+    }
+    for (int i = 0; i < e->shAnz; i++) { Mess *m = messNr(e->sh[i].ip); if (!m) m = &messDazu(e->sh[i].ip, "", e->sh[i].name); m->solar = true; }
+    // Einspeisende zuerst, dann nach Leistung
+    auto wert = [](const Mess &m) { return (m.speist ? 1e6f : 0) + (isnan(m.w) ? 0 : m.w); };
+    for (int i = ab + 1; i < messAnz; i++) { Mess t = mess[i]; int k = i; for (; k > ab && wert(mess[k - 1]) < wert(t); k--) mess[k] = mess[k - 1]; mess[k] = t; }
+    return messAnz;
+  }
+  enum Rolle { R_REST, R_NETZ, R_SOLAR };
+  Rolle rolle(const char *ip) const { return !strcmp(e->zaehler, ip) ? R_NETZ : e->shNr(ip) >= 0 ? R_SOLAR : R_REST; }
+  // Außerhalb der Einrichtung darf eine Anlage ohne Speicher weder ihren Zähler noch ihre letzte Quelle verlieren
+  void setzeRolle(const Mess &m, Rolle neuR) {
+    const Rolle alt = rolle(m.ip); if (alt == neuR) return;
+    if (!einrichtung && e->ohneSp() && ((alt == R_NETZ) || (alt == R_SOLAR && e->shAnz == 1))) return;
+    if (neuR == R_SOLAR && e->shAnz >= SH_MAX) return;
+    if (alt == R_SOLAR) e->shTippe(m.ip, "");
+    if (alt == R_NETZ) { e->zaehler[0] = 0; wuensche |= W_ZAEHLER; }
+    if (neuR == R_NETZ) { snprintf(e->zaehler, sizeof e->zaehler, "%s", m.ip); wuensche |= W_ZAEHLER; }
+    if (neuR == R_SOLAR) e->shTippe(m.ip, m.name[0] ? m.name : m.modell[0] ? m.modell : "Shelly");
+    wuensche |= W_SICHERN;
+  }
   float zelleAb = 999;   // Ladestand, ab dem unter dem Akku die Zelle statt der Restzeit steht; 999 = noch nicht
   int tiefSeit = -1; bool tiefRot = false;   // niedrigste Zelle unten: seit wann (Sekunde des Tages), rote Anzeige läuft
   int shBlatt = 0;
-  bool ohneWahl = false;                 // „Weiter ohne Speicher“ getippt: gilt erst, wenn eine Solarquelle gewählt ist
-  void nachSpeicher(const Lage &g) { shBlatt = 0; ohneWahl = false; gehe(shDa(g) ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS); }
+  bool ohneWahl = false;                 // „Ich habe keinen Speicher“ getippt: gilt erst mit „Weiter“ auf der nächsten Seite
+  void nachSpeicher(const Lage &g, bool ohne) {
+    shBlatt = 0; ohneWahl = ohne;
+    // Bei der ersten Einrichtung: OpenDTU, AhoyDTU und Fronius messen nichts als Solarstrom, also vorbelegen
+    if (einrichtung && !dtuVor) { dtuVor = true; for (int i = 0; i < messListe(g); i++) { const Mess m = mess[i];
+      if (!m.netz && rolle(m.ip) == R_REST && (!strcmp(m.modell, DTU_NAME) || !strcmp(m.modell, AHOY_NAME) || !strcmp(m.modell, FRO_NAME))) setzeRolle(m, R_SOLAR); } }
+    gehe(ohne || messListe(g) ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS);
+  }
   // Misst dieses Gerät fast genau, was ein Speicher gerade abgibt? Dann hängt er vermutlich selbst daran, und seine Abgabe zählte
   // doppelt, einmal als Solar (Andreas 28.12.: 166 W „Solar“ im Dunkeln). Nur ein Hinweis, die Wahl bleibt beim Nutzer.
   bool speicherDran(const Lage &g, float w) const {
@@ -2138,27 +2161,35 @@ struct Oberflaeche {
     return false;
   }
   void shellySeite(Leinwand &L, const Lage &g) {
-    ShFund z[SH_LISTE]; int n = shListe(g, z), bl = n > 3 ? (n + 2) / 3 : 1; shBlatt %= bl;
-    char b[64]; snprintf(b, sizeof b, T(T_SH_N), n);
-    const bool muss = ohneWahl || !e->ip[0];                          // ohne Speicher braucht es eine Solarquelle
-    titel(L, T(muss ? T_QUELLEN : T_SH_T), b, !einrichtung);
-    L.text(20, muss ? 114 : 100, T(T_SH_FRAGE), R150, C_TEXT); if (!muss) L.text(20, 122, T(T_SH_ANT), R130, C_MUTED);
-    if (bl > 1) { snprintf(b, sizeof b, "%d/%d", shBlatt + 1, bl); pilleBl(L, 460, 108, b); }
+    const int n = messListe(g), bl = n > 3 ? (n + 2) / 3 : 1; shBlatt %= bl;
+    char b[72], s1[32]; snprintf(s1, sizeof s1, T(T_SCHRITT), 5); snprintf(b, sizeof b, "%s \xC2\xB7 %s", s1, T(T_MS_FRAGE));
+    const bool muss = ohneWahl || !e->ip[0];                          // ohne Speicher braucht es Netzanschluss und Solaranlage
+    titel(L, T(T_MS_T), einrichtung ? b : T(T_MS_FRAGE), !einrichtung);
     for (int r = 0; r < 3 && shBlatt * 3 + r < n; r++) {
-      int i = shBlatt * 3 + r; const ShFund &f = z[i]; float y = 142 + r * 66; bool gew = e->shNr(f.ip) >= 0;
-      const char *mod = f.modell[0] ? f.modell : "Shelly";
-      L.karte(20, y, 440, 56, 11, C_CARD, gew ? C_BAT : C_LINE2);
-      ikone(L, IK_SOLAR, 34, y + 16, 1.0f, 2.0f, gew ? C_BAT : f.speist ? C_SOLAR : C_MUTED);
-      snprintf(b, sizeof b, "%s", f.name[0] ? f.name : mod);
-      L.text(68, y + 26, b, Leinwand::breite(b, R160) <= 280 ? R160 : R140, C_TEXT);
-      const bool dran = speicherDran(g, f.w);
-      if (f.speist || dran) snprintf(b, sizeof b, "%s \xC2\xB7 %s", f.name[0] ? mod : f.ip, T(dran ? T_SELBST : T_SPEIST)); else snprintf(b, sizeof b, "%s", f.name[0] && f.modell[0] ? mod : f.ip);
-      L.text(68, y + 45, b, R130, dran ? C_WARN : C_MUTED2);
-      fmtW(b, sizeof b, f.w); L.text(444, y + 34, b, S180, f.speist ? C_SOLAR : C_MUTED2, 2);
-      knopf(20, (int)y, 440, 56, K_SHELLY, i);
+      const int i = shBlatt * 3 + r; const Mess &m = mess[i]; const float y = 78 + r * 101; const Rolle ro = rolle(m.ip);
+      L.karte(20, y, 440, 94, 11, C_CARD, C_LINE2);
+      fmtW(b, sizeof b, m.w); const float wb = isnan(m.w) ? 0 : L.breite(b, S180);
+      if (!isnan(m.w)) L.text(446, y + 26, b, S180, m.speist ? C_SOLAR : C_MUTED2, 2);
+      const char *mod = m.modell[0] ? m.modell : "Shelly", *name = m.name[0] ? m.name : mod;
+      L.text(34, y + 23, name, L.breite(name, R160) <= 400 - wb ? R160 : R140, C_TEXT);
+      const bool dran = ro == R_SOLAR && speicherDran(g, m.w);
+      if (dran) snprintf(b, sizeof b, "%s", T(T_SELBST)); else snprintf(b, sizeof b, "%s%s%s", m.name[0] ? mod : m.ip, m.speist ? " \xC2\xB7 " : "", m.speist ? T(T_SPEIST) : "");
+      L.text(34, y + 41, b, R130, dran ? C_WARN : C_MUTED2);
+      const struct { Rolle r; Txt t; } K[3] = {{R_NETZ, T_MS_NETZ}, {R_SOLAR, T_MS_SOLAR}, {R_REST, T_MS_REST}};
+      int k = 0; const int anz = 1 + m.netz + m.solar; const float bb = (420.0f - (anz - 1) * 8) / anz;
+      for (const auto &q : K) {
+        if ((q.r == R_NETZ && !m.netz) || (q.r == R_SOLAR && !m.solar)) continue;
+        const float x = 30 + k++ * (bb + 8); const bool an = ro == q.r;
+        L.karte(x, y + 49, bb, 38, 9, an && q.r != R_REST ? C_BAT : C_CARD2, an ? q.r == R_REST ? C_MUTED2 : C_BAT : C_CARD2);
+        L.text(x + bb / 2, y + 73, T(q.t), R140, an ? q.r == R_REST ? C_TEXT : C_ONBAT : C_MUTED2, 1);
+        knopf((int)x, (int)y + 45, (int)bb, 48, K_SHELLY, i * 4 + q.r);
+      }
     }
-    bool gew = e->shAnz > 0;
-    taste(L, 20, 372, 440, 52, T(gew || muss ? T_WEITER : T_SH_OHNE), gew ? S200 : R150, gew ? C_BAT : C_CARD, gew ? C_ONBAT : muss ? C_DIM : C_MUTED2, gew || !muss ? K_SH_WEITER : 0, 0);
+    const bool geht = !muss || (e->zaehler[0] && e->shAnz > 0);
+    if (!n) L.text(240, 200, T(T_MS_KEIN), R150, C_MUTED, 1);
+    if (bl > 1) { snprintf(b, sizeof b, "%d/%d", shBlatt + 1, bl); pilleBl(L, 460, 382, b); }
+    if (!geht || !e->zaehler[0]) { const char *t = T(!geht ? T_MS_MUSS : T_MS_OHNE); L.text(bl > 1 ? 20 : 240, 401, t, L.breite(t, R140) <= (bl > 1 ? 340 : 440) ? R140 : R125, C_SOLAR, bl > 1 ? 0 : 1); }
+    taste(L, 20, 418, 440, 52, T(T_WEITER), S200, geht ? C_BAT : C_CARD, geht ? C_ONBAT : C_DIM, geht ? K_SH_WEITER : 0, 0);
   }
   void pilleBl(Leinwand &L, float rx, float y, const char *t) {
     float w = Leinwand::breite(t, R140) + 44; L.rund(rx - w, y, w, 28, 14, C_CARD2); L.text(rx - w + 14, y + 19, t, R140, C_TEXT);
@@ -2404,9 +2435,8 @@ struct Oberflaeche {
         case K_DANKE_ZU: gehe(S_FLUSS); break;
         case K_MODULE: modVonFluss = seite == S_FLUSS; gehe(S_MODULE); break;
         case K_PREIS: wuensche |= W_PREIS; neu = true; break;
-        case K_SH_SEITE: shBlatt = 0; gehe(S_SHELLY); break;
         case K_SH_BL: shBlatt++; neu = true; break;
-        case K_OHNE_SP: ohneWahl = true; shBlatt = 0; gehe(S_SHELLY); break;
+        case K_OHNE_SP: nachSpeicher(g, true); break;
         case K_SH_WEITER:
           if (ohneWahl) {                                              // jetzt erst den bisherigen Speicher vergessen
             ohneWahl = false; while (e->mehrAnz) spWeg(e->mehrAnz);
@@ -2414,8 +2444,7 @@ struct Oberflaeche {
             wuensche |= W_GERAET | W_SICHERN;
           }
           gehe(einrichtung ? S_ANLAGE : S_FLUSS); break;
-        case K_SHELLY: { ShFund z[SH_LISTE]; int n = shListe(g, z); if (k.arg < n && !(e->ohneSp() && e->shAnz == 1 && e->shNr(z[k.arg].ip) == 0)) {   // die letzte Quelle bleibt, sonst wäre die Anlage leer
-          e->shTippe(z[k.arg].ip, z[k.arg].name[0] ? z[k.arg].name : z[k.arg].modell); wuensche |= W_SICHERN; } neu = true; break; }
+        case K_SHELLY: if (k.arg / 4 < messListe(g)) { const Mess m = mess[k.arg / 4]; setzeRolle(m, (Rolle)(k.arg % 4)); } neu = true; break;
         case K_SOLAR: e->ges(k.arg) ^= SOLAR_AUS; wuensche |= W_SICHERN; neu = true; break;
         case K_DREHEN: e->lage = !e->lage; wuensche |= W_SICHERN | W_LAGE; neu = true; break;
         case K_LAND: {      // blättern: arg 0 = zurück, 1 = vor
@@ -2458,19 +2487,11 @@ struct Oberflaeche {
           else if (seite == S_ZAHL) gehe(zahlFeld == 5 ? S_SPEICHER : zahlZurueck);
           else gehe(einrichtung ? S_NETZE : S_EINST);
           break;
-        case K_GERAET:
-          if (k.arg >= g.fundAnz) break;
-          if (einrichtung && g.fundAnz == 1 && spNr(g.funde[0].ip) >= 0) { while (e->mehrAnz) spWeg(e->mehrAnz); spWeg(0); wuensche |= W_GERAET | W_SICHERN; neu = true; break; }   // wieder abwählen
-          spTippe(g, k.arg); wuensche |= W_GERAET | W_SICHERN;
-          if (g.fundAnz > 1 || einrichtung) { neu = true; break; }     // erst „Weiter“ bzw. „Fertig“ geht weiter
-          nachSpeicher(g); break;
-        case K_SP_FERTIG: nachSpeicher(g); break;
-        case K_ZAEHLER:
-          if (k.arg < g.zfundAnz) { snprintf(e->zaehler, sizeof e->zaehler, "%s", g.zfunde[k.arg].ip); wuensche |= W_ZAEHLER | W_SICHERN; neu = true; }
-          break;
-        case K_NEU_SUCHEN: wuensche |= W_SUCHE; neu = true; break;
+        case K_GERAET: { Fund z[SP_MAX]; bool stumm[SP_MAX]; if (k.arg < spZeilen(g, z, stumm)) spTippe(g, z[k.arg].ip); neu = true; break; }
+        case K_SP_FERTIG: if (wahlNehmen(g)) wuensche |= W_GERAET | W_SICHERN; nachSpeicher(g, false); break;
+        case K_NEU_SUCHEN: wahlDa = false; wuensche |= W_SUCHE; neu = true; break;
         case K_IP: zahlStart(5, g); break;
-        case K_SP_AENDERN: wuensche |= W_SUCHE; gehe(S_SPEICHER); break;
+        case K_SP_AENDERN: wahlDa = false; wuensche |= W_SUCHE; gehe(S_SPEICHER); break;
         case K_WLAN_AENDERN: netzSeite = 0; wuensche |= W_SCAN; gehe(S_NETZE); break;
         case K_FELD: zahlStart(k.arg, g); break;
         case K_SPRACHE: {   // blättern: arg 0 = zurück, 1 = vor
@@ -2500,13 +2521,13 @@ struct Oberflaeche {
           else if (zahlFeld == 6) { snprintf(e->plz, sizeof e->plz, "%s", eingabe); wuensche |= W_ZONE; }   // Kanaren: andere Zeitzone
           else {
             if (!ipGueltig(eingabe)) break;
-            // Ersetzt den ersten Speicher; die weiteren bleiben. Steht die Adresse schon dort, wird sie nicht doppelt geführt
-            if (strcmp(e->ip, eingabe)) {
-              for (int i = 0; i < e->mehrAnz; i++) if (!strcmp(e->mehr[i].ip, eingabe)) { spWeg(i + 1); e->cap = 0; e->gesetzt &= ~0x10; break; }
-              snprintf(e->ip, sizeof e->ip, "%s", eingabe); e->host[0] = 0; e->produkt[0] = 0;
-            }
-            wuensche |= W_GERAET | W_SICHERN;
-            if (einrichtung) gehe(S_ANLAGE); else gehe(S_FLUSS); break;
+            // Kommt zur Auswahl dazu. Antwortet der eingetragene nicht (oder lief noch keine Suche), ersetzt die neue Adresse ihn
+            if (!wahlDa && !e->ohneSp()) { wahlAnz = 0; for (int i = 0; i < e->mehrAnz; i++) wahlDazu(e->mehr[i].ip); }
+            else for (int i = wahlAnz - 1; i >= 0; i--) if (!gefunden(g, wahl[i]) && !strcmp(wahl[i], e->ip)) wahlWeg(i);
+            if (wahlAnz >= SP_MAX) wahlWeg(wahlAnz - 1);
+            wahlDazu(eingabe);
+            if (wahlNehmen(g)) wuensche |= W_GERAET | W_SICHERN;
+            nachSpeicher(g, false); break;
           }
           wuensche |= W_SICHERN; gehe(zahlZurueck); break;
         case K_WEITER_START: netzSeite = 0; wuensche |= W_SCAN | W_SICHERN; gehe(S_NETZE); break;

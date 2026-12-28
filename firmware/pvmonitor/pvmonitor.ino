@@ -1716,7 +1716,7 @@ void setup() {
     ui.einrichtung = true; ui.gehe(ein.plz[0] ? S_NETZE : S_START);
     lage.scanLaeuft = true; anfrage(A_SCAN);
   } else if (!ip0()) {
-    ui.einrichtung = true; ui.gehe(S_SPEICHER);
+    ui.einrichtung = true; ui.wahlDa = false; ui.gehe(S_SPEICHER);
     lage.sucheLaeuft = true; anfrage(A_SUCHE);
   } else ui.gehe(S_FLUSS);
 
@@ -1861,26 +1861,9 @@ void loop() {
       if (!ip0()) {
         ui.einrichtung = true;
         sperren(); lage.sucheLaeuft = true; lage.fundAnz = lage.zfundAnz = 0; freigeben();
-        anfrage(A_SUCHE); ui.gehe(S_SPEICHER);
+        anfrage(A_SUCHE); ui.wahlDa = false; ui.gehe(S_SPEICHER);
       } else { ui.einrichtung = false; ui.gehe(S_FLUSS); }
     } else ui.zeigeMeldung(T(T_VERB_FEHLER), true);
-  }
-  // Beim ersten Einrichten: Ist die Suche fertig und genau ein Speicher da, ihn einmal vorwählen. Weiter geht es
-  // erst mit „Weiter“, damit man sieht und bestätigt, was übernommen wird (Eugen 28.12., vorher nach 3 s von selbst).
-  {
-    static bool vorgewaehlt = false;
-    sperren(); int n = lage.fundAnz; Fund f0 = lage.funde[0]; bool laeuft = lage.sucheLaeuft;
-    freigeben();
-    if (ui.einrichtung && ui.seite == S_SPEICHER && !laeuft) {
-      if (!vorgewaehlt && n == 1 && !ein.ip[0]) {
-        sperren();
-        snprintf(ein.ip, sizeof ein.ip, "%s", f0.ip); snprintf(ein.host, sizeof ein.host, "%s", f0.host);
-        snprintf(ein.produkt, sizeof ein.produkt, "%s", f0.produkt);
-        freigeben();
-        einstSichern(); ui.neu = true;
-      }
-      vorgewaehlt = true;
-    } else if (laeuft) vorgewaehlt = false;
   }
   if (listeNeu) { listeNeu = false; if (ui.seite == S_NETZE || ui.seite == S_SHELLY || ui.seite == S_MODULE || ui.seite == S_SPEICHER || ui.seite == S_UPDATE || ui.seite == S_EINST) ui.neu = true; }
 
