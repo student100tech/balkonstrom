@@ -473,14 +473,6 @@ public class EspFlashPlugin extends Plugin {
         return md5AusAntwort(antwort);
     }
 
-    /** Antwort als Hexfolge, damit sich das Format ablesen statt erraten laesst. */
-    private static String hex(byte[] b) {
-        if (b == null) return "-";
-        StringBuilder sb = new StringBuilder();
-        for (byte x : b) sb.append(String.format("%02x", x & 0xFF));
-        return sb.toString();
-    }
-
     /**
      * Vergleicht die MD5-Summe im Flash mit der des Abbilds.
      *

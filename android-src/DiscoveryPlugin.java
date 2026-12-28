@@ -56,11 +56,6 @@ public class DiscoveryPlugin extends Plugin {
 
     private static final String SERVICE = "_zendure._tcp";
 
-    /**
-     * WLAN des Handys fuer die Kopfzeile: ob es im WLAN haengt und mit welchem
-     * Pegel. Nur die Signalstaerke, nicht der Netzname - dafuer braucht Android
-     * keine Standortfreigabe, ACCESS_WIFI_STATE genuegt.
-     */
     /** Vollbild: Systemleisten weg und Bildschirm an, solange die App sichtbar ist (altes Tablet als Anzeige). */
     @PluginMethod
     public void vollbild(PluginCall call) {
@@ -80,6 +75,11 @@ public class DiscoveryPlugin extends Plugin {
         });
     }
 
+    /**
+     * WLAN des Handys fuer die Kopfzeile: ob es im WLAN haengt und mit welchem
+     * Pegel. Nur die Signalstaerke, nicht der Netzname - dafuer braucht Android
+     * keine Standortfreigabe, ACCESS_WIFI_STATE genuegt.
+     */
     @PluginMethod
     public void wlan(PluginCall call) {
         JSObject r = new JSObject();
@@ -257,7 +257,6 @@ public class DiscoveryPlugin extends Plugin {
     }
 
     /** Fragt http://ip/properties/report ab – antwortet dort ein Zendure-Gerät, kommen IP, Seriennummer und Modell zurück. */
-    private JSObject probe(String ip) { return probe(ip, 700); }
     private JSObject probe(String ip, int verbindenMs) {
         HttpURLConnection c = null;
         boolean web = false;                             // dort antwortet ueberhaupt ein Webserver

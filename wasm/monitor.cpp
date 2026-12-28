@@ -126,7 +126,8 @@ EXPORT int mon_bericht(int n) {                 // Bericht des Speichers (JSON) 
 }
 // Akku-Größe aus den Modulen: der zusammengerechnete Bericht enthält die einzelnen Module nicht mehr
 EXPORT void mon_wh(int wh) { if (wh > 0) g.w.wh = wh; basisNeu = true; }
-EXPORT void mon_leer() { g.w.leeren(); g.alterS = -1; basisNeu = true; }
+// Anderer Speicher gewählt: nichts vom alten stehen lassen. Modellname des neuen im Puffer, leer = noch unbekannt
+EXPORT void mon_leer() { g.w.leeren(); for (Werte &w : g.einzel) w.leeren(); snprintf(e.produkt, sizeof e.produkt, "%s", puffer); g.alterS = -1; basisNeu = true; }
 EXPORT void mon_zeit(int hh, int mm, int ss, int alterS, int okHH, int okMM, int okSS) {
   if (g.mm != mm || g.alterS != alterS) basisNeu = true;
   g.uhr = true; g.hh = hh; g.mm = mm; g.ss = ss; g.alterS = alterS; g.okHH = okHH; g.okMM = okMM; g.okSS = okSS;
@@ -269,7 +270,6 @@ EXPORT int mon_seite2() { return o2.seite; }
 EXPORT void mon_gehe2(int s) { if (seite2Erlaubt((Seite)s)) o2.gehe((Seite)s); }
 EXPORT int mon_tabs2() { return o2.tabs; }
 EXPORT void mon_tabs2_aus() { o2.tabs = false; }
-EXPORT int mon_knopf(int x, int y) { return o.treffer(x, y) >= 0; }
 
 // Ein Bild: Seite (nur wenn nötig) neu, dann die laufenden Striche zur Zeit ms.
 // Zwischen zwei neuen Seiten ändern sich nur Striche, Suchpunkte und Weihnachtslichter: Nur diese Rechtecke werden
