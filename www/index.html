@@ -2315,7 +2315,7 @@
     // Ohne Solarzweig beginnt das Bild bei 86: Kopfreihe und Sonne mitnehmen
     $('kopfReihe').setAttribute('transform', acOhnePv ? 'translate(0 146)' : '');
     if (hatOff) {
-      $('tOff').textContent = offW > 0 || offW < -2 ? fmtW(Math.abs(offW)) : t(Number(p.gridOffMode) === 2 ? 'z_off' : 'z_ready');   // 2 = aus (zenSDK)
+      $('tOff').textContent = Math.abs(offW) > 2 ? fmtW(Math.abs(offW)) : t(Number(p.gridOffMode) === 2 ? 'z_off' : 'z_ready');   // 2 = aus (zenSDK)
       ring('offRing', Math.abs(offW), 1000, 138.2);   // echte Grenze: 1000 W Dauerleistung der Dose
       $('tOff').style.fill = offW > 0 ? '' : offW < -2 ? 'var(--solar)' : 'var(--muted)';
       setWire(['wOff'], Math.abs(offW), offW < 0, offW < 0 ? 'var(--solar)' : 'var(--bat)');   // negativ: ein Wechselrichter speist ein
