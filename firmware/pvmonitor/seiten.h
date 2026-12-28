@@ -219,7 +219,7 @@ struct Lage {
 enum KnopfId {
   K_NETZ = 1, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_SH_SEITE, K_PREIS, K_OHNE_SP
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_SH_SEITE, K_PREIS, K_OHNE_SP, K_KURVE
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -310,6 +310,7 @@ struct Oberflaeche {
   bool modVonFluss = false;              // Seite Modulleistung über den Solarkreis geöffnet: zurück geht es dorthin
   int zustModul = -1;                    // angetipptes Akkumodul, -1 = Übersicht
   bool ohneKopf = false, ohneEinst = false;                 // Kopfzeile samt Sonne weglassen (App, Vollbild rechts)
+  uint8_t verlAus = 0, verlDa = 15;      // Verlauf: ausgeblendete und vorhandene Kurven, Bit 0 Solar, 1 Haus, 2 Netz, 3 Akku (Matthias/Eugen 28.12.); bis zum Neustart
   int verlTag = 0;                       // Verlauf: 0 = heute, 1 = gestern … TAGE_MAX − 1
   int resetScharf = 0;                   // Zurücksetzen: 1/2 = erster Tipp erfolgt, zweiter löst aus
   Knopf kn[96]; int knAnz = 0;
@@ -1313,13 +1314,23 @@ struct Oberflaeche {
     float lx = 20;
     // links die Linien an der W-Skala, rechts der Akku an seiner %-Skala (Eugen 9.12.)
     struct { uint16_t c; int t; } leg[3] = {{C_SOLAR, T_SOLAR}, {C_HOME, T_HAUS}, {C_GRID, T_NETZ}};
-    for (int i = ohneSol; i < 3; i++) {
-      L.rund(lx, 46, 9, 9, 3, leg[i].c);
-      lx += 15 + L.text(lx + 15, 56, T(leg[i].t), N150, C_MUTED2) + 16;
-    }
     bool akku = !e->ohneSp();                                           // Tage, an denen noch ein Speicher da war, bleiben vollständig
     for (int i = 0; !akku && v && v->tag && i < SLOTS; i++) akku = v->soc[i] >= 0;
-    if (akku) { float bw = L.text(460, 56, T(T_AKKU_KURZ), N150, C_MUTED2, 2); L.rund(460 - bw - 15, 46, 9, 9, 3, C_BAT); }
+    // Ein Tipp auf den Namen blendet die Kurve aus und wieder ein; eine bleibt immer stehen
+    verlDa = (ohneSol ? 6 : 7) | (akku ? 8 : 0);
+    if (!(verlDa & ~verlAus)) verlAus = 0;
+    auto zeigt = [&](int i) { return !(verlAus >> i & 1); };
+    for (int i = ohneSol; i < 3; i++) {
+      L.rund(lx, 46, 9, 9, 3, zeigt(i) ? leg[i].c : C_LINE3);
+      const float bw = L.text(lx + 15, 56, T(leg[i].t), N150, zeigt(i) ? C_MUTED2 : C_DIM);
+      knopf(lx - 8, 34, bw + 31, 36, K_KURVE, i);
+      lx += 15 + bw + 16;
+    }
+    if (akku) {
+      float bw = L.text(460, 56, T(T_AKKU_KURZ), N150, zeigt(3) ? C_MUTED2 : C_DIM, 2); L.rund(460 - bw - 15, 46, 9, 9, 3, zeigt(3) ? C_BAT : C_LINE3);
+      knopf(460 - bw - 27, 34, bw + 47, 36, K_KURVE, 3);
+    }
+    akku = akku && zeigt(3);
     if (verlTag > g.verlTage - 1) verlTag = g.verlTage - 1 < 0 ? 0 : g.verlTage - 1;
     bool heute = verlTag == 0;
     int jetzt = !heute ? SLOTS : g.uhr ? (g.hh * 60 + g.mm) / 5 : -1;   // Vortage: ganzer Tag
@@ -1341,18 +1352,20 @@ struct Oberflaeche {
       bool aelter = verlTag < g.verlTage - 1, neuer = verlTag > 0;
       { float p[6] = {58, 78, 50, 86, 58, 94}; L.polylinie(p, 3, 2.5f, aelter ? C_MUTED2 : C_LINE, false); }
       { float p[6] = {422, 78, 430, 86, 422, 94}; L.polylinie(p, 3, 2.5f, neuer ? C_MUTED2 : C_LINE, false); }
-      if (aelter) knopf(20, 64, 90, 44, K_VERL_TAG, 1);
-      if (neuer) knopf(370, 64, 90, 44, K_VERL_TAG, -1);
+      if (aelter) knopf(20, 70, 90, 40, K_VERL_TAG, 1);
+      if (neuer) knopf(370, 70, 90, 40, K_VERL_TAG, -1);
     }
     // Massstab: vier Abschnitte, runde Schritte
     int maxW = 0;
     if (v && v->tag) for (int i = 0; i < SLOTS; i++) {
-      int m = v->solar[i]; if (v->haus[i] > m) m = v->haus[i]; if (v->netz[i] > m) m = v->netz[i];
+      int m = zeigt(0) ? v->solar[i] : 0; if (zeigt(1) && v->haus[i] > m) m = v->haus[i]; if (zeigt(2) && v->netz[i] > m) m = v->netz[i];
       if (m > maxW) maxW = m;
     }
-    static const int SCHRITTE[] = {50, 100, 150, 200, 250, 300, 400, 500, 600, 750, 1000, 1500, 2000, 2500};
+    const bool wattDa = (verlDa & ~verlAus & 7) != 0;                    // nur der Akku: keine W-Skala
+    static const int SCHRITTE[] = {5, 10, 15, 20, 25, 30, 40, 50, 100, 150, 200, 250, 300, 400, 500, 600, 750, 1000, 1500, 2000, 2500};
     int schritt = 2500;
-    for (int s : SCHRITTE) if (s * 4 >= maxW) { schritt = s; break; }
+    for (int s : SCHRITTE) if (s * 4 >= maxW && (s >= 50 || (verlAus & 7))) {   // feine Schritte nur bei ausgeblendeten Kurven
+      schritt = s; break; }
     const float X0 = 44, X1 = 432, Y0 = 116, Y1 = 356;
     auto sx = [&](float slot) { return X0 + (X1 - X0) * slot / SLOTS; };
     auto sy = [&](float watt) { return Y1 - (Y1 - Y0) * watt / (schritt * 4.0f); };
@@ -1368,12 +1381,12 @@ struct Oberflaeche {
       float yy = Y0 + i * 60;
       L.flaeche((int)X0, (int)yy, (int)(X1 - X0), 1, i == 4 ? C_LINE : C_LINE2);
       char t[12]; snprintf(t, sizeof t, "%d", schritt * (4 - i));
-      L.text(38, yy + 5, t, R125, C_MUTED, 2);
+      if (wattDa) L.text(38, yy + 5, t, R125, C_MUTED, 2);
       // rechts: Ladestand 0 · 50 · 100 % (Eugen 9.12.; nur drei Marken seit 13.12.)
       snprintf(t, sizeof t, "%d", 25 * (4 - i));
       if (akku && i % 2 == 0) L.text(464, yy + 5, t, R125, C_MUTED, 2);
     }
-    L.text(38, Y0 - 9, sprache == 1 ? "[Вт]" : "[W]", R125, C_MUTED, 2);
+    if (wattDa) L.text(38, Y0 - 9, sprache == 1 ? "[Вт]" : "[W]", R125, C_MUTED, 2);
     if (akku) L.text(464, Y0 - 9, "[%]", R125, C_MUTED, 2);
     static const char *STD[] = {"00", "06", "12", "18", "24"};
     for (int i = 0; i < 5; i++) L.text(X0 + (X1 - X0) * i / 4, 374, STD[i], R125, C_MUTED, i == 4 ? 2 : 0);
@@ -1382,19 +1395,19 @@ struct Oberflaeche {
     } else {
       // Akku: Ladestand in % als Fläche, rechte Skala (Eugen 9.12.; die Ladeleistung wird nicht mehr gezeigt)
       uint16_t flaeche = mische(C_BAT, C_BG, 64);
-      for (int i = 0; i < SLOTS; i++) if (v->soc[i] >= 0) {
+      for (int i = 0; akku && i < SLOTS; i++) if (v->soc[i] >= 0) {
         float ya = Y1 - (Y1 - Y0) * v->soc[i] / 100.0f;
         int xa = (int)sx(i), xb = (int)sx(i + 1);
         L.flaeche(xa, (int)ya, xb - xa, (int)(Y1 - ya), flaeche);
       }
-      if (!ohneSol) kurve(L, v->solar, sx, sy, C_SOLAR);
-      kurve(L, v->haus, sx, sy, C_HOME);
-      kurve(L, v->netz, sx, sy, C_GRID);
+      if (!ohneSol && zeigt(0)) kurve(L, v->solar, sx, sy, C_SOLAR);
+      if (zeigt(1)) kurve(L, v->haus, sx, sy, C_HOME);
+      if (zeigt(2)) kurve(L, v->netz, sx, sy, C_GRID);
       if (heute && jetzt >= 0) {
         float xj = sx(jetzt + 0.5f);
         for (float yy = Y0; yy < Y1; yy += 7) L.flaeche((int)xj, (int)yy, 1, 3, C_MUTED);
         int hz = v->haus[jetzt] >= 0 ? v->haus[jetzt] : (jetzt > 0 ? v->haus[jetzt - 1] : -1);
-        if (hz >= 0) L.scheibe(xj, sy(hz), 3.5f, C_HOME);
+        if (hz >= 0 && zeigt(1)) L.scheibe(xj, sy(hz), 3.5f, C_HOME);
       }
     }
     // Tagesbilanz: PV-Ertrag, Eigenverbrauch, Einspeisung, aus dem Netz.
@@ -2341,6 +2354,7 @@ struct Oberflaeche {
           neu = true; break;
         case K_MODUL: if (k.arg >= 100) zustNr = k.arg - 99; else zustModul = k.arg; neu = true; break;   // ab 100: Speicher in „Gesamt“
         case K_ZUST_SP: zustNr = (zustNr + k.arg + zustAnz) % zustAnz; neu = true; break;
+        case K_KURVE: { const uint8_t a = verlAus ^ (1 << k.arg); if (verlDa & ~a) { verlAus = a; neu = true; } break; }
         case K_VERL_TAG: verlTag += k.arg; if (verlTag < 0) verlTag = 0; if (verlTag > TAGE_MAX - 1) verlTag = TAGE_MAX - 1; wuensche |= W_VERL_TAG; neu = true; break;
         case K_NETZ:
           snprintf(zielSsid, sizeof zielSsid, "%s", g.netze[k.arg].ssid);
