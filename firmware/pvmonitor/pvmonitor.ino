@@ -739,6 +739,13 @@ static int zaehlerArt(const char *ip, int ab, float &tp, int timeoutMs) {
   }
   return Z_KEINE;
 }
+// Abfragetakt (Eugen 28.12., Anregung von Surfer1264 im Forum): tagsüber alle 4 s, nachts alle 10 s, solange niemand davor sitzt.
+// Eine Berührung stellt sofort wieder auf schnell. Fristen für „veraltet“ wachsen nachts mit, auch noch 15 s nach dem Aufwecken,
+// sonst stünde kurz „Offline“ da. Der Verlauf rechnet Lücken bis 30 s mit, das reicht.
+static const uint32_t ABFRAGE_TAG_S = 4, ABFRAGE_NACHT_S = 10, NACHT_FRIST = 12000;
+static volatile bool ruhig = false; static volatile uint32_t ruhigZuletzt = 0;
+static uint32_t frist(uint32_t ms) { return ruhig || (ruhigZuletzt && millis() - ruhigZuletzt < 15000) ? ms + NACHT_FRIST : ms; }
+
 // Zähler abfragen. Die Art wird beim ersten Mal erkannt und gemerkt, nach
 // mehreren Fehlschlägen neu bestimmt (z. B. Zähler getauscht).
 static bool holeZaehler(const char *ip, float &tp, int timeoutMs) {
@@ -1228,10 +1235,10 @@ static void netzTask(void *) {
       }
     }
 
-    // Abfrage alle 3 s
+    // Abfrage alle 4 s, nachts alle 10 s
     char ip[16]; sperren(); snprintf(ip, sizeof ip, "%s", ein.ip); freigeben();
     // Läuft auch im Demomodus weiter, sonst fehlt der Verlauf, solange die Demo an ist (Prüfung 26.12.)
-    if (verbunden && ip[0] && millis() - letzteAbfrage >= ZENDURE_ABSTAND_S * 1000UL) {
+    if (verbunden && ip[0] && millis() - letzteAbfrage >= (ruhig ? ABFRAGE_NACHT_S : ABFRAGE_TAG_S) * 1000UL) {
       letzteAbfrage = millis();
       // Alle gewählten Speicher nacheinander. Antwortet einer nicht, gilt sein letzter Wert noch
       // 10 s (ein einzelner Aussetzer), danach läuft die Anzeige ohne ihn weiter: „1 von 2“.
@@ -1279,7 +1286,7 @@ static void netzTask(void *) {
       }
       if (frisch) {
         bool da[SP_MAX]; int anz = 0;
-        for (int i = 0; i < soll; i++) { da[i] = szeit[i] && millis() - szeit[i] < 10000; anz += da[i]; }
+        for (int i = 0; i < soll; i++) { da[i] = szeit[i] && millis() - szeit[i] < frist(10000); anz += da[i]; }
         { // letzte Vollladung je Modul; unter der Sperre, weil „Verlauf löschen“ die Liste leert
           uint32_t ht = datumHeute(); bool sichern = false;
           sperren();
@@ -1294,21 +1301,21 @@ static void netzTask(void *) {
         if (zip[0]) { float tp; if (holeZaehler(zip, tp, 1500)) { zaehlerW = tp; zaehlerZeit = millis(); } zaehlerEigen = false; }
         else if (soll == 1 && da[0] && !isnan(sw[0].netzEigen)) { zaehlerW = sw[0].netzEigen; zaehlerZeit = millis(); zaehlerEigen = true; }   // Anker misst selbst
         else zaehlerEigen = false;
-        bool zOk = (zip[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < 15000;
+        bool zOk = (zip[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < frist(15000);
         // Danach die Shellys mit weiteren Solaranlagen
         char shIp[SH_MAX][16] = {}; int shn; sperren(); shn = ein.shAnz; for (int i = 0; i < shn; i++) snprintf(shIp[i], 16, "%s", ein.sh[i].ip); freigeben();
         // Schweigt ein Shelly länger als 5 min, läuft der Verlauf ohne ihn weiter: besser ohne seinen Ertrag als gar nichts (Prüfung 26.12.)
         static uint32_t shGut[SH_MAX] = {}; float extra = 0; bool shOk = true;
         for (int i = 0; i < shn; i++) {
           holeShelly(i, shIp[i]);
-          if (shellyZeit[i] && millis() - shellyZeit[i] < 20000) { extra += shellyW[i]; shGut[i] = millis(); }
+          if (shellyZeit[i] && millis() - shellyZeit[i] < frist(20000)) { extra += shellyW[i]; shGut[i] = millis(); }
           else if (millis() - shGut[i] < 5UL * 60 * 1000) shOk = false;
         }
         // Hat der Nutzer während der Abfrage anders gewählt, gehört das Ergebnis zur alten Auswahl
         sperren();
         bool gilt = 1 + ein.mehrAnz == soll && !strcmp(ein.ip, sip[0]);
         for (int i = 1; gilt && i < soll; i++) gilt = !strcmp(ein.mehr[i - 1].ip, sip[i]);
-        if (gilt) { for (int i = 0; i < SH_MAX; i++) lage.shW[i] = i < shn && shellyZeit[i] && millis() - shellyZeit[i] < 20000 ? shellyW[i] : NAN; lage.w = w; lage.spDa = anz; if (soll > 1) for (int i = 0; i < soll; i++) { lage.einzel[i] = sw[i]; lage.einzel[i].da = da[i]; } }
+        if (gilt) { for (int i = 0; i < SH_MAX; i++) lage.shW[i] = i < shn && shellyZeit[i] && millis() - shellyZeit[i] < frist(20000) ? shellyW[i] : NAN; lage.w = w; lage.spDa = anz; if (soll > 1) for (int i = 0; i < soll; i++) { lage.einzel[i] = sw[i]; lage.einzel[i].da = da[i]; } }
         freigeben();
         if (gilt) {
           letzteOk = millis(); datenNeu = true;
@@ -1372,8 +1379,10 @@ static bool nachts() {
   return m >= 22 * 60 + 30 || m < 6 * 60 + 30;
 }
 static void lichtStellen() {
-  int p = (nachts() && millis() - letzteBeruehrung > 30000) ? ein.nachtHell : 100;
-  if (!ui.hauptseite()) p = 100;
+  const bool still = nachts() && millis() - letzteBeruehrung > 30000 && ui.hauptseite();
+  if (ruhig && !still) { ruhigZuletzt = millis(); if (!ruhigZuletzt) ruhigZuletzt = 1; }   // vor ruhig setzen, sonst fehlt kurz die längere Frist
+  ruhig = still;                                    // steuert auch den Abfragetakt
+  int p = still ? ein.nachtHell : 100;
   if (p == lichtJetzt) return;
   lichtJetzt = p;
   // Das Auge empfindet Helligkeit nicht linear: 20 % Tastgrad wirken wie rund
@@ -1530,7 +1539,7 @@ static void lageHolen() {
     } else if (vorTag) verlUI.leeren(0);
   }
   uint32_t ok = letzteOk;
-  zeichenLage.alterS = ok ? (int)((millis() - ok) / 1000) : -1;
+  zeichenLage.alterS = ok ? (int)((millis() - ok) / 1000) : -1; zeichenLage.altAb = frist(10000) / 1000;
   time_t j = time(nullptr); struct tm t; localtime_r(&j, &t);
   zeichenLage.uhr = t.tm_year >= 124;
   zeichenLage.hh = t.tm_hour; zeichenLage.mm = t.tm_min; zeichenLage.ss = t.tm_sec;
@@ -1543,7 +1552,7 @@ static void lageHolen() {
   zeichenLage.build = FW_BUILD;
   zeichenLage.demo = demoAn;
   // Smart Meter: nur ein frischer Wert zählt (höchstens 15 s alt), sonst wie ohne Zähler
-  zeichenLage.zaehler = ((ein.zaehler[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < 15000) ? zaehlerW : NAN;
+  zeichenLage.zaehler = ((ein.zaehler[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < frist(15000)) ? zaehlerW : NAN;
   zeichenLage.sonneF = -1;
   float lat, lon;
   if (zeichenLage.uhr && plzOrt(ein.plz, ein.zone, lat, lon)) {
@@ -1592,7 +1601,7 @@ static void seiteZeichnen() {
   // Nur Leitungen mit Fluss an den Striche-Task (ruhende zeichnet die Seite schon als Grundlinie), und offline
   // gar keine: alte Werte bleiben stehen, aber ohne laufende Striche (Copilot 13.12.)
   int n = 0;
-  if (ui.seite == S_FLUSS && zeichenLage.alterS <= 10)
+  if (ui.seite == S_FLUSS && zeichenLage.alterS <= zeichenLage.altAb)
     for (int i = 0; i < ui.drahtAnz && n < 8; i++) if (ui.draht[i].an) strDraht[n++] = ui.draht[i];
   strAnz = n; strTabs = ui.tabs; strPunkte = ui.suchAnim;
   strWeihn = ui.seite == S_FLUSS && ui.weihnacht == 1 && Oberflaeche::weihnachtszeit(zeichenLage) && zeichenLage.w.da; strSx = ui.sternX; strSy = ui.sternY;
@@ -1904,10 +1913,10 @@ void loop() {
     // der Verlauf bekommt einmal je Minute neue Punkte.
     static bool warOffline = false;
     uint32_t ok = letzteOk;
-    bool offline = !demoAn && ok && millis() - ok > 10000;
+    bool offline = !demoAn && ok && millis() - ok > frist(10000);
     // Smart Meter: Wechsel frisch -> veraltet (15 s) sofort zeigen, auch wenn der Speicher gerade nichts schickt
     static bool warZaehler = false;
-    bool zaehlerFrisch = (ein.zaehler[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < 15000;
+    bool zaehlerFrisch = (ein.zaehler[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < frist(15000);
     if (offline != warOffline || zaehlerFrisch != warZaehler || (ui.hauptseite() && tt.tm_sec == 0)) {
       warOffline = offline; warZaehler = zaehlerFrisch; seiteZeichnen();
     }

@@ -182,6 +182,7 @@ struct Lage {
   Werte einzel[SP_MAX];                  // bei mehreren: jeder Speicher für sich (Zustand), .da = antwortet gerade
   int spDa = 1;                          // so viele der gewählten Speicher antworten gerade
   int alterS = -1;                       // Sekunden seit dem letzten Bericht, -1 = noch keiner
+  int altAb = 10;                        // ab so vielen Sekunden offline; am Display nachts mehr, weil es dann seltener fragt
   bool uhr = false; int hh = 0, mm = 0, ss = 0;
   int32_t datum = 0;                     // heute als JJJJMMTT, 0 = Uhr noch nicht gestellt
   int monat = 0, tag = 0;                // Datum (für die Weihnachtsmütze im Dezember)
@@ -364,7 +365,7 @@ struct Oberflaeche {
     logo(L, 14, AY(-52), 17 * K);
     L.text(14 + 17 * K + 5, yb, "PV-Monitor", M178, C_MUTED);
     char t[40];
-    bool offline = g.alterS > 10;
+    bool offline = g.alterS > g.altAb;
     if (g.demo) snprintf(t, sizeof t, "Demo  %02d:%02d:%02d", g.hh, g.mm, g.ss);   // zwei Leerzeichen: Manrope-Leerzeichen ist schmal (Eugen 9.12.)
     else if (!g.uhr || g.alterS < 0) snprintf(t, sizeof t, "%s", T(T_WARTE_KURZ));
     else if (offline) snprintf(t, sizeof t, "%s  %02d:%02d", T(T_OFFLINE), g.okHH, g.okMM);
@@ -619,7 +620,7 @@ struct Oberflaeche {
     if (g.demo) return;
     float roh = 0;
     const bool tag = g.sonneF >= 0 || (g.uhr && g.hh >= 9 && g.hh < 16);          // nachts speist etwas anderes ein, etwa ein nicht gewählter Speicher
-    if (f.ohnePv && !solarWeg(0) && !isnan(g.zaehler) && g.alterS >= 0 && g.alterS <= 10 && g.spDa >= 1 + e->mehrAnz && tag) roh = f.grid - f.home - g.zaehler;
+    if (f.ohnePv && !solarWeg(0) && !isnan(g.zaehler) && g.alterS >= 0 && g.alterS <= g.altAb && g.spDa >= 1 + e->mehrAnz && tag) roh = f.grid - f.home - g.zaehler;
     if (roh <= 20) roh = 0;                                                       // Zeitversatz zwischen Speicher und Zähler
     const int jetzt = g.hh * 3600 + g.mm * 60 + g.ss;
     if (roh != fremdRoh) { fremdVor = fremdRoh; fremdRoh = roh; fremdNeu = jetzt; }
@@ -1421,7 +1422,7 @@ struct Oberflaeche {
     else snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–");
     L.text(24, y + 20, b, R140, C_MUTED);
     // Antippen sucht Speicher und Zähler zugleich
-    pille(18, y + 27, name, T(T_KEIN_SPEICHER), e->ip[0], alleDa && g.alterS >= 0 && g.alterS <= 10, K_SP_AENDERN);
+    pille(18, y + 27, name, T(T_KEIN_SPEICHER), e->ip[0], alleDa && g.alterS >= 0 && g.alterS <= g.altAb, K_SP_AENDERN);
     // Zähler rechts daneben, ebenfalls als Knopf: startet dieselbe Suche
     // (z. B. wenn später ein Zähler nachgerüstet wird)
     L.text(270, y + 20, T(T_ZAEHLER), R140, C_MUTED);
