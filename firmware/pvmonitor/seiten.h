@@ -789,15 +789,32 @@ struct Oberflaeche {
     // Off-Grid-Dose
     if (f.hatOff) {
       L.scheibe(AX(40), AY(248), 22 * K, C_HOMEBG);
-      L.ring(AX(40), AY(248), 22 * K, 5 * K, C_HOMELN);
       // Füllstand: die Dose hat eine echte Grenze, 1000 W Dauerleistung (Datenblatt 800 Pro)
-      // Negativ: ein Wechselrichter an der Dose speist ein (so rechnet auch Zendures HA-Anbindung; am Gerät noch nicht gesehen)
-      bool speist = f.offW < -2; float offB = fabsf(f.offW);
-      { float q = klemm(offB / OFFGRID_MAX_W, 0, 1); if (q > 0.004f) L.bogen(AX(40), AY(248), 22 * K, 5 * K, 0, q * 360, speist ? C_SOLAR : C_HOME); }
+      // Negativ: ein Wechselrichter an der Dose speist ein (André, 24.12.)
+      // Mehrere Speicher mit Dose (Eugen 28.12.): je Dose ein Stück vom Kreis, oben beginnend im Uhrzeigersinn wie die Speicher in „Zustand“.
+      // Weiß = gibt Strom ab, gelb = hier kommt Strom herein, dunkler Grund = Dose aus
+      const Werte *dose[SP_MAX]; int dn = 0; float ab = 0, zu = 0;
+      for (int i = 0; e->mehrAnz && i <= e->mehrAnz && i < SP_MAX; i++) { const Werte &x = g.einzel[i]; if (x.da && (x.hat(F_OFFPOWER) || x.hat(F_OFFMODE))) dose[dn++] = &x; }
+      auto stueck = [&](float von, float bis, float w) {
+        const float q = klemm(fabsf(w) / OFFGRID_MAX_W, 0, 1);
+        if (fabsf(w) > 2) L.bogen(AX(40), AY(248), 22 * K, 5 * K, von, von + fmaxf(0.5f, q * (bis - von)), w < 0 ? C_SOLAR : C_HOME);
+      };
+      if (dn < 2) { L.ring(AX(40), AY(248), 22 * K, 5 * K, C_HOMELN); stueck(0, 360, f.offW); if (f.offW < 0) zu = -f.offW; else ab = f.offW; }
+      else for (int i = 0; i < dn; i++) {
+        const float von = 360.0f / dn * i + 12, bis = 360.0f / dn * (i + 1) - 12, w = dose[i]->n(F_OFFPOWER);
+        L.bogen(AX(40), AY(248), 22 * K, 5 * K, von, bis, w == 0 && dose[i]->n(F_OFFMODE) == 2 ? C_LINE : C_HOMELN);
+        stueck(von, bis, w); if (w < 0) zu -= w; else ab += w;
+      }
       ikone(L, IK_DOSE, AX(29), AY(237), K, 2 * K, C_HOME);
       L.text(AX(70), AY(234), T(T_OFFGRID), R165, C_TEXT);
-      if (f.offW > 0 || speist) fmtW(b, sizeof b, offB); else snprintf(b, sizeof b, "%s", T(f.offBereit ? T_BEREIT : T_AUS));
-      wertFest(L, AX(70), AY(270), b, S233, speist ? C_SOLAR : f.offW > 0 ? C_TEXT : C_MUTED, false);
+      if (ab > 2 && zu > 2) {                                             // beides zugleich: zwei Werte statt der Differenz
+        fmtW(b, sizeof b, ab); wertFest(L, AX(70), AY(266), b, S180, C_TEXT, false);
+        fmtW(b, sizeof b, zu); wertFest(L, AX(70), AY(283), b, S180, C_SOLAR, false);
+      } else {
+        const bool speist = zu > 2;
+        if (ab > 0 || speist) fmtW(b, sizeof b, speist ? zu : ab); else snprintf(b, sizeof b, "%s", T(f.offBereit ? T_BEREIT : T_AUS));
+        wertFest(L, AX(70), AY(270), b, S233, speist ? C_SOLAR : ab > 0 ? C_TEXT : C_MUTED, false);
+      }
     }
     if (!ohneSp) {
       // Akku

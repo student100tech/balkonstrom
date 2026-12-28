@@ -223,8 +223,8 @@ static int fasseZusammen(const Werte *w, const bool *da, int n, float capWh, Wer
   };
   static const uint8_t SUMME[] = {F_SOLAR, F_HOME, F_GRID, F_LADEN, F_ENTLADEN, F_INLIMIT, F_OUTLIMIT, F_INVMAX, F_CHGMAX, F_PACKNUM, F_OFFPOWER}; for (int f : SUMME) rechne(f, '+');
   static const uint8_t MITTEL[] = {F_SOC, F_SOCSET, F_MINSOC}; for (int f : MITTEL) rechne(f, 'g');
-  static const uint8_t HOECHST[] = {F_TEMP, F_FAULT, F_ISERR, F_HEAT, F_DERATE, F_OFFMODE, F_FANMODE, F_FANSPEED, F_SOCSTATUS}; for (int f : HOECHST) rechne(f, '>');
-  rechne(F_RSSI, '<'); rechne(F_ACMODE, '=');
+  static const uint8_t HOECHST[] = {F_TEMP, F_FAULT, F_ISERR, F_HEAT, F_DERATE, F_FANMODE, F_FANSPEED, F_SOCSTATUS}; for (int f : HOECHST) rechne(f, '>');
+  rechne(F_RSSI, '<'); rechne(F_OFFMODE, '<'); rechne(F_ACMODE, '=');   // Off-Grid gilt erst als aus (2), wenn alle Dosen aus sind
   // Ein Speicher lädt, der andere entlädt: es zählt, was unterm Strich bleibt
   float netto = aus.n(F_LADEN) - aus.n(F_ENTLADEN);
   if (aus.hat(F_LADEN)) aus.f[F_LADEN] = fmaxf(0, netto);
