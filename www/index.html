@@ -2647,8 +2647,9 @@
     // Dieselbe Rechnung wie am Hub im Flussdiagramm: hinein minus heraus.
     // Bei Stillstand und bei einer Differenz, die nur aus Rundung stammen kann,
     // kommt null - die Zeile zeigt dann einen Strich wie jede andere auch.
-    const zRein = Number(p.solarInputPower || 0) + ent + Number(p.gridInputPower || 0);
-    const zRaus = Number(p.outputHomePower || 0) + laedt;
+    const zDose = Number(p.gridOffPower || 0);          // Off-Grid zählt mit, sonst stünde ihr Verbrauch als Verlust da
+    const zRein = Number(p.solarInputPower || 0) + ent + Number(p.gridInputPower || 0) + Math.max(0, -zDose);
+    const zRaus = Number(p.outputHomePower || 0) + laedt + Math.max(0, zDose);
     s('zLoss', (zRein >= 15 && zRein - zRaus >= 1) ? fmtW(Math.round(zRein - zRaus)) : null);
   }
 

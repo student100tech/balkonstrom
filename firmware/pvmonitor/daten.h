@@ -574,7 +574,9 @@ static Fluss rechneFluss(const Werte &w) {
   f.solar = w.n(F_SOLAR); f.home = w.n(F_HOME); f.grid = w.n(F_GRID);
   f.laden = w.n(F_LADEN); f.entladen = w.n(F_ENTLADEN); f.soc = w.n(F_SOC);
   // Was im Gerät bleibt: hinein minus heraus. Unter 15 W Zufluss nur Rauschen.
-  float rein = f.solar + f.entladen + f.grid, raus = f.home + f.laden;
+  // Die Off-Grid-Dose zählt mit, sonst stand ihr Verbrauch als Verlust da (28.12.). Einspeisung über die Dose: 84 + 223 = 307 W (André)
+  const float dose = w.n(F_OFFPOWER);
+  float rein = f.solar + f.entladen + f.grid + fmaxf(0, -dose), raus = f.home + f.laden + fmaxf(0, dose);
   f.verlust = (rein >= 15 && rein - raus >= 1) ? roundf(rein - raus) : NAN;
   int letzter = -1;
   for (int i = 0; i < 6; i++) if (w.hat(F_PV1 + i)) letzter = i;
