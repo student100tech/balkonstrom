@@ -722,6 +722,33 @@ public class DiscoveryPlugin extends Plugin {
         }).start();
     }
 
+    /** Marstek-Speicher im WLAN suchen und auslesen, nur fuer den Bericht. Was dabei zu beachten ist, steht in Marstek.java. */
+    @PluginMethod
+    public void marstek(PluginCall call) {
+        new Thread(() -> {
+            WifiManager wm = (WifiManager) getContext().getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            WifiManager.MulticastLock lock = null;
+            try {
+                if (wm != null) { lock = wm.createMulticastLock("marstek"); lock.setReferenceCounted(false); lock.acquire(); }
+                int[] net = ownIpv4();
+                if (net == null) { call.reject("kein WLAN"); return; }
+                JSArray arr = new JSArray();
+                for (Marstek.Geraet g : Marstek.lesen(new String[]{ rundrufAdresse(net), "255.255.255.255" }, ipStr(net[0]), Marstek.PORT, 1000)) {
+                    JSObject o = new JSObject(), w = new JSObject();
+                    o.put("ip", g.ip); o.put("name", g.name); o.put("version", g.version); o.put("sperre", g.sperre);
+                    for (Map.Entry<String, String> e : g.antworten.entrySet()) w.put(e.getKey(), e.getValue());
+                    o.put("werte", w);
+                    arr.put(o);
+                }
+                JSObject ret = new JSObject(); ret.put("geraete", arr); call.resolve(ret);
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? e.toString() : e.getMessage());
+            } finally {
+                if (lock != null && lock.isHeld()) lock.release();
+            }
+        }).start();
+    }
+
     // SMA-Profil: Geraeteklasse, Geraetetyp, AC-Leistung (W), Gesamtertrag (kWh), Tagesertrag (Wh)
     private static final int[] SMA_REG = { 30051, 30053, 30775, 30531, 30535 };
 

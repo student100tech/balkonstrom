@@ -3139,6 +3139,34 @@
       await new Promise(f => setTimeout(f, 300));
     }
   }
+  // Marstek über die lokale Open API, nur für den Bericht (Eugen 28.12.); was das Gerät nicht verträgt, fragt Marstek.java gar nicht erst.
+  // Bedeutung der Felder nach github.com/taurgis/has-marstek-local-api, an keinem Gerät geprüft: deshalb immer auch die Rohantwort.
+  const MARSTEK_SPERRE = { zaehler:'Venus C und E 2.0 werden nicht ausgelesen, das Abfragen stört dort die Verbindung zum Zähler',
+    firmware:'Firmware unter 150 oder unbekannt: nicht ausgelesen, weil das Abfragen dort die Einstellungen löschen kann. Bitte in der Marstek-App aktualisieren', modell:'unbekanntes Modell, nicht ausgelesen' };
+  function marstekZeilen(g){
+    const z = [`\n== Marstek ${kurzText(g.name)} (${letztes(g.ip)}) ==`, ` Firmware ${g.version || 'unbekannt'}`];
+    if (g.sperre) { z.push(' ' + (MARSTEK_SPERRE[g.sperre] || g.sperre)); return z; }
+    const w = x => x == null ? '–' : x;
+    for (const [befehl, roh] of Object.entries(g.werte || {})) {
+      let d = null; try { d = JSON.parse(roh); } catch {}
+      const x = d?.result;
+      if (!x || typeof x !== 'object') { z.push(` ${befehl}: ` + (!roh ? 'keine Antwort' : d?.error ? 'Fehler ' + kurzText(JSON.stringify(redigiere(d.error))) : 'nicht lesbar')); continue; }
+      if (befehl === 'ES.GetStatus') z.push(` Ladestand ${w(x.bat_soc)} % · Größe ${w(x.bat_cap)} Wh · Akku ${w(x.bat_power)} W (+ lädt) · Solar ${w(x.pv_power)} W · Hausanschluss ${w(x.ongrid_power)} W (+ gibt ab) · Off-Grid ${w(x.offgrid_power)} W`);
+      if (befehl === 'EM.GetStatus') z.push(` Zähler ${x.ct_state === 1 ? 'verbunden' : 'nicht verbunden'} · gesamt ${w(x.total_power)} W · Phasen ${[x.a_power, x.b_power, x.c_power].map(w).join(' / ')} W`);
+      if (befehl === 'PV.GetStatus') z.push(' Solareingänge: ' + ([1, 2, 3, 4].filter(i => x[`pv${i}_power`] != null).map(i => `PV${i} ${x[`pv${i}_power`]}`).join(' · ') || w(x.pv_power)) + ' (Rohwerte; PV1 vermutlich in Zehntel-Watt)');
+      z.push(`  ${befehl} roh: ` + JSON.stringify(redigiere(x)));
+    }
+    return z;
+  }
+  async function marstekBericht(log){
+    try {
+      const cap = window.Capacitor, plug = cap?.Plugins?.Discovery;
+      const r = plug?.marstek ? await plug.marstek() : await cap.nativePromise('Discovery', 'marstek', {});
+      const l = r?.geraete || [];
+      if (!l.length) log('\n== Marstek: kein Speicher hat geantwortet ==');
+      l.forEach(g => marstekZeilen(g).forEach(x => log(x)));
+    } catch (e) { log('\n== Marstek: Abfrage nicht möglich (' + (e.message || e) + ') =='); }
+  }
   async function berichte(log, titel, ip, pfad = '/properties/report'){
     log(`\n== ${titel} (…${String(ip).split('.').slice(-1)[0]}) ==`);
     if (spArt[ip] === 'anker' || istAnker(gefunden.find(d => d.ip === ip))) {
@@ -3208,7 +3236,7 @@
           log(` gefunden: ${devs.length} Gerät(e)`);
           devs.forEach(d => log('  ·', letztes(d.ip), d.product || '(ohne Namen)',
             d.meter ? '· Smart Meter' : d.modbus ? `· spricht Modbus TCP (Geräteadresse ${d.unit})` : istShellyPv(d) ? '· ' + zModell(d) + (cfg.sh.some(s => s.ip === d.ip) ? ', als Solar gewählt' : '') : ''));
-          const m = cfg.meterIp ? null : merkeZweites(devs);
+          const m = cfg.meterIp || store.get('wzFertig', '') ? null : merkeZweites(devs);   // nach der Einrichtung gilt die Wahl des Nutzers
           if (m) log(' als Smart Meter übernommen:', letztes(m.ip));
         } catch (e) { log(' Suche fehlgeschlagen: ' + (e.message || e)); }
         zeig();
@@ -3242,6 +3270,7 @@
         zeig();
       }
       if (schon.size === 1) log('\n== Kein weiteres Gerät zum Auslesen ==');
+      if (isApp) { await marstekBericht(log); zeig(); }
 
       log('\n== Ende ==');
       schritt(4, t('dg_4'));
