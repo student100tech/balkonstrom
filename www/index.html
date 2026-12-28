@@ -3485,6 +3485,48 @@
     }
     return z;
   }
+  // Lokale Konsole des Speichers (Netzwerk-Firmware 3.x), nur diese drei lesenden Befehle, nacheinander:
+  // Der Speicher nimmt höchstens zwei Verbindungen an. Nie Wifi/MQTT.GetConfig (Zugangsdaten) oder Energy.ExportJson.
+  const KONSOLE = ['Energy.GetLedger', 'Device.GetVer', 'Sys.GetStatus'];
+  const KANAL = { gridInput:'Aus dem Netz geladen', outputHome:'Abgabe ins Haus', packCharge:'Akku geladen', packDischarge:'Akku entladen',
+    solar1:'Solar 1', solar2:'Solar 2', solar3:'Solar 3', solar4:'Solar 4', offgridOutput:'Off-Grid Abgabe', offgridInput:'Off-Grid Eingang' };
+  function konsoleLies(befehl, d){                       // lesbare Zeilen, ohne Netz prüfbar
+    const z = [];
+    if (befehl === 'Energy.GetLedger') {
+      if (d.ready === false || !Array.isArray(d.channels)) z.push(` Energiezähler nicht bereit${d.notReadyReason ? ': ' + d.notReadyReason : ''}`);
+      for (const c of Array.isArray(d.channels) ? d.channels : []) {
+        const wm = c?.wattMinutes == null || c.wattMinutes === '' ? NaN : Number(c.wattMinutes);
+        z.push(`  ${KANAL[c?.name] || c?.name || '?'}: ${isFinite(wm) ? (wm / 60000).toFixed(3).replace('.', ',') + ' kWh' : '–'}`);
+      }
+    } else if (befehl === 'Device.GetVer') {             // Haupt × 4096 + Unter × 256 + Patch, 65535 = nicht vorhanden
+      const m = (Array.isArray(d.modules) ? d.modules : []).filter(x => Number.isInteger(x?.version) && x.version !== 65535);
+      if (m.length) z.push('  ' + m.map(x => `${x.module} ${x.version >> 12}.${x.version >> 8 & 15}.${x.version & 255}`).join(' · '));
+    } else if (d.uptimeS != null && isFinite(d.uptimeS)) {
+      const s = Number(d.uptimeS), t = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+      z.push(`  Läuft seit dem letzten Start: ${t} Tage ${h} h ${m} min`);
+    }
+    return z;
+  }
+  async function konsoleBericht(log, ip){
+    log(' -- Konsole des Speichers (nur gelesen) --');
+    for (const befehl of KONSOLE) {
+      try {
+        // Am Handy bricht fetch nicht von selbst ab, deshalb zusätzlich eine eigene Frist
+        const r = await Promise.race([http(`http://${ip}/rpc`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ id:1, method:befehl, params:{} }) }, 8000),
+          new Promise((_, nein) => setTimeout(() => nein(new Error('Zeit abgelaufen')), 9000))]);
+        const roh = await r.text();
+        let d = null; try { d = JSON.parse(roh); } catch {}
+        if (r.status === 404 && !d) { log(' keine Konsole in dieser Firmware (HTTP 404)'); return; }
+        if (!r.ok || !d || typeof d !== 'object' || d.error) { log(` ${befehl}: keine Werte (HTTP ${r.status}${d?.error ? ', ' + kurzText(typeof d.error === 'string' ? d.error : JSON.stringify(d.error)) : ''})`); }
+        else {
+          const w = d.result && typeof d.result === 'object' ? d.result : d;
+          log(` ${befehl}:`); konsoleLies(befehl, w).forEach(z => log(z));
+          log('  roh: ' + JSON.stringify(redigiere(w)));
+        }
+      } catch (e) { log(` ${befehl}: keine Antwort (${e.message || e})`); return; }
+      await new Promise(f => setTimeout(f, 300));
+    }
+  }
   async function berichte(log, titel, ip, pfad = '/properties/report'){
     log(`\n== ${titel} (…${String(ip).split('.').slice(-1)[0]}) ==`);
     if (spArt[ip] === 'anker' || istAnker(gefunden.find(d => d.ip === ip))) {
@@ -3507,6 +3549,7 @@
 
       log(' -- komplette Rohantwort --');
       JSON.stringify(d, null, 1).split('\n').forEach(z => log('  ' + z));
+      if (pfad === '/properties/report' && p.electricLevel != null) await konsoleBericht(log, ip);
     } catch (e) {
       log(' nicht erreichbar (' + (e.message || e) + ')');
     }
