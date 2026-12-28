@@ -804,7 +804,7 @@ static bool holePlug(const char *ip, float &w, int timeoutMs, bool pruefen) {   
 }
 static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs, String *zst = nullptr) {   // welche Bauart? -1 = keine Messung; zst = Zählerstände (3EM)
   for (int i = 0; i < SH_PFADE; i++) {
-    String b; int code = holeAntwort(ip, SH_PFAD[i], i == SH_FRO ? 3000 : timeoutMs, b);
+    String b; int code = holeAntwort(ip, SH_PFAD[i], i >= SH_FRO ? 3000 : timeoutMs, b);
     if (code <= 0) { speist = false; return !i && holePlug(ip, w, timeoutMs, true) ? SH_PLUG : -1; }   // kein Webserver: vielleicht ein Smart Plug
     if (code == 200 && i == SH_EM) {                       // ohne Zählerstände wäre die Richtung geraten: später noch einmal
       String z; if (holeAntwort(ip, SH_EM_ZAEHLER, timeoutMs, z) != 200) return -1;
@@ -815,17 +815,19 @@ static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs, Str
   return -1;
 }
 // Gewählten Shelly abfragen. Schweigt er, nur alle 15 s wieder fragen, damit der Speicher nicht warten muss.
-static float shellyW[SH_MAX] = {NAN, NAN, NAN, NAN}; static uint32_t shellyZeit[SH_MAX] = {};
+static float shellyW[SH_MAX] = {NAN, NAN, NAN, NAN}; static uint32_t shellyZeit[SH_MAX] = {}; static bool shellyRuhig[SH_MAX] = {};   // ruhig = AhoyDTU, seltener gefragt
 static void holeShelly(int nr, const char *ip) {
   static String zst[SH_MAX];
   static char fuer[SH_MAX][16] = {}; static int pfad[SH_MAX], fehler[SH_MAX] = {}; static uint32_t wann[SH_MAX] = {};
   if (strcmp(fuer[nr], ip)) { snprintf(fuer[nr], sizeof fuer[nr], "%s", ip); pfad[nr] = -1; fehler[nr] = 0; shellyZeit[nr] = 0; }
   if (fehler[nr] >= 2 && millis() - wann[nr] < 15000) return;
+  if (pfad[nr] == SH_AHOY && !fehler[nr] && millis() - wann[nr] < AHOY_TAKT) return;
   wann[nr] = millis();
   float w = 0; bool speist; String b; bool ok;
   if (pfad[nr] < 0) ok = (pfad[nr] = shellyPfad(ip, w, speist, 1500, &zst[nr])) >= 0;
   else if (pfad[nr] == SH_PLUG) ok = holePlug(ip, w, 1500, false);
-  else { ok = holeAntwort(ip, SH_PFAD[pfad[nr]], pfad[nr] == SH_FRO ? 3000 : 1500, b) == 200; if (ok && pfad[nr] == SH_EM) b += zst[nr]; ok = ok && leseShelly(b.c_str(), w, speist); }
+  else { ok = holeAntwort(ip, SH_PFAD[pfad[nr]], pfad[nr] >= SH_FRO ? 3000 : 1500, b) == 200; if (ok && pfad[nr] == SH_EM) b += zst[nr]; ok = ok && leseShelly(b.c_str(), w, speist); }
+  shellyRuhig[nr] = pfad[nr] == SH_AHOY;
   if (ok) { shellyW[nr] = w; shellyZeit[nr] = millis(); fehler[nr] = 0; }
   else if (++fehler[nr] % 10 == 0) pfad[nr] = -1;
 }
@@ -917,6 +919,9 @@ static void sucheSpeicher() {
       } else if (b = "", holeAntwort(ip, SH_PFAD[SH_DTU], 2000, b) == 200 && leseShelly(b.c_str(), f.w, f.speist)) {
         snprintf(f.modell, sizeof f.modell, "%s", DTU_NAME); snprintf(f.ip, sizeof f.ip, "%s", ip); sf[sanz++] = f;
         Serial.println("Suche: OpenDTU gefunden");
+      } else if (b = "", holeAntwort(ip, SH_PFAD[SH_AHOY], 2000, b) == 200 && leseShelly(b.c_str(), f.w, f.speist)) {
+        snprintf(f.modell, sizeof f.modell, "%s", AHOY_NAME); snprintf(f.ip, sizeof f.ip, "%s", ip); sf[sanz++] = f;
+        Serial.println("Suche: AhoyDTU gefunden");
       } else if (b = "", holeAntwort(ip, SH_PFAD[SH_FRO], 3000, b) == 200 && leseShelly(b.c_str(), f.w, f.speist)) {   // mit Smart Meter steht er schon bei den Zählern
         snprintf(f.modell, sizeof f.modell, "%s", FRO_NAME); snprintf(f.ip, sizeof f.ip, "%s", ip); sf[sanz++] = f;
         Serial.println("Suche: Fronius gefunden");
@@ -1314,14 +1319,14 @@ static void netzTask(void *) {
         static uint32_t shGut[SH_MAX] = {}; float extra = 0; bool shOk = true;
         for (int i = 0; i < shn; i++) {
           holeShelly(i, shIp[i]);
-          if (shellyZeit[i] && millis() - shellyZeit[i] < frist(20000)) { extra += shellyW[i]; shGut[i] = millis(); }
+          if (shellyZeit[i] && millis() - shellyZeit[i] < frist(shellyRuhig[i] ? 50000 : 20000)) { extra += shellyW[i]; shGut[i] = millis(); }
           else if (millis() - shGut[i] < 5UL * 60 * 1000) shOk = false;
         }
         // Hat der Nutzer während der Abfrage anders gewählt, gehört das Ergebnis zur alten Auswahl
         sperren();
         bool gilt = !soll ? ein.ohneSp() : 1 + ein.mehrAnz == soll && !strcmp(ein.ip, sip[0]);
         for (int i = 1; gilt && i < soll; i++) gilt = !strcmp(ein.mehr[i - 1].ip, sip[i]);
-        if (gilt) { for (int i = 0; i < SH_MAX; i++) lage.shW[i] = i < shn && shellyZeit[i] && millis() - shellyZeit[i] < frist(20000) ? shellyW[i] : NAN; lage.w = w; lage.spDa = soll ? anz : 1; if (soll > 1) for (int i = 0; i < soll; i++) { lage.einzel[i] = sw[i]; lage.einzel[i].da = da[i]; } }
+        if (gilt) { for (int i = 0; i < SH_MAX; i++) lage.shW[i] = i < shn && shellyZeit[i] && millis() - shellyZeit[i] < frist(shellyRuhig[i] ? 50000 : 20000) ? shellyW[i] : NAN; lage.w = w; lage.spDa = soll ? anz : 1; if (soll > 1) for (int i = 0; i < soll; i++) { lage.einzel[i] = sw[i]; lage.einzel[i].da = da[i]; } }
         freigeben();
         if (gilt) {
           letzteOk = millis(); datenNeu = true;

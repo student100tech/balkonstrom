@@ -402,9 +402,11 @@ static bool textFeld(const char *text, const char *schl, char *ziel, int max) {
 // ---------- Shelly als zweite Solarquelle (Alexander, ZenUser106TV48S, 20.12.) ----------
 // Ein messender Shelly (1PM, Plug S …) vor einem fremden Wechselrichter. Nur lesen. Ob wirklich Solar daran hängt,
 // weiß er nicht: der Nutzer tippt ihn an. Geprüft mit echten Antworten: Switch.GetStatus von 1PM und Plug S Gen3.
-static const int SH_MAX = 4, SH_PFADE = 6, SH_EM = 3, SH_DTU = 4, SH_FRO = 5;             // vier seit 22.12. (Jens, Forum); gleich in www/index.html
+static const int SH_MAX = 4, SH_PFADE = 7, SH_EM = 3, SH_DTU = 4, SH_FRO = 5, SH_AHOY = 6;             // vier seit 22.12. (Jens, Forum); gleich in www/index.html
 static const char *const SH_PFAD[SH_PFADE] = { "/rpc/Switch.GetStatus?id=0", "/rpc/PM1.GetStatus?id=0", "/meter/0", "/rpc/EM.GetStatus?id=0", "/api/livedata/status",
-  "/solar_api/v1/GetPowerFlowRealtimeData.fcgi" };
+  "/solar_api/v1/GetPowerFlowRealtimeData.fcgi", "/api/index" };
+// AhoyDTU: läuft oft auf einem ESP8266 und holt selbst nur alle 15 s neue Werte. Öfter fragen bringt nichts und belastet sie.
+static const uint32_t AHOY_TAKT = 15000;                          // ms, gleich in www/index.html
 // Dreiphasig (3EM-63 Gen3, Pro 3EM) vor einem Wechselrichter (Henry, Forum 21.12.): Leistung und Zählerstände kommen aus zwei
 // Antworten. Die Zählerstände braucht nur die Richtung, sie werden einmal geholt und an jede Leistungsantwort angehängt.
 // Als Smart Meter gewählt, ist er keine Solarquelle, und umgekehrt.
@@ -414,9 +416,9 @@ static const char *const SH_EM_ZAEHLER = "/rpc/EMData.GetStatus?id=0";
 // Ob er an einem Wechselrichter hängt, entscheidet deshalb allein der Nutzer. Erkannt wird er an der Seriennummer (16 Zeichen, Stelle 4–6 = QNA).
 static const int SH_PLUG = SH_PFADE;                              // hinter allen Webpfaden
 static const uint16_t PLUG_WERTE = 30029, PLUG_ANZ = 2, PLUG_SN = 30005, PLUG_SN_ANZ = 8;
-static const char *const PLUG_NAME = "Anker Smart Plug", *const DTU_NAME = "OpenDTU", *const FRO_NAME = "Fronius";
+static const char *const PLUG_NAME = "Anker Smart Plug", *const DTU_NAME = "OpenDTU", *const AHOY_NAME = "AhoyDTU", *const FRO_NAME = "Fronius";
 // Kurzname im Energiefluss
-static const char *shKurz(const char *name) { return !name ? "Shelly" : strstr(name, PLUG_NAME) ? "Plug" : strstr(name, DTU_NAME) ? "DTU" : strstr(name, FRO_NAME) ? FRO_NAME : "Shelly"; }
+static const char *shKurz(const char *name) { return !name ? "Shelly" : strstr(name, PLUG_NAME) ? "Plug" : strstr(name, "DTU") ? "DTU" : strstr(name, FRO_NAME) ? FRO_NAME : "Shelly"; }
 static bool plugSn(const uint16_t *r) {
   char sn[PLUG_SN_ANZ * 2 + 1]; int n = 0;
   for (int i = 0; i < PLUG_SN_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? r[i] & 255 : r[i] >> 8; if (z > 32 && z < 127) sn[n++] = z; }
@@ -442,6 +444,20 @@ static bool leseShelly(const char *text, float &watt, bool &speist) {
     const char *t = strstr(text, "\"total\""); t = t ? strstr(t, "\"Power\"") : nullptr;
     float p = zahlNach(t, "\"v\""); if (isnan(p) || p < -1000 || p > 100000) return false;
     watt = p < 3 ? 0 : p; speist = true; return true;
+  }
+  // AhoyDTU 0.8.x (Patrizia, 0.8.156, 28.12.): keine Summe, cur_pwr je Wechselrichter in W. Nur mit is_avail zählen: Schweigt einer
+  // länger als 5 min, bleibt in cur_pwr die alte Zahl stehen. Alle weg (nachts) = 0 W. Ab 0.9 gibt es /api/index nicht mehr.
+  if (strstr(text, "\"inverter\"") && strstr(text, "\"cur_pwr\"")) {
+    float sum = 0;
+    for (const char *s = text; (s = strstr(s, "\"cur_pwr\"")); s += 9) {
+      float p = zahlNach(s, "\"cur_pwr\""); const char *a = strstr(s, "\"is_avail\"");
+      if (isnan(p) || !a) return false;                              // abgeschnitten: lieber kein Wert als ein zu kleiner
+      for (a += 10; *a == ' ' || *a == ':'; a++);
+      if (!strncmp(a, "true", 4)) sum += p;
+      if (!strchr(a, ']')) return false;                             // Liste nicht zu Ende
+    }
+    if (sum < -1000 || sum > 100000) return false;
+    watt = sum < 3 ? 0 : sum; speist = true; return true;
   }
   // Fronius-Wechselrichter ohne Smart Meter (Volker, Symo 6.0-3-M, 27.12.): Site.P_PV in W, ohne Ertrag null. Immer Erzeugung.
   // Mit Akku am Wechselrichter ist P_PV nicht das, was ins Haus geht: dann nicht als Solarquelle nehmen.

@@ -308,6 +308,8 @@ public class DiscoveryPlugin extends Plugin {
             if (sh != null) return sh;
             JSObject dtu = web ? dtuMessung(ip) : null;      // OpenDTU: Summe aller Hoymiles-Wechselrichter
             if (dtu != null) return dtu;
+            JSObject ahoy = web ? ahoyMessung(ip) : null;    // AhoyDTU: dasselbe, je Wechselrichter
+            if (ahoy != null) return ahoy;
             JSObject fro = web ? froniusMessung(ip) : null;  // Fronius ohne Smart Meter und ohne Akku
             if (fro != null) return fro;
             // Vielleicht spricht dort aber Modbus TCP – so meldet
@@ -404,6 +406,36 @@ public class DiscoveryPlugin extends Plugin {
             o.put("meter", false);
             o.put("art", "shellypv");
             o.put("modell", "OpenDTU");
+            o.put("roh", r.toString());
+            return o;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** AhoyDTU 0.8.x, nur Leistung und Zustand je Wechselrichter. Namen bleiben hier. */
+    private JSObject ahoyMessung(String ip) {
+        try {
+            JSONObject j = json(ip, "/api/index");
+            org.json.JSONArray a = j == null ? null : j.getJSONArray("inverter"), n = new org.json.JSONArray();
+            if (a == null || a.length() == 0) return null;
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject v = a.getJSONObject(i), w = new JSONObject();
+                w.put("cur_pwr", v.getDouble("cur_pwr"));
+                w.put("is_avail", v.getBoolean("is_avail"));
+                n.put(w);
+            }
+            JSONObject r = new JSONObject();
+            r.put("inverter", n);
+            JSONObject g = j.optJSONObject("generic");
+            if (g != null) r.put("version", g.optString("version", ""));
+            JSObject o = new JSObject();
+            o.put("ip", ip);
+            o.put("sn", "");
+            o.put("product", "");
+            o.put("meter", false);
+            o.put("art", "shellypv");
+            o.put("modell", "AhoyDTU");
             o.put("roh", r.toString());
             return o;
         } catch (Exception e) {
