@@ -1736,16 +1736,15 @@ struct Oberflaeche {
   // Modulleistung bei mehreren Speichern: je Speicher eine Karte mit seinen Eingängen. Aktuelle Wattzahl und IP
   // helfen, gleiche Modelle auseinanderzuhalten (Eugen 20.12.)
   // Dieselbe Seite über den Solarkreis: zum Ansehen (Patrizia 28.12.). Groß die Leistung, klein die Modulleistung, Balken = Auslastung.
-  // Ändern geht weiter: Ein Tipp auf den Eingang öffnet das Zahlenfeld (nicht in der zweiten Vollbildhälfte).
-  bool solarEng(const Lage &g) const { return spAnz(g) * 76 + shAnz(g) * 50 > 416; }          // drei Speicher und vier weitere Quellen
-  bool solarPasst(const Lage &g) const { return spAnz(g) * 73 + shAnz(g) * 47 <= 413; }       // sonst die gedrängte Seite mit Pillen
+  // Reine Anzeige: Die Modulleistung ändert man nur über die Einstellungen (Eugen 28.12., 19:06).
   void solarSeite(Leinwand &L, const Lage &g) {
     titel(L, T(T_QUELLEN), nullptr, true);
     float pw[6]; const Fluss f = flussVon(g, pw); char b[64], c[40];
     fmtW(b, sizeof b, f.solar); L.text(456, 44, b, S200, f.solar > 2 ? C_SOLAR : C_MUTED, 2, true);
     const int nSp = spAnz(g), nSh = shAnz(g);
-    const float luft = solarEng(g) ? 5 : 8, frei = 472 - 64 - (nSp + nSh - 1) * luft;     // Höhe aufteilen: Speicher brauchen gut das Doppelte
-    const float hSh = klemm(frei / (nSp * 2 + nSh), 42, 56), hS = nSp ? klemm((frei - nSh * hSh) / nSp, 68, 112) : 0; float y = 64;
+    const bool paar = nSp * 73 + nSh * 47 > 413; const int rSh = paar ? (nSh + 1) / 2 : nSh;   // vier Speicher und mehr als zwei Quellen: je zwei in einer Zeile
+    const float luft = nSp * 76 + rSh * 50 > 416 ? 5 : 8, frei = 472 - 64 - (nSp + rSh - 1) * luft;     // Höhe aufteilen: Speicher brauchen gut das Doppelte
+    const float hSh = klemm(frei / (nSp * 2 + rSh), 42, 56), hS = nSp ? klemm((frei - rSh * hSh) / nSp, 68, 112) : 0; float y = 64;
     const bool knapp = hS < 90;
     auto kuerze = [&](const Schrift &s, float bis) { while (Leinwand::breite(b, s) > bis && strlen(b) > 4) { size_t n = strlen(b) - 1; while (n && (b[n] & 0xC0) == 0x80) n--; b[n] = 0; } };
     auto balken = [&](float x, float yb, float w, float watt, int wp) {
@@ -1770,22 +1769,20 @@ struct Oberflaeche {
         if (!knapp) { snprintf(b, sizeof b, "%d %s", wp, wpEinheit()); L.text(x + fw, yu - 46, b, R125, C_DIM, 2); }
         fmtW(b, sizeof b, watt); L.text(x + fw, yu - 21, b, knapp ? S150 : S200, watt > 2 ? C_SOLAR : C_MUTED, 2, true);
         balken(x, yu - 13, fw, isnan(watt) ? 0 : watt, wp);
-        knopf(x - 6, y + 26, fw + 12, hS - 26, K_FELD, s * 16 + i);
       }
     }
-    for (int i = 0; i < nSh; i++, y += hSh + luft) {                      // Shelly, DTU, Fronius, Plug: eine Zeile
-      const Einst::Sh &x = e->sh[i]; const float watt = shWert(g, i);
-      L.karte(12, y, 456, hSh, 12, C_CARD, C_LINE2);
-      snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly"); kuerze(S150, 210);
-      L.text(24, y + hSh - 21, b, S150, C_TEXT);
-      snprintf(b, sizeof b, "%d %s", x.wp, wpEinheit()); L.text(340, y + hSh - 21, b, R125, C_DIM, 2);
-      fmtW(b, sizeof b, watt); L.text(456, y + hSh - 20, b, S200, watt > 2 ? C_SOLAR : C_MUTED, 2, true);
-      balken(24, y + hSh - 12, 432, isnan(watt) ? 0 : watt, x.wp);
-      knopf(12, y, 456, hSh, K_FELD, (SP_MAX + i) * 16);
+    for (int i = 0; i < nSh; i++) {                                      // Shelly, DTU, Fronius, Plug: eine Zeile
+      const Einst::Sh &x = e->sh[i]; const float watt = shWert(g, i), bk = paar ? 224 : 456, x0 = 12 + (paar && i % 2 ? 232 : 0), yz = y + (paar ? i / 2 : i) * (hSh + luft), re = x0 + bk - 12;
+      L.karte(x0, yz, bk, hSh, 12, C_CARD, C_LINE2);
+      snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly"); kuerze(S150, paar ? 112 : 210);
+      L.text(x0 + 12, yz + hSh - 21, b, S150, C_TEXT);
+      if (!paar) { snprintf(b, sizeof b, "%d %s", x.wp, wpEinheit()); L.text(340, yz + hSh - 21, b, R125, C_DIM, 2); }
+      fmtW(b, sizeof b, watt); L.text(re, yz + hSh - 20, b, S200, watt > 2 ? C_SOLAR : C_MUTED, 2, true);
+      balken(x0 + 12, yz + hSh - 12, bk - 24, isnan(watt) ? 0 : watt, x.wp);
     }
   }
   void moduleSeite(Leinwand &L, const Lage &g) {
-    if (!einrichtung && (modVonFluss || ohneEinst) && solarPasst(g)) { solarSeite(L, g); return; }
+    if (!einrichtung && (modVonFluss || ohneEinst)) { solarSeite(L, g); return; }
     titel(L, T(T_MODULLEISTUNG), nullptr, true);
     char b[64], c[40];
     int nSp = spAnz(g), nSh = shAnz(g); bool eng = nSp * 112 + nSh * 68 > 376;   // drei Speicher und zwei Shellys passen nur enger
