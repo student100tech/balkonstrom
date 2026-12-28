@@ -1744,37 +1744,39 @@ struct Oberflaeche {
     float pw[6]; const Fluss f = flussVon(g, pw); char b[64], c[40];
     fmtW(b, sizeof b, f.solar); L.text(456, 46, b, S261, f.solar > 2 ? C_SOLAR : C_MUTED, 2, true);
     const int nSp = spAnz(g), nSh = shAnz(g);
-    const bool paar = nSp * 73 + nSh * 47 > 413; const int rSh = paar ? (nSh + 1) / 2 : nSh;   // vier Speicher und mehr als zwei Quellen: je zwei in einer Zeile
-    const float luft = nSp * 76 + rSh * 50 > 416 ? 5 : 8, frei = 472 - 64 - (nSp + rSh - 1) * luft;     // Höhe aufteilen: Speicher brauchen gut das Doppelte
-    const float hSh = klemm(frei / (nSp * 2 + rSh), 42, 60), hS = nSp ? klemm((frei - rSh * hSh) / nSp, 68, 112) : 0; float y = 64;
-    const bool knapp = hS < 90;
+    auto pvWert = [&](int s, int i) { const Werte &w = quelle(g, s); float sum = 0; for (int k = 0; k < pvZahl(w); k++) sum += w.n(F_PV1 + k);
+      return !w.da || !w.hat(F_PV1 + i) || (sum == 0 && w.n(F_SOLAR) > 2) ? NAN : w.f[F_PV1 + i]; };
+    auto pvAnz = [&](int s) { const Werte &w = quelle(g, s); const int z = pvZahl(w); return pvSicht(g, s) || (stummNeu(w) && !solarWeg(s)) ? (z > 4 ? 4 : z) : 0; };
+    auto leer = [&](int s, int i) { for (int k = 0; k < pvAnz(s); k++) if (!pvLeer(g, s, k)) return pvLeer(g, s, i); return false; };   // alle 0 Wp: nichts ausblenden, wie im Fluss
+    // Tabelle mit vier festen Spalten (Eugen 28.12.): PV1 bis PV4 steht nur einmal oben, die Zahlen rechtsbündig darunter.
+    // Fehlt ein Eingang oder hat er 0 Wp, bleibt sein Platz leer; hat ihn keiner, fehlt auch die Überschrift.
+    const float fw = (432 - 3 * 12.0f) / 4; uint8_t spalten = 0;
+    for (int s = 0; s < nSp; s++) for (int i = 0; i < pvAnz(s); i++) if (!leer(s, i) && pvAb(g, s) + i <= 4) spalten |= 1 << (pvAb(g, s) + i - 1);
+    for (int k = 0; k < 4; k++) if (spalten >> k & 1) { snprintf(b, sizeof b, "PV%d", k + 1); L.text(24 + k * (fw + 12) + fw, 78, b, R150, C_MUTED, 2); }
+    float y = spalten ? 86 : 64;
+    const bool paar = nSp * 67 + nSh * 47 > 393; const int rSh = paar ? (nSh + 1) / 2 : nSh;   // vier Speicher und mehr als zwei Quellen: je zwei in einer Zeile
+    const float luft = nSp * 70 + rSh * 50 > 394 ? 5 : 8, frei = 472 - y - (nSp + rSh - 1) * luft;
+    const float hSh = klemm(frei / (nSp * 1.5f + rSh), 42, 60), hS = nSp ? klemm((frei - rSh * hSh) / nSp, 58, 88) : 0;
     auto kuerze = [&](const Schrift &s, float bis) { while (Leinwand::breite(b, s) > bis && strlen(b) > 4) { size_t n = strlen(b) - 1; while (n && (b[n] & 0xC0) == 0x80) n--; b[n] = 0; } };
     // größte Schrift, in der der Wert in die Breite passt
     auto gross = [&](const char *t, float bis) -> const Schrift & { const Schrift *S[] = {&S261, &S233, &S200, &S180, &S160}; for (const Schrift *q : S) if (Leinwand::breite(t, *q) <= bis) return *q; return S140; };
+    const Schrift *sf = &S261;                                             // alle PV-Werte gleich groß: die größte Schrift, die für jeden passt
+    for (int s = 0; s < nSp; s++) for (int i = 0; i < pvAnz(s); i++) { fmtW(b, sizeof b, pvWert(s, i)); const Schrift &q = gross(b, fw); if (q.gross < sf->gross) sf = &q; }
     for (int s = 0; s < nSp; s++, y += hS + luft) {
       const Werte &w = quelle(g, s);
-      const int z = pvZahl(w), n = pvSicht(g, s) || (stummNeu(w) && !solarWeg(s)) ? (z > 4 ? 4 : z) : 0;
+      const int z = pvZahl(w), n = pvAnz(s);
       L.karte(12, y, 456, hS, 12, C_CARD, C_LINE2);
       const char *pr = w.produkt[0] ? w.produkt : s ? e->mehr[s - 1].produkt : e->produkt;
       produktName(pr, c, sizeof c); if (nSp > 1) snprintf(b, sizeof b, "%d \xC2\xB7 %s", s + 1, c); else snprintf(b, sizeof b, "%s", c);
       L.text(24, y + 20, b, R140, C_MUTED2);
-      if (!n) { L.text(24, y + (knapp ? 48 : 60), T(z ? T_SOLAR_WEG : T_KEIN_PV), R150, C_MUTED); continue; }
-      int nr[4], m = 0; for (int i = 0; i < n; i++) if (!pvLeer(g, s, i)) nr[m++] = i;
-      if (!m) for (; m < n; m++) nr[m] = m;                                     // alle 0 Wp: nichts ausblenden, wie im Fluss
+      if (!n) { L.text(24, y + hS - 15, T(z ? T_SOLAR_WEG : T_KEIN_PV), R150, C_MUTED); continue; }
+      int m = 0;
+      for (int i = 0; i < n; i++) {
+        const int pv = pvAb(g, s) + i; if (leer(s, i) || pv > 4) continue;
+        const float watt = pvWert(s, i); m++;
+        fmtW(b, sizeof b, watt); L.text(24 + (pv - 1) * (fw + 12) + fw, y + hS - 14, b, *sf, watt > 2 ? C_SOLAR : C_MUTED, 2, true);
+      }
       if (m > 1) { fmtW(b, sizeof b, w.da ? w.f[F_SOLAR] : NAN); L.text(456, y + 20, b, R140, C_MUTED2, 2, true); }   // bei einem Eingang steht dieselbe Zahl schon darunter
-      float sum = 0; for (int i = 0; i < z; i++) sum += w.n(F_PV1 + i);
-      const float fw = (432 - (m - 1) * 12.0f) / m, yu = y + hS;
-      float werte[4]; const Schrift *sf = &S261;                                // alle Eingänge gleich groß
-      for (int k = 0; k < m; k++) {
-        werte[k] = !w.da || !w.hat(F_PV1 + nr[k]) || (sum == 0 && w.n(F_SOLAR) > 2) ? NAN : w.f[F_PV1 + nr[k]];
-        fmtW(b, sizeof b, werte[k]); const Schrift &q = gross(b, knapp ? fw - 32 : fw); if (q.gross < sf->gross) sf = &q;
-      }
-      for (int k = 0; k < m; k++) {
-        const float x = 24 + k * (fw + 12);
-        snprintf(b, sizeof b, "PV%d", pvAb(g, s) + nr[k]); L.text(x, knapp ? yu - 14 : yu - 48, b, R140, C_MUTED);
-        fmtW(b, sizeof b, werte[k]);
-        if (knapp) L.text(x + 32, yu - 14, b, *sf, werte[k] > 2 ? C_SOLAR : C_MUTED, 0, true); else L.text(x, yu - 15, b, *sf, werte[k] > 2 ? C_SOLAR : C_MUTED, 0, true);
-      }
     }
     for (int i = 0; i < nSh; i++) {                                      // Shelly, DTU, Fronius, Plug: eine Zeile
       const Einst::Sh &x = e->sh[i]; const float watt = shWert(g, i), bk = paar ? 224 : 456, x0 = 12 + (paar && i % 2 ? 232 : 0), yz = y + (paar ? i / 2 : i) * (hSh + luft), re = x0 + bk - 12;
