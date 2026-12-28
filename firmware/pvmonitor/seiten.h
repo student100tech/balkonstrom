@@ -1737,50 +1737,51 @@ struct Oberflaeche {
   }
   // Modulleistung bei mehreren Speichern: je Speicher eine Karte mit seinen Eingängen. Aktuelle Wattzahl und IP
   // helfen, gleiche Modelle auseinanderzuhalten (Eugen 20.12.)
-  // Dieselbe Seite über den Solarkreis: zum Ansehen (Patrizia 28.12.). Groß die Leistung, klein die Modulleistung, Balken = Auslastung.
-  // Reine Anzeige: Die Modulleistung ändert man nur über die Einstellungen (Eugen 28.12., 19:06).
+  // Dieselbe Seite über den Solarkreis: zum Ansehen (Patrizia 28.12.), auch vom Tisch aus lesbar. Nur die Leistung, so groß wie möglich:
+  // keine Balken und keine Modulleistung, Eingänge mit 0 Wp fehlen wie im Fluss. Ändern nur über die Einstellungen (Eugen 28.12., 19:06).
   void solarSeite(Leinwand &L, const Lage &g) {
     titel(L, T(T_QUELLEN), nullptr, true);
     float pw[6]; const Fluss f = flussVon(g, pw); char b[64], c[40];
-    fmtW(b, sizeof b, f.solar); L.text(456, 44, b, S200, f.solar > 2 ? C_SOLAR : C_MUTED, 2, true);
+    fmtW(b, sizeof b, f.solar); L.text(456, 46, b, S261, f.solar > 2 ? C_SOLAR : C_MUTED, 2, true);
     const int nSp = spAnz(g), nSh = shAnz(g);
     const bool paar = nSp * 73 + nSh * 47 > 413; const int rSh = paar ? (nSh + 1) / 2 : nSh;   // vier Speicher und mehr als zwei Quellen: je zwei in einer Zeile
     const float luft = nSp * 76 + rSh * 50 > 416 ? 5 : 8, frei = 472 - 64 - (nSp + rSh - 1) * luft;     // Höhe aufteilen: Speicher brauchen gut das Doppelte
-    const float hSh = klemm(frei / (nSp * 2 + rSh), 42, 56), hS = nSp ? klemm((frei - rSh * hSh) / nSp, 68, 112) : 0; float y = 64;
+    const float hSh = klemm(frei / (nSp * 2 + rSh), 42, 60), hS = nSp ? klemm((frei - rSh * hSh) / nSp, 68, 112) : 0; float y = 64;
     const bool knapp = hS < 90;
     auto kuerze = [&](const Schrift &s, float bis) { while (Leinwand::breite(b, s) > bis && strlen(b) > 4) { size_t n = strlen(b) - 1; while (n && (b[n] & 0xC0) == 0x80) n--; b[n] = 0; } };
-    auto balken = [&](float x, float yb, float w, float watt, int wp) {
-      L.rund(x, yb, w, 5, 2.5f, C_SOLARBG);
-      const float q = wp > 0 && watt > 2 ? klemm(watt / wp, 0, 1) : 0; if (q > 0) L.rund(x, yb, fmaxf(5, w * q), 5, 2.5f, C_SOLAR);
-    };
+    // größte Schrift, in der der Wert in die Breite passt
+    auto gross = [&](const char *t, float bis) -> const Schrift & { const Schrift *S[] = {&S261, &S233, &S200, &S180, &S160}; for (const Schrift *q : S) if (Leinwand::breite(t, *q) <= bis) return *q; return S140; };
     for (int s = 0; s < nSp; s++, y += hS + luft) {
       const Werte &w = quelle(g, s);
       const int z = pvZahl(w), n = pvSicht(g, s) || (stummNeu(w) && !solarWeg(s)) ? (z > 4 ? 4 : z) : 0;
       L.karte(12, y, 456, hS, 12, C_CARD, C_LINE2);
       const char *pr = w.produkt[0] ? w.produkt : s ? e->mehr[s - 1].produkt : e->produkt;
-      produktName(pr, c, sizeof c); if (nSp > 1) snprintf(b, sizeof b, "%d · %s", s + 1, c); else snprintf(b, sizeof b, "%s", c);
-      L.text(24, y + 22, b, S150, C_TEXT);
-      if (n) { fmtW(b, sizeof b, w.da ? w.f[F_SOLAR] : NAN); L.text(456, y + 22, b, S150, w.n(F_SOLAR) > 2 ? C_SOLAR : C_MUTED, 2, true); }
-      else { L.text(24, y + (knapp ? 48 : 60), T(z ? T_SOLAR_WEG : T_KEIN_PV), R140, C_MUTED); continue; }
-      const float fw = (432 - (n - 1) * 12.0f) / n, yu = y + hS; float sum = 0;
-      for (int i = 0; i < z; i++) sum += w.n(F_PV1 + i);
-      for (int i = 0; i < n; i++) {
-        const float x = 24 + i * (fw + 12), watt = !w.da || !w.hat(F_PV1 + i) || (sum == 0 && w.n(F_SOLAR) > 2) ? NAN : w.f[F_PV1 + i];
-        const int wp = e->wp(s)[i];
-        snprintf(b, sizeof b, "PV%d", pvAb(g, s) + i); L.text(x, yu - (knapp ? 21 : 46), b, R130, C_MUTED);
-        if (!knapp) { snprintf(b, sizeof b, "%d %s", wp, wpEinheit()); L.text(x + fw, yu - 46, b, R125, C_DIM, 2); }
-        fmtW(b, sizeof b, watt); L.text(x + fw, yu - 21, b, knapp ? S150 : S200, watt > 2 ? C_SOLAR : C_MUTED, 2, true);
-        balken(x, yu - 13, fw, isnan(watt) ? 0 : watt, wp);
+      produktName(pr, c, sizeof c); if (nSp > 1) snprintf(b, sizeof b, "%d \xC2\xB7 %s", s + 1, c); else snprintf(b, sizeof b, "%s", c);
+      L.text(24, y + 20, b, R140, C_MUTED2);
+      if (!n) { L.text(24, y + (knapp ? 48 : 60), T(z ? T_SOLAR_WEG : T_KEIN_PV), R150, C_MUTED); continue; }
+      int nr[4], m = 0; for (int i = 0; i < n; i++) if (!pvLeer(g, s, i)) nr[m++] = i;
+      if (!m) for (; m < n; m++) nr[m] = m;                                     // alle 0 Wp: nichts ausblenden, wie im Fluss
+      if (m > 1) { fmtW(b, sizeof b, w.da ? w.f[F_SOLAR] : NAN); L.text(456, y + 20, b, R140, C_MUTED2, 2, true); }   // bei einem Eingang steht dieselbe Zahl schon darunter
+      float sum = 0; for (int i = 0; i < z; i++) sum += w.n(F_PV1 + i);
+      const float fw = (432 - (m - 1) * 12.0f) / m, yu = y + hS;
+      float werte[4]; const Schrift *sf = &S261;                                // alle Eingänge gleich groß
+      for (int k = 0; k < m; k++) {
+        werte[k] = !w.da || !w.hat(F_PV1 + nr[k]) || (sum == 0 && w.n(F_SOLAR) > 2) ? NAN : w.f[F_PV1 + nr[k]];
+        fmtW(b, sizeof b, werte[k]); const Schrift &q = gross(b, knapp ? fw - 32 : fw); if (q.gross < sf->gross) sf = &q;
+      }
+      for (int k = 0; k < m; k++) {
+        const float x = 24 + k * (fw + 12);
+        snprintf(b, sizeof b, "PV%d", pvAb(g, s) + nr[k]); L.text(x, knapp ? yu - 14 : yu - 48, b, R140, C_MUTED);
+        fmtW(b, sizeof b, werte[k]);
+        if (knapp) L.text(x + 32, yu - 14, b, *sf, werte[k] > 2 ? C_SOLAR : C_MUTED, 0, true); else L.text(x, yu - 15, b, *sf, werte[k] > 2 ? C_SOLAR : C_MUTED, 0, true);
       }
     }
     for (int i = 0; i < nSh; i++) {                                      // Shelly, DTU, Fronius, Plug: eine Zeile
       const Einst::Sh &x = e->sh[i]; const float watt = shWert(g, i), bk = paar ? 224 : 456, x0 = 12 + (paar && i % 2 ? 232 : 0), yz = y + (paar ? i / 2 : i) * (hSh + luft), re = x0 + bk - 12;
       L.karte(x0, yz, bk, hSh, 12, C_CARD, C_LINE2);
-      snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly"); kuerze(S150, paar ? 112 : 210);
-      L.text(x0 + 12, yz + hSh - 21, b, S150, C_TEXT);
-      if (!paar) { snprintf(b, sizeof b, "%d %s", x.wp, wpEinheit()); L.text(340, yz + hSh - 21, b, R125, C_DIM, 2); }
-      fmtW(b, sizeof b, watt); L.text(re, yz + hSh - 20, b, S200, watt > 2 ? C_SOLAR : C_MUTED, 2, true);
-      balken(x0 + 12, yz + hSh - 12, bk - 24, isnan(watt) ? 0 : watt, x.wp);
+      snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly"); kuerze(R150, paar ? 108 : 290);
+      L.text(x0 + 12, yz + hSh / 2 + 6, b, R150, C_MUTED2);
+      fmtW(b, sizeof b, watt); L.text(re, yz + hSh / 2 + 9, b, gross(b, paar ? 88 : 130), watt > 2 ? C_SOLAR : C_MUTED, 2, true);
     }
   }
   void moduleSeite(Leinwand &L, const Lage &g) {
