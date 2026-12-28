@@ -1829,13 +1829,14 @@ struct Oberflaeche {
       snprintf(b, sizeof b, "%d %s", x.wp, wpEinheit());
       wertPille(L, x0 + 125, y + 10, 92, b, x.ges & 1 ? C_BAT : C_SOLAR, false, false, K_FELD, (SP_MAX + i) * 16);
     }
-    for (int i = 0; !paar && i < nSh; i++) {                     // Shelly: Name, Watt und Modulleistung in einer Zeile
+    for (int i = 0; !paar && i < nSh; i++) {                     // Quelle: Name, IP daneben wie bei den Speichern (Patrizia 28.12.), Watt und Modulleistung
       const Einst::Sh &x = e->sh[i]; float y = y0 + nSp * (hS + luft) + i * (50 + luft);
       L.karte(12, y, 456, 50, 12, C_CARD, C_LINE2);
+      fmtW(c, sizeof c, shWert(g, i)); L.text(340, y + 31, c, R140, C_SOLAR, 2);
+      const float bis = 340 - Leinwand::breite(c, R140) - 10 - Leinwand::breite(x.ip, R130) - 10 - 24;
       shName(b, sizeof b, nSp, nSh, i);
-      while (Leinwand::breite(b, S150) > 200 && strlen(b) > 4) { size_t n = strlen(b) - 1; while (n && (b[n] & 0xC0) == 0x80) n--; b[n] = 0; }
-      L.text(24, y + 22, b, S150, C_TEXT); L.text(24, y + 40, x.ip, R130, C_MUTED);
-      fmtW(b, sizeof b, shWert(g, i)); L.text(340, y + 31, b, R140, C_SOLAR, 2);
+      while (Leinwand::breite(b, S150) > bis && strlen(b) > 4) { size_t n = strlen(b) - 1; while (n && (b[n] & 0xC0) == 0x80) n--; b[n] = 0; }
+      const float xn = 24 + L.text(24, y + 31, b, S150, C_TEXT) + 10; L.text(xn, y + 31, x.ip, R130, C_MUTED);
       snprintf(b, sizeof b, "%d %s", x.wp, wpEinheit());
       wertPille(L, 354, y + 10, 102, b, x.ges & 1 ? C_BAT : C_SOLAR, false, false, K_FELD, (SP_MAX + i) * 16);
     }
