@@ -1739,6 +1739,11 @@ struct Oberflaeche {
   // helfen, gleiche Modelle auseinanderzuhalten (Eugen 20.12.)
   // Dieselbe Seite über den Solarkreis: zum Ansehen (Patrizia 28.12.), auch vom Tisch aus lesbar. Nur die Leistung, so groß wie möglich:
   // keine Balken und keine Modulleistung, Eingänge mit 0 Wp fehlen wie im Fluss. Ändern nur über die Einstellungen (Eugen 28.12., 19:06).
+  // „5 · Shelly Plug S“: Quellen zählen hinter den Speichern weiter, damit alle eine Nummer haben (Eugen 28.12.)
+  void shName(char *b, int max, int nSp, int nSh, int i) const {
+    const char *n = e->sh[i].name[0] ? e->sh[i].name : "Shelly";
+    if (nSp + nSh > 1) snprintf(b, max, "%d \xC2\xB7 %s", nSp + i + 1, n); else snprintf(b, max, "%s", n);
+  }
   void solarSeite(Leinwand &L, const Lage &g) {
     titel(L, T(T_QUELLEN), nullptr, true);
     float pw[6]; const Fluss f = flussVon(g, pw); char b[64], c[40];
@@ -1748,15 +1753,20 @@ struct Oberflaeche {
       return !w.da || !w.hat(F_PV1 + i) || (sum == 0 && w.n(F_SOLAR) > 2) ? NAN : w.f[F_PV1 + i]; };
     auto pvAnz = [&](int s) { const Werte &w = quelle(g, s); const int z = pvZahl(w); return pvSicht(g, s) || (stummNeu(w) && !solarWeg(s)) ? (z > 4 ? 4 : z) : 0; };
     auto leer = [&](int s, int i) { for (int k = 0; k < pvAnz(s); k++) if (!pvLeer(g, s, k)) return pvLeer(g, s, i); return false; };   // alle 0 Wp: nichts ausblenden, wie im Fluss
-    // Tabelle mit vier festen Spalten (Eugen 28.12.): PV1 bis PV4 steht nur einmal oben, die Zahlen rechtsbündig darunter.
-    // Fehlt ein Eingang oder hat er 0 Wp, bleibt sein Platz leer; hat ihn keiner, fehlt auch die Überschrift.
-    const float fw = (432 - 3 * 12.0f) / 4; uint8_t spalten = 0;
+    // Zwei Gruppen (Eugen 28.12.): die Speicher als Tabelle, PV1 bis PV4 stehen in ihrem Kopf und gelten nur dort, darunter die
+    // weiteren Quellen. Durchnummeriert über beide. Fehlt ein Eingang oder hat er 0 Wp, bleibt sein Platz leer; hat ihn keiner, fehlt auch die Spalte.
+    const float fw = (432 - 3 * 12.0f) / 4, KOPF = 27, LUFT = 8; uint8_t spalten = 0;
     for (int s = 0; s < nSp; s++) for (int i = 0; i < pvAnz(s); i++) if (!leer(s, i) && pvAb(g, s) + i <= 4) spalten |= 1 << (pvAb(g, s) + i - 1);
-    for (int k = 0; k < 4; k++) if (spalten >> k & 1) { snprintf(b, sizeof b, "PV%d", k + 1); L.text(24 + k * (fw + 12) + fw, 78, b, R150, C_MUTED, 2); }
-    float y = spalten ? 86 : 64;
-    const bool paar = nSp * 70 + nSh * 47 > 393; const int rSh = paar ? (nSh + 1) / 2 : nSh;   // vier Speicher und mehr als zwei Quellen: je zwei in einer Zeile
-    const float luft = nSp * 70 + rSh * 50 > 394 ? 5 : 8, frei = 472 - y - (nSp + rSh - 1) * luft;
-    const float hSh = klemm(frei / (nSp * 1.5f + rSh), 42, 60), hS = nSp ? klemm((frei - rSh * hSh) / nSp, 58, 88) : 0;
+    const bool nummer = nSp + nSh > 1, koepfe = nSp > 0;
+    const float frei = 412 - (nSp ? KOPF : 0) - (nSh && koepfe ? KOPF + LUFT : 0);
+    const bool paar = nSp * 66 + nSh * 42 > frei; const int rSh = paar ? (nSh + 1) / 2 : nSh;   // zu viele: je zwei Quellen in einer Zeile
+    const float hSh = klemm(frei / (nSp * 1.6f + rSh), 42, 54), hS = nSp ? klemm((frei - rSh * hSh) / nSp, 58, 84) : 0; float y = 60;
+    // Rahmen einer Gruppe mit Kopfzeile; gibt zurück, wo die erste Zeile beginnt
+    auto gruppe = [&](float y, float h, const char *name) {
+      L.karte(12, y, 456, h, 12, C_CARD, C_LINE3); if (!name) return y;
+      L.rund(13, y + 1, 454, KOPF + 6, 11, C_CARD2); L.rund(13, y + KOPF, 454, 12, 0, C_CARD);
+      const float bis = spalten && y == 60 ? 70 : 400; const Schrift &q = Leinwand::breite(name, S150) <= bis ? S150 : Leinwand::breite(name, R140) <= bis ? R140 : R125; L.text(24, y + 19, name, q, C_TEXT); return y + KOPF;
+    };
     auto kuerze = [&](const Schrift &s, float bis) {                         // zu lang: am Ende „…“
       if (Leinwand::breite(b, s) <= bis) return;
       size_t n = strlen(b); if (n > sizeof b - 4) n = sizeof b - 4;
@@ -1766,28 +1776,38 @@ struct Oberflaeche {
     auto gross = [&](const char *t, float bis) -> const Schrift & { const Schrift *S[] = {&S261, &S233, &S200, &S180, &S160}; for (const Schrift *q : S) if (Leinwand::breite(t, *q) <= bis) return *q; return S140; };
     const Schrift *sf = &S261;                                             // alle PV-Werte gleich groß: die größte Schrift, die für jeden passt
     for (int s = 0; s < nSp; s++) for (int i = 0; i < pvAnz(s); i++) { fmtW(b, sizeof b, pvWert(s, i)); const Schrift &q = gross(b, fw); if (q.gross < sf->gross) sf = &q; }
-    for (int s = 0; s < nSp; s++, y += hS + luft) {
+    if (nSp) {
+      y = gruppe(y, KOPF + nSp * hS, T(T_SPEICHER_MZ));
+      for (int k = 0; k < 4; k++) if (spalten >> k & 1) { snprintf(b, sizeof b, "PV%d", k + 1); L.text(24 + k * (fw + 12) + fw, y - 8, b, R140, C_MUTED2, 2); }
+    }
+    for (int s = 0; s < nSp; s++, y += hS) {
       const Werte &w = quelle(g, s);
       const int z = pvZahl(w), n = pvAnz(s);
-      L.karte(12, y, 456, hS, 12, C_CARD, C_LINE2);
+      if (s) L.linie(24, y, 456, y, 1, C_LINE3);
       const char *pr = w.produkt[0] ? w.produkt : s ? e->mehr[s - 1].produkt : e->produkt;
-      produktName(pr, c, sizeof c); if (nSp > 1) snprintf(b, sizeof b, "%d \xC2\xB7 %s", s + 1, c); else snprintf(b, sizeof b, "%s", c);
-      L.text(24, y + 20, b, R140, C_MUTED2);
+      produktName(pr, c, sizeof c); if (nummer) snprintf(b, sizeof b, "%d \xC2\xB7 %s", s + 1, c); else snprintf(b, sizeof b, "%s", c);
+      const float xn = 24 + L.text(24, y + 21, b, R140, C_MUTED2);
       if (!n) { L.text(24, y + hS - 15, T(z ? T_SOLAR_WEG : T_KEIN_PV), R150, C_MUTED); continue; }
       int m = 0;
       for (int i = 0; i < n; i++) {
         const int pv = pvAb(g, s) + i; if (leer(s, i) || pv > 4) continue;
         const float watt = pvWert(s, i); m++;
-        fmtW(b, sizeof b, watt); L.text(24 + (pv - 1) * (fw + 12) + fw, y + hS - 14, b, *sf, watt > 2 ? C_SOLAR : C_MUTED, 2, true);
+        fmtW(b, sizeof b, watt); L.text(24 + (pv - 1) * (fw + 12) + fw, y + hS - 13, b, *sf, watt > 2 ? C_SOLAR : C_MUTED, 2, true);
       }
-      if (m > 1) { fmtW(b, sizeof b, w.da ? w.f[F_SOLAR] : NAN); L.text(456, y + 20, b, R140, C_MUTED2, 2, true); }   // bei einem Eingang steht dieselbe Zahl schon darunter
+      // Summe neben dem Namen, nicht rechts: dort sähe sie wie ein Wert von PV4 aus. Bei einem Eingang stünde dieselbe Zahl zweimal da
+      if (m > 1) { fmtW(c, sizeof c, w.da ? w.f[F_SOLAR] : NAN); snprintf(b, sizeof b, " \xC2\xB7 %s", c); L.text(xn, y + 21, b, R140, C_MUTED2); }
     }
+    if (!nSh) return;
+    if (nSp) y += LUFT;
+    y = gruppe(y, (koepfe ? KOPF : 0) + rSh * hSh, koepfe ? T(T_WEITERE_Q) : nullptr);
+    if (paar) L.linie(246, y + 1, 246, y + rSh * hSh - 1, 1, C_LINE3);
     for (int i = 0; i < nSh; i++) {                                      // Shelly, DTU, Fronius, Plug: eine Zeile
-      const Einst::Sh &x = e->sh[i]; const float watt = shWert(g, i), bk = !paar ? 456 : i % 2 ? 216 : 234, x0 = 12 + (paar && i % 2 ? 240 : 0), yz = y + (paar ? i / 2 : i) * (hSh + luft), re = x0 + bk - 12;
-      L.karte(x0, yz, bk, hSh, 12, C_CARD, C_LINE2);
-      snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly"); char wt[16]; fmtW(wt, sizeof wt, watt); const Schrift &sw = gross(wt, paar ? 92 : 130); const float platz = bk - 24 - Leinwand::breite(wt, sw) - 10;
+      const float watt = shWert(g, i), x0 = paar && i % 2 ? 258 : 24, re = paar && !(i % 2) ? 234 : 456, yz = y + (paar ? i / 2 : i) * hSh;
+      if (paar ? i > 1 && i % 2 == 0 : i > 0) L.linie(24, yz, 456, yz, 1, C_LINE3);
+      shName(b, sizeof b, nSp, nSh, i);
+      char wt[16]; fmtW(wt, sizeof wt, watt); const Schrift &sw = gross(wt, paar ? 92 : 130); const float platz = re - x0 - Leinwand::breite(wt, sw) - 8;
       const Schrift &sn = Leinwand::breite(b, R150) <= platz ? R150 : R130; kuerze(sn, platz);   // paarweise ist es eng: erst kleiner, dann kürzen; links endet die Zahl unter PV2
-      L.text(x0 + 12, yz + hSh / 2 + 6, b, sn, C_MUTED2);
+      L.text(x0, yz + hSh / 2 + 6, b, sn, C_MUTED2);
       L.text(re, yz + hSh / 2 + 9, wt, sw, watt > 2 ? C_SOLAR : C_MUTED, 2, true);
     }
   }
@@ -1802,7 +1822,7 @@ struct Oberflaeche {
     for (int i = 0; paar && i < nSh; i++) {
       const Einst::Sh &x = e->sh[i]; float x0 = 12 + (i % 2) * 231, y = y0 + nSp * (hS + luft) + (i / 2) * (50 + luft);
       L.karte(x0, y, 225, 50, 12, C_CARD, C_LINE2);
-      snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly");
+      shName(b, sizeof b, nSp, nSh, i);
       while (Leinwand::breite(b, R140) > 100 && strlen(b) > 4) { size_t n = strlen(b) - 1; while (n && (b[n] & 0xC0) == 0x80) n--; b[n] = 0; }
       L.text(x0 + 10, y + 22, b, R140, C_TEXT); L.text(x0 + 10, y + 40, x.ip, R125, C_MUTED);
       snprintf(b, sizeof b, "%d %s", x.wp, wpEinheit());
@@ -1811,7 +1831,7 @@ struct Oberflaeche {
     for (int i = 0; !paar && i < nSh; i++) {                     // Shelly: Name, Watt und Modulleistung in einer Zeile
       const Einst::Sh &x = e->sh[i]; float y = y0 + nSp * (hS + luft) + i * (50 + luft);
       L.karte(12, y, 456, 50, 12, C_CARD, C_LINE2);
-      snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly");
+      shName(b, sizeof b, nSp, nSh, i);
       while (Leinwand::breite(b, S150) > 200 && strlen(b) > 4) { size_t n = strlen(b) - 1; while (n && (b[n] & 0xC0) == 0x80) n--; b[n] = 0; }
       L.text(24, y + 22, b, S150, C_TEXT); L.text(24, y + 40, x.ip, R130, C_MUTED);
       fmtW(b, sizeof b, shWert(g, i)); L.text(340, y + 31, b, R140, C_SOLAR, 2);
