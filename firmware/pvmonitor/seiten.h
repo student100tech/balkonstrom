@@ -680,14 +680,13 @@ struct Oberflaeche {
     };
     if (!f.ohnePv) grundLinie(175, 70, 175, 122, solarW);
     grundLinie(72, 142, 125, 142, netzW); grundLinie(225, 142, 278, 142, hausW); if (!ohneSp) grundLinie(175, 162, 175, 220, f.batW);
-    // Off-Grid bei mehreren Speichern: Gibt eine Dose Strom ab, während über eine andere welcher hereinkommt, laufen zwei Linien
-    // gegeneinander: oben grün zur Dose, unten gelb zum Speicher, in der Reihenfolge der Werte darunter (Eugen 28.12.)
+    // Off-Grid bei mehreren Speichern: Abgabe und Einspeisung getrennt für Kreis und Werte. Die Linie folgt der Differenz (offW):
+    // gelb zum Speicher, wenn mehr hereinkommt, sonst grün zur Dose. Zwei Linien wollte Eugen nicht (28.12.)
     float offAb = 0, offZu = 0;
     if (f.offW < 0) offZu = -f.offW; else offAb = f.offW;
     if (e->mehrAnz) { offAb = offZu = 0; for (int i = 0; i <= e->mehrAnz && i < SP_MAX; i++) if (g.einzel[i].da) { const float w = g.einzel[i].n(F_OFFPOWER); if (w < 0) offZu -= w; else offAb += w; } }
     const bool offBeides = offAb > 2 && offZu > 2;
-    if (offBeides) { grundLinie(144, 243.5f, 66, 243.5f, offAb); grundLinie(144, 252.5f, 66, 252.5f, offZu); }
-    else if (f.hatOff) grundLinie(144, 248, 66, 248, fabsf(f.offW));
+    if (f.hatOff) grundLinie(144, 248, 66, 248, fabsf(f.offW));
 
     // Solar
     if (!f.ohnePv) {
@@ -815,8 +814,8 @@ struct Oberflaeche {
       ikone(L, IK_DOSE, AX(29), AY(237), K, 2 * K, C_HOME);
       L.text(AX(70), AY(234), T(T_OFFGRID), R165, C_TEXT);
       if (offBeides) {                                                    // beides zugleich: zwei Werte statt der Differenz
-        fmtW(b, sizeof b, ab); wertFest(L, AX(70), AY(268), b, S180, C_TEXT, false);
-        fmtW(b, sizeof b, zu); wertFest(L, AX(70), AY(284.5f), b, S180, C_SOLAR, false);
+        fmtW(b, sizeof b, ab); wertFest(L, AX(70), AY(266), b, S180, C_TEXT, false);
+        fmtW(b, sizeof b, zu); wertFest(L, AX(70), AY(283), b, S180, C_SOLAR, false);
       } else {
         const bool speist = zu > 2;
         if (ab > 0 || speist) fmtW(b, sizeof b, speist ? zu : ab); else snprintf(b, sizeof b, "%s", T(f.offBereit ? T_BEREIT : T_AUS));
@@ -914,8 +913,7 @@ struct Oberflaeche {
     // stammt sie von einer anderen PV-Anlage: Wert ja, Striche nein (2400 AC+, 18.12.)
     if (einsp > 2) neuerDraht(74.5f, 142, 125, 142, solarW > 0 && fremd ? einsp : fminf(einsp, f.home + xRest), true, qn ? q : &C_SOLAR, qn ? qn : 1);
     else neuerDraht(74.5f, 142, 125, 142, netzW, false, &C_GRID, 1);
-    if (offBeides) { neuerDraht(144.5f, 243.5f, 64, 243.5f, offAb, false, &C_BAT, 1); neuerDraht(144.5f, 252.5f, 64, 252.5f, offZu, true, &C_SOLAR, 1); }
-    else if (f.hatOff) neuerDraht(144.5f, 248, 64.5f, 248, fabsf(f.offW), f.offW < 0, f.offW < 0 ? &C_SOLAR : &C_BAT, 1);
+    if (f.hatOff) neuerDraht(144.5f, 248, 64.5f, 248, fabsf(f.offW), f.offW < 0, f.offW < 0 ? &C_SOLAR : &C_BAT, 1);
     if (ohneSp) ;
     else if (f.entladen > 0) neuerDraht(175, 162, 175, 217.5f, f.batW, true, &C_BAT, 1);
     else if (on) neuerDraht(175, 162, 175, 217.5f, f.batW, false, ohneAkku, on);
