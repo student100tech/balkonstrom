@@ -684,9 +684,10 @@ struct Oberflaeche {
     // gelb zum Speicher, wenn mehr hereinkommt, sonst grün zur Dose. Zwei Linien wollte Eugen nicht (28.12.)
     float offAb = 0, offZu = 0;
     if (f.offW < 0) offZu = -f.offW; else offAb = f.offW;
-    if (e->mehrAnz) { offAb = offZu = 0; for (int i = 0; i <= e->mehrAnz && i < SP_MAX; i++) if (g.einzel[i].da) { const float w = g.einzel[i].n(F_OFFPOWER); if (w < 0) offZu -= w; else offAb += w; } }
+    if (e->mehrAnz) { offAb = offZu = 0; for (int i = 0; i <= e->mehrAnz && i < SP_MAX; i++) if (g.einzel[i].da) { const float w = g.einzel[i].n(F_OFFPOWER); if (w < -2) offZu -= w; else if (w > 2) offAb += w; } }   // je Dose bis 2 W: nichts los
+    const float offNetto = offAb - offZu;
     const bool offBeides = offAb > 2 && offZu > 2;
-    if (f.hatOff) grundLinie(144, 248, 66, 248, fabsf(f.offW));
+    if (f.hatOff) grundLinie(144, 248, 66, 248, fabsf(offNetto));
 
     // Solar
     if (!f.ohnePv) {
@@ -913,7 +914,7 @@ struct Oberflaeche {
     // stammt sie von einer anderen PV-Anlage: Wert ja, Striche nein (2400 AC+, 18.12.)
     if (einsp > 2) neuerDraht(74.5f, 142, 125, 142, solarW > 0 && fremd ? einsp : fminf(einsp, f.home + xRest), true, qn ? q : &C_SOLAR, qn ? qn : 1);
     else neuerDraht(74.5f, 142, 125, 142, netzW, false, &C_GRID, 1);
-    if (f.hatOff) neuerDraht(144.5f, 248, 64.5f, 248, fabsf(f.offW), f.offW < 0, f.offW < 0 ? &C_SOLAR : &C_BAT, 1);
+    if (f.hatOff) neuerDraht(144.5f, 248, 64.5f, 248, fabsf(offNetto), offNetto < 0, offNetto < 0 ? &C_SOLAR : &C_BAT, 1);
     if (ohneSp) ;
     else if (f.entladen > 0) neuerDraht(175, 162, 175, 217.5f, f.batW, true, &C_BAT, 1);
     else if (on) neuerDraht(175, 162, 175, 217.5f, f.batW, false, ohneAkku, on);
