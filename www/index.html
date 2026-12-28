@@ -391,9 +391,10 @@
       <div class="wzstep" id="wz3" hidden>
         <div class="wzkopf"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h16l-2-8H6z"/><path d="M12 6v8"/><path d="M5 10h14"/><path d="M9 14l-1 5h8l-1-5"/></svg></div>
         <h3 data-i18n="wz3_h">Meine Anlage</h3></div>
-        <p data-i18n="wz3_p">Leistung der Module je Eingang und die Akku-Größe. Was der Speicher meldet, ist schon eingetragen.</p>
+        <p id="wz3Ohne" data-i18n="wz3_ohne" hidden>Schalte ein, was deine Solaranlage misst, und trage die Modulleistung ein. Ein Speicher, den die App nicht kennt, verfälscht den Hausverbrauch.</p>
+        <p id="wz3P" data-i18n="wz3_p">Leistung der Module je Eingang und die Akku-Größe. Was der Speicher meldet, ist schon eingetragen.</p>
         <div class="wzsps" id="wzPv"></div>
-        <label class="wzlbl" for="wzCap" data-i18n="wz_akku">Akku gesamt [Wh]</label>
+        <label class="wzlbl" id="wzCapL" for="wzCap" data-i18n="wz_akku">Akku gesamt [Wh]</label>
         <input id="wzCap" class="wzin" inputmode="numeric" placeholder="1920" autocomplete="off">
         <button class="btn primary" id="wzFertig"><span data-i18n="wz_fertig">Fertig</span></button>
         <button class="linkbtn" id="wz3Zurueck" data-i18n="wz_zurueck">Zurück</button>
@@ -943,6 +944,8 @@
   // ---------- Sprachen / Языки ----------
   const L10N = {
     de: {
+      ohne_sp:'Ohne Speicher', ohne_weiter:'Weiter ohne Speicher', ohne_quellen:'Solarquellen', ohne_info:'Ohne Speicher geht es mit einem Smart Meter und einer Solarquelle: Shelly, OpenDTU, Fronius oder Anker Smart Plug.', ohne_wahl:'Bitte mindestens eine Solarquelle einschalten', wz3_ohne:'Schalte ein, was deine Solaranlage misst, und trage die Modulleistung ein. Ein Speicher, den die App nicht kennt, verfälscht den Hausverbrauch.',
+      no_conn_z:ip=>`Keine Verbindung zum Smart Meter unter <b>${ip}</b>.<br>Ist das Handy im selben WLAN? Vielleicht hat er eine neue IP-Adresse bekommen.<br><button class="btn" id="msgFind">Geräte suchen</button>`,
       u_w:'W', u_dbm:'dBm', 
       connecting:'Verbinde…', not_connected:'Nicht verbunden', offline:'Offline', demo_pfx:'Demo ',
       setup_h:'Geräte suchen',
@@ -1089,6 +1092,8 @@
       peak:w=>`Spitze ${w}`
     },
     ru: {
+      ohne_sp:'Без накопителя', ohne_weiter:'Дальше без накопителя', ohne_quellen:'Источники солнца', ohne_info:'Без накопителя нужны Smart Meter и источник солнечной энергии: Shelly, OpenDTU, Fronius или Anker Smart Plug.', ohne_wahl:'Включите хотя бы один источник солнечной энергии', wz3_ohne:'Включите то, что измеряет вашу солнечную установку, и укажите мощность панелей. Накопитель, который приложение не знает, искажает расход дома.',
+      no_conn_z:ip=>`Нет связи со Smart Meter по адресу <b>${ip}</b>.<br>Телефон в той же сети Wi-Fi? Возможно, он получил новый IP-адрес.<br><button class="btn" id="msgFind">Искать устройства</button>`,
       u_w:'Вт', u_dbm:'дБм', 
       connecting:'Подключение…', not_connected:'Нет подключения', offline:'Не в сети', demo_pfx:'Демо ',
       setup_h:'Поиск устройств',
@@ -1236,6 +1241,8 @@
       peak:w=>`Пик ${w}`
     },
     en: {
+      ohne_sp:'No battery', ohne_weiter:'Continue without battery', ohne_quellen:'Solar sources', ohne_info:'Without a battery you need a smart meter and a solar source: Shelly, OpenDTU, Fronius or Anker Smart Plug.', ohne_wahl:'Please switch on at least one solar source', wz3_ohne:'Switch on whatever measures your solar system and enter the panel power. A battery the app does not support distorts the house consumption.',
+      no_conn_z:ip=>`No connection to the smart meter at <b>${ip}</b>.<br>Is the phone on the same Wi-Fi? Maybe it got a new IP address.<br><button class="btn" id="msgFind">Search devices</button>`,
       u_w:'W', u_dbm:'dBm', 
       connecting:'Connecting…', not_connected:'Not connected', offline:'Offline', demo_pfx:'Demo ',
       setup_h:'Find devices',
@@ -1382,6 +1389,8 @@
       peak:w=>`Peak ${w}`
     },
     fr: {
+      ohne_sp:'Sans batterie', ohne_weiter:'Continuer sans batterie', ohne_quellen:'Sources solaires', ohne_info:'Sans batterie, il faut un Smart Meter et une source solaire : Shelly, OpenDTU, Fronius ou Anker Smart Plug.', ohne_wahl:'Activez au moins une source solaire', wz3_ohne:'Activez ce qui mesure votre installation solaire et indiquez la puissance des panneaux. Une batterie que l’app ne connaît pas fausse la consommation de la maison.',
+      no_conn_z:ip=>`Pas de connexion au Smart Meter à <b>${ip}</b>.<br>Le téléphone est-il sur le même Wi-Fi ? Il a peut-être reçu une nouvelle adresse IP.<br><button class="btn" id="msgFind">Rechercher les appareils</button>`,
       u_w:'W', u_dbm:'dBm', 
       connecting:'Connexion…', not_connected:'Non connecté', offline:'Hors ligne', demo_pfx:'Démo ',
       setup_h:'Chercher les appareils',
@@ -1528,6 +1537,8 @@
       peak:w=>`Pic ${w}`
     },
     es: {
+      ohne_sp:'Sin batería', ohne_weiter:'Seguir sin batería', ohne_quellen:'Fuentes solares', ohne_info:'Sin batería hacen falta un Smart Meter y una fuente solar: Shelly, OpenDTU, Fronius o Anker Smart Plug.', ohne_wahl:'Activa al menos una fuente solar', wz3_ohne:'Activa lo que mide tu instalación solar e indica la potencia de los paneles. Una batería que la app no conoce altera el consumo de la casa.',
+      no_conn_z:ip=>`Sin conexión con el Smart Meter en <b>${ip}</b>.<br>¿Está el móvil en el mismo Wi-Fi? Puede que tenga una nueva dirección IP.<br><button class="btn" id="msgFind">Buscar dispositivos</button>`,
       u_w:'W', u_dbm:'dBm',
       connecting:'Conectando…', not_connected:'Sin conexión', offline:'Sin conexión', demo_pfx:'Demo ',
       setup_h:'Buscar dispositivos',
@@ -1786,6 +1797,13 @@
   // ---------- mehrere Speicher ----------
   const SP_MAX = 4;                                   // wie in firmware/pvmonitor/daten.h
   const spIps = () => cfg.ip ? [cfg.ip, ...cfg.mehr] : [];
+  // PV-Anlage ohne Speicher (Eugen 28.12.): Smart Meter und Solarquelle, aber kein Speicher. Gleich Einst::ohneSp() in seiten.h
+  const ohneSp = () => !cfg.ip && !!cfg.meterIp && cfg.sh.length > 0;
+  function ohneSpeicher(){                              // den bisherigen Speicher vergessen
+    if (cfg.ip) modulMerken(cfg.ip, modulVon(0));
+    const war = spIps().length; cfg.ip = ''; cfg.mehr = []; store.set('ip', ''); store.set('mehr', ''); spDa = 1;
+    if (war) leereAnzeige();
+  }
   let spEinzel = [], spStand = {}, spDa = 1;                         // letzter Bericht je IP; so viele antworten gerade
   // Auswahl setzen. Ändert sich die Zahl der Speicher, stimmt die eingetragene Akku-Größe nicht
   // mehr: dann wieder aus den Packs rechnen (render(), sobald alle geantwortet haben).
@@ -1849,6 +1867,11 @@
     return d;
   }
   async function holeSpeicher(){
+    if (!demo && ohneSp()) {                              // der Smart Meter gibt den Takt vor
+      const ip = cfg.meterIp, m = await fetchMeter(ip);
+      if (ohneSp() && ip === cfg.meterIp) { lastMeter = m; meterOk = new Date(); meterFails = 0; }
+      spDa = 1; return { ohne: true, product: '', properties: {}, packData: [] };
+    }
     if (demo || !cfg.mehr.length) { spDa = 1; return acOhneSolar(await speicherBericht(cfg.ip)); }
     const ips = spIps();
     const erg = await Promise.allSettled(ips.map(ip => speicherBericht(ip)));
@@ -2143,6 +2166,7 @@
   function render(d){
     last = d;
     monBericht(d);
+    if (d.ohne) { zeigeZustand(); return; }              // kein Speicher: Akku-Größe und Ersatzbild gibt es nicht
     if (wizOffen && wizStufe === 3 && wizStand() !== wizSig) wizAnlage();
     const p = d.properties || {};
     // Die Akku-Groesse folgt den erkannten Modulen (auch wenn spaeter eins dazukommt), solange
@@ -2402,6 +2426,7 @@
   async function holeMeter(){
     if (demo) { lastMeter = demoMeter(); if (last) render(last); else zeigeZustand(); return; }
     // Die Solarbank misst das Netz über ihren eigenen Smart Meter; gilt nur, solange kein anderer eingetragen ist (wie am Board)
+    if (ohneSp()) { tick(); return; }                    // dort holt ihn holeSpeicher()
     if (!cfg.meterIp && !cfg.mehr.length && Number.isFinite(last?.netzEigen)) { lastMeter = { total_power: last.netzEigen }; meterOk = new Date(); meterFails = 0; render(last); return; }
     if (!cfg.meterIp) { if (lastMeter) { lastMeter = null; zeigeZustand(); } return; }
     const ip = cfg.meterIp;
@@ -2495,10 +2520,10 @@
     if (tickLaeuft) return;          // langsame Antwort: keine zweite Abfrage parallel
     tickLaeuft = true;
     try {
-      const stand = () => demo + spIps().join(), wahl = stand();
+      const stand = () => demo + spIps().join() + (ohneSp() ? cfg.meterIp : ''), wahl = stand();
       let bericht;
       try { bericht = await holeSpeicher(); } catch (e) { if (wahl === stand()) throw e; }
-      if (wahl !== stand()) { if (demo || cfg.ip) setTimeout(tick, 50); return; }   // inzwischen anders gewählt oder Demo umgeschaltet: alter Wert zählt nicht
+      if (wahl !== stand()) { if (demo || cfg.ip || ohneSp()) setTimeout(tick, 50); return; }   // inzwischen anders gewählt oder Demo umgeschaltet: alter Wert zählt nicht
       render(bericht);
       fails = 0; showMsg('');
       lastOk = new Date();
@@ -2506,14 +2531,15 @@
       if (document.getElementById('vSet').classList.contains('active')) zeigePills();
       setStatus(demo ? 'demo' : 'ok', (demo ? t('demo_pfx') : t('stand') + ' ') + lastOk.toLocaleTimeString(LOC(), {hour:'2-digit', minute:'2-digit', second:'2-digit'}));
       $('foot').textContent = demo ? t('foot_demo')
-                                   : t('foot_live', spIps().join(', '), cfg.interval);
+                                   : t('foot_live', (ohneSp() ? [cfg.meterIp, ...cfg.sh.map(x => x.ip)] : spIps()).join(', '), cfg.interval);
       holeShellys();
-      holeMeter();   // zweites Geraet nebenher, ein Fehler dort stoert die Live-Werte nicht
+      if (demo || !ohneSp()) holeMeter();   // zweites Geraet nebenher, ein Fehler dort stoert die Live-Werte nicht
     } catch (e) {
       fails++; setStatus('err', lastOk ? t('offline') + ' ' + hm(lastOk) : t('offline'));
-      if (fails === 2) autoSuche('verloren');
+      if (ohneSp() && !demo && fails >= 3) { lastMeter = null; zArt.nr = -1; }   // wie in holeMeter(): Art neu bestimmen
+      if (fails === 2 && !ohneSp()) autoSuche('verloren');
       if (fails >= 2 && !$('msgFind')) {
-        showMsg(t('no_conn_html', spIps().join(', ').replace(/[<>&"']/g, '')));
+        showMsg(ohneSp() ? t('no_conn_z', cfg.meterIp.replace(/[<>&"']/g, '')) : t('no_conn_html', spIps().join(', ').replace(/[<>&"']/g, '')));
         $('msgFind').onclick = () => { showMsg(''); $('setup').style.display = 'flex'; window.scrollTo(0, 0); runFind($('btnFind'), $('findResult'), fundNehmen()); };
       }
     } finally { tickLaeuft = false; }
@@ -2551,7 +2577,7 @@
 
   function start(){
     clearInterval(timer);
-    const needSetup = !cfg.ip && !demo;
+    const needSetup = !cfg.ip && !ohneSp() && !demo;
     // Der Assistent bleibt offen, bis „Fertig“ getippt ist – auch wenn der Speicher schon gewählt ist
     if (needSetup && !wizOffen) { wizOffen = true; wizGehe(store.get('wz1', '') ? 2 : 1); }
     $('setup').style.display = wizOffen ? 'flex' : 'none';
@@ -2678,7 +2704,7 @@
   }
   function monBericht(d){
     if (!MON) return;
-    const n = monSchreib(JSON.stringify(d)); MON.mon_bericht(n);
+    if (d.ohne) MON.mon_ohne(); else { const n = monSchreib(JSON.stringify(d)); MON.mon_bericht(n); }
     if (d.wh > 0) MON.mon_wh(d.wh);
     const zw = lastMeter && Number.isFinite(Number(lastMeter.total_power)) ? Number(lastMeter.total_power) : NaN;
     MON.mon_zaehler(zw); MON.mon_demo(demo ? 1 : 0); MON.mon_da(spDa);
@@ -2835,7 +2861,7 @@
   const monLies = p => { const mm = new Uint8Array(MON.memory.buffer); let e = p; while (mm[e]) e++; return new TextDecoder().decode(mm.slice(p, e)); };
   function monGeraet(){
     const ip = monLies(MON.mon_ip());
-    if (!ip) return;
+    if (!ip) { if (cfg.ip && cfg.sh.length) { ohneSpeicher(); demo = false; fails = 0; showMsg(''); monEinst(); start(); } return; }   // „Weiter ohne Speicher“ in der Vorschau
     setzeSpeicher([ip, monLies(MON.mon_mehr(0)), monLies(MON.mon_mehr(1)), monLies(MON.mon_mehr(2))]); demo = false; fails = 0;
     $('setup').style.display = 'none'; showMsg(''); monEinst();
     if (!cfg.mehr.length) toast(t('found_at', istAnker(gefunden.find(d => d.ip === ip)) ? gefunden.find(d => d.ip === ip).product : 'SolarFlow', ip), 2200);
@@ -2897,7 +2923,8 @@
     const jetzt = Date.now(), frisch = t0 => t0 && (jetzt - t0) <= 10000;
     const sp = $('pSpeicher'), zl = $('pZaehler');
     $('pSpLbl').textContent = t('p_sp') + (cfg.ip ? ' · ' + spIps().join(', ') : '');
-    if (!cfg.ip && !demo) { sp.textContent = t('p_sp_none'); sp.className = 'pill need'; }
+    if (!demo && ohneSp()) { sp.textContent = t('ohne_sp'); sp.className = 'pill'; }
+    else if (!cfg.ip && !demo) { sp.textContent = t('p_sp_none'); sp.className = 'pill need'; }
     else if (demo) { sp.textContent = t('sp_n', 2); sp.className = 'pill ok'; }   // Beispielanlage aus demo.h
     else { const soll = 1 + cfg.mehr.length;
            sp.textContent = soll > 1 ? (spDa < soll ? t('sp_von', spDa, soll) : t('sp_n', soll)) : last?.product ? prodName(last.product, last) : (cfg.ip || 'Demo');
@@ -3136,7 +3163,8 @@
     L.push('App-Version __APPVERSION__');
     zeig();
     try {
-      if (!cfg.ip) log('\n== Speicher: keine IP eingetragen (Einstellungen → Gerät im WLAN)');
+      if (ohneSp()) log('\n== Speicher: keiner, PV-Anlage ohne Speicher');
+      else if (!cfg.ip) log('\n== Speicher: keine IP eingetragen (Einstellungen → Gerät im WLAN)');
       else { for (const ip of spIps()) { await berichte(log, 'Speicher', ip); zeig(); } }
 
       schritt(1, t('dg_2'));
@@ -3319,7 +3347,7 @@
   // Geräteliste: Zahl der bestätigten Geräte in der Kopfzeile
   document.querySelectorAll('details.geraete').forEach(d => d.querySelector('.ganz').append(d.querySelectorAll('.ok + .gsp span').length));
   $('lnkMail').addEventListener('click', () => {
-    const modell = last?.product ? prodName(last.product, last) : '–';
+    const modell = last?.product ? prodName(last.product, last) : ohneSp() ? 'ohne Speicher' : '–';
     const android = (navigator.userAgent.match(/Android [\d.]+/) || ['–'])[0];
     const text = t('mail_body') + '\n\n\n---\nPV-Monitor __APPVERSION__' + (PLAY ? ' (Play)' : ' (GitHub)') + '\n' + modell + ' · ' + android;
     $('lnkMail').href = 'mailto:' + MAIL_AN + '?subject=' + encodeURIComponent('PV-Monitor') + '&body=' + encodeURIComponent(text);
@@ -3475,6 +3503,7 @@
     const k = [], z = [];
     const add = (key, v) => { if (v !== '' && v != null) k.push(key + '=' + encodeURIComponent(String(v))); };
     if (cfg.ip) { add('ip', cfg.ip); if (cfg.mehr.length) add('m', cfg.mehr.join(',')); const pr = last?.product ? prodName(last.product, last) : ''; add('pr', pr); z.push(t('cfg_sp') + ': ' + (cfg.mehr.length ? '' : pr ? pr + ' · ' : '') + spIps().join(', ')); }
+    if (ohneSp()) { add('os', 1); z.push(t('cfg_sp') + ': ' + t('ohne_sp')); }
     if (cfg.meterIp) { add('z', cfg.meterIp); z.push(t('cfg_zl') + ': ' + cfg.meterIp); }
     add('zo', cfg.land); if (cfg.plz) add('plz', cfg.plz);
     z.push(t('cfg_ort') + ': ' + (cfg.plz ? cfg.plz + ', ' : '') + (LAENDER[lang] || LAENDER.de)[cfg.land || 0]);
@@ -3489,7 +3518,7 @@
       if (m.g & 0x20) z.push(t('cfg_mod') + vor + ': ' + t('solar') + ' ' + t('z_off'));
       else if (m.g & 0x0F) z.push(t('cfg_mod') + vor + ': ' + m.p.slice(0, q.n || 4).join(' / ') + ' ' + eWp());
     });
-    cfg.sh.forEach((s, i) => { add('x' + i, [s.ip, s.ges ? 1 : 0, s.wp || 0, s.name || 'Shelly'].join(',')); z.push(t('sh_t') + ': ' + (s.name || s.ip) + (s.ges ? ' · ' + s.wp + ' ' + eWp() : '')); });
+    cfg.sh.forEach((s, i) => { add('x' + i, [s.ip, s.ges ? 1 : 0, s.wp || 0, s.name || 'Shelly'].join(',')); z.push(t(ohneSp() ? 'ohne_quellen' : 'sh_t') + ': ' + (s.name || s.ip) + (s.ges ? ' · ' + s.wp + ' ' + eWp() : '')); });
     if (ges & 0x10) { add('cap', cfg.cap); z.push(t('cfg_akku') + ': ' + cfg.cap + (lang === 'ru' ? ' Вт·ч' : ' Wh')); }
     return { zeile: 'PVMCFG ' + k.join('&'), liste: z };
   }
@@ -3724,18 +3753,28 @@
   // Von Hand per IP eingetragene Geräte (Patrizia, Eugen 26.12.); eine laufende oder neue Suche behält sie
   var handGeraete = [], fundListe = [], fundWahl = null;
   const mitHand = l => [...l, ...handGeraete.filter(h => !l.some(d => d.ip === h.ip))];
+  // Ohne Speicher weiter: Smart Meter gewählt und etwas gefunden, das Solarstrom misst
+  const kannOhne = () => !!cfg.meterIp && wizShellys().length > 0;
+  function wizOhneAn(out){ out.innerHTML = ''; wizOhne = true; wizOffen = true; fails = 0; showMsg(''); wizGehe(3); }
+  const ohneKnopf = '<button class="btn primary" id="findOhne" style="margin-top:8px"><span></span></button>';
   function zeigeWahl(devs, out, onPick){
     const speicher = devs.filter(istSpeicher);
     // Mehrere Speicher: alle antippen, die zur Anlage gehören, ihre Werte werden zusammengerechnet (Eugen 17.12.)
     let gew = speicher.filter(d => fundWahl ? fundWahl.includes(d.ip) : spIps().includes(d.ip) || speicher.length === 1).map(d => d.ip).slice(0, SP_MAX);
     out.innerHTML = (devs.length > 1 ? `<div class="hint">${t('find_alle')}</div>` : '') + devs.map((d, i) => geraetZeile(d, i, !istSpeicher(d) && !istMeter(d))).join('')
       + (speicher.length ? '' : `<div class="hint warn">${t('find_kein_s')}</div>`)
-      + `<button class="btn primary" id="findWeiter" style="margin-top:8px"><span>${t('find_ok')}</span></button>`;
-    const knopf = out.querySelector('#findWeiter');
+      + `<button class="btn primary" id="findWeiter" style="margin-top:8px"><span>${t('find_ok')}</span></button>` + ohneKnopf
+      + (speicher.length ? '' : `<div id="findOhneInfo"><div class="hint">${t('ohne_info')}</div></div>`);
+    const knopf = out.querySelector('#findWeiter'), ohne = out.querySelector('#findOhne');
+    ohne.firstChild.textContent = t('ohne_weiter'); ohne.onclick = () => wizOhneAn(out);
     const zeig = () => {
       fundWahl = gew;
       out.querySelectorAll('.devbtn[data-i]').forEach(x => { const d = devs[Number(x.dataset.i)], an = istSpeicher(d) ? gew.includes(d.ip) : istMeter(d) && d.ip === cfg.meterIp; x.style.borderColor = an ? 'var(--bat)' : ''; x.setAttribute('aria-pressed', an); });
       knopf.disabled = !gew.length; knopf.style.opacity = gew.length ? '' : .4;
+      // Kein Speicher da oder keiner gewählt: Es geht auch ohne (Eugen 28.12.)
+      const geht = !gew.length && kannOhne();
+      ohne.style.display = geht ? '' : 'none'; knopf.style.display = geht && !speicher.length ? 'none' : '';
+      const info = out.querySelector('#findOhneInfo'); if (info) info.hidden = geht;
     };
     merkeZweites(devs); zeig();
     out.querySelectorAll('.devbtn[data-i]:not(.fest)').forEach(b => b.onclick = () => {
@@ -3778,8 +3817,10 @@
       const keinZ = devs.some(istMeter) ? '' : fehlt(ZAEHLER_ICON, '--solar', t('find_kein_z'));
       const keinS = speicher.length ? '' : fehlt(DEV_ICON, '--warn', t('find_kein_s'));
       if (!speicher.length) {
-        // ohne Speicher geht es nicht weiter: Fehlendes zeigen, andere Funde darunter, dann die Erklärung
-        out.innerHTML = keinS + devs.map((d, i) => geraetZeile(d, i, true)).join('') + keinZ + `<div class="hint">${t('find_none')}</div>`;
+        // kein Speicher: Fehlendes zeigen, andere Funde darunter, dann die Erklärung
+        // Mit Smart Meter geht es vielleicht trotzdem weiter, siehe zeigeWahl()
+        if (devs.some(istMeter)) zeigeWahl(devs, out, onPick);
+        else out.innerHTML = keinS + devs.map((d, i) => geraetZeile(d, i, true)).join('') + keinZ + `<div class="hint">${t('ohne_info')}</div><div class="hint">${t('find_none')}</div>`;
       } else if (speicher.length === 1 && !handGeraete.length && !(wizWieder && !spIps().includes(speicher[0].ip))) {   // fremder Speicher beim Wiederholen: antippen lassen
         // Genau ein Speicher: alle Funde kurz zeigen, dann von selbst weiter
         const wahl = speicher.length === 1 ? speicher[0] : devs[0];
@@ -3848,7 +3889,7 @@
     return m;
   }
   function useIp(d, devs, ips){
-    setzeSpeicher(ips || [d.ip]); monEinst(); demo = false; fails = 0;
+    wizOhne = false; setzeSpeicher(ips || [d.ip]); monEinst(); demo = false; fails = 0;
     if (wizOffen) wizGehe(3); else $('setup').style.display = 'none';
     showMsg('');
     const m = devs ? merkeZweites(devs) : null;
@@ -3862,6 +3903,7 @@
 
   // ---------- Einrichtungs-Assistent (Eugen 7.12.) ----------
   var wizWieder = false;                // Einrichtung wiederholt, Speicher schon bekannt
+  var wizOhne = false;                  // „Weiter ohne Speicher“ gewählt, gilt erst mit „Fertig“
   var wizOffen = false, wizStufe = 1;   // var: start() kann vor dieser Zeile laufen
   function wizGehe(n){
     wizStufe = n;
@@ -3883,6 +3925,7 @@
   }
   // Je Speicher seine Eingänge: n = 0 technisch keine (AC-Speicher), 4 = noch kein Bericht. Gleich pvZahl() in seiten.h
   function wizQuellen(){
+    if (wizOffen ? wizOhne : ohneSp()) return [];
     const mehrere = cfg.mehr.length && !demo;
     return (mehrere ? spIps() : [cfg.ip]).map((ip, nr) => {
       const d = mehrere ? spStand[ip]?.d : last, p = d?.properties;
@@ -3902,6 +3945,9 @@
   function wizAnlage(neu = true){
     const l = wizQuellen(), mehrere = l.length > 1;
     if (neu) wizSh = Object.fromEntries(cfg.sh.map(s => [s.ip, true]));
+    ['wz3P', 'wzCapL', 'wzCap'].forEach(id => $(id).hidden = wizOhne); $('wz3Ohne').hidden = !wizOhne;
+    // Ohne Speicher ist eine Solarquelle Pflicht: die einzige oder die, die gerade einspeist, ist schon an
+    if (neu && wizOhne && !cfg.sh.length) { const l = wizShellys(); (l.length === 1 ? l : l.filter(s => s.speist).slice(0, 4)).forEach(s => wizSh[s.ip] = true); }
     if (neu) wizSolarAus = Object.fromEntries(l.map(q => [q.nr, !!(modulVon(q.nr).g & 0x20)]));
     wizSig = wizStand();
     $('wzPv').innerHTML = l.map(q => {
@@ -3913,7 +3959,7 @@
       return `<div class="wzsp"><div class="wzspk">${name}${pille}</div>${felder ? `<div class="wzgrid w2">${felder}</div>` : mehrere && !q.n ? `<p>${t('wz_kein_pv')}</p>` : ''}</div>`;
     }).join('');
     const sh = wizShellys();
-    if (sh.length) $('wzPv').innerHTML += `<div class="wzsp"><div class="wzspk"><b>${t('sh_t')}</b></div><p>${t('sh_frage')}</p>` + sh.map((s, i) => {
+    if (sh.length) $('wzPv').innerHTML += `<div class="wzsp"><div class="wzspk"><b>${t(wizOhne ? 'ohne_quellen' : 'sh_t')}</b></div>${wizOhne ? '' : `<p>${t('sh_frage')}</p>`}` + sh.map((s, i) => {
       const an = !!wizSh[s.ip], g = cfg.sh.find(x => x.ip === s.ip);
       return `<div class="wzspk wzsh"><span><b>${esc(s.name)}</b><small>${[s.modell, s.w == null ? s.ip : fmtW(Math.round(s.w)) + (s.speist ? ' · ' + t('sh_speist') : '')].filter(Boolean).map(esc).join(' · ')}</small></span>`
         + `<button type="button" class="wzsol${an ? ' an' : ''}" data-sh="${esc(s.ip)}" aria-pressed="${an}">${t('solar')}: ${t(an ? 'z_on' : 'z_off')}</button></div>`
@@ -3952,13 +3998,14 @@
     landGeaendert = true; uebernehmen();
     store.set('wz1', '1');
     // Auch beim Wiederholen suchen: Meist hat sich an den Geräten etwas geändert (Eugen 23.12.). Bekanntes bleibt, Überspringen geht.
-    wizWieder = !!cfg.ip && !demo; $('wz2Skip').hidden = !wizWieder;
+    wizWieder = (!!cfg.ip || ohneSp()) && !demo; wizOhne = ohneSp(); $('wz2Skip').hidden = !wizWieder;
     wizGehe(2); letzteSuche = 0; autoSuche('setup');
   };
   $('wz2Skip').onclick = () => wizGehe(3);
   $('wz2Zurueck').onclick = () => wizGehe(1);
   $('wz3Zurueck').onclick = () => wizGehe(2);
   $('wzFertig').onclick = () => {
+    if (wizOhne && !Object.values(wizSh).some(Boolean)) { toast(t('ohne_wahl'), 3500); return; }
     wizQuellen().forEach(q => {
       const m = modulVon(q.nr);
       for (let i = 0; i < 4; i++) {
@@ -3973,10 +4020,11 @@
       return { ip: s.ip, name: s.name, wp: v > 0 ? v : g?.wp || 800, ges: v > 0 || g?.ges ? 1 : 0 };
     });
     shMerken();
+    if (wizOhne) ohneSpeicher();
     felderAktuell();
     $('inCap').value = $('wzCap').value || cfg.cap;
     uebernehmen();
-    wizOffen = false; wizWieder = false; handGeraete = []; fundListe = []; fundWahl = null; delete $('wzCap').dataset.hand; store.set('wzFertig', '1');
+    wizOffen = false; wizWieder = false; wizOhne = false; handGeraete = []; fundListe = []; fundWahl = null; delete $('wzCap').dataset.hand; store.set('wzFertig', '1');
     $('setup').style.display = 'none';
     toast(t('wz_ok'), 3500);
     start();

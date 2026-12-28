@@ -169,6 +169,9 @@ struct Einst {
     if (shAnz >= SH_MAX) return false;
     Sh &s = sh[shAnz++]; snprintf(s.ip, sizeof s.ip, "%s", ip); snprintf(s.name, sizeof s.name, "%s", name); s.wp = 800; s.ges = 0; return true;
   }
+  // PV-Anlage ohne Speicher (Eugen 28.12.): Smart Meter und mindestens eine Solarquelle, aber kein Speicher gewählt. Kein eigener
+  // Schalter: Wer später einen Speicher auswählt, hat damit wieder die gewohnte Anzeige. Gleich ohneSp() in www/index.html.
+  bool ohneSp() const { return !ip[0] && zaehler[0] && shAnz > 0; }
   int nachtHell = 20;                    // Prozent
   int zone = 0;
   int sprache = 0;
@@ -216,7 +219,7 @@ struct Lage {
 enum KnopfId {
   K_NETZ = 1, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_SH_SEITE, K_PREIS
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_SH_SEITE, K_PREIS, K_OHNE_SP
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -550,7 +553,7 @@ struct Oberflaeche {
 
   // ===================== Fluss =====================
   // ---------- Solareingänge je Speicher (Eugen 20.12.) ----------
-  int spAnz(const Lage &g) const { return 1 + e->mehrAnz; }
+  int spAnz(const Lage &g) const { return e->ohneSp() ? 0 : 1 + e->mehrAnz; }
   const Werte &quelle(const Lage &g, int s) const { return spAnz(g) > 1 ? g.einzel[s] : g.w; }
   // Eingänge, die ein Speicher meldet: 0 = technisch keine (AC-Speicher), 4 = noch kein Bericht da
   static bool stummNeu(const Werte &w) { return !w.hat(F_SOC) && !w.hat(F_SOLAR); }
@@ -590,6 +593,11 @@ struct Oberflaeche {
   bool shStumm(const Lage &g) const { for (int i = 0; i < shAnz(g); i++) if (isnan(shWert(g, i))) return true; return false; }   // ein gewählter Shelly antwortet nicht
   // Rechnung fürs Diagramm, pvWp[] = Modulleistung zu pv[]; pvAnz 1 = nur die Summe. pvSh = Zahl der Shellys am Ende von pv[].
   // Ihr Ertrag zählt zum Solarkreis dazu (Eugen 20.12.), f.solar ist dann die ganze Sonne.
+  // Anteil des Solarstroms, der gerade im Haus bleibt, in %; -1 = keine Sonne oder nicht bekannt (Zähler oder Solarquelle schweigt)
+  int eigenProzent(const Lage &g, float solar) const {
+    if (isnan(g.zaehler) || solar <= 2 || shStumm(g)) return -1;
+    return (int)lroundf(100 * klemm((solar - fmaxf(0, -g.zaehler)) / solar, 0, 1));
+  }
   Fluss flussVon(const Lage &g, float *pvWp) const {
     Fluss f = rechneFluss(g.w);
     int sh = shAnz(g), alle = pvAlle(g), bel = pvBelegt(g), np = bel && alle <= PV_EINZELN ? bel : alle, n = np + sh, k = 0;
@@ -646,7 +654,8 @@ struct Oberflaeche {
     if (weihnacht == 1 && weihnachtszeit(g)) tanne(L);
     kopf(L, g);
     struct Versatz { ~Versatz() { FLUSS_DY = 0; } } versatz;           // Kopfzeile bleibt, alles darunter mittig
-    FLUSS_DY = f.ohnePv && w.da ? -55 : 0;
+    const bool ohneSp = e->ohneSp();                                   // nur PV, Netz und Haus: der Akkukreis fehlt, der Rest sitzt mittig
+    FLUSS_DY = f.ohnePv && w.da ? -55 : ohneSp && w.da ? 30 : 0;
     drahtAnz = 0;
     if (!w.da) {
       L.text(240, 250, T(g.alterS < 0 ? T_WARTE : T_KEINE_DATEN), R180, C_MUTED, 1);
@@ -659,7 +668,7 @@ struct Oberflaeche {
     float xs = extra(g), xAkku = fminf(xs, f.grid), xRest = xs - xAkku, netzAkku = f.grid - xAkku, eigenSolar = f.solar - xs;
     float bezug = zl ? fmaxf(0, g.zaehler) : netzAkku, einsp = zl ? fmaxf(0, -g.zaehler) : 0;
     float hausZahl = zl ? hausVerbrauch(f.home, g.zaehler, f.grid, xs) : f.home + xRest;   // NAN = unbekannt
-    bool stumm = shStumm(g); if (stumm && zl) hausZahl = NAN;   // ohne seinen Ertrag wäre die Zahl falsch
+    bool stumm = shStumm(g); if ((stumm && zl) || (ohneSp && !zl)) hausZahl = NAN;   // ohne seinen Ertrag wäre die Zahl falsch, ohne Speicher auch ohne Zähler
     float hausW = isnan(hausZahl) ? 0 : hausZahl;                              // für Leitung und Striche
     float netzW = zl ? fmaxf(bezug, einsp) : netzAkku;
     // Leitungen (Grund)
@@ -669,7 +678,7 @@ struct Oberflaeche {
       L.linie(AX(x0), AY(y0), AX(x1), AY(y1), dicke(watt), C_LINE);
     };
     if (!f.ohnePv) grundLinie(175, 70, 175, 122, solarW);
-    grundLinie(72, 142, 125, 142, netzW); grundLinie(225, 142, 278, 142, hausW); grundLinie(175, 162, 175, 220, f.batW);
+    grundLinie(72, 142, 125, 142, netzW); grundLinie(225, 142, 278, 142, hausW); if (!ohneSp) grundLinie(175, 162, 175, 220, f.batW);
     if (f.hatOff) grundLinie(144, 248, 66, 248, fabsf(f.offW));
 
     // Solar
@@ -716,7 +725,13 @@ struct Oberflaeche {
     }
     // Mitte: der Speicher als Karte mit Modellname und WLAN-Balken. Gibt es
     // etwas zu melden, steht der Hinweis statt der zweiten Namenszeile.
-    {
+    if (ohneSp) {                                                       // statt des Speichers: wie viel vom Solarstrom gerade im Haus bleibt
+      L.karte(AX(125), AY(122), 100 * K, 40 * K, 9 * K, C_CARD2, C_LINE3);
+      const int q = eigenProzent(g, f.solar); char p[12];
+      if (q >= 0) snprintf(p, sizeof p, "%d%%", q); else snprintf(p, sizeof p, "–");
+      L.text(AX(175), AY(138), T(T_EIGEN_ANTEIL), Leinwand::breite(T(T_EIGEN_ANTEIL), R140) <= 100 * K - 12 ? R140 : R130, C_MUTED, 1);
+      L.text(AX(175), AY(155.5f), p, S180, q >= 0 ? C_SOLAR : C_MUTED, 1, true);
+    } else {
       L.karte(AX(125), AY(122), 100 * K, 40 * K, 9 * K, C_CARD2, C_LINE3);
       char name[40]; produktName(w.produkt[0] ? w.produkt : e->produkt, name, sizeof name);
       if (!strncmp(name, "Anker Solarbank ", 16)) memmove(name, name + 6, strlen(name + 6) + 1);   // „Solarbank“ über „Max AC“, sonst zu breit
@@ -783,74 +798,76 @@ struct Oberflaeche {
       if (f.offW > 0 || speist) fmtW(b, sizeof b, offB); else snprintf(b, sizeof b, "%s", T(f.offBereit ? T_BEREIT : T_AUS));
       wertFest(L, AX(70), AY(270), b, S233, speist ? C_SOLAR : f.offW > 0 ? C_TEXT : C_MUTED, false);
     }
-    // Akku
-    knoten(175, 248, 28, C_BATBG, C_BATLN, C_BAT, f.soc / 100);
-    snprintf(b, sizeof b, "%d%%", (int)f.soc);
-    L.text(AX(175), AY(254), b, B219, C_BAT, 1, true);
-    auto marke = [&](float proz, uint16_t c) {
-      if (proz <= 0.5f || proz >= 99.5f) return;
-      float wi = (-90 + proz * 3.6f) * (float)M_PI / 180;
-      L.linie(AX(175 + 24 * cosf(wi)), AY(248 + 24 * sinf(wi)), AX(175 + 32 * cosf(wi)), AY(248 + 32 * sinf(wi)), 2.5f * K, c);
-    };
-    if (!istAnker(w.produkt) || w.hat(F_MINSOC)) { marke(f.minSoc, C_LIMLO); marke(f.maxSoc, C_LIMHI); }   // Anker nennt keine Grenzen
-    // Heizung an: drei Wellen links oben am Akkukreis
-    if (w.n(F_HEAT)) ikone(L, IK_HEIZ, AX(136), AY(209), 0.7f * K, 1.8f * K, C_HEAT);
-    // Nur „Akku“: Ob er lädt oder entlädt, zeigen die laufenden Striche; als Text steht es unter „Zustand“ (Eugen 26.12.)
-    L.text(AX(216), AY(217), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : T_AKKU), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_BAT);
-    fmtW(b, sizeof b, f.batW); wertFest(L, AX(216), AY(238.5f), b, S261, f.batW > 2 ? C_BAT : C_MUTED, false);
-    // Unter der Akkuleistung: was gespeichert ist, darunter beim Laden und Entladen, wie lange noch (Jens, 23.12.: beides zugleich
-    // sehen). Die Zeilen liegen immer an derselben Stelle, damit beim Wechsel nichts springt.
-    int cap = kapazitaet(w, g);
-    char unten[64] = "", voll[64], kw[16];
-    fmtKomma(kw, sizeof kw, cap * f.soc / 100 / 1000, 2);
-    snprintf(voll, sizeof voll, T(T_GESPEICHERT_FMT), kw);
-    // Zendures remainOutTime zählt bis 0 % statt bis zur Entladegrenze (Berichte von André und Alexander, 26.12.). Deshalb auch bei
-    // einem einzelnen Speicher selbst rechnen; bei mehreren hat es fasseZusammen() schon getan. An der Grenze steht keine Zeit mehr.
-    if (spAnz(g) == 1 && f.entladen > 0 && cap && w.hat(F_MINSOC)) {
-      float min = cap * (f.soc - f.minSoc) / 100 / f.entladen * 60;
-      f.restMin = min >= 1 ? (int)min : -1;
+    if (!ohneSp) {
+      // Akku
+      knoten(175, 248, 28, C_BATBG, C_BATLN, C_BAT, f.soc / 100);
+      snprintf(b, sizeof b, "%d%%", (int)f.soc);
+      L.text(AX(175), AY(254), b, B219, C_BAT, 1, true);
+      auto marke = [&](float proz, uint16_t c) {
+        if (proz <= 0.5f || proz >= 99.5f) return;
+        float wi = (-90 + proz * 3.6f) * (float)M_PI / 180;
+        L.linie(AX(175 + 24 * cosf(wi)), AY(248 + 24 * sinf(wi)), AX(175 + 32 * cosf(wi)), AY(248 + 32 * sinf(wi)), 2.5f * K, c);
+      };
+      if (!istAnker(w.produkt) || w.hat(F_MINSOC)) { marke(f.minSoc, C_LIMLO); marke(f.maxSoc, C_LIMHI); }   // Anker nennt keine Grenzen
+      // Heizung an: drei Wellen links oben am Akkukreis
+      if (w.n(F_HEAT)) ikone(L, IK_HEIZ, AX(136), AY(209), 0.7f * K, 1.8f * K, C_HEAT);
+      // Nur „Akku“: Ob er lädt oder entlädt, zeigen die laufenden Striche; als Text steht es unter „Zustand“ (Eugen 26.12.)
+      L.text(AX(216), AY(217), T(w.n(F_SOCSTATUS) == 1 ? T_AKKU_KALIB : T_AKKU), R165, w.n(F_SOCSTATUS) == 1 ? C_SOLAR : C_BAT);
+      fmtW(b, sizeof b, f.batW); wertFest(L, AX(216), AY(238.5f), b, S261, f.batW > 2 ? C_BAT : C_MUTED, false);
+      // Unter der Akkuleistung: was gespeichert ist, darunter beim Laden und Entladen, wie lange noch (Jens, 23.12.: beides zugleich
+      // sehen). Die Zeilen liegen immer an derselben Stelle, damit beim Wechsel nichts springt.
+      int cap = kapazitaet(w, g);
+      char unten[64] = "", voll[64], kw[16];
+      fmtKomma(kw, sizeof kw, cap * f.soc / 100 / 1000, 2);
+      snprintf(voll, sizeof voll, T(T_GESPEICHERT_FMT), kw);
+      // Zendures remainOutTime zählt bis 0 % statt bis zur Entladegrenze (Berichte von André und Alexander, 26.12.). Deshalb auch bei
+      // einem einzelnen Speicher selbst rechnen; bei mehreren hat es fasseZusammen() schon getan. An der Grenze steht keine Zeit mehr.
+      if (spAnz(g) == 1 && f.entladen > 0 && cap && w.hat(F_MINSOC)) {
+        float min = cap * (f.soc - f.minSoc) / 100 / f.entladen * 60;
+        f.restMin = min >= 1 ? (int)min : -1;
+      }
+      if (f.restMin >= 2880) f.restMin = -1;   // über 48 h sagt nichts mehr, wie bei „voll in“
+      if (f.restMin >= 0) zeitText(unten, sizeof unten, f.restMin, T_NOCH_HM, T_NOCH_M);
+      else if (f.laden > 0 && cap && f.soc < f.maxSoc) {
+        float min = cap * (f.maxSoc - f.soc) / 100 / f.laden * 60;
+        if (min < 2880) zeitText(unten, sizeof unten, (int)min, T_VOLL_HM, T_VOLL_M);
+        // Kurz vor voll stimmt der Ladestand von Zendure oft nicht mehr: dann die höchste Zelle statt einer Restzeit (André, 21.12.)
+        // höchste Zelle aller Module, bei mehreren Speichern aus jedem einzelnen (fmaxf übergeht fehlende Werte)
+        auto hoechste = [](const Werte &x, float m) { m = fmaxf(m, x.pk[P_MAXVOL]); for (int i = 0; i < x.packs && i < PACK_MAX; i++) m = fmaxf(m, x.pack[i].v[P_MAXVOL]); return m; };
+        float zmax = hoechste(w, NAN);
+        if (spAnz(g) > 1) for (int i = 0; i < spAnz(g) && i < SP_MAX; i++) if (g.einzel[i].da) zmax = hoechste(g.einzel[i], zmax);
+        // Sinkt die Ladeleistung, fällt die Spannung wieder unter 3,40 V und die Restzeit kam zurück (André, 22.12.: ab 90 % Zelle,
+        // ab 95 % wieder Zeit). Deshalb ab 85 % dabei bleiben, bis der Ladestand 3 % unter den Umschaltpunkt gefallen ist.
+        if (f.soc < zelleAb - 2) zelleAb = 999;
+        if (zmax >= 340 && f.soc >= 85 && zelleAb > 100) zelleAb = f.soc;
+        if (zmax >= 340 || (zmax > 0 && zelleAb <= 100)) { char v[12]; fmtKomma(v, sizeof v, zmax / 100, 2); snprintf(unten, sizeof unten, T(T_ZELLE_V), v); }
+      }
+      // Fast leer: Hat die niedrigste Zelle beim Entladen eine Minute lang höchstens 3,13 V, steht sie rot statt der Restzeit (Wunsch von
+      // André, 22.12.). Ohne Bedingung an den Ladestand: Der kann falsch sein (15 % bei 3,09 V, Bericht vom 17.11.). Bleibt, bis geladen
+      // wird oder die Zelle wieder 3,18 V hat, damit nichts hin und her springt.
+      bool zelleRot = false;
+      {
+        auto tiefste = [](const Werte &x, float m) {
+          auto nimm = [&](float v) { if (v > 0) m = isnan(m) ? v : fminf(m, v); };
+          nimm(x.pk[P_MINVOL]); for (int i = 0; i < x.packs && i < PACK_MAX; i++) nimm(x.pack[i].v[P_MINVOL]); return m; };
+        float zmin = spAnz(g) > 1 ? NAN : tiefste(w, NAN);
+        if (spAnz(g) > 1) for (int i = 0; i < spAnz(g) && i < SP_MAX; i++) if (g.einzel[i].da) zmin = tiefste(g.einzel[i], zmin);
+        const int jetzt = g.hh * 3600 + g.mm * 60 + g.ss;
+        if (isnan(zmin) || f.laden > 0 || zmin >= 318) { tiefSeit = -1; tiefRot = false; }
+        else if (zmin > 313 || f.entladen <= 0) tiefSeit = -1;
+        else if (tiefSeit < 0 || jetzt < tiefSeit) tiefSeit = jetzt;
+        else if (jetzt - tiefSeit >= 60) tiefRot = true;
+        if (tiefRot && f.entladen > 0) { zelleRot = true; char v[12]; fmtKomma(v, sizeof v, zmin / 100, 2); snprintf(unten, sizeof unten, T(T_ZELLE_V), v); }
+      }
+      // größer seit 13.12.; lange Texte („1,50 kWh gespeichert“, fr/ru) kleiner, damit nichts über den Rand läuft
+      const Schrift *mass = &R190;                                          // die zweite Zeile nie größer als die erste
+      auto zeile = [&](const char *t, float y, uint16_t c = C_MUTED2) {
+        const float frei = 474 - AX(216); if (mass == &R190 && Leinwand::breite(t, R190) > frei) mass = &R171;
+        if (mass == &R171 && Leinwand::breite(t, R171) > frei) mass = &R150;
+        L.text(AX(216), AY(y), t, *mass, c);
+      };
+      zeile(voll, 260); if (unten[0]) zeile(unten, 279.5f, zelleRot ? C_WARN : C_MUTED2);
     }
-    if (f.restMin >= 2880) f.restMin = -1;   // über 48 h sagt nichts mehr, wie bei „voll in“
-    if (f.restMin >= 0) zeitText(unten, sizeof unten, f.restMin, T_NOCH_HM, T_NOCH_M);
-    else if (f.laden > 0 && cap && f.soc < f.maxSoc) {
-      float min = cap * (f.maxSoc - f.soc) / 100 / f.laden * 60;
-      if (min < 2880) zeitText(unten, sizeof unten, (int)min, T_VOLL_HM, T_VOLL_M);
-      // Kurz vor voll stimmt der Ladestand von Zendure oft nicht mehr: dann die höchste Zelle statt einer Restzeit (André, 21.12.)
-      // höchste Zelle aller Module, bei mehreren Speichern aus jedem einzelnen (fmaxf übergeht fehlende Werte)
-      auto hoechste = [](const Werte &x, float m) { m = fmaxf(m, x.pk[P_MAXVOL]); for (int i = 0; i < x.packs && i < PACK_MAX; i++) m = fmaxf(m, x.pack[i].v[P_MAXVOL]); return m; };
-      float zmax = hoechste(w, NAN);
-      if (spAnz(g) > 1) for (int i = 0; i < spAnz(g) && i < SP_MAX; i++) if (g.einzel[i].da) zmax = hoechste(g.einzel[i], zmax);
-      // Sinkt die Ladeleistung, fällt die Spannung wieder unter 3,40 V und die Restzeit kam zurück (André, 22.12.: ab 90 % Zelle,
-      // ab 95 % wieder Zeit). Deshalb ab 85 % dabei bleiben, bis der Ladestand 3 % unter den Umschaltpunkt gefallen ist.
-      if (f.soc < zelleAb - 2) zelleAb = 999;
-      if (zmax >= 340 && f.soc >= 85 && zelleAb > 100) zelleAb = f.soc;
-      if (zmax >= 340 || (zmax > 0 && zelleAb <= 100)) { char v[12]; fmtKomma(v, sizeof v, zmax / 100, 2); snprintf(unten, sizeof unten, T(T_ZELLE_V), v); }
-    }
-    // Fast leer: Hat die niedrigste Zelle beim Entladen eine Minute lang höchstens 3,13 V, steht sie rot statt der Restzeit (Wunsch von
-    // André, 22.12.). Ohne Bedingung an den Ladestand: Der kann falsch sein (15 % bei 3,09 V, Bericht vom 17.11.). Bleibt, bis geladen
-    // wird oder die Zelle wieder 3,18 V hat, damit nichts hin und her springt.
-    bool zelleRot = false;
-    {
-      auto tiefste = [](const Werte &x, float m) {
-        auto nimm = [&](float v) { if (v > 0) m = isnan(m) ? v : fminf(m, v); };
-        nimm(x.pk[P_MINVOL]); for (int i = 0; i < x.packs && i < PACK_MAX; i++) nimm(x.pack[i].v[P_MINVOL]); return m; };
-      float zmin = spAnz(g) > 1 ? NAN : tiefste(w, NAN);
-      if (spAnz(g) > 1) for (int i = 0; i < spAnz(g) && i < SP_MAX; i++) if (g.einzel[i].da) zmin = tiefste(g.einzel[i], zmin);
-      const int jetzt = g.hh * 3600 + g.mm * 60 + g.ss;
-      if (isnan(zmin) || f.laden > 0 || zmin >= 318) { tiefSeit = -1; tiefRot = false; }
-      else if (zmin > 313 || f.entladen <= 0) tiefSeit = -1;
-      else if (tiefSeit < 0 || jetzt < tiefSeit) tiefSeit = jetzt;
-      else if (jetzt - tiefSeit >= 60) tiefRot = true;
-      if (tiefRot && f.entladen > 0) { zelleRot = true; char v[12]; fmtKomma(v, sizeof v, zmin / 100, 2); snprintf(unten, sizeof unten, T(T_ZELLE_V), v); }
-    }
-    // größer seit 13.12.; lange Texte („1,50 kWh gespeichert“, fr/ru) kleiner, damit nichts über den Rand läuft
-    const Schrift *mass = &R190;                                          // die zweite Zeile nie größer als die erste
-    auto zeile = [&](const char *t, float y, uint16_t c = C_MUTED2) {
-      const float frei = 474 - AX(216); if (mass == &R190 && Leinwand::breite(t, R190) > frei) mass = &R171;
-      if (mass == &R171 && Leinwand::breite(t, R171) > frei) mass = &R150;
-      L.text(AX(216), AY(y), t, *mass, c);
-    };
-    zeile(voll, 260); if (unten[0]) zeile(unten, 279.5f, zelleRot ? C_WARN : C_MUTED2);
 
     // Laufende Striche: Farbe der Quelle, wie setWire() in der App
     uint16_t q[3]; int qn = 0;
@@ -873,7 +890,8 @@ struct Oberflaeche {
     if (einsp > 2) neuerDraht(74.5f, 142, 125, 142, solarW > 0 && fremd ? einsp : fminf(einsp, f.home + xRest), true, qn ? q : &C_SOLAR, qn ? qn : 1);
     else neuerDraht(74.5f, 142, 125, 142, netzW, false, &C_GRID, 1);
     if (f.hatOff) neuerDraht(144.5f, 248, 64.5f, 248, fabsf(f.offW), f.offW < 0, f.offW < 0 ? &C_SOLAR : &C_BAT, 1);
-    if (f.entladen > 0) neuerDraht(175, 162, 175, 217.5f, f.batW, true, &C_BAT, 1);
+    if (ohneSp) ;
+    else if (f.entladen > 0) neuerDraht(175, 162, 175, 217.5f, f.batW, true, &C_BAT, 1);
     else if (on) neuerDraht(175, 162, 175, 217.5f, f.batW, false, ohneAkku, on);
     else neuerDraht(175, 162, 175, 217.5f, f.batW, false, &C_BAT, 1);
     if (hn) neuerDraht(225, 142, 275.5f, 142, hausW, false, insHaus, hn);
@@ -1099,8 +1117,36 @@ struct Oberflaeche {
   // Eine Karte = ein Gerät: oben der Wechselrichter, darunter alle seine Akkumodule, eingebaute wie
   // angesteckte (Eugen 17.12.). Ein Modul antippen zeigt seine Einzelwerte. Bei mehreren Speichern blättert
   // man im Kreis: Gesamt (je Speicher eine Zeile), dann jedes Gerät.
+  // Ohne Speicher: je Solarquelle eine Zeile mit Leistung und Auslastung, darunter die Summen
+  void zustandOhne(Leinwand &L, const Lage &g) {
+    if (!g.w.da) { L.text(240, 250, T(g.alterS < 0 ? T_WARTE : T_KEINE_DATEN), R180, C_MUTED, 1); return; }
+    const int n = shAnz(g); const float y = 52, rh = 66; char b[48]; int wp = 0;
+    L.karte(12, y, 456, 38 + n * rh, 12, C_CARD, C_LINE2);
+    L.text(24, y + 25, T(T_QUELLEN), S150, C_MUTED2);
+    for (int i = 0; i < n; i++) {
+      const Einst::Sh &x = e->sh[i]; const float ry = y + 38 + i * rh, v = shWert(g, i); wp += x.wp;
+      L.flaeche(24, (int)ry, 432, 1, C_LINE);
+      ikone(L, IK_SOLAR, 24, ry + 20, 1.0f, 2.0f, isnan(v) ? C_MUTED : C_SOLAR);
+      snprintf(b, sizeof b, "%s", x.name[0] ? x.name : "Shelly");
+      while (Leinwand::breite(b, S160) > 176 && strlen(b) > 4) { size_t k = strlen(b) - 1; while (k && (b[k] & 0xC0) == 0x80) k--; b[k] = 0; }
+      L.text(60, ry + 29, b, S160, C_TEXT); L.text(60, ry + 50, x.ip, R130, C_MUTED);
+      const float bx = 248, bw = 100;
+      L.rund(bx, ry + 20, bw, 8, 4, C_SOLARLN);
+      if (v > 2 && x.wp > 0) L.rund(bx, ry + 20, fmaxf(8, bw * klemm(v / x.wp, 0, 1)), 8, 4, C_SOLAR);
+      snprintf(b, sizeof b, "%d %s", x.wp, wpEinheit()); L.text(bx, ry + 50, b, R140, C_MUTED2);
+      if (isnan(v)) L.text(456, ry + 38, T(T_KEINE_DATEN), R150, C_WARN, 2);
+      else { fmtW(b, sizeof b, v); L.text(456, ry + 38, b, S200, v > 2 ? C_SOLAR : C_MUTED, 2, true); }
+    }
+    const float solar = extra(g); const bool stumm = shStumm(g); const int q = eigenProzent(g, solar); Zeile z[4];
+    z[0].l = T(T_SOLAR); fmtW(z[0].v, 24, stumm && solar <= 2 ? NAN : solar); z[0].c = C_TEXT;
+    z[1].l = T(T_EIGEN_ANTEIL); if (q >= 0) snprintf(z[1].v, 24, "%d %%", q); else snprintf(z[1].v, 24, "–"); z[1].c = C_TEXT;
+    z[2].l = T(isnan(g.zaehler) || fabsf(g.zaehler) <= 2 ? T_NETZ : g.zaehler < 0 ? T_EINSPEISUNG : T_NETZBEZUG); fmtW(z[2].v, 24, isnan(g.zaehler) ? NAN : fabsf(g.zaehler)); z[2].c = C_TEXT;
+    z[3].l = T(T_HAUS); fmtW(z[3].v, 24, isnan(g.zaehler) || stumm ? NAN : hausVerbrauch(0, g.zaehler, 0, solar)); z[3].c = C_TEXT;
+    werteKarte(L, y + 38 + n * rh + 12, z, 4);
+  }
   void zustand(Leinwand &L, const Lage &g) {
     kopf(L, g);
+    if (e->ohneSp()) { zustandOhne(L, g); reiter(L); return; }
     const int anzSp = 1 + e->mehrAnz;
     zustAnz = anzSp > 1 ? 1 + anzSp : 1;
     if (zustNr >= zustAnz || zustNr < 0) zustNr = 0;
@@ -1271,7 +1317,9 @@ struct Oberflaeche {
       L.rund(lx, 46, 9, 9, 3, leg[i].c);
       lx += 15 + L.text(lx + 15, 56, T(leg[i].t), N150, C_MUTED2) + 16;
     }
-    { float bw = L.text(460, 56, T(T_AKKU_KURZ), N150, C_MUTED2, 2); L.rund(460 - bw - 15, 46, 9, 9, 3, C_BAT); }
+    bool akku = !e->ohneSp();                                           // Tage, an denen noch ein Speicher da war, bleiben vollständig
+    for (int i = 0; !akku && v && v->tag && i < SLOTS; i++) akku = v->soc[i] >= 0;
+    if (akku) { float bw = L.text(460, 56, T(T_AKKU_KURZ), N150, C_MUTED2, 2); L.rund(460 - bw - 15, 46, 9, 9, 3, C_BAT); }
     if (verlTag > g.verlTage - 1) verlTag = g.verlTage - 1 < 0 ? 0 : g.verlTage - 1;
     bool heute = verlTag == 0;
     int jetzt = !heute ? SLOTS : g.uhr ? (g.hh * 60 + g.mm) / 5 : -1;   // Vortage: ganzer Tag
@@ -1323,10 +1371,10 @@ struct Oberflaeche {
       L.text(38, yy + 5, t, R125, C_MUTED, 2);
       // rechts: Ladestand 0 · 50 · 100 % (Eugen 9.12.; nur drei Marken seit 13.12.)
       snprintf(t, sizeof t, "%d", 25 * (4 - i));
-      if (i % 2 == 0) L.text(464, yy + 5, t, R125, C_MUTED, 2);
+      if (akku && i % 2 == 0) L.text(464, yy + 5, t, R125, C_MUTED, 2);
     }
     L.text(38, Y0 - 9, sprache == 1 ? "[Вт]" : "[W]", R125, C_MUTED, 2);
-    L.text(464, Y0 - 9, "[%]", R125, C_MUTED, 2);
+    if (akku) L.text(464, Y0 - 9, "[%]", R125, C_MUTED, 2);
     static const char *STD[] = {"00", "06", "12", "18", "24"};
     for (int i = 0; i < 5; i++) L.text(X0 + (X1 - X0) * i / 4, 374, STD[i], R125, C_MUTED, i == 4 ? 2 : 0);
     if (!v || !v->tag) {
@@ -1419,10 +1467,11 @@ struct Oberflaeche {
     char name[40]; produktName(e->produkt[0] ? e->produkt : g.w.produkt, name, sizeof name);
     bool alleDa = e->mehrAnz == 0 || g.spDa > e->mehrAnz;
     if (e->mehrAnz) { snprintf(name, sizeof name, T(alleDa ? T_N_SPEICHER : T_N_VON_M), alleDa ? 1 + e->mehrAnz : g.spDa, 1 + e->mehrAnz); snprintf(b, sizeof b, "%s", T(T_SPEICHER)); }
+    else if (e->ohneSp()) snprintf(b, sizeof b, "%s", T(T_SPEICHER));
     else snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–");
     L.text(24, y + 20, b, R140, C_MUTED);
     // Antippen sucht Speicher und Zähler zugleich
-    pille(18, y + 27, name, T(T_KEIN_SPEICHER), e->ip[0], alleDa && g.alterS >= 0 && g.alterS <= g.altAb, K_SP_AENDERN);
+    pille(18, y + 27, name, T(e->ohneSp() ? T_OHNE_SP : T_KEIN_SPEICHER), e->ip[0], alleDa && g.alterS >= 0 && g.alterS <= g.altAb, K_SP_AENDERN, !e->ohneSp());
     // Zähler rechts daneben, ebenfalls als Knopf: startet dieselbe Suche
     // (z. B. wenn später ein Zähler nachgerüstet wird)
     L.text(270, y + 20, T(T_ZAEHLER), R140, C_MUTED);
@@ -1622,6 +1671,7 @@ struct Oberflaeche {
       else if (wp) snprintf(b, sizeof b, "%d %s · %s", wp, wpEinheit(), c); else snprintf(b, sizeof b, "%s: %s", T(T_SOLAR), T(T_AUS));
       float w2 = (bw - 24 - 12) / 2;
       wertPille(L, x0 + 12, y + 50, w2 + 20, b, wp ? (alle ? C_BAT : C_SOLAR) : 0, false, !wp, K_MODULE);
+      if (e->ohneSp()) return;
       akkuLabel(L, x0 + bw - 12 - (w2 - 20), y + (pillen ? 44 : 46), w2 - 20, 0);
       snprintf(b, sizeof b, "%d", capWert(g));
       wertPille(L, x0 + bw - 12 - (w2 - 20), y + 50, w2 - 20, b, capOk(g) ? C_BAT : C_SOLAR, false, false, K_FELD, 4);
@@ -1706,7 +1756,7 @@ struct Oberflaeche {
     titel(L, T(T_ANLAGE_T), s1, false);
     float y = 92;
     modulKarte(L, g, y, 20, 440);
-    umbruch(L, 34, 228, 412, T(T_ANLAGE_INFO), R140, C_MUTED);
+    umbruch(L, 34, 228, 412, T(e->ohneSp() ? T_ANLAGE_OHNE : T_ANLAGE_INFO), R140, C_MUTED);
     taste(L, 20, 412, 440, 52, T(T_FERTIG), S200, C_BAT, C_ONBAT, K_FERTIG, 0);
   }
 
@@ -1931,7 +1981,7 @@ struct Oberflaeche {
       zeileKarte(IK_AKKU, gew || !spWahl ? C_BAT : C_MUTED, fd.produkt[0] ? name : fd.host, C_TEXT, fd.ip, nullptr, gew && spWahl ? C_BAT : C_LINE2);
     }
     bool fertig = !g.sucheLaeuft && g.sucheMdns >= 0;           // eine Suche ist wirklich gelaufen
-    if (fertig && g.fundAnz == 0) zeileKarte(IK_AKKU, C_WARN, T(T_SPEICHER_FEHLT), C_WARN, nullptr);
+    if (fertig && g.fundAnz == 0) { const uint16_t c = e->ohneSp() ? C_MUTED : C_WARN; zeileKarte(IK_AKKU, c, T(T_SPEICHER_FEHLT), c, nullptr); }
     // Smart Meter mit Modell und eigenem Namen. Bei mehreren: antippen, der gewählte ist grün umrandet und steht oben
     bool wahl = zn > 1 && !g.sucheLaeuft, gewaehlt = false;
     for (int lauf = 0; lauf < 2; lauf++) for (int i = 0; i < g.zfundAnz && zeile < platzZ; i++) {
@@ -1964,6 +2014,9 @@ struct Oberflaeche {
         L.text(240, 352, z, R125, C_DIM, 1);
       }
     }
+    // Nur Smart Meter und Solarquelle da: Es geht auch ohne Speicher (Eugen 28.12.)
+    if (fertig && e->zaehler[0] && !e->ohneSp() && shDa(g) && (g.fundAnz == 0 || (spWahl && !spGew)))
+      taste(L, 20, 432, 440, 44, T(T_OHNE_WEITER), S180, e->ip[0] ? C_CARD : C_BAT, e->ip[0] ? C_MUTED2 : C_ONBAT, K_OHNE_SP, 0);   // grün nur, wenn noch kein Speicher eingetragen ist
     taste(L, 20, 372, 215, 52, T(T_NEU_SUCHEN), R150, C_CARD, g.sucheLaeuft ? C_DIM : C_MUTED2, g.sucheLaeuft ? 0 : K_NEU_SUCHEN, 0);
     if (spWahl) { taste(L, 245, 372, 215, 52, T(einrichtung ? T_WEITER : T_FERTIG), R150, spGew ? C_BAT : C_CARD, spGew ? C_ONBAT : C_DIM, spGew ? K_SP_FERTIG : 0, 0); return; }
     taste(L, 245, 372, 215, 52, T(T_IP_EINTIPPEN), R150, C_CARD, C_MUTED2, K_IP, 0);
@@ -1990,12 +2043,14 @@ struct Oberflaeche {
   float zelleAb = 999;   // Ladestand, ab dem unter dem Akku die Zelle statt der Restzeit steht; 999 = noch nicht
   int tiefSeit = -1; bool tiefRot = false;   // niedrigste Zelle unten: seit wann (Sekunde des Tages), rote Anzeige läuft
   int shBlatt = 0;
-  void nachSpeicher(const Lage &g) { shBlatt = 0; gehe(shDa(g) ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS); }
+  bool ohneWahl = false;                 // „Weiter ohne Speicher“ getippt: gilt erst, wenn eine Solarquelle gewählt ist
+  void nachSpeicher(const Lage &g) { shBlatt = 0; ohneWahl = false; gehe(shDa(g) ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS); }
   void shellySeite(Leinwand &L, const Lage &g) {
     ShFund z[SH_LISTE]; int n = shListe(g, z), bl = n > 3 ? (n + 2) / 3 : 1; shBlatt %= bl;
     char b[64]; snprintf(b, sizeof b, T(T_SH_N), n);
-    titel(L, T(T_SH_T), b, !einrichtung);
-    L.text(20, 100, T(T_SH_FRAGE), R150, C_TEXT); L.text(20, 122, T(T_SH_ANT), R130, C_MUTED);
+    const bool muss = ohneWahl || !e->ip[0];                          // ohne Speicher braucht es eine Solarquelle
+    titel(L, T(muss ? T_QUELLEN : T_SH_T), b, !einrichtung);
+    L.text(20, muss ? 114 : 100, T(T_SH_FRAGE), R150, C_TEXT); if (!muss) L.text(20, 122, T(T_SH_ANT), R130, C_MUTED);
     if (bl > 1) { snprintf(b, sizeof b, "%d/%d", shBlatt + 1, bl); pilleBl(L, 460, 108, b); }
     for (int r = 0; r < 3 && shBlatt * 3 + r < n; r++) {
       int i = shBlatt * 3 + r; const ShFund &f = z[i]; float y = 142 + r * 66; bool gew = e->shNr(f.ip) >= 0;
@@ -2010,7 +2065,7 @@ struct Oberflaeche {
       knopf(20, (int)y, 440, 56, K_SHELLY, i);
     }
     bool gew = e->shAnz > 0;
-    taste(L, 20, 372, 440, 52, T(gew ? T_WEITER : T_SH_OHNE), gew ? S200 : R150, gew ? C_BAT : C_CARD, gew ? C_ONBAT : C_MUTED2, K_SH_WEITER, 0);
+    taste(L, 20, 372, 440, 52, T(gew || muss ? T_WEITER : T_SH_OHNE), gew ? S200 : R150, gew ? C_BAT : C_CARD, gew ? C_ONBAT : muss ? C_DIM : C_MUTED2, gew || !muss ? K_SH_WEITER : 0, 0);
   }
   void pilleBl(Leinwand &L, float rx, float y, const char *t) {
     float w = Leinwand::breite(t, R140) + 44; L.rund(rx - w, y, w, 28, 14, C_CARD2); L.text(rx - w + 14, y + 19, t, R140, C_TEXT);
@@ -2258,8 +2313,16 @@ struct Oberflaeche {
         case K_PREIS: wuensche |= W_PREIS; neu = true; break;
         case K_SH_SEITE: shBlatt = 0; gehe(S_SHELLY); break;
         case K_SH_BL: shBlatt++; neu = true; break;
-        case K_SH_WEITER: gehe(einrichtung ? S_ANLAGE : S_FLUSS); break;
-        case K_SHELLY: { ShFund z[SH_LISTE]; int n = shListe(g, z); if (k.arg < n) { e->shTippe(z[k.arg].ip, z[k.arg].name[0] ? z[k.arg].name : z[k.arg].modell); wuensche |= W_SICHERN; } neu = true; break; }
+        case K_OHNE_SP: ohneWahl = true; shBlatt = 0; gehe(S_SHELLY); break;
+        case K_SH_WEITER:
+          if (ohneWahl) {                                              // jetzt erst den bisherigen Speicher vergessen
+            ohneWahl = false; while (e->mehrAnz) spWeg(e->mehrAnz);
+            if (e->ip[0]) spWeg(0);
+            wuensche |= W_GERAET | W_SICHERN;
+          }
+          gehe(einrichtung ? S_ANLAGE : S_FLUSS); break;
+        case K_SHELLY: { ShFund z[SH_LISTE]; int n = shListe(g, z); if (k.arg < n && !(e->ohneSp() && e->shAnz == 1 && e->shNr(z[k.arg].ip) == 0)) {   // die letzte Quelle bleibt, sonst wäre die Anlage leer
+          e->shTippe(z[k.arg].ip, z[k.arg].name[0] ? z[k.arg].name : z[k.arg].modell); wuensche |= W_SICHERN; } neu = true; break; }
         case K_SOLAR: e->ges(k.arg) ^= SOLAR_AUS; wuensche |= W_SICHERN; neu = true; break;
         case K_DREHEN: e->lage = !e->lage; wuensche |= W_SICHERN | W_LAGE; neu = true; break;
         case K_LAND: {      // blättern: arg 0 = zurück, 1 = vor
@@ -2296,7 +2359,7 @@ struct Oberflaeche {
           else if (seite == S_UPDATE) gehe(S_EINST);
           else if (seite == S_RESET) gehe(S_UPDATE);
           else if (seite == S_MODULE) gehe(einrichtung ? S_ANLAGE : modVonFluss || ohneEinst ? S_FLUSS : S_EINST);
-          else if (seite == S_SHELLY) gehe(S_SPEICHER);
+          else if (seite == S_SHELLY) { ohneWahl = false; gehe(S_SPEICHER); }
           else if (seite == S_TASTATUR) gehe(S_NETZE);
           else if (seite == S_ZAHL) gehe(zahlFeld == 5 ? S_SPEICHER : zahlZurueck);
           else gehe(einrichtung ? S_NETZE : S_EINST);

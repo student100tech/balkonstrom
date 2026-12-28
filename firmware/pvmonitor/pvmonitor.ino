@@ -283,7 +283,8 @@ static bool konfigAnwenden(const char *z) {
       auto setz = [&](char *ziel, size_t n) { snprintf(ziel, n, "%s", v); etwas = true; };
       // Adressen nur übernehmen, wenn es echte IPv4-Adressen sind (Prüfung 6.12.)
       auto ipOk = [&]() { IPAddress a; return !v[0] || a.fromString(v); };
-      if (!strcmp(k, "ip")) { if (ipOk()) { setz(ein.ip, sizeof ein.ip); ein.mehrAnz = 0; } }
+      if (!strcmp(k, "os")) { if (atoi(v)) { ein.ip[0] = ein.host[0] = ein.produkt[0] = 0; ein.mehrAnz = 0; etwas = true; } }   // PV-Anlage ohne Speicher
+      else if (!strcmp(k, "ip")) { if (ipOk()) { setz(ein.ip, sizeof ein.ip); ein.mehrAnz = 0; } }
       else if (!strcmp(k, "m")) {                          // weitere Speicher: IPs mit Komma, steht hinter "ip"
         ein.mehrAnz = 0; for (int i = 0; i < SP_MAX - 1; i++) ein.mehrLeer(i);
         for (char *q = strtok(v, ","); q && ein.mehrAnz < SP_MAX - 1; q = strtok(nullptr, ",")) {
@@ -340,7 +341,7 @@ static void konfigEmpfangen(uint32_t ms) {
           if (ein.sprache < 0 || ein.sprache >= SPRACHEN_ANZ) ein.sprache = 0;
           sprache = ein.sprache;
           einstSichern();
-          Serial.printf("PVMCFG OK (Speicher %s)\n", ein.ip[0] ? "ja" : "nein");
+          Serial.printf("PVMCFG OK (Speicher %s)\n", ein.ip[0] ? "ja" : ein.ohneSp() ? "ohne" : "nein");
           return;
         }
       } else if (n + 1 < sizeof zeile) zeile[n++] = (char)c;
@@ -1158,7 +1159,7 @@ static void startBestaetigen() {
 // die eigene Anlage und ihr Verlauf bleiben unberührt.
 static volatile bool demoAn = false;
 static Einst demoEin; static int demoSzene = 0; static bool demoGesucht = false;   // nur in loop() benutzt
-static bool ip0() { bool b; sperren(); b = ein.ip[0] != 0; freigeben(); return b; }
+static bool ip0() { bool b; sperren(); b = ein.ip[0] != 0 || ein.ohneSp(); freigeben(); return b; }   // eingerichtet
 static void pruefTask(void *) {
   updatePruefen();
   sperren(); pruefOk = lage.updGeprueft; freigeben();
@@ -1236,9 +1237,9 @@ static void netzTask(void *) {
     }
 
     // Abfrage alle 4 s, nachts alle 10 s
-    char ip[16]; sperren(); snprintf(ip, sizeof ip, "%s", ein.ip); freigeben();
+    char ip[16]; bool ohneSp; sperren(); snprintf(ip, sizeof ip, "%s", ein.ip); ohneSp = ein.ohneSp(); freigeben();   // ohne Speicher gibt der Smart Meter den Takt vor
     // Läuft auch im Demomodus weiter, sonst fehlt der Verlauf, solange die Demo an ist (Prüfung 26.12.)
-    if (verbunden && ip[0] && millis() - letzteAbfrage >= (ruhig ? ABFRAGE_NACHT_S : ABFRAGE_TAG_S) * 1000UL) {
+    if (verbunden && (ip[0] || ohneSp) && millis() - letzteAbfrage >= (ruhig ? ABFRAGE_NACHT_S : ABFRAGE_TAG_S) * 1000UL) {
       letzteAbfrage = millis();
       // Alle gewählten Speicher nacheinander. Antwortet einer nicht, gilt sein letzter Wert noch
       // 10 s (ein einzelner Aussetzer), danach läuft die Anzeige ohne ihn weiter: „1 von 2“.
@@ -1246,7 +1247,7 @@ static void netzTask(void *) {
       static uint32_t szeit[SP_MAX] = {}, sversuch[SP_MAX] = {}; static int sfehler[SP_MAX] = {};
       char jetztIp[SP_MAX][16] = {}; int soll; float cap;
       sperren();
-      soll = 1 + ein.mehrAnz; cap = ein.cap == 1920 ? 0 : ein.cap;   // 1920 = nicht eingetragen, siehe capFest()
+      soll = ohneSp ? 0 : 1 + ein.mehrAnz; cap = ein.cap == 1920 ? 0 : ein.cap;   // 1920 = nicht eingetragen, siehe capFest()
       for (int i = 0; i < soll; i++) { snprintf(jetztIp[i], 16, "%s", i ? ein.mehr[i - 1].ip : ein.ip); snprintf(shost[i], sizeof shost[i], "%s", i ? ein.mehr[i - 1].host : ein.host); }
       freigeben();
       bool frisch = false;
@@ -1284,21 +1285,26 @@ static void netzTask(void *) {
           }
         }
       }
+      if (ohneSp) {
+        char zip[16]; sperren(); snprintf(zip, sizeof zip, "%s", ein.zaehler); freigeben();
+        float tp; if (holeZaehler(zip, tp, 2500)) { zaehlerW = tp; zaehlerZeit = millis(); frisch = true; ersteAntwort = false; }
+      }
       if (frisch) {
         bool da[SP_MAX]; int anz = 0;
         for (int i = 0; i < soll; i++) { da[i] = szeit[i] && millis() - szeit[i] < frist(10000); anz += da[i]; }
         { // letzte Vollladung je Modul; unter der Sperre, weil „Verlauf löschen“ die Liste leert
           uint32_t ht = datumHeute(); bool sichern = false;
           sperren();
-          if (vollNeu && ht && anz == soll) { vollNachholen(sw, soll); vollNeu = false; sichern = true; }
+          if (vollNeu && ht && soll && anz == soll) { vollNachholen(sw, soll); vollNeu = false; sichern = true; }
           for (int i = 0; i < soll; i++) if (da[i]) sichern |= vollPruefen(sw[i], vollListe, ht);
           freigeben();
           if (sichern) vollSichern();
         }
-        if (soll == 1) w = sw[0]; else fasseZusammen(sw, da, soll, cap, w);
+        if (!soll) { w.leeren(); w.da = true; } else if (soll == 1) w = sw[0]; else fasseZusammen(sw, da, soll, cap, w);
         // Smart Meter direkt danach abfragen, damit beide Werte zusammenpassen
         char zip[16]; sperren(); snprintf(zip, sizeof zip, "%s", ein.zaehler); freigeben();
-        if (zip[0]) { float tp; if (holeZaehler(zip, tp, 1500)) { zaehlerW = tp; zaehlerZeit = millis(); } zaehlerEigen = false; }
+        if (!soll) zaehlerEigen = false;                              // oben schon gefragt
+        else if (zip[0]) { float tp; if (holeZaehler(zip, tp, 1500)) { zaehlerW = tp; zaehlerZeit = millis(); } zaehlerEigen = false; }
         else if (soll == 1 && da[0] && !isnan(sw[0].netzEigen)) { zaehlerW = sw[0].netzEigen; zaehlerZeit = millis(); zaehlerEigen = true; }   // Anker misst selbst
         else zaehlerEigen = false;
         bool zOk = (zip[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < frist(15000);
@@ -1313,9 +1319,9 @@ static void netzTask(void *) {
         }
         // Hat der Nutzer während der Abfrage anders gewählt, gehört das Ergebnis zur alten Auswahl
         sperren();
-        bool gilt = 1 + ein.mehrAnz == soll && !strcmp(ein.ip, sip[0]);
+        bool gilt = !soll ? ein.ohneSp() : 1 + ein.mehrAnz == soll && !strcmp(ein.ip, sip[0]);
         for (int i = 1; gilt && i < soll; i++) gilt = !strcmp(ein.mehr[i - 1].ip, sip[i]);
-        if (gilt) { for (int i = 0; i < SH_MAX; i++) lage.shW[i] = i < shn && shellyZeit[i] && millis() - shellyZeit[i] < frist(20000) ? shellyW[i] : NAN; lage.w = w; lage.spDa = anz; if (soll > 1) for (int i = 0; i < soll; i++) { lage.einzel[i] = sw[i]; lage.einzel[i].da = da[i]; } }
+        if (gilt) { for (int i = 0; i < SH_MAX; i++) lage.shW[i] = i < shn && shellyZeit[i] && millis() - shellyZeit[i] < frist(20000) ? shellyW[i] : NAN; lage.w = w; lage.spDa = soll ? anz : 1; if (soll > 1) for (int i = 0; i < soll; i++) { lage.einzel[i] = sw[i]; lage.einzel[i].da = da[i]; } }
         freigeben();
         if (gilt) {
           letzteOk = millis(); datenNeu = true;
@@ -1704,7 +1710,7 @@ void setup() {
     // WLAN-Liste wird derweil schon gesucht
     ui.einrichtung = true; ui.gehe(ein.plz[0] ? S_NETZE : S_START);
     lage.scanLaeuft = true; anfrage(A_SCAN);
-  } else if (!ein.ip[0]) {
+  } else if (!ip0()) {
     ui.einrichtung = true; ui.gehe(S_SPEICHER);
     lage.sucheLaeuft = true; anfrage(A_SUCHE);
   } else ui.gehe(S_FLUSS);
@@ -1847,7 +1853,7 @@ void loop() {
     int e = verbindErgebnis; verbindErgebnis = 0;
     if (e == 2) {
       // Speicher schon bekannt (z. B. beim Flashen aus der App mitgegeben): gleich zum Fluss
-      if (!ein.ip[0]) {
+      if (!ip0()) {
         ui.einrichtung = true;
         sperren(); lage.sucheLaeuft = true; lage.fundAnz = lage.zfundAnz = 0; freigeben();
         anfrage(A_SUCHE); ui.gehe(S_SPEICHER);

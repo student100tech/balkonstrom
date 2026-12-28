@@ -124,6 +124,8 @@ EXPORT int mon_bericht(int n) {                 // Bericht des Speichers (JSON) 
   if (ok && !e.produkt[0] && g.w.produkt[0]) snprintf(e.produkt, sizeof e.produkt, "%s", g.w.produkt);
   basisNeu = true; return ok;
 }
+// PV-Anlage ohne Speicher: Es gibt keinen Bericht, alle Speicherwerte sind 0; Zähler und Solarquellen kommen wie gewohnt dazu
+EXPORT void mon_ohne() { g.w.leeren(); g.w.da = true; basisNeu = true; }
 // Akku-Größe aus den Modulen: der zusammengerechnete Bericht enthält die einzelnen Module nicht mehr
 EXPORT void mon_wh(int wh) { if (wh > 0) g.w.wh = wh; basisNeu = true; }
 // Anderer Speicher gewählt: nichts vom alten stehen lassen. Modellname des neuen im Puffer, leer = noch unbekannt
