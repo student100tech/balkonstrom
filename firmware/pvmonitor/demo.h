@@ -109,7 +109,7 @@ static void demoFuellen(Lage &g, const Einst &e, int szene, uint32_t ms, bool ge
   for (int k = 0; k < 2; k++) { Fund &f = g.funde[k]; f = Fund(); snprintf(f.ip, sizeof f.ip, "%s", DEMO_IP[k]); snprintf(f.produkt, sizeof f.produkt, "%s", DEMO_PRODUKT[k]); }
   g.fundAnz = 2;
   g.zfunde[0] = ZFund(); snprintf(g.zfunde[0].ip, sizeof g.zfunde[0].ip, "%s", DEMO_IP[2]); snprintf(g.zfunde[0].modell, sizeof g.zfunde[0].modell, "Smart Meter 3CT"); g.zfundAnz = 1;
-  static const char *const SHM[2] = {"Shelly Pro 3EM", "Shelly Plug S"};
+  static const char *const SHM[2] = {"Shelly Pro 3EM", "Shelly Plug S Gen3"};
   for (int k = 0; k < 2; k++) { ShFund &f = g.shfunde[k]; f = ShFund(); snprintf(f.ip, sizeof f.ip, "%s", DEMO_IP[3 + k]); snprintf(f.modell, sizeof f.modell, "%s", SHM[k]); f.w = k ? r.dach / 8 : r.dach; f.speist = true; }
   g.shfundAnz = 2; g.sucheMdns = 5; g.suchePort = 0; g.sucheAntwort = 5;
 }

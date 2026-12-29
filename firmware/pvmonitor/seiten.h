@@ -1486,7 +1486,7 @@ struct Oberflaeche {
     for (int i = ohneSol; i < 4; i++) {
       float x = 20 + (i - ohneSol) * (kb + 8);
       L.karte(x, 396, kb, 58, 10, C_CARD, C_LINE2);
-      L.text(x + 10, 417, T(bil[i].t), R135, C_MUTED);
+      L.text(x + klemm((kb - Leinwand::breite(T(bil[i].t), R135)) / 2, 4, 10), 417, T(bil[i].t), R135, C_MUTED);   // lange Wörter rücken nach links
       char t[24], z[16];
       if (bil[i].wh < 0) snprintf(t, sizeof t, "–");
       else { fmtKomma(z, sizeof z, bil[i].wh / 1000, bil[i].wh < 10000 ? 2 : 1); snprintf(t, sizeof t, "%s %s", z, T(T_KWH)); }   // unter 10 kWh zwei Stellen
