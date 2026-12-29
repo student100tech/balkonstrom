@@ -2,7 +2,7 @@
 
 *English version: [PRIVACY.md](PRIVACY.md)*
 
-Stand: 27. Dezember 2026
+Stand: 29. Dezember 2026
 
 Diese Erklärung gilt für die Android-App **PV-Monitor** (Google Play, Paket
 `de.elektroautonews.pvmonitor`, sowie die Fassung aus den GitHub-Freigaben)
@@ -61,10 +61,12 @@ Auf Wunsch zeigt die App den **Börsenstrompreis** (ab Version 3.26). Nur wenn
 Sie ihn mit einem Tipp auf den Netzkreis einschalten, ruft die App die Preise
 für heute und ab dem Nachmittag die für morgen bei Energy-Charts ab
 (`api.energy-charts.info`, Fraunhofer ISE) und speichert sie auf Ihrem Gerät;
-ein weiterer Tipp schaltet ihn wieder aus.
+ein weiterer Tipp schaltet ihn wieder aus. Antwortet Energy-Charts nicht, fragt
+die App (ab Version 3.28) stattdessen SMARD (`www.smard.de`, Bundesnetzagentur).
 Übertragen werden nur das Datum und die Preiszone Ihres Landes, dazu technisch
 bedingt Ihre IP-Adresse, aber keine Werte Ihrer Anlage. Datenschutzhinweise:
-<https://energy-charts.info/data-protection.html>
+<https://energy-charts.info/data-protection.html> und
+<https://www.smard.de/home/datenschutz>
 
 ## 6. USB-Zugriff
 

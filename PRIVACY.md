@@ -2,7 +2,7 @@
 
 *Deutsche Fassung: [DATENSCHUTZ.md](DATENSCHUTZ.md)*
 
-Last updated: 27 December 2026
+Last updated: 29 December 2026
 
 This policy applies to the Android app **PV-Monitor** (Google Play, package
 `de.elektroautonews.pvmonitor`, and the version from the GitHub releases)
@@ -59,9 +59,12 @@ If you wish, the app shows the **electricity exchange price** (version 3.26 and
 later). Only if you switch it on by tapping the grid circle does the app fetch
 today's prices and, from the afternoon on, tomorrow's from Energy-Charts
 (`api.energy-charts.info`, Fraunhofer ISE) and store them on your device;
-another tap switches it off again. It sends only the date and the price zone of your country and, for
+another tap switches it off again. If Energy-Charts does not answer, the app
+(version 3.28 and later) asks SMARD instead (`www.smard.de`, Bundesnetzagentur,
+the German Federal Network Agency). It sends only the date and the price zone of your country and, for
 technical reasons, your IP address, but no values from your system. Privacy
-information: <https://energy-charts.info/data-protection.html>
+information: <https://energy-charts.info/data-protection.html> and
+<https://www.smard.de/home/datenschutz>
 
 ## 6. USB access
 

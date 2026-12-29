@@ -1695,13 +1695,32 @@
     const m = new Date(j.getFullYear(), j.getMonth(), j.getDate() + 1, 12);
     if (j.getHours() >= 14 && !preis.tage[tagNr(m)] && !preisLaeuft && Date.now() - preisVersuch >= 6e4 && j - morgenVersuch > 18e5) { morgenVersuch = +j; holePreis(zone, m); }   // Preise für morgen; klappt es nicht, in einer halben Stunde wieder
   }
+  // Ausweichquelle SMARD (Eugen 29.12.: Energy-Charts war stundenlang gestört). Dieselben Preise, je Datei eine Woche ab Montag 0 Uhr
+  // deutscher Zeit, [ms, EUR/MWh]; noch nicht bekannte sind null. Adresse nicht offiziell beschrieben, Nummern aus github.com/bundesAPI/smard-api.
+  const SMARD = { 'DE-LU':4169, AT:4170, CH:259, NL:256, FR:254, BE:4996 };
+  function smardWoche(j){
+    const mo = Date.UTC(j.getFullYear(), j.getMonth(), j.getDate() - (j.getDay() + 6) % 7);
+    const std = Number(new Date(mo).toLocaleString('en-GB', { timeZone: 'Europe/Berlin', hour: '2-digit', hourCycle: 'h23' }));   // 1 im Winter, 2 im Sommer
+    return mo - std * 36e5;
+  }
+  async function smardPreise(zone, j){
+    try {
+      const nr = SMARD[zone], r = await http(`https://www.smard.de/app/chart_data/${nr}/DE/${nr}_DE_quarterhour_${smardWoche(j)}.json`, {}, 15000);
+      const l = r.ok ? (await r.json())?.series?.filter(x => Array.isArray(x) && Number.isFinite(x[1])) : null;
+      return l?.length ? preisWerte({ unix_seconds: l.map(x => x[0] / 1000), price: l.map(x => x[1]), unit: 'EUR / MWh', license_info: 'CC BY 4.0' }, j) : null;
+    } catch { return null; }
+  }
   async function holePreis(zone, j){                                 // j: der Tag, für den die Preise geholt werden
     if (preisLaeuft || Date.now() - preisVersuch < 6e4) return;               // Energy-Charts erlaubt zwei Abfragen je Minute; nach einem Fehler erst nach einer Minute wieder
     preisLaeuft = true; preisVersuch = Date.now();
     try {
       const d = `${j.getFullYear()}-${String(j.getMonth() + 1).padStart(2, '0')}-${String(j.getDate()).padStart(2, '0')}`;
-      const r = await http(`https://api.energy-charts.info/price?bzn=${zone}&start=${d}&end=${d}`, {}, 15000);
-      const w = r.ok ? preisWerte(await r.json(), j) : null;
+      let w = null;
+      try {
+        const r = await http(`https://api.energy-charts.info/price?bzn=${zone}&start=${d}&end=${d}`, {}, 15000);
+        w = r.ok ? preisWerte(await r.json(), j) : null;
+      } catch {}
+      w ||= await smardPreise(zone, j);
       if (w) {
         const heute = tagNr(new Date()), tage = { [tagNr(j)]: w };
         if (preis.zone === zone) for (const [k, v] of Object.entries(preis.tage || {})) if (+k >= heute && !tage[k]) tage[k] = v;   // Vergangenes fällt weg
