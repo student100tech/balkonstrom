@@ -1059,7 +1059,7 @@ struct Oberflaeche {
   }
   // Ein einzelnes Akkumodul: was das Modul selbst meldet, dazu der Tag der letzten Vollladung
   void zustandModul(Leinwand &L, const Lage &g, const Werte &w, int nr, float y) {
-    const Pack &p = w.pack[nr]; Zeile z[9]; int n = 0; char t[24];
+    const Pack &p = w.pack[nr]; Zeile z[10]; int n = 0; char t[24];
     const float x0 = 12, bw = (456 - 12) / 2.0f;
     const char *eL = sprache == 1 ? "\xD0\xBA\xD0\x92\xD1\x82\xC2\xB7\xD1\x87" : "kWh", *eR = eMV();
     float wh = p.wh; if (capFest(g) && w.wh > 0) wh = kapazitaet(w, g) * (float)p.wh / w.wh;
@@ -1083,6 +1083,8 @@ struct Oberflaeche {
     if (p.vollTag >= 0) {                                                  // nur am PV-Monitor, die App läuft nicht dauernd mit
       z[n].l = T(T_ZULETZT_VOLL); tagText(z[n].v, 24, p.vollTag, g.datum); z[n++].c = C_TEXT;
     }
+    const size_t l = strlen(p.sn);                                         // nur das Ende: Bilder davon landen im Forum (Wunsch von dort, 29.12.)
+    if (l > 4) { z[n].l = T(T_SERIENNR); snprintf(z[n].v, 24, "\xE2\x80\xA6%s", p.sn + l - 4); z[n++].c = C_TEXT; }
     zKarte(L, x0, y, bw, T(T_AKKU), z, n, eL);
     n = 0; float mx = p.v[P_MAXVOL], mn = p.v[P_MINVOL];
     z[n].l = T(T_HOECHSTE); if (strich(n, mx)) { fmtKomma(t, sizeof t, mx / 100, 2); snprintf(z[n].v, 24, "%s %s", t, eV()); } z[n++].c = C_TEXT;
