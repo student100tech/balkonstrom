@@ -1341,9 +1341,9 @@ struct Oberflaeche {
     const bool vollDa = bekannt && alt; const float hGes = 22 + 80, hVoll = vollDa ? 60 : 0;
     // Reicht der Platz nicht für beides, geht der Zähler vor; „Zuletzt voll“ steht auch beim einzelnen Akku. Eine fällige Kalibrierung geht immer vor
     const bool vollNoetig = vollDa && tagNr(g.datum) - tagNr(alt) >= 25;
-    const bool zeigeGes = gezaehlt && y + hGes + (vollNoetig ? hVoll + 32 : 0) <= 472, zeigeVoll = vollDa && (!zeigeGes || y + hGes + hVoll + (vollNoetig ? 32 : 0) <= 472);
+    const bool zeigeGes = gezaehlt && y + hGes + (vollNoetig ? hVoll : 0) <= 472, zeigeVoll = vollDa && (!zeigeGes || y + hGes + hVoll <= 472);
     if (zeigeGes) {
-      const float yg = zeigeVoll ? y + (vollNoetig ? 92 : 60) : y;
+      const float yg = zeigeVoll ? y + 60 : y;
       auto kwh = [&](float v, char *t) { char z[16]; fmtKomma(z, sizeof z, v, v < 100 ? 2 : v < 1000 ? 1 : 0); snprintf(t, 24, "%s %s", z, T(T_KWH)); };
       Zeile q[4]; int k = 0;
       if (!isnan(ges.solar)) { q[k].l = T(T_SOLAR); kwh(ges.solar, q[k].v); q[k++].c = C_SOLAR; }
@@ -1357,13 +1357,14 @@ struct Oberflaeche {
     }
     if (zeigeVoll) {
       const long tage = tagNr(g.datum) - tagNr(alt);
-      const bool bald = tage >= 25, hinweis = bald && y + 80 <= 470;
+      const bool bald = tage >= 25;
       if (y + 48 <= 470) {
-        L.karte(12, y, 456, hinweis ? 80 : 48, 12, C_CARD, C_LINE2);
+        L.karte(12, y, 456, 48, 12, C_CARD, C_LINE2);
         char tt[24]; tagText(tt, sizeof tt, alt, g.datum);
         L.text(24, y + 29, T(T_ZULETZT_VOLL), R140, C_MUTED);
-        L.text(456, y + 29, tt, S160, tage >= 30 ? C_WARN : bald ? C_HEAT : C_TEXT, 2, true);
-        if (hinweis) { L.flaeche(24, (int)y + 40, 432, 1, C_LINE); L.text(24, y + 66, T(T_KALIB_BALD), R140, C_HEAT); }
+        const uint16_t vc = tage >= 30 ? C_WARN : bald ? C_HEAT : C_TEXT;
+        const float tb = L.text(456, y + 29, tt, S160, vc, 2, true);
+        if (bald) L.text(456 - tb - 12, y + 29, T(T_KALIB_BALD), R140, vc, 2);   // in derselben Zeile, sonst fehlte der Hinweis bei vier Speichern (Eugen 29.12.)
       }
     }
     reiter(L);
