@@ -1285,7 +1285,37 @@ struct Oberflaeche {
         }
       }
     }
-    const float rh = n <= 3 ? 66 : n == 4 ? 50 : 40, h = kopfH + n * rh + 4;
+    // Letzte Vollladung: das älteste Modul zählt. Nach 30 Tagen ohne 100 % kalibriert Zendure selbst, oft mit
+    // Netzstrom und voller Leistung; so sieht man vorher, wann man selbst voll laden sollte (André, 21.12.).
+    // Nur am PV-Monitor (die App weiß es nicht) und nur, wenn alle Module schon einmal voll gesehen wurden.
+    int32_t alt = 0; bool bekannt = g.datum > 0 && sp >= 0;     // nicht auf „Gesamt“: Jeder Speicher war zu einer anderen Zeit voll (Eugen 29.12.)
+    auto pruefe = [&](const Werte &x) {
+      if (!x.da || !x.packs) { bekannt = false; return; }
+      for (int i = 0; i < x.packs && i < PACK_MAX; i++) { const int32_t d = x.pack[i].vollTag; if (d <= 0) bekannt = false; else if (!alt || d < alt) alt = d; }
+    };
+    if (sp >= 0) pruefe(w);
+    // Gezählt vom Speicher selbst, seit der ersten Inbetriebnahme. Mehrere Speicher: nur, wenn alle zählen, sonst wäre die Summe falsch.
+    Gesamt ges; bool gezaehlt = true;
+    for (int i = sp < 0 ? 0 : sp; i <= (sp < 0 ? anzSp - 1 : sp); i++) {
+      const Gesamt &x = g.ges[i]; if (!x.da()) { gezaehlt = false; break; }
+      auto plus = [](float &a, float b) { if (!isnan(b)) a = (isnan(a) ? 0 : a) + b; };
+      plus(ges.solar, x.solar); plus(ges.haus, x.haus); plus(ges.netz, x.netz); ges.rein += x.rein; ges.raus += x.raus;
+    }
+    const bool vollDa = bekannt && alt; const float hGes = 22 + 80, hVoll = vollDa ? 60 : 0;
+    // Reicht der Platz nicht für beides, geht der Zähler vor; „Zuletzt voll“ steht auch beim einzelnen Akku. Eine fällige Kalibrierung geht immer vor
+    const bool vollNoetig = vollDa && tagNr(g.datum) - tagNr(alt) >= 25;
+    // Platz schaffen: erst die Zeilen enger, dann ohne Max. Abgabe und Abgabegrenze (Eugen 29.12.). Für den Zähler oder, wenn der nicht
+    // hineinpasst, für „Zuletzt voll“; nur damit die Kalibrierung angekündigt wird, fällt dort auch eine Zeile weg
+    float rh = n <= 3 ? 66 : n == 4 ? 50 : 40; bool kurz = false; const float eng = n <= 4 ? 50 : rh;
+    auto passt = [&](float r, int reihen, float bedarf) { return y + kopfH + n * r + 16 + 28 + reihen * 32 + bedarf <= 472; };
+    auto platz = [&](float bedarf, bool weg) {
+      if (passt(rh, 2, bedarf)) return true;
+      if (passt(eng, 2, bedarf)) { rh = eng; return true; }
+      if (weg && passt(eng, 1, bedarf)) { rh = eng; kurz = true; return true; }
+      return false;
+    };
+    if (!(gezaehlt && platz(hGes + (vollNoetig ? hVoll : 0), true)) && vollDa) platz(50, vollNoetig);
+    const float h = kopfH + n * rh + 4;
     L.karte(12, y, 456, h, 12, C_CARD, C_LINE2);
     if (sp >= 0) {
       geraet(sp, nm, sizeof nm); L.text(24, y + 29, nm, S200, C_TEXT);
@@ -1319,28 +1349,9 @@ struct Oberflaeche {
     v[m].l = T(sp < 0 ? T_VERLUST_GES : T_VERLUST); fmtW(v[m].v, 24, f.verlust); v[m++].c = C_TEXT;
     v[m].l = T(T_MAX_ABGABE); fmtW(v[m].v, 24, w.f[F_INVMAX]); v[m++].c = C_TEXT;     // der Ladebereich steht als Marken an den Balken (Eugen 29.12.)
     v[m].l = T(T_AUSGANGSLIMIT); fmtW(v[m].v, 24, w.f[F_OUTLIMIT]); v[m++].c = C_TEXT;
-    const int vn = istAnker(w.produkt) ? 1 : y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
+    const int vn = istAnker(w.produkt) ? 1 : !kurz && y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
     werteKarte(L, y, v, vn);
     y += 16 + (vn + 1) / 2 * 32 + 12;
-    // Letzte Vollladung: das älteste Modul zählt. Nach 30 Tagen ohne 100 % kalibriert Zendure selbst, oft mit
-    // Netzstrom und voller Leistung; so sieht man vorher, wann man selbst voll laden sollte (André, 21.12.).
-    // Nur am PV-Monitor (die App weiß es nicht) und nur, wenn alle Module schon einmal voll gesehen wurden.
-    int32_t alt = 0; bool bekannt = g.datum > 0 && sp >= 0;     // nicht auf „Gesamt“: Jeder Speicher war zu einer anderen Zeit voll (Eugen 29.12.)
-    auto pruefe = [&](const Werte &x) {
-      if (!x.da || !x.packs) { bekannt = false; return; }
-      for (int i = 0; i < x.packs && i < PACK_MAX; i++) { const int32_t d = x.pack[i].vollTag; if (d <= 0) bekannt = false; else if (!alt || d < alt) alt = d; }
-    };
-    if (sp >= 0) pruefe(w);
-    // Gezählt vom Speicher selbst, seit der ersten Inbetriebnahme. Mehrere Speicher: nur, wenn alle zählen, sonst wäre die Summe falsch.
-    Gesamt ges; bool gezaehlt = true;
-    for (int i = sp < 0 ? 0 : sp; i <= (sp < 0 ? anzSp - 1 : sp); i++) {
-      const Gesamt &x = g.ges[i]; if (!x.da()) { gezaehlt = false; break; }
-      auto plus = [](float &a, float b) { if (!isnan(b)) a = (isnan(a) ? 0 : a) + b; };
-      plus(ges.solar, x.solar); plus(ges.haus, x.haus); plus(ges.netz, x.netz); ges.rein += x.rein; ges.raus += x.raus;
-    }
-    const bool vollDa = bekannt && alt; const float hGes = 22 + 80, hVoll = vollDa ? 60 : 0;
-    // Reicht der Platz nicht für beides, geht der Zähler vor; „Zuletzt voll“ steht auch beim einzelnen Akku. Eine fällige Kalibrierung geht immer vor
-    const bool vollNoetig = vollDa && tagNr(g.datum) - tagNr(alt) >= 25;
     const bool zeigeGes = gezaehlt && y + hGes + (vollNoetig ? hVoll : 0) <= 472, zeigeVoll = vollDa && (!zeigeGes || y + hGes + hVoll <= 472);
     if (zeigeGes) {
       const float yg = zeigeVoll ? y + 60 : y;
