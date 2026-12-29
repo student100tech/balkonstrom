@@ -1316,7 +1316,7 @@ struct Oberflaeche {
     if (sp < 0) for (int i = 0; i < anzSp; i++) dazu(g.einzel[i]); else dazu(w);
     v[m].l = T(nutzbar ? T_NUTZBAR : T_GESPEICHERT);
     if (!isnan(wh)) kwhText(wh, v[m].v, 24); else snprintf(v[m].v, 24, "–"); v[m++].c = C_TEXT;
-    v[m].l = T(T_VERLUST); fmtW(v[m].v, 24, f.verlust); v[m++].c = C_TEXT;
+    v[m].l = T(sp < 0 ? T_VERLUST_GES : T_VERLUST); fmtW(v[m].v, 24, f.verlust); v[m++].c = C_TEXT;
     v[m].l = T(T_MAX_ABGABE); fmtW(v[m].v, 24, w.f[F_INVMAX]); v[m++].c = C_TEXT;     // der Ladebereich steht als Marken an den Balken (Eugen 29.12.)
     v[m].l = T(T_AUSGANGSLIMIT); fmtW(v[m].v, 24, w.f[F_OUTLIMIT]); v[m++].c = C_TEXT;
     const int vn = istAnker(w.produkt) ? 1 : y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
