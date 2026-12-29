@@ -832,8 +832,9 @@ struct Oberflaeche {
         fmtW(b, sizeof b, zu); wertFest(L, AX(70), AY(283), b, S180, C_SOLAR, false);
       } else {
         const bool speist = zu > 2;
-        if (ab > 2 || speist) fmtW(b, sizeof b, speist ? zu : ab); else snprintf(b, sizeof b, "%s", T(f.offBereit ? T_BEREIT : T_AUS));
-        wertFest(L, AX(70), AY(270), b, S233, speist ? C_SOLAR : ab > 2 ? C_TEXT : C_MUTED, false);   // bis 2 W passiert nichts: „bereit“ oder „aus“ statt einer Zahl (Eugen 28.12.)
+        // bis 2 W passiert nichts: „bereit“ oder „aus“ statt einer Zahl (Eugen 28.12.), als Wort so klein wie die Beschriftung (Eugen 29.12.)
+        if (ab > 2 || speist) { fmtW(b, sizeof b, speist ? zu : ab); wertFest(L, AX(70), AY(270), b, S233, speist ? C_SOLAR : C_TEXT, false); }
+        else L.text(AX(70), AY(266), T(f.offBereit ? T_BEREIT : T_AUS), R165, C_MUTED);
       }
     }
     if (!ohneSp) {
