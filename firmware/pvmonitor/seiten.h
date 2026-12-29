@@ -581,8 +581,8 @@ struct Oberflaeche {
   // Mit 0 Wp eingetragen = nicht belegt (André, Eugen 22.12.): fehlt im Fluss, die anderen behalten ihre Nummer.
   // Kommt dort doch Leistung an, erscheint er; sind alle 0, wird nichts ausgeblendet.
   bool pvLeer(const Lage &g, int s, int i) const { return !wpVon(s, i) && !(quelle(g, s).n(F_PV1 + i) > 2); }
-  // Leistung eines Eingangs, NAN = unbekannt. Unter etwa 10 W je Eingang, bei manchen 800 Pro auch darüber (Patrizia, 29.12.), kommt
-  // nur die Summe: Ist genau ein Eingang belegt, muss sie von dort kommen.
+  // Leistung eines Eingangs, NAN = unbekannt. Unter etwa 10 W je Eingang kommt nur die Summe
+  // (Patrizia, 29.12.: 22 W an drei Eingängen): Ist genau ein Eingang belegt, muss sie von dort kommen.
   float pvWatt(const Lage &g, int s, int i) const {
     const Werte &w = quelle(g, s); const int z = pvZahl(w);
     if (!w.da || !w.hat(F_PV1 + i)) return NAN;
