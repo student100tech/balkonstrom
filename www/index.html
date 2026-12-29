@@ -1992,7 +1992,7 @@
       l.forEach(g => marstekZeilen(g).forEach(x => log(x)));
     } catch (e) { log('\n== Marstek: Abfrage nicht möglich (' + (e.message || e) + ') =='); }
   }
-  async function berichte(log, titel, ip, pfad = '/properties/report'){
+  async function berichte(log, titel, ip, pfad = '/properties/report', port = 0){
     log(`\n== ${titel} (…${String(ip).split('.').slice(-1)[0]}) ==`);
     if (spArt[ip] === 'anker' || istAnker(gefunden.find(d => d.ip === ip))) {
       try { ankerZeilen(await ankerRoh(ip)).forEach(z => log(z)); } catch (e) { log(' Anker, Modbus TCP: ' + (e.message || e)); }
@@ -2017,6 +2017,12 @@
       if (pfad === '/properties/report' && p.electricLevel != null) await konsoleBericht(log, ip);
     } catch (e) {
       log(' nicht erreichbar (' + (e.message || e) + ')');
+      if (isApp) try {                                   // genauer Grund, Adressen gekürzt
+        const cap = window.Capacitor, plug = cap?.Plugins?.Discovery, o = { ip, pfad, port };
+        const r = plug?.warum ? await plug.warum(o) : await cap.nativePromise('Discovery', 'warum', o);
+        if (port) log('  meldet sich mit Port ' + port);
+        (r?.zeilen || []).forEach(z => log('  ' + String(z).replace(/\d{1,3}(?:\.\d{1,3}){3}/g, letztes)));
+      } catch {}
     }
   }
 
@@ -2108,7 +2114,7 @@
         else {
           // Fehlt der eingetragene Zähler diesmal in der Suche, gilt die Art aus der laufenden Abfrage (EcoTracker, 19.12.)
           const nr = { shelly:1, ecotracker:2, shelly3em:3, homewizard:4, shellyem1:5, tasmota:6, fronius:7 }[d?.art] ?? (!d && zArt.ip === ip && zArt.nr > 0 ? zArt.nr : 0);
-          await berichte(log, 'Weiteres Gerät', ip, ZAEHLER_ARTEN[nr].pfad);
+          await berichte(log, 'Weiteres Gerät', ip, ZAEHLER_ARTEN[nr].pfad, d?.port || 0);
         }
         zeig();
       }

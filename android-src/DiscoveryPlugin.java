@@ -212,6 +212,7 @@ public class DiscoveryPlugin extends Plugin {
                     if (m.matches()) o.put("product", m.group(1));
                 }
                 o.put("name", s.getServiceName());
+                o.put("port", r.getPort());
                 melde(found, ip, o);
                 // Nach dem ersten Treffer nur noch kurz auf weitere Geräte warten
                 end = Math.min(end, System.currentTimeMillis() + 1500);
@@ -694,6 +695,45 @@ public class DiscoveryPlugin extends Plugin {
             try { JSObject o = ip.isEmpty() ? null : probe(ip, 2500); if (o != null) ret.put("geraet", o); } catch (Exception ignored) { }
             call.resolve(ret);
         }).start();
+    }
+
+    /** Nur fuer den Bericht: warum antwortet ein Geraet nicht? (Youris 3CT, 29.12.2026) Der WebView sagt dazu immer nur „Failed to fetch“. */
+    @PluginMethod
+    public void warum(PluginCall call) {
+        final String ip = call.getString("ip", ""), pfad = call.getString("pfad", "/properties/report");
+        final int port = call.getInt("port", 0);
+        new Thread(() -> {
+            JSArray a = new JSArray();
+            if (ip.matches("\\d{1,3}(\\.\\d{1,3}){3}")) for (String z : grund(ip, pfad, port)) a.put(z);
+            JSObject ret = new JSObject(); ret.put("zeilen", a); call.resolve(ret);
+        }).start();
+    }
+    static List<String> grund(String ip, String pfad, int port) {
+        List<String> l = new ArrayList<>();
+        int[] ports = port > 0 && port != 80 ? new int[]{ 80, port } : new int[]{ 80 };
+        for (int p : ports) {
+            long t0 = System.nanoTime();
+            try (Socket so = new Socket()) {
+                so.connect(new InetSocketAddress(ip, p), 4000);
+                l.add("Port " + p + ": offen nach " + (System.nanoTime() - t0) / 1000000 + " ms");
+            } catch (Exception e) {
+                l.add("Port " + p + ": " + e.getClass().getSimpleName() + " nach " + (System.nanoTime() - t0) / 1000000 + " ms, " + e.getMessage());
+                continue;
+            }
+            HttpURLConnection c = null; t0 = System.nanoTime();
+            try {
+                c = (HttpURLConnection) new URL("http://" + ip + (p == 80 ? "" : ":" + p) + pfad).openConnection();
+                c.setConnectTimeout(4000); c.setReadTimeout(8000);
+                int code = c.getResponseCode();
+                InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+                byte[] b = new byte[160]; int n = 0, k;
+                while (in != null && n < b.length && (k = in.read(b, n, b.length - n)) > 0) n += k;
+                l.add("  Abfrage: HTTP " + code + " nach " + (System.nanoTime() - t0) / 1000000 + " ms, " + c.getContentType() + ", " + (n < b.length ? n + " Byte" : "mindestens " + n + " Byte"));
+            } catch (Exception e) {
+                l.add("  Abfrage: " + e.getClass().getSimpleName() + " nach " + (System.nanoTime() - t0) / 1000000 + " ms, " + e.getMessage());
+            } finally { if (c != null) c.disconnect(); }
+        }
+        return l;
     }
 
     /** Rohwerte einer Anker Solarbank fuer die laufende Anzeige. */
