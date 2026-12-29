@@ -1128,7 +1128,7 @@ struct Oberflaeche {
     float pb = 0;
     if (!isnan(z.soc)) {
       L.rund(bx, by, bw, 8, 4, C_BATLN); if (z.soc > 0) L.rund(bx, by, fmaxf(8, bw * klemm(z.soc, 0, 100) / 100), 8, 4, C_BAT);
-      auto marke = [&](float w, uint16_t c) { if (!isnan(w)) L.rund(klemm(bx + bw * w / 100 - 1.5f, bx, bx + bw - 3), by - 4, 3, 16, 1.5f, c); };   // wie am Ring im Fluss (Eugen 29.12.)
+      auto marke = [&](float w, uint16_t c) { if (w > 0.5f && w < 99.5f) L.rund(klemm(bx + bw * w / 100 - 1.5f, bx, bx + bw - 3), by - 4, 3, 16, 1.5f, c); };   // wie am Ring im Fluss, nur wo wirklich begrenzt ist (Eugen 29.12.)
       marke(z.von, C_LIMLO); marke(z.bis, C_LIMHI);
       char t[12]; snprintf(t, sizeof t, "%d %%", (int)z.soc); if (!neu) L.text(456, eng ? m + 6 : m - 4, t, S180, C_TEXT, 2, true);
       else pb = L.text(bx, u, t, S160, C_TEXT, 0, true);
