@@ -2123,6 +2123,7 @@ struct Oberflaeche {
     }
     if (g.sucheLaeuft) {
       if (n == 0) L.text(240, 220, T(T_SUCHE_GERAETE), R150, C_MUTED, 1);
+      else L.text(240, 448, T(T_WAHL_GLEICH), R140, C_MUTED2, 1);          // die Liste reagiert noch nicht (Locke, Forum 29.12.)
       if (84 + n * 64 <= 286) { suchAnim = true; suchPunkte(L, 0); }        // Ring unter der Liste
     } else if (n == 0) {
       const bool ohne = e->ohneSp();
