@@ -279,9 +279,11 @@ static const char *ankerName(const uint16_t *r) {
 }
 static inline int32_t ankerI32(const uint16_t *r) { return (int32_t)(((uint32_t)r[0] << 16) | r[1]); }
 // a = 20 Register ab 10000, b = 44 ab 10208 (oder nullptr), modell = Text aus 32768 (oder nullptr)
-static bool ankerWerte(const uint16_t *a, const uint16_t *b, const char *modell, Werte &w, const char *name = nullptr) {
+static bool ankerWerte(const uint16_t *a, const uint16_t *b, const char *modell, Werte &w, const char *name = nullptr, bool ohneFremd = false) {
   w.leeren();
-  const int32_t pv = ankerI32(a + 2), fremd = ankerI32(a + 4), akku = ankerI32(a + 8), haus = ankerI32(a + 10), netz = ankerI32(a + 12);
+  // Fremd-PV (10004) weglassen, wenn sie schon als eigene Solarquelle gemessen wird, sonst zählt derselbe Strom doppelt
+  // (Matthias, 29.12.: Smart Plug 71 W und 10004 = 80 W). Wann, sagt ankerOhneFremd() in pvmonitor.ino bzw. www/index.html.
+  const int32_t pv = ankerI32(a + 2), fremd = ohneFremd ? 0 : ankerI32(a + 4), akku = ankerI32(a + 8), haus = ankerI32(a + 10), netz = ankerI32(a + 12);
   const int soc = a[14];
   auto ok = [](int32_t x) { return x > -100000 && x < 100000; };
   bool wert = false; for (int i = 0; i < ANKER_A_ANZ; i++) if (a[i]) wert = true;       // lauter 0: ein anderes Modbus-Gerät
@@ -305,6 +307,7 @@ static bool ankerWerte(const uint16_t *a, const uint16_t *b, const char *modell,
   if (b) { uint32_t e = ((uint32_t)b[42] << 16) | b[43]; if (e > 0 && e < 2000) w.wh = (int)(e * 100); }   // ÷10 kWh
   // Netz misst die Solarbank über ihren Smart Meter; ohne Zähler steht dort 0 und Hausverbrauch wie Abgabe
   if (netz != 0 || haus > 0) w.netzEigen = (float)netz;
+  if (ohneFremd) acOhneSolar(w);                       // reines AC-Gerät: dann ist es gar keine Solarquelle
   w.da = true;
   return true;
 }

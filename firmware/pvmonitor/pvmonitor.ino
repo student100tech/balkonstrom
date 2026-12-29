@@ -663,6 +663,14 @@ static int modbusFrage(WiFiClient &c, uint8_t unit, uint8_t fc, uint16_t start, 
   for (int i = 0; i < anz; i++) ziel[i] = (uint16_t)(d[2 * i] << 8 | d[2 * i + 1]);
   n = anz; return n ? 1 : -1;
 }
+// Fremd-PV der Solarbank nicht zählen: ein Anker Smart Plug ist als Solarquelle gewählt oder eine andere Solarquelle
+// und Solar der Solarbank steht auf „aus“. Ohne eigene Solarquelle zählt sie immer, sonst fehlte sie beim Haus.
+static bool ankerOhneFremd(const char *ip) {
+  bool weg = false; sperren();
+  for (int i = 0; i < ein.shAnz; i++) if (strstr(ein.sh[i].name, PLUG_NAME)) weg = true;
+  for (int i = 0; ein.shAnz && ein.ip[0] && i <= ein.mehrAnz && i < SP_MAX; i++) if (!strcmp(i ? ein.mehr[i - 1].ip : ein.ip, ip) && (ein.ges(i) & SOLAR_AUS)) weg = true;
+  freigeben(); return weg;
+}
 // Bericht einer Anker Solarbank. Die Geräteadresse wird beim ersten Mal gesucht (1, sonst 2 oder 247) und gemerkt.
 static bool holeAnker(const char *ip, Werte &w, int timeoutMs) {
   static char fuer[SP_MAX + 2][16]; static uint8_t einheit[SP_MAX + 2]; static char namen[SP_MAX + 2][32]; static uint8_t versuche[SP_MAX + 2]; static int frei = 0;
@@ -698,7 +706,7 @@ static bool holeAnker(const char *ip, Werte &w, int timeoutMs) {
     grAb[platz] = millis() + (e2 == 1 ? 60000UL : 600000UL); if (!grAb[platz]) grAb[platz] = 1;
   }
   c.stop();
-  if (!ankerWerte(ra, mitB ? rb : nullptr, modell, w, name)) return false;
+  if (!ankerWerte(ra, mitB ? rb : nullptr, modell, w, name, ankerOhneFremd(ip))) return false;
   if (platz >= 0 && grDa[platz]) ankerGrenzen(kann[platz], gr[platz], w);
   if (platz < 0) {
     platz = frei; frei = (frei + 1) % (SP_MAX + 2);

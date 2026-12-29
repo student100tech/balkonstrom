@@ -1125,10 +1125,12 @@
     if (k & 1 && g[0] >= 50 && g[0] <= 100) o.socSet = 10 * g[0];
     return o;
   }
-  function ankerRechnen(r){
+  // Fremd-PV der Solarbank nicht zählen – gleich ankerOhneFremd() in pvmonitor.ino
+  const ankerOhneFremd = ip => cfg.sh.some(s => istPlugName(s.name)) || cfg.sh.length > 0 && spIps().some((x, i) => x === ip && modulVon(i).g & 0x20);
+  function ankerRechnen(r, ohneFremd){
     const a = r?.a, b = r?.b, i32 = (x, i) => (x[i] << 16) | x[i + 1], ok = v => v > -100000 && v < 100000;
     if (!a || a.length !== 20 || !a.some(Boolean) || a[14] > 100) return null;
-    const pv = i32(a, 2), fremd = i32(a, 4), akku = i32(a, 8), haus = i32(a, 10), netz = i32(a, 12);
+    const pv = i32(a, 2), fremd = ohneFremd ? 0 : i32(a, 4), akku = i32(a, 8), haus = i32(a, 10), netz = i32(a, 12);
     if (![pv, fremd, akku, haus, netz].every(ok)) return null;
     const solar = Math.max(0, pv) + Math.max(0, fremd), laden = Math.max(0, -akku), entladen = Math.max(0, akku);
     // AC-Ausgang ohne Vorzeichen, Richtung aus der Bilanz; Fremd-PV zählt mit – Begründung bei ankerWerte() in daten.h
@@ -1136,7 +1138,7 @@
     const ac = (acR == null ? bilanz : bilanz > 0 ? acR : -acR) + Math.max(0, fremd);
     const e = b?.length === 44 ? b[42] * 65536 + b[43] : 0;                    // Nennkapazität ÷ 10 kWh
     const modell = (r.m || []).flatMap(v => [v >> 8, v & 255]).filter(c => c > 32 && c < 127).map(c => String.fromCharCode(c)).join('');
-    return { product: r.name || 'Anker Solarbank', modell, code: r.code || '', properties: { solarInputPower: solar, solarPower1: solar, electricLevel: a[14], outputPackPower: laden,
+    return { product: r.name || 'Anker Solarbank', modell, code: r.code || '', ...(ohneFremd ? { ohneFremd } : {}), properties: { solarInputPower: solar, solarPower1: solar, electricLevel: a[14], outputPackPower: laden,
       packInputPower: entladen, outputHomePower: Math.max(0, ac), gridInputPower: Math.max(0, -ac), ...ankerGrenzen(r) },
       ...(e > 0 && e < 2000 ? { wh: e * 100 } : {}), ...(netz !== 0 || haus > 0 ? { netzEigen: netz } : {}) };
   }
@@ -1145,7 +1147,7 @@
     return plug?.anker ? plug.anker({ ip }) : cap.nativePromise('Discovery', 'anker', { ip });
   }
   async function ankerBericht(ip){
-    const d = ankerRechnen(await ankerRoh(ip));
+    const d = ankerRechnen(await ankerRoh(ip), ankerOhneFremd(ip));
     if (!d) throw new Error('keine Solarbank');
     if (d.properties.solarInputPower > 2 && !store.get('ankerPv')) store.set('ankerPv', '1');   // Fremd-PV am Smart Meter: Solarkreis bleibt auch nachts
     spArt[ip] = 'anker'; return d;
@@ -1229,7 +1231,7 @@
   // AC-gekoppelte Speicher haben keinen Solareingang, melden ihn aber mit 0 – gleich acOhneSolar() in daten.h
   function acOhneSolar(d){
     const p = d?.properties, k = ['solarInputPower', 1, 2, 3, 4, 5, 6].map(x => x > 0 ? 'solarPower' + x : x);
-    if (istAnker(d) && store.get('ankerPv')) return d;
+    if (istAnker(d) && store.get('ankerPv') && !d.ohneFremd) return d;
     if (p && /ac(?!e)/i.test(d.product || '') && k.every(x => !Number(p[x]))) k.forEach(x => delete p[x]);
     return d;
   }
@@ -1370,7 +1372,7 @@
       const cap = window.Capacitor, plug = cap?.Plugins?.Discovery, o = { ip: d.ip, unit: d.unit };
       a = plug?.modbus ? await plug.modbus(o) : await cap.nativePromise('Discovery', 'modbus', o);
     } catch (e) { log(' Auslesen fehlgeschlagen: ' + (e.message || e)); return; }
-    if (a.anker) ankerZeilen(a.anker).forEach(z => log(z));
+    if (a.anker) ankerZeilen(a.anker, ankerOhneFremd(d.ip)).forEach(z => log(z));
     if (a.sma) smaZeilen(a.sma).forEach(z => log(z));
     if (a.plug) plugZeilen(a.plug).forEach(z => log(z));
     for (const b of (a.blocks || [])) {
@@ -1917,12 +1919,13 @@
 
   // Ein Geraet vollstaendig ausgeben: lesbare Uebersicht und darunter die komplette
   // Rohantwort. Keine Auswahl, keine Kuerzung – nur Nummern und Schluessel sind gekuerzt.
-  function ankerZeilen(r){
-    const d = ankerRechnen(r), p = d?.properties, z = [];
+  function ankerZeilen(r, ohneFremd){
+    const d = ankerRechnen(r, ohneFremd), p = d?.properties, z = [];
     z.push(` Anker über Modbus TCP, Geräteadresse ${r.unit}${d?.modell ? ', Modell ' + d.modell : ''}${r.code ? ', Code ' + r.code + ' = ' + r.name : ', kein Modellcode'}`);
     if (!d) z.push(' Werte passen nicht zu einer Solarbank');
     else z.push(` Solar ${p.solarInputPower} W · Akku ${p.electricLevel} %, lädt ${p.outputPackPower} W, entlädt ${p.packInputPower} W`,
       ` Abgabe ${p.outputHomePower} W · aus dem Netz geladen ${p.gridInputPower} W · Netz ${d.netzEigen ?? '–'} W (+ Bezug) · Größe ${d.wh ?? '–'} Wh`);
+    if (d) z.push(` Fremd-PV laut Solarbank (10004): ${(r.a[4] << 16) | r.a[5]} W, ${ohneFremd ? 'zählt nicht (Solarquelle ist schon gewählt)' : 'zählt zu Solar'}`);
     z.push(' Grenzen (60000 bis 60003): ' + (r.g ? `laden bis ${r.g[0]} %, entladen bis ${r.g[1]} %, Reserve ${r.g[2]} % ${r.g[3] ? 'an' : 'aus'}` : 'keine Antwort') + `, Kennung 32775: ${r.k ?? '–'}`);
     for (const [k, ab] of [['a', 10000], ['b', 10208], ['m', 32768]]) {
       const l = r[k]; if (!l) { z.push(` -- ab ${ab} -- keine Antwort`); continue; }
@@ -2004,7 +2007,7 @@
   async function berichte(log, titel, ip, pfad = '/properties/report', port = 0){
     log(`\n== ${titel} (…${String(ip).split('.').slice(-1)[0]}) ==`);
     if (spArt[ip] === 'anker' || istAnker(gefunden.find(d => d.ip === ip))) {
-      try { ankerZeilen(await ankerRoh(ip)).forEach(z => log(z)); } catch (e) { log(' Anker, Modbus TCP: ' + (e.message || e)); }
+      try { ankerZeilen(await ankerRoh(ip), ankerOhneFremd(ip)).forEach(z => log(z)); } catch (e) { log(' Anker, Modbus TCP: ' + (e.message || e)); }
       return;
     }
     try {
