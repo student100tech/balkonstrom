@@ -1717,7 +1717,7 @@
       const d = `${j.getFullYear()}-${String(j.getMonth() + 1).padStart(2, '0')}-${String(j.getDate()).padStart(2, '0')}`;
       let w = null;
       try {
-        const r = await http(`https://api.energy-charts.info/price?bzn=${zone}&start=${d}&end=${d}`, {}, 15000);
+        const r = await http(`https://api.energy-charts.info/price?bzn=${zone}&start=${d}&end=${d}`, {}, 5000);      // gestört antwortet sie gar nicht: nicht lange auf SMARD warten lassen (Eugen 29.12.)
         w = r.ok ? preisWerte(await r.json(), j) : null;
       } catch {}
       w ||= await smardPreise(zone, j);
