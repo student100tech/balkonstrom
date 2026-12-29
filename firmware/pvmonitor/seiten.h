@@ -307,6 +307,7 @@ static void ikone(Leinwand &L, const float *ik, float dx, float dy, float s, flo
 struct Oberflaeche {
   Seite seite = S_FLUSS;
   int zustNr = 0, zustAnz = 1;           // Zustand: gezeigte Seite (bei mehreren Speichern 0 = Gesamt) und Zahl der Seiten
+  bool modAendern = false;               // von dort weiter zum Ändern: zurück geht es erst wieder zur Anzeige
   bool modVonFluss = false;              // Seite Modulleistung über den Solarkreis geöffnet: zurück geht es dorthin
   int zustModul = -1;                    // angetipptes Akkumodul, -1 = Übersicht
   bool ohneKopf = false, ohneEinst = false;                 // Kopfzeile samt Sonne weglassen (App, Vollbild rechts)
@@ -580,6 +581,16 @@ struct Oberflaeche {
   // Mit 0 Wp eingetragen = nicht belegt (André, Eugen 22.12.): fehlt im Fluss, die anderen behalten ihre Nummer.
   // Kommt dort doch Leistung an, erscheint er; sind alle 0, wird nichts ausgeblendet.
   bool pvLeer(const Lage &g, int s, int i) const { return !wpVon(s, i) && !(quelle(g, s).n(F_PV1 + i) > 2); }
+  // Leistung eines Eingangs, NAN = unbekannt. Unter etwa 10 W je Eingang, bei manchen 800 Pro auch darüber (Patrizia, 29.12.), kommt
+  // nur die Summe: Ist genau ein Eingang belegt, muss sie von dort kommen.
+  float pvWatt(const Lage &g, int s, int i) const {
+    const Werte &w = quelle(g, s); const int z = pvZahl(w);
+    if (!w.da || !w.hat(F_PV1 + i)) return NAN;
+    float sum = 0; int belegt = 0;
+    for (int k = 0; k < z; k++) { sum += w.n(F_PV1 + k); belegt += wpVon(s, k) > 0; }
+    if (sum != 0 || w.n(F_SOLAR) <= 2) return w.f[F_PV1 + i];
+    return belegt == 1 && wpVon(s, i) > 0 ? w.f[F_SOLAR] : NAN;
+  }
   int pvBelegt(const Lage &g) const {
     int n = 0; for (int s = 0; s < spAnz(g); s++) for (int i = 0; i < pvSicht(g, s); i++) n += !pvLeer(g, s, i);
     return n;
@@ -616,10 +627,8 @@ struct Oberflaeche {
       return f;
     }
     for (int s = 0; s < spAnz(g); s++) {
-      const Werte &w = quelle(g, s); int m = pvSicht(g, s); float summe = 0;
-      for (int i = 0; i < m; i++) summe += w.n(F_PV1 + i);
-      bool stumm = !w.da || (summe == 0 && w.n(F_SOLAR) > 2);      // unter etwa 10 W je Eingang kommt nur die Summe
-      for (int i = 0; i < m; i++) { if (weg && pvLeer(g, s, i)) continue; f.pvNr[k] = pvAb(g, s) + i; f.pv[k] = stumm || !w.hat(F_PV1 + i) ? NAN : w.f[F_PV1 + i]; pvWp[k++] = wpVon(s, i); }
+      const int m = pvSicht(g, s);
+      for (int i = 0; i < m; i++) { if (weg && pvLeer(g, s, i)) continue; f.pvNr[k] = pvAb(g, s) + i; f.pv[k] = pvWatt(g, s, i); pvWp[k++] = wpVon(s, i); }
     }
     for (int i = 0; i < sh; i++, k++) { f.pv[k] = shWert(g, i); pvWp[k] = e->sh[i].wp; }
     f.pvAnz = n; return f;
@@ -1738,7 +1747,7 @@ struct Oberflaeche {
   // Modulleistung bei mehreren Speichern: je Speicher eine Karte mit seinen Eingängen. Aktuelle Wattzahl und IP
   // helfen, gleiche Modelle auseinanderzuhalten (Eugen 20.12.)
   // Dieselbe Seite über den Solarkreis: zum Ansehen (Patrizia 28.12.), auch vom Tisch aus lesbar. Nur die Leistung, so groß wie möglich:
-  // keine Balken und keine Modulleistung, Eingänge mit 0 Wp fehlen wie im Fluss. Ändern nur über die Einstellungen (Eugen 28.12., 19:06).
+  // keine Balken und keine Modulleistung, Eingänge mit 0 Wp fehlen wie im Fluss. Ändern über die Einstellungen (Eugen 28.12., 19:06) oder mit einem Tipp auf die Tabelle.
   // „5 · Shelly Plug S“: Quellen zählen hinter den Speichern weiter, damit alle eine Nummer haben (Eugen 28.12.)
   void shName(char *b, int max, int nSp, int nSh, int i) const {
     const char *n = e->sh[i].name[0] ? e->sh[i].name : "Shelly";
@@ -1749,8 +1758,7 @@ struct Oberflaeche {
     float pw[6]; const Fluss f = flussVon(g, pw); char b[64], c[40];
     fmtW(b, sizeof b, f.solar); L.text(456, 44, b, S220, f.solar > 2 ? C_SOLAR : C_MUTED, 2, true);
     const int nSp = spAnz(g), nSh = shAnz(g);
-    auto pvWert = [&](int s, int i) { const Werte &w = quelle(g, s); float sum = 0; for (int k = 0; k < pvZahl(w); k++) sum += w.n(F_PV1 + k);
-      return !w.da || !w.hat(F_PV1 + i) || (sum == 0 && w.n(F_SOLAR) > 2) ? NAN : w.f[F_PV1 + i]; };
+    if (!ohneEinst) knopf(12, 60, 456, 412, K_MODULE);                      // Tipp auf die Tabelle: Modulleistung ändern (Patrizia 29.12.)
     auto pvAnz = [&](int s) { const Werte &w = quelle(g, s); const int z = pvZahl(w); return pvSicht(g, s) || (stummNeu(w) && !solarWeg(s)) ? (z > 4 ? 4 : z) : 0; };
     auto leer = [&](int s, int i) { for (int k = 0; k < pvAnz(s); k++) if (!pvLeer(g, s, k)) return pvLeer(g, s, i); return false; };   // alle 0 Wp: nichts ausblenden, wie im Fluss
     // Zwei Gruppen (Eugen 28.12.): die Speicher als Tabelle, PV1 bis PV4 stehen in ihrem Kopf und gelten nur dort, darunter die
@@ -1771,7 +1779,7 @@ struct Oberflaeche {
     // Größte Schrift, in der der Wert in die Breite passt
     auto gross = [&](const char *t, float bis) -> const Schrift & { const Schrift *S[] = {&S220, &S200, &S180, &S160}; for (const Schrift *q : S) if (Leinwand::breite(t, *q) <= bis) return *q; return S150; };
     const Schrift *sf = &S220;                                             // alle PV-Werte gleich groß: die größte Schrift, die für jeden passt
-    for (int s = 0; s < nSp; s++) for (int i = 0; i < pvAnz(s); i++) { fmtW(b, sizeof b, pvWert(s, i)); const Schrift &q = gross(b, 80); if (q.gross < sf->gross) sf = &q; }
+    for (int s = 0; s < nSp; s++) for (int i = 0; i < pvAnz(s); i++) { fmtW(b, sizeof b, pvWatt(g, s, i)); const Schrift &q = gross(b, 80); if (q.gross < sf->gross) sf = &q; }
     if (nSp) {
       L.karte(12, y, 456, KOPF + nSp * hS, 12, C_CARD, C_LINE3);
       if (spalten) { L.rund(13, y + 1, 454, KOPF + 6, 11, C_CARD2); L.rund(13, y + KOPF, 454, 12, 0, C_CARD); }
@@ -1789,7 +1797,7 @@ struct Oberflaeche {
       if (!n) { L.text(24, y + hS - 15, T(z ? T_SOLAR_WEG : T_KEIN_PV), R160, C_MUTED); continue; }
       for (int i = 0; i < n; i++) {
         const int pv = pvAb(g, s) + i; if (leer(s, i) || pv > 4) continue;
-        const float watt = pvWert(s, i);
+        const float watt = pvWatt(g, s, i);
         fmtW(b, sizeof b, watt); L.text(rand(pv - 1), y + hS - 12, b, *sf, watt > 2 ? C_SOLAR : C_MUTED, 2, true);
       }
       // Zeilensumme in eigener Spalte und gleich groß (Patrizia 28.12.); weiß, denn Grün steht überall für den Akku. Darüber steht die Gesamtsumme.
@@ -1810,7 +1818,7 @@ struct Oberflaeche {
     }
   }
   void moduleSeite(Leinwand &L, const Lage &g) {
-    if (!einrichtung && (modVonFluss || ohneEinst)) { solarSeite(L, g); return; }
+    if (!einrichtung && ((modVonFluss && !modAendern) || ohneEinst)) { solarSeite(L, g); return; }
     titel(L, T(T_MODULLEISTUNG), nullptr, true);
     char b[64], c[40];
     int nSp = spAnz(g), nSh = shAnz(g); bool eng = nSp * 112 + nSh * 68 > 376;   // drei Speicher und zwei Shellys passen nur enger
@@ -1848,8 +1856,7 @@ struct Oberflaeche {
       const char *ip = s ? e->mehr[s - 1].ip : e->ip;
       if (x + Leinwand::breite(ip, R130) <= bis) L.text(x, yn, ip, R130, C_MUTED);
       if (!n) { L.text(24, y + (knapp ? 52 : 72), T(z ? T_SOLAR_WEG : T_KEIN_PV), R140, C_MUTED); continue; }
-      float fw = (432 - (n - 1) * 8.0f) / n, sum = 0;
-      for (int i = 0; i < z; i++) sum += w.n(F_PV1 + i);
+      const float fw = (432 - (n - 1) * 8.0f) / n;
       for (int i = 0; i < n; i++) {
         x = 24 + i * (fw + 8);
         if (knapp) {
@@ -1857,7 +1864,7 @@ struct Oberflaeche {
           wertPille(L, x, y + 33.5f, fw, b, (e->ges(s) >> i) & 1 ? C_BAT : C_SOLAR, false, false, K_FELD, s * 16 + i); continue;
         }
         snprintf(b, sizeof b, "PV%d", pvAb(g, s) + i); L.text(x, y + 52, b, R130, C_MUTED);
-        fmtW(b, sizeof b, !w.da || !w.hat(F_PV1 + i) || (sum == 0 && w.n(F_SOLAR) > 2) ? NAN : w.f[F_PV1 + i]);
+        fmtW(b, sizeof b, pvWatt(g, s, i));
         L.text(x + fw, y + 52, b, R130, C_SOLAR, 2);
         snprintf(b, sizeof b, "%d %s", e->wp(s)[i], wpEinheit());
         wertPille(L, x, y + 60, fw, b, (e->ges(s) >> i) & 1 ? C_BAT : C_SOLAR, false, false, K_FELD, s * 16 + i);
@@ -2460,7 +2467,7 @@ struct Oberflaeche {
         case K_HAUS: weihnacht = (weihnacht + 1) % 3; neu = true; break;
         case K_SPAETER: if (seite == S_START) { netzSeite = 0; gehe(S_NETZE); break; } einrichtung = false; gehe(S_FLUSS); break;
         case K_DANKE_ZU: gehe(S_FLUSS); break;
-        case K_MODULE: modVonFluss = seite == S_FLUSS; gehe(S_MODULE); break;
+        case K_MODULE: if (seite == S_MODULE) modAendern = true; else { modVonFluss = seite == S_FLUSS; modAendern = false; } gehe(S_MODULE); break;
         case K_PREIS: wuensche |= W_PREIS; neu = true; break;
         case K_SH_BL: shBlatt++; neu = true; break;
         case K_OHNE_SP: nachSpeicher(g, true); break;
@@ -2508,6 +2515,7 @@ struct Oberflaeche {
           if (seite == S_EINST) gehe(S_FLUSS);
           else if (seite == S_UPDATE) gehe(S_EINST);
           else if (seite == S_RESET) gehe(S_UPDATE);
+          else if (seite == S_MODULE && modAendern && !einrichtung) { modAendern = false; gehe(S_MODULE); }
           else if (seite == S_MODULE) gehe(einrichtung ? S_ANLAGE : modVonFluss || ohneEinst ? S_FLUSS : S_EINST);
           else if (seite == S_SHELLY) { ohneWahl = false; gehe(S_SPEICHER); }
           else if (seite == S_TASTATUR) gehe(S_NETZE);
@@ -2539,7 +2547,7 @@ struct Oberflaeche {
           neu = true; break;
         }
         case K_OK:
-          if (zahlFeld < 4) { int v = atoi(eingabe); if (eingabe[0] && v >= (zahlSp >= SP_MAX) && v <= (zahlSp >= SP_MAX ? 30000 : 3000)) {   // 0 = Eingang nicht belegt (André, 22.12.)
+          if (zahlFeld < 4) { int v = atoi(eingabe); if ((eingabe[0] || zahlSp < SP_MAX) && v >= (zahlSp >= SP_MAX) && v <= (zahlSp >= SP_MAX ? 30000 : 3000)) {   // 0 oder leer = Eingang nicht belegt (André, 22.12., Patrizia, 29.12.)
             e->wp(zahlSp)[zahlFeld] = v; e->ges(zahlSp) |= 1 << zahlFeld; } }
           else if (zahlFeld == 4) {
             int v = atoi(eingabe);
