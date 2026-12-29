@@ -2062,7 +2062,7 @@
         else if (istShellyPv(d)) {                       // nur der Messwert, keine Namen und Adressen
           const x = shLies(d.roh); log(`\n== ${zModell(d)} (${letztes(ip)}) ==`);
           if (istPlugName(d.modell)) try { plugZeilen(JSON.parse(d.roh)).forEach(z => log(z)); } catch {}
-          log(` Erzeugung nach unserer Rechnung: ${x ? x.w + ' W' + (x.speist ? ', speist ein' : '') : '–'}`);
+          log(` Erzeugung nach unserer Rechnung: ${x ? Math.round(x.w * 10) / 10 + ' W' + (x.speist ? ', speist ein' : '') : '–'}`);
           if (/^(Fronius|AhoyDTU)$/.test(d.modell)) log(' ' + d.roh);
           if (d.modell === 'OpenDTU') try { const j = JSON.parse(d.roh); log(` Wechselrichter: ${j.anzahl} · Summen: ${JSON.stringify(j.total)}`); } catch {}
           try { const j = JSON.parse(d.roh); ['apower', 'power', 'output', 'source'].forEach(k => { if (j[k] != null) log(` ${k}: ${j[k]}`); });
@@ -2569,7 +2569,7 @@
   const SHELLY_MODELL = { 'SHEM-3':'Shelly 3EM', 'SPEM-003CEBEU':'Shelly Pro 3EM', 'SPEM-003CEBEU120':'Shelly Pro 3EM',
     'SPEM-003CEBEU400':'Shelly Pro 3EM-400', 'SPEM-003CEBEU63':'Shelly Pro 3EM 3CT63', 'S3EM-003CXCEU63':'Shelly 3EM-63 Gen3',
     'S3PL-00112EU':'Shelly Plug S Gen3', 'S3PL-20112EU':'Shelly Outdoor Plug S Gen3', 'SNPL-00112EU':'Shelly Plus Plug S', 'SHPLG-S':'Shelly Plug S',
-    'SHSW-PM':'Shelly 1PM', 'SNSW-001P16EU':'Shelly Plus 1PM', 'S3SW-001P16EU':'Shelly 1PM Gen3', 'SNPM-001PCEU16':'Shelly Plus PM Mini', 'S3PM-001PCEU16':'Shelly PM Mini Gen3' };
+    'SHSW-PM':'Shelly 1PM', 'SNSW-001P16EU':'Shelly Plus 1PM', 'S3SW-001P16EU':'Shelly 1PM Gen3', 'S4SW-001P16EU':'Shelly 1PM Gen4', 'SNPM-001PCEU16':'Shelly Plus PM Mini', 'S3PM-001PCEU16':'Shelly PM Mini Gen3' };
   const ZAEHLER_FREMD = { homewizard: 'HomeWizard P1', tasmota: 'Tasmota', fronius: 'Fronius' };
   const zModell = d => d.art === 'ecotracker' ? (d.modell || 'EcoTracker')
     : ZAEHLER_FREMD[d.art] ? ZAEHLER_FREMD[d.art]
