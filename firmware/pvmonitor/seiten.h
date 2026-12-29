@@ -1325,12 +1325,12 @@ struct Oberflaeche {
     // Letzte Vollladung: das älteste Modul zählt. Nach 30 Tagen ohne 100 % kalibriert Zendure selbst, oft mit
     // Netzstrom und voller Leistung; so sieht man vorher, wann man selbst voll laden sollte (André, 21.12.).
     // Nur am PV-Monitor (die App weiß es nicht) und nur, wenn alle Module schon einmal voll gesehen wurden.
-    int32_t alt = 0; bool bekannt = g.datum > 0;
+    int32_t alt = 0; bool bekannt = g.datum > 0 && sp >= 0;     // nicht auf „Gesamt“: Jeder Speicher war zu einer anderen Zeit voll (Eugen 29.12.)
     auto pruefe = [&](const Werte &x) {
       if (!x.da || !x.packs) { bekannt = false; return; }
       for (int i = 0; i < x.packs && i < PACK_MAX; i++) { const int32_t d = x.pack[i].vollTag; if (d <= 0) bekannt = false; else if (!alt || d < alt) alt = d; }
     };
-    if (sp >= 0) pruefe(w); else for (int i = 0; i < anzSp; i++) pruefe(g.einzel[i]);
+    if (sp >= 0) pruefe(w);
     // Gezählt vom Speicher selbst, seit der ersten Inbetriebnahme. Mehrere Speicher: nur, wenn alle zählen, sonst wäre die Summe falsch.
     Gesamt ges; bool gezaehlt = true;
     for (int i = sp < 0 ? 0 : sp; i <= (sp < 0 ? anzSp - 1 : sp); i++) {
