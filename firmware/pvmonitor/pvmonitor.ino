@@ -1732,7 +1732,7 @@ void setup() {
 static bool unten = false, schlucken = false, gedrueckt = false;
 static uint32_t tabsBis = 0;      // bis wann die Reiterleiste stehen bleibt
 static int tx0, ty0, txl, tyl; static uint32_t t0 = 0, tZuletzt = 0;
-static uint32_t letzteAnim = 0, letzteSekunde = 0, letzterTouch = 0, letztesLaufen = 0;
+static uint32_t letzteSekunde = 0, letzterTouch = 0, letztesLaufen = 0;
 static int letzteSek = -1;
 
 void loop() {

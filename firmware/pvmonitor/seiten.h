@@ -219,7 +219,7 @@ struct Lage {
 enum KnopfId {
   K_NETZ = 1, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_ZAEHLER, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_PREIS, K_OHNE_SP, K_KURVE
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_PREIS, K_OHNE_SP, K_KURVE
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -1769,7 +1769,7 @@ struct Oberflaeche {
     };
     // Watt 16, Namen und Spalten 12 Bildpunkte hoch (Eugen 28.12., 22:36: lieber kleinere Zahlen und lesbare Namen, möglichst nichts mit 9).
     // Größte Schrift, in der der Wert in die Breite passt
-    auto gross = [&](const char *t, float bis) -> const Schrift & { const Schrift *S[] = {&S220, &S200, &S180, &S160}; for (const Schrift *q : S) if (Leinwand::breite(t, *q) <= bis) return *q; return S140; };
+    auto gross = [&](const char *t, float bis) -> const Schrift & { const Schrift *S[] = {&S220, &S200, &S180, &S160}; for (const Schrift *q : S) if (Leinwand::breite(t, *q) <= bis) return *q; return S150; };
     const Schrift *sf = &S220;                                             // alle PV-Werte gleich groß: die größte Schrift, die für jeden passt
     for (int s = 0; s < nSp; s++) for (int i = 0; i < pvAnz(s); i++) { fmtW(b, sizeof b, pvWert(s, i)); const Schrift &q = gross(b, 80); if (q.gross < sf->gross) sf = &q; }
     if (nSp) {

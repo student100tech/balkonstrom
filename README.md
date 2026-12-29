@@ -63,14 +63,13 @@ Gefunden werden beide per mDNS und durch Abklopfen des eigenen /24-Netzes.
 ```
 www/index.html        die App (eine Datei)
 www/monitor.wasm      die Firmware-Oberfläche als WebAssembly (wird im Build erzeugt)
-android-src/          Capacitor-Plugins: Gerätesuche, Flashen, Update
+android-src/          Capacitor-Plugins: Gerätesuche, Flashen, Update; schlank.sh hält die App klein
 firmware/pvmonitor/   Firmware des PV-Monitors (Arduino, ESP32-S3)
   seiten.h            alle Seiten – dieselbe Datei läuft auch in der App-Vorschau
-  texte.h             Texte in vier Sprachen
+  texte.h             Texte in fünf Sprachen
 firmware/AENDERUNGEN.txt  Neuerungen je Firmware-Build (am Monitor unter „Was ist neu?“)
-shared/modell.json    Farben, Umrechnungen, Schwellen – eine Quelle für App und Firmware
 shared/links.json     Bauteil-Links der App
-tools/                Erzeuger für Schriften, Symbole, Modell; tools/vorschau.cpp rendert alle Seiten
+tools/                Erzeuger für Schriften und Symbole
 wasm/bauen.sh         übersetzt seiten.h nach www/monitor.wasm
 ```
 

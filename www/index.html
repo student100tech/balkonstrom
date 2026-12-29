@@ -15,91 +15,38 @@
 <style>
   /* Farben seit 25.11.2026: Variante F ("Nacht & Gold") dunkel, Variante G
      ("Papier") hell - eigene Palette statt Netz rot / Haus lila, siehe
-     Projektdoku Abschnitt 13. Dieselben Werte stehen in shared/modell.json. */
+     Projektdoku Abschnitt 13. */
   :root{
     --bg:#0B0D12; --card:#14171E; --card2:#1A1E26; --card3:#171A22; --line:#20242D; --line2:#1A1E26; --line3:#2A2F3A;
     --text:#F2F4F8; --muted:#858C9B; --muted2:#BFC5D0; --dim:#646B7A;
-    --solar:#E8B44C; --home:#F2F4F8; --bat:#5ED3A5; --batText:#8FE3C2; --grid:#8FA3BF; --warn:#F87171; --heat:#F0954F; --ok:#4ADE80; --limLo:#FF6B81; --limHi:#6FA8FF;
-   
+    --solar:#E8B44C; --bat:#5ED3A5; --batText:#8FE3C2; --warn:#F87171;
     --onbat:#06261B; --tabon:#20242D;
-    --solarBg:#211E18; --solarLn:#423720; --gridBg:#181C23; --gridLn:#2C323D;
-    --homeBg:#1D1F24; --homeLn:#393B40; --batBg:#132121; --batLn:#203E37;
-    --noteBg:#12151C; --noteTx:#A3A9B6; --navBg:rgba(20,23,30,.92);
+    --navBg:rgba(20,23,30,.92);
     --errBg:#3a1f25; --errLn:#6b2a33; --errTx:#fecaca; --errBtn:#4a2229; --errBtnLn:#7a3340;
     --num:Manrope,system-ui,sans-serif;
   }
   :root[data-theme="light"]{
     --bg:#F4F1EA; --card:#FFFFFF; --card2:#EFEBE2; --card3:#FAF8F3; --line:#DDD6C8; --line2:#E8E2D6; --line3:#CFC6B4;
     --text:#1E1D1A; --muted:#6F6A60; --muted2:#4A463F; --dim:#8F897D;
-    --solar:#C98A00; --home:#3D3A35; --bat:#0F8A64; --batText:#0B6B4E; --grid:#2F6FB3; --warn:#C62828; --heat:#C8602A; --ok:#15803D; --limLo:#D81B45; --limHi:#1D4ED8;
-   
+    --solar:#C98A00; --bat:#0F8A64; --batText:#0B6B4E; --warn:#C62828;
     --onbat:#FFFFFF; --tabon:#E8E2D6;
-    --solarBg:#FAF3E6; --solarLn:#EFDCB2; --gridBg:#EEF3F9; --gridLn:#CBDBEC;
-    --homeBg:#F3F3F3; --homeLn:#D8D8D7; --batBg:#ECF6F3; --batLn:#C3E2D8;
-    --noteBg:#EEE9DF; --noteTx:#4A463F; --navBg:rgba(255,253,248,.92);
+    --navBg:rgba(255,253,248,.92);
     --errBg:#FDECEC; --errLn:#F2BDBA; --errTx:#8E1C17; --errBtn:#FAD6D4; --errBtnLn:#E8A29E;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;font-size:14px}
   body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 96px)}
   button{font-family:inherit}
-  /* … und nie abschneiden: Android rechnet seine eigene Schriftgroesse auf
-     unsere drauf, und SVG kappt ueberstehenden Text sonst am viewBox-Rand. */
-  #svgFlow{overflow:visible}
-  .wrap{max-width:480px;margin:0 auto;padding:18px 8px 20px;display:flex;flex-direction:column;gap:12px;zoom:var(--zoom,1)}
-  body{padding-bottom:calc(96px * var(--zoom,1))}
-  .lbl{font-size:13px;color:var(--muted);font-weight:500}
-  /* ---------- Kopf ---------- */
-  header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0 2px}
-  h1{font-family:var(--num);font-size:19px;font-weight:600;letter-spacing:-.2px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  h1 small{display:block;overflow:hidden;text-overflow:ellipsis;font-family:Manrope,system-ui,sans-serif;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px;letter-spacing:0}
-  .pill{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
-  /* Statt Live-Pille: "Stand 07:37", davor das WLAN des Handys wie am Monitor */
-  .stand{font-variant-numeric:tabular-nums} .flowlbl.stand{font-size:calc(10.4px * min(var(--zoom,1), 1.2))}  /* 20 % kleiner */
-  .stand.err{fill:var(--warn)} .stand.demo{fill:var(--solar)}
-  .hdrwlan rect{fill:var(--line3)} .hdrwlan rect.on{fill:var(--ok)} .hdrwlan.aus rect{fill:var(--warn)}
+  .wrap{max-width:480px;margin:0 auto;padding:18px 8px 20px;display:flex;flex-direction:column;gap:12px}
+  body{padding-bottom:96px}
   nav.tabs button.has-update::after{content:"";position:absolute;top:6px;right:50%;margin-right:-18px;width:9px;height:9px;border-radius:50%;background:var(--solar)}   /* gelb wie am Monitor */
   nav.tabs button{position:relative}
   .view{display:none;flex-direction:column;gap:12px} .view.active{display:flex}
-  .pagehead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 4px 2px}
-  .pagehead h2{font-family:var(--num);font-size:30px;font-weight:600;letter-spacing:-.6px}
-  .pagehead .sub{font-size:13px;color:var(--muted);margin-top:4px}
   /* ---------- Karten ---------- */
   .card{background:var(--card);border:1px solid var(--line2);border-radius:26px;padding:18px 20px}
-  .card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-  .card-head .info{font-size:12px;color:var(--muted);text-align:right}
-  /* Gross und Sehr gross: aussen etwas mehr Luft. Die Sonderregeln fuer die
-     Kacheln sind am 23.11.2026 entfallen - sie machten aus jeder Kachel eine
-     Zeile mit dem Wert rechts, und genau das ist jetzt die Normalform. */
-  .gross .wrap{padding-left:6px;padding-right:6px}
-  .wlanv{display:inline-flex;align-items:flex-end;gap:8px}
-  .bars4{display:flex;align-items:flex-end;gap:3px;height:18px;padding-bottom:4px}
-  .bars4 i{display:block;width:4px;border-radius:2px;background:var(--line3)}
-  .bars4 i.on{background:var(--ok)}
-  /* ---------- Sonnenbogen ---------- */
   /* ---------- Energiefluss ---------- */
   .flow{padding:16px 12px 10px}
-  .flowlbl{font-size:calc(13px * min(var(--zoom,1), 1.2));fill:var(--muted);font-weight:500;
-    font-family:Manrope,system-ui,sans-serif}
   .flow svg{width:100%;height:auto;display:block}
-  .node-label{font-size:calc(12px * min(var(--zoom,1), 1.2));fill:var(--muted);font-family:Manrope,system-ui,sans-serif}
-  .node-sub{font-size:calc(12.5px * min(var(--zoom,1), 1.2));fill:var(--muted2);font-family:Manrope,system-ui,sans-serif}
-  .node-val{font-size:calc(19px * var(--zoom,1));font-weight:600;fill:var(--text);font-family:var(--num);font-variant-numeric:tabular-nums}
-  #tSolar{fill:var(--solar)} #tGrid{fill:var(--grid)} #tBat{fill:var(--batText)}   /* Zahl in Knotenfarbe */
-  .node-val.small{font-size:calc(17px * min(var(--zoom,1), 1.25))}
-  /* Vierstellige Werte am linken und rechten Rand eine Stufe schmaler … */
-  .node-val.small.lang{font-size:calc(14.5px * min(var(--zoom,1), 1.25))}
-  .pvlab{font-weight:500}
-  .devname{font-size:11px;font-weight:600;fill:var(--text)}
-  .devsub{font-size:10px;fill:var(--muted)} .devsub.hinweis{fill:var(--text);font-weight:600}
-  #devBars rect{fill:var(--line3)} #devBars rect.on{fill:var(--ok)}
-  .wbase{stroke:var(--line);stroke-width:3;fill:none;stroke-linecap:round}
-/* CSS-MODELL-ANFANG – erzeugt aus shared/modell.json */
-  .wire{stroke:transparent;stroke-width:3;fill:none;stroke-linecap:round}
-  .wire.on{stroke-dasharray:4 20}
-  /* CSS-MODELL-ENDE */
-  /* ---------- Akku ---------- */
-  /* ---------- Heute ---------- */
   /* ---------- Hinweise ---------- */
   .msg{background:var(--errBg);border:1px solid var(--errLn);color:var(--errTx);border-radius:16px;padding:12px 14px;font-size:14px;display:none;line-height:1.4}
   .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
@@ -108,46 +55,25 @@
   .btn{height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
   .btn svg{width:17px;height:17px}
   .btn.primary{height:50px;border:0;border-radius:16px;background:var(--bat);color:var(--onbat);font-size:15px;font-weight:600}
-  /* Übernehmen-Knopf: grau, solange nichts geändert wurde – grün, sobald der Regler vom Gerätewert abweicht */
   .btn:disabled{cursor:default}
   .btn.small{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
   .btn:disabled{opacity:.5}
   .wide-btn{width:100%}
   .btn.update{background:var(--solar);border-color:var(--solar);color:#1d1400;font-weight:600}   /* Update da: gelb wie am Monitor */
-  /* ---------- Statistik ---------- */
-  table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-top:6px}
-  td,th{padding:11px 4px;border-top:1px solid var(--line2);text-align:right}
-  th{border-top:0;padding:8px 4px;font-size:12px;color:var(--muted);font-weight:400;white-space:nowrap}
-  td:first-child,th:first-child{text-align:left;color:var(--muted2)}
   details{border:1px dashed var(--line3);border-radius:16px;padding:0 18px;font-size:13px;color:var(--muted)}
   details summary{height:48px;display:flex;align-items:center;cursor:pointer;list-style:none}
   details summary::-webkit-details-marker{display:none}
   details pre{white-space:pre-wrap;word-break:break-all;background:var(--card2);padding:10px;border-radius:10px;margin-bottom:14px;max-height:260px;overflow:auto;font-size:12px}
-  /* ---------- Steuerung ---------- */
   input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--bat)}
   /* ---------- Navigation ---------- */
-  nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);width:min(calc(100vw - 16px),464px);height:calc(68px * var(--zoom,1));
+  nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);width:min(calc(100vw - 16px),464px);height:68px;
     display:flex;gap:6px;padding:6px;background:var(--navBg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;z-index:5}
-  nav.tabs button{flex:1;background:none;border:0;color:var(--muted);border-radius:18px;font-size:calc(12px * var(--zoom,1));font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
-  nav.tabs button svg{width:calc(22px * var(--zoom,1));height:calc(22px * var(--zoom,1))}
+  nav.tabs button{flex:1;background:none;border:0;color:var(--muted);border-radius:18px;font-size:12px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+  nav.tabs button svg{width:22px;height:22px}
   nav.tabs button.on{background:var(--tabon);color:var(--text);font-weight:600}
   nav.tabs button.on svg{color:var(--bat)}
-  nav.tabs button svg.ticon-pvm{width:calc(26px * var(--zoom,1));height:calc(26px * var(--zoom,1));margin:-2px 0}
+  nav.tabs button svg.ticon-pvm{width:26px;height:26px;margin:-2px 0}
   /* ---------- Einstellungen ---------- */
-  dialog{margin:auto;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:24px;padding:20px;width:min(92vw,420px)}
-  dialog::backdrop{background:rgba(0,0,0,.65)}
-  .pvgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-bottom:4px}
-  .pillgrid{display:grid;grid-template-columns:1.4fr 1fr;gap:10px} .pillgrid .f{margin-top:0}
-  .pill{display:inline-flex;align-items:center;max-width:100%;height:36px;padding:0 14px;border-radius:18px;border:0;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--card2);color:var(--muted2)}
-  .pill.ok{background:color-mix(in srgb,var(--bat) 18%,var(--card2));color:var(--batText)}
-  .pill.warn{background:color-mix(in srgb,var(--warn) 18%,var(--card2));color:var(--warn)}
-  .pill.need{background:var(--bat);color:var(--onbat)}
-  details.manual{margin-top:10px;border:0;padding:0;background:none} details.manual summary{font-size:13px;color:var(--muted2);cursor:pointer;padding:6px 0}
-  .pvgrid label{display:block}
-  .pvgrid span{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
-  .pvgrid input{margin-bottom:0}
-   #landSel .btn{width:100%;padding:9px 6px;font-size:13px}
-  #landSel .btn.on{background:var(--bat);border-color:var(--bat);color:#052219;font-weight:600}
   .devhead{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--batText);padding:14px 6px 0}
   /* Der Rohbericht ist Werkzeug, nicht Alltag – zugeklappt steht nur die Zeile da.
      Die allgemeine details-Regel weiter oben setzt einen gestrichelten Kasten; hier
@@ -167,11 +93,11 @@
   details.setgrp>summary::-webkit-details-marker{display:none}
   /* Ein Pfeil für alles (Eugen 24.12.): gezeichnet statt Schriftzeichen, überall gleich groß.
      Rechts = öffnet etwas, unten/oben = klappt auf/zu, ‹ › = blättern */
-  details.setgrp>summary::after,details.manual>summary::after,.legrow .chev,.blatt .bl::before{content:'';flex:none;box-sizing:content-box;
+  details.setgrp>summary::after,.legrow .chev,.blatt .bl::before{content:'';flex:none;box-sizing:content-box;
     width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transition:transform .18s}
-  details.setgrp>summary::after,details.manual>summary::after,.legrow .chev{margin-left:auto}
-  details.setgrp>summary::after,details.manual>summary::after,.legrow[aria-expanded] .chev{transform:rotate(45deg) translate(-2px,-2px)}
-  details[open].setgrp>summary::after,details[open].manual>summary::after,.legrow[aria-expanded="true"] .chev{transform:rotate(-135deg) translate(-2px,-2px)}
+  details.setgrp>summary::after,.legrow .chev{margin-left:auto}
+  details.setgrp>summary::after,.legrow[aria-expanded] .chev{transform:rotate(45deg) translate(-2px,-2px)}
+  details[open].setgrp>summary::after,.legrow[aria-expanded="true"] .chev{transform:rotate(-135deg) translate(-2px,-2px)}
   .legrow .chev{font-size:0} .legrow:not([aria-expanded]) .chev{margin-right:2px} .legrow:not([aria-expanded]) .chev{transform:rotate(-45deg)}
   .blatt .bl::before{display:inline-block;border-color:var(--muted2);transform:rotate(-45deg)} .blatt .bl:first-child::before{transform:rotate(135deg)}
   .drow{font-size:13px;margin:4px 0 10px}
@@ -200,23 +126,6 @@
   .steps i.run{background:var(--bat);opacity:.45;animation:pulse 1s ease-in-out infinite}
   @keyframes pulse{50%{opacity:.9}}
   .stepnote{font-size:12px;color:var(--muted);margin-bottom:8px;min-height:15px}
-  .zrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
-  .zrow:first-of-type{border-top:0}
-  .zrow>span{color:var(--muted);font-size:13px}
-  .zrow>b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-  .zrow>b.dim{color:var(--muted);font-weight:500}
-  .zrow>b.warn{color:var(--warn)} .zrow>b.ok{color:var(--ok)}
-  /* Eine Zeile, zwei Messwerte: das Wort steht einmal links und gilt fuer beide,
-     rechts die Paare untereinander. Sonst stuende "Temperatur" zweimal. */
-  /* Die aeussere Zeile gibt ihre Polsterung ab, jede innere traegt sie selbst.
-     Dadurch sind die beiden Temperaturzeilen genauso hoch wie alle anderen. */
-  .ztemp{align-items:center;padding:0}
-  .zpaar{flex:1;min-width:0;display:flex;flex-direction:column}
-  .zpaar>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0}
-  .zpaar>div+div{border-top:1px solid var(--line)}
-  .zpaar>div>span{color:var(--muted);font-size:13px}
-  .zpaar>div>b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .zhint{color:var(--muted);font-size:12px;line-height:1.45;margin-top:10px}
   /* Vorschau bis an den Bildschirmrand (Eugen 7.12.): Seitenabstand der .wrap wieder aufheben */
   /* Vollbild: nur der PV-Monitor, z. B. auf einem alten Tablet */
   .voll{position:fixed;inset:0;z-index:50;background:#0B0D12;display:flex;align-items:center;justify-content:center}
@@ -231,7 +140,6 @@
   .vollzu{position:fixed;top:12px;right:12px;width:48px;height:48px;border:0;border-radius:24px;background:#ffffff26;color:#fff;font-size:22px;line-height:1;opacity:0;pointer-events:none;transition:opacity .25s;z-index:2}
   .voll.knopf .vollzu{opacity:1;pointer-events:auto}
   .flow.mon{padding:0;background:none;border:0;border-radius:0;margin:0 -8px}
-  .gross .flow.mon{margin:0 -6px}
   /* Gehaeuse wie im Icon: eine duenne gruene Linie (Eugen 5.12.) */
   .monwrap{position:relative;line-height:0;box-sizing:border-box;padding:10px 4px 4px;border:1.5px solid var(--bat);border-radius:26px;background:#0B0D12;margin-top:9px}
   .monlbl{position:absolute;top:-10px;right:22px;padding:0 8px;background:var(--bg);color:var(--bat);font:700 13px/18px Manrope,sans-serif;z-index:2}
@@ -240,7 +148,7 @@
   /* Info: was der PV-Monitor selbst zeigt, steht nicht doppelt da */
   /* Dank nach dem Flashen (einmalig) */
   .danke{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px}
-  .danke[hidden]{display:none}
+  .danke[hidden],.legrow[hidden]{display:none}
   .dstext{max-height:66vh;overflow:auto;margin:0 0 12px;font-size:13px;line-height:1.45;color:var(--muted)}
   .dstext h3{margin:0 0 8px;text-align:center;font-size:17px;color:var(--text)} .dstext h4{margin:14px 0 4px;font-size:14px;color:var(--text)}
   .dstext p{margin:0 0 8px} .dstext ul{margin:0 0 8px;padding-left:18px} .dstext b{color:var(--text)} .dstext a{color:var(--batText)}
@@ -271,11 +179,6 @@
   .snr{flex:0 0 26px;height:26px;border-radius:50%;background:var(--bat);color:#052219;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
   .schritt b{font-size:16px}
   .muster{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-28deg);font:800 64px/1 Manrope,sans-serif;letter-spacing:.12em;color:rgba(232,180,76,.28);border:5px solid rgba(232,180,76,.28);border-radius:14px;padding:6px 18px;pointer-events:none}
-  .zgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .zk{padding:12px 12px 6px;border-radius:20px} .zk .card-head .lbl{font-size:13px} .zk .card-head .info{font-size:12px}
-  .zk .zrow{font-size:13px;padding:6px 0;gap:6px} .zk .zrow b{font-size:13px;white-space:nowrap} .zk .zhint{font-size:11px;margin-top:4px}
-  .zbot{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;padding:12px 14px;border-radius:20px}
-  .zbot span{display:block;font-size:12px;color:var(--muted)} .zbot b{display:block;font-size:14px;margin-top:3px} .zbot div:nth-child(n+2){text-align:right}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 100px);background:var(--card2);border:1px solid var(--line);
     padding:11px 16px;border-radius:14px;font-size:14px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
   .toast.show{opacity:1}
@@ -335,9 +238,6 @@
   .devbtn .di svg{width:24px;height:24px}
   .devbtn b{display:block;font-size:14px;font-weight:600}
   .devbtn small{display:block;font-size:12px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
-  .iprow{display:flex;gap:8px}
-  .iprow input{flex:1;min-width:0}
-  .iprow .btn{height:46px;border-radius:12px;flex:none}
   .spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;flex:none}
   /* Suchring wie der Akku-Ring am PV-Monitor, darunter Sekunden und die Funde */
   .devbtn.fest{cursor:default}
@@ -345,9 +245,6 @@
   .devbtn .ok{margin-left:auto;color:var(--bat);font-size:18px;font-weight:700}
   @keyframes spin{to{transform:rotate(360deg)}}
   .msg .btn{margin-top:10px;height:40px;background:var(--errBtn);border-color:var(--errBtnLn);color:var(--errTx)}
-  .langsel,.selrow{display:flex;gap:8px}
-  .langsel button,.selrow button{flex:1;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--muted2);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
-  .langsel button.on,.selrow button.on{border-color:transparent;background:var(--bat);color:var(--onbat)}
 </style>
 </head>
 <body>
@@ -417,218 +314,17 @@
     </div>
 
     <div class="card flow">
-      <!-- Der echte Monitor: Zeichencode der Firmware als WebAssembly (www/monitor.wasm).
-           Laedt er nicht, bleibt das SVG-Diagramm darunter sichtbar. -->
+      <!-- Der echte Monitor: Zeichencode der Firmware als WebAssembly (www/monitor.wasm) -->
+      <div class="hint" id="monFehlt" hidden data-i18n="mon_fehlt"></div>
       <div class="monwrap" id="monWrap" hidden><span class="monlbl" data-i18n="mon_lbl">Vorschau</span><canvas id="monCanvas" width="480" height="480" aria-label="PV-Monitor"></canvas><div class="muster" id="monMuster" hidden data-i18n="mon_muster">MUSTER</div></div>
       <div class="hint monhint" id="monHint" hidden data-i18n="mon_hint">Tipp kurz auf das Bild: Unten erscheint das Menü mit Zustand, Verlauf und Einstellungen – dort richtest du den PV-Monitor ein. Hier läuft derselbe Code wie auf dem Display; wie du ihn baust, steht im Reiter „Bauanleitung“.</div>
       <div class="hint monhint" id="preisQuelle" hidden data-i18n="preis_quelle">Preis im Vollbild: Börsenpreis ohne Steuern und Netzentgelte. Quelle: Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0).</div>
-      <svg id="svgFlow" viewBox="0 -60 350 350" role="img" data-i18n-al="al_flow" aria-label="Energiefluss">
-        <g id="grpSolarW"><path id="bSolar" class="wbase" d="M175 70 V122"/><path id="wSolar" class="wire" d="M175 70 V122"/></g>
-        <path id="bGrid" class="wbase" d="M72 142 H125"/><path id="wGrid" class="wire" d="M72 142 H125"/><path id="wGrid2" class="wire" d="M72 142 H125"/>
-        <path id="bHome" class="wbase" d="M225 142 H278"/><path id="wHome" class="wire" d="M225 142 H278"/><path id="wHome2" class="wire" d="M225 142 H278"/><path id="wHome3" class="wire" d="M225 142 H278"/>
-        <path id="bBat" class="wbase" d="M175 162 V220"/><path id="wBat" class="wire" d="M175 162 V220"/><path id="wBat2" class="wire" d="M175 162 V220"/>
-
-        <!-- Solar: der Ring ist in so viele Boegen geteilt, wie das Geraet Eingaenge
-             hat. Jeder Bogen fuellt sich im Uhrzeigersinn an seinem eigenen Anteil
-             der Modulleistung; die Beschriftung steht aussen am jeweiligen Bogen. -->
-        <circle cx="175" cy="42" r="30.5" fill="var(--solarBg)"/>
-        <g id="pvArcs" fill="none" stroke-width="5"></g>
-        <g id="solarIcon" transform="translate(160 27) scale(1.25)" fill="none" stroke="var(--solar)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.75 9.75L5.25 9.75"/><path d="M6.166 3.916L7.227 4.977"/><path d="M12 1.5L12 3"/><path d="M17.834 3.916L16.773 4.977"/><path d="M20.25 9.75L18.75 9.75"/><path d="M8.25 9.75A3.75 3.75 0 0 1 15.75 9.75"/><path d="M2.25 20.25L6.066 13.5L17.934 13.5L21.75 20.25Z"/><path d="M4.37 16.5L19.63 16.5"/><path d="M14.283 13.5L15.75 20.25"/><path d="M8.25 20.25L9.717 13.5"/></g>
-        <g id="kopfReihe">
-        <!-- Kopfreihe (PV-Monitor, Solar, Stand) steht auf -37 statt -44, damit
-             die Sonne darüber eine eigene Spur hat (-60 bis -47,5).
-             Sonne am oberen Rand: halbe Scheibe, Strahlen nach unten, wandert
-             zwischen Auf- und Untergang von links nach rechts (drawSun).
-             Nachts ausgeblendet. Zuerst gezeichnet, damit Schrift darüber liegt. -->
-        <g id="sunTop" opacity="0" transform="translate(-50 -60)">
-          <g stroke="var(--solar)" stroke-width="1.7" stroke-linecap="round">
-            <line x1="0" y1="9.7" x2="0" y2="12.5"/><line x1="5.7" y1="7.8" x2="7.4" y2="10.1"/><line x1="-5.7" y1="7.8" x2="-7.4" y2="10.1"/>
-            <line x1="9.2" y1="3.0" x2="11.9" y2="3.9"/><line x1="-9.2" y1="3.0" x2="-11.9" y2="3.9"/></g>
-          <path d="M-6 0 A6 6 0 0 0 6 0 Z" fill="var(--solar)"/>
-        </g>
-        <!-- Oben links: winziges Logo + PV-Monitor (wie am Monitor) -->
-        <svg x="0" y="-52" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7.4" fill="#1A1E26"/><path transform="translate(.96 .96) scale(.92)" d="M9.34 17.23 9.15 17.22 8.93 17.12M8.87 17.07 8.38 17.07M18.78 13.19 18.96 12.68 18.96 12.21 17.17 2.84 17.05 2.52 16.84 2.34 16.1 2.26M9.38 17.27 9.49 17.96 10.17 21.05 10.22 21.42 10.2 21.72M4.3 17.04 4.65 17.19 7.94 19.37 8.21 19.45 8.39 19.39 8.47 19.22 8.47 19.04 8.15 17.47 8.17 17.23 8.32 17.09M7.66 15.12 7.66 14.85 6.06 6.63 6.03 6.29 6.15 5.9 6.27 5.75 6.87 5.46 14.98 2.09 15.53 2.0 15.9 2.08 16.05 2.22M4.25 16.98 4.33 16.68 4.46 16.56 7.11 15.33 7.61 15.17M18.74 13.23 18.28 13.38 10.06 17.05 9.42 17.23M8.93 17.06 8.96 16.76 8.89 16.21 7.08 6.95 7.08 6.55 7.15 6.32 7.29 6.15 7.47 6.03 15.93 2.49 16.05 2.3M10.18 21.72 9.75 21.6 4.2 17.84 4.06 17.65 4.04 17.44 4.12 17.15 4.21 17.04M10.21 21.75 10.35 21.94 10.48 22.0 11.01 21.89 19.3 18.12 19.83 17.83 19.92 17.7 19.96 17.44 19.23 13.8 19.11 13.41 18.79 13.24M8.33 17.03 7.96 16.45 7.74 15.32 7.67 15.18M16.12 3.54 15.9 3.54 15.53 3.66 8.78 6.47 8.31 6.7 8.16 6.87 8.1 7.13 8.15 7.68 9.68 15.56 9.83 15.8 10.04 15.84 10.19 15.82 11.03 15.48 17.65 12.54 17.81 12.44 17.92 12.29 17.97 12.1 17.94 11.81 16.49 4.12 16.39 3.75 16.32 3.65 16.15 3.55" fill="none" stroke="#5ED3A5" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <text class="flowlbl" x="21" y="-37">PV-Monitor</text>
-        <!-- Oben rechts: WLAN des Handys und Stand des letzten Abrufs -->
-        <text class="flowlbl stand" x="328.8" y="-37" text-anchor="end" id="status" data-i18n="connecting">Verbinde…</text>
-        <g id="hdrWlan" class="hdrwlan" opacity="0"><rect width="2.9" height="4.4" rx="1"/><rect width="2.9" height="7.3" rx="1"/><rect width="2.9" height="10.2" rx="1"/><rect width="2.9" height="13.1" rx="1"/></g>
-        </g>
-        <text class="node-label" x="175" y="-29" text-anchor="middle" data-i18n="solar">Solar</text>
-        <text class="node-val" x="175" y="-4" text-anchor="middle" id="tSolar" data-i18n="dash_w">– W</text>
-        <g id="pvLabs"></g>
-
-        <!-- Mitte: der Speicher selbst als Karte mit Modellname und WLAN-Balken
-             (gleiche Stufen wie #rssiBars). Gibt es etwas zu melden - Störung,
-             Akku kalt -, steht der Hinweis statt der zweiten Namenszeile. -->
-        <rect x="125" y="122" width="100" height="40" rx="12" fill="var(--card2)" stroke="var(--line3)"/>
-        <text class="devname" x="167" y="139" text-anchor="middle" id="tDev1">SolarFlow</text>
-        <text class="devsub" x="167" y="154" text-anchor="middle" id="tDev2"></text>
-        <g id="devBars"><rect x="204" y="137.6" width="2.33" height="3.5" rx="1"/><rect x="208.1" y="135.3" width="2.33" height="5.83" rx="1"/><rect x="212.2" y="133" width="2.33" height="8.17" rx="1"/><rect x="216.3" y="130.6" width="2.33" height="10.5" rx="1"/></g>
-
-        <circle cx="46" cy="142" r="26" fill="var(--gridBg)" stroke="var(--gridLn)" stroke-width="5"/>
-        <circle id="gridRing" cx="46" cy="142" r="26" fill="none" stroke="var(--grid)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 164" transform="rotate(-90 46 142)"/>
-        <g fill="none" stroke="var(--grid)" stroke-width="2" stroke-linecap="round"><path d="M46 127 l-8 30 M46 127 l8 30 M37 135 h18 M40 145 h12"/></g>
-        <!-- Starttext neutral: applyStatic() setzt jede data-i18n-Beschriftung neu,
-             beim Start und bei jedem Sprachwechsel. Stand hier grid_bat, behauptete
-             der Knoten bis zur naechsten Abfrage "Netz → Akku", auch wenn gar nichts
-             floss. Was wirklich laeuft, traegt zeichne() ein. -->
-        <text class="node-label" x="46" y="102" text-anchor="middle" id="lGrid" data-i18n="grid_n">Netz</text>
-        <text class="node-val small" x="46" y="192" text-anchor="middle" id="tGrid" data-i18n="dash_w">– W</text>
-
-        <circle cx="304" cy="142" r="26" fill="var(--homeBg)" stroke="var(--homeLn)" stroke-width="5"/>
-        <circle id="homeRing" cx="304" cy="142" r="26" fill="none" stroke="var(--home)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 164" transform="rotate(-90 304 142)"/>
-        <g transform="translate(289 127) scale(1.25)" fill="none" stroke="var(--home)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g>
-        <text class="node-label" x="304" y="102" text-anchor="middle" id="lHome">Ins Haus</text>
-        <text class="node-val small" x="304" y="192" text-anchor="middle" id="tHome" data-i18n="dash_w">– W</text>
-
-        <!-- Off-Grid-Dose: haengt am Akku, deshalb links daneben an einer eigenen
-             kurzen Leitung. Nur sichtbar, wenn das Geraet die Felder meldet. -->
-        <g id="grpOff" style="display:none">
-          <path id="bOff" class="wbase" d="M144 248 H66"/>
-          <path id="wOff" class="wire" d="M144 248 H66"/>
-          <circle cx="40" cy="248" r="22" fill="var(--homeBg)" stroke="var(--homeLn)" stroke-width="5"/>
-          <circle id="offRing" cx="40" cy="248" r="22" fill="none" stroke="var(--home)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 139" transform="rotate(-90 40 248)"/>
-          <g transform="translate(29 237)" fill="none" stroke="var(--home)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5"/><path d="M15 2v5"/><path d="M5 7h14v4.5a7 7 0 0 1-14 0z"/><path d="M12 18.5V22"/></g>
-          <text class="node-label" x="70" y="234" data-i18n="offgrid">Off-Grid</text>
-          <text class="node-val small" x="70" y="270" id="tOff" data-i18n="z_off">aus</text>
-        </g>
-        <circle cx="175" cy="248" r="28" fill="var(--batBg)" stroke="var(--batLn)" stroke-width="5"/>
-        <circle id="socRing" cx="175" cy="248" r="28" fill="none" stroke="var(--bat)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 176" transform="rotate(-90 175 248)"/>
-        <text x="175" y="254" text-anchor="middle" class="node-val" style="font-size:16px;font-weight:700" id="tSoc">–%</text>
-        <g id="batHeat" transform="translate(136 209) scale(.7)" fill="none" stroke="var(--heat)" stroke-width="2.6" stroke-linecap="round" display="none"><path d="M7 3.5c-1.7 1.7-1.7 3.3 0 5c1.7 1.7 1.7 3.3 0 5c-1.7 1.7-1.7 3.3 0 5"/><path d="M12 3.5c-1.7 1.7-1.7 3.3 0 5c1.7 1.7 1.7 3.3 0 5c-1.7 1.7-1.7 3.3 0 5"/><path d="M17 3.5c-1.7 1.7-1.7 3.3 0 5c1.7 1.7 1.7 3.3 0 5c-1.7 1.7-1.7 3.3 0 5"/></g>
-        <line id="socMin" stroke="var(--limLo)" stroke-width="2.5" stroke-linecap="round"/>
-        <line id="socMax" stroke="var(--limHi)" stroke-width="2.5" stroke-linecap="round"/>
-        <text class="node-label" x="216" y="224" id="tBatState" data-i18n="bat">Akku</text>
-        <text class="node-val" x="216" y="248" id="tBat" data-i18n="dash_w">– W</text>
-        <text class="node-sub" x="216" y="270" id="tBatSub"></text>
-      </svg>
     </div>
     <div class="card setgrp legcard" id="wizNeuKarte">
     <button class="legrow" id="btnVoll" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span data-i18n="voll_an">Vollbildmodus (Bildschirm bleibt an)</span><span class="chev" aria-hidden="true">›</span></button>
     <button class="legrow" id="btnWizNeu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span data-i18n="wz_neu">Einrichtung wiederholen</span><span class="chev" aria-hidden="true">›</span></button>
     </div>
-
-    <!-- Zeilen statt Kacheln, 23.11.2026. Jede Kachel hatte eine Unterzeile, und
-         weil dort Platz frei war, fuhr Fremdes mit: die Packspannung stand unter
-         dem WLAN-Pegel und las sich wie ein Teil davon. Als Zeile traegt jeder
-         Wert seine eigene Beschriftung. -->
-    <div class="card" style="display:none">
-      <div class="zrow"><span data-i18n="out_limit">Ausgangslimit</span><b id="cOutLimit" data-i18n="dash_w">– W</b></div>
-      <div class="zrow"><span data-i18n="mode">Modus</span><b id="cMode">–</b></div>
-      <div class="zrow ztemp"><span data-i18n="temp">Temperatur</span>
-        <div class="zpaar">
-          <div><span data-i18n="electronics">Wechselrichter</span><b id="cTemp">– °C</b></div>
-          <div><span data-i18n="bat">Akku</span><b id="cPackTemp">– °C</b></div>
-        </div>
-      </div>
-      <div class="zrow"><span id="cWifiT" data-i18n="wifi">WLAN</span><b class="wlanv"><span id="cRssi">–</span><span class="bars4" id="rssiBars" aria-hidden="true"><i style="height:6px"></i><i style="height:10px"></i><i style="height:14px"></i><i style="height:18px"></i></span></b></div>
-    </div>
   </section>
-
-  <!-- ================= STATISTIK ================= -->
-  <section class="view" id="vStats">
-    <div class="pagehead">
-      <div><h2 data-i18n="state">Zustand</h2><div class="sub" id="stateInfo" data-i18n="no_data">noch keine Daten</div></div>
-    </div>
-
-    <!-- Aufbau wie am Monitor (Seite Zustand): vier Karten im Raster, darunter
-         Modus · Ausgangslimit · Verlust. Alles Weitere steht im Reiter Info. -->
-    <div class="zgrid">
-    <div class="card zk">
-      <div class="card-head"><span class="lbl" data-i18n="z_limits">Grenzen</span></div>
-      <div class="zrow"><span data-i18n="z_maxsoc">Laden bis</span><b id="zMaxSoc">–</b></div>
-      <div class="zrow"><span data-i18n="z_minsoc">Entladen bis</span><b id="zMinSoc">–</b></div>
-      <div class="zrow"><span data-i18n="z_chgmax_k">Max. Laden</span><b id="zChgMax">–</b></div>
-      <div class="zrow"><span data-i18n="z_invmax_k">Max. Abgabe</span><b id="zInvMax">–</b></div>
-    </div>
-    <div class="card zk">
-      <div class="card-head"><span class="lbl" data-i18n="bat">Akku</span><span class="info" id="zPacks"></span></div>
-      <div class="zrow"><span data-i18n="z_energy">Gespeichert</span><b id="zEnergy">–</b></div>
-      <div class="zrow"><span data-i18n="z_packvolt">Packspannung</span><b id="zPackVolt">–</b></div>
-      <div class="zrow"><span data-i18n="z_cur">Akkustrom</span><b id="zCur">–</b></div>
-    </div>
-    <div class="card zk">
-      <div class="card-head"><span class="lbl" data-i18n="z_cells">Zellen</span><span class="info" id="zCellN"></span></div>
-      <div class="zrow"><span data-i18n="z_cmax_k">Höchste</span><b id="zCmax">–</b></div>
-      <div class="zrow"><span data-i18n="z_cmin_k">Niedrigste</span><b id="zCmin">–</b></div>
-      <div class="zrow"><span data-i18n="z_spread">Spreizung</span><b id="zSpread">–</b></div>
-      <div class="zhint" id="zSpreadNote" style="display:none"></div>
-    </div>
-    <div class="card zk">
-      <div class="card-head"><span class="lbl" data-i18n="temp">Temperatur</span></div>
-      <div class="zrow"><span data-i18n="electronics">Wechselrichter</span><b id="zTempEl">–</b></div>
-      <div class="zrow"><span data-i18n="bat">Akku</span><b id="zTempPack">–</b></div>
-      <div class="zrow" id="zRowFan"><span data-i18n="z_fan">Lüfter</span><b id="zFan">–</b></div>
-    </div>
-    </div>
-    <div class="card zbot">
-      <div><span data-i18n="mode">Modus</span><b id="zMode">–</b></div>
-      <div><span data-i18n="out_limit">Ausgangslimit</span><b id="zOutLimit">–</b></div>
-      <div><span data-i18n="z_loss">Verlust im Gerät</span><b id="zLoss">–</b></div>
-    </div>
-  </section>
-
-  <!-- ================= STEUERUNG ================= -->
-  <!-- ================= EINSTELLUNGEN ================= -->
-  <section class="view" id="vSet">
-    <div class="pagehead"><div><h2 data-i18n="d_title">Einstellungen</h2></div></div>
-  <!-- Aufbau wie die Einstellungsseite am Monitor: Speicher/Zaehler als
-       Pillen-Knoepfe, darunter Modulleistung + Akku, dann Sprache, Land, PLZ.
-       Was es nur in der App gibt (IP von Hand, Takt, Darstellung), steht dazu. -->
-  <div class="devhead" data-i18n="d_grp_conn">Verbindung</div>
-  <div class="card setgrp">
-    <div class="pillgrid">
-      <div><div class="f" id="pSpLbl" data-i18n="p_sp">Speicher</div><button class="pill" id="pSpeicher"></button></div>
-      <div><div class="f" data-i18n="p_zl">Zähler</div><button class="pill" id="pZaehler"></button></div>
-    </div>
-    <div id="devList"></div>
-    <details class="manual">
-      <summary data-i18n="p_manual">IP-Adressen und Takt selbst einstellen</summary>
-    <label class="f" for="inIp" data-i18n="d_ip">IP-Adresse des SolarFlow</label>
-    <div class="iprow"><input id="inIp" inputmode="decimal" data-i18n-ph="ph_ip" placeholder="z. B. 192.168.178.xx"><button class="btn" id="btnFindDlg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-i18n="d_search">Suchen</span></button></div>
-    <label class="f" for="inMeterIp" data-i18n="d_meter">Smart Meter (optional)</label>
-    <input id="inMeterIp" inputmode="decimal" data-i18n-ph="ph_meter" placeholder="wird bei der Suche gefunden">
-    <div class="hint" data-i18n="d_meter_hint">Nur bei Anlagen mit Smart Meter (Zendure, Shelly 3EM oder EcoTracker). Die Suche trägt es selbst ein.</div>
-    <label class="f" for="inInt" data-i18n="d_int">Aktualisierung alle … Sekunden (min. 3)</label>
-    <input id="inInt" inputmode="numeric" placeholder="5">
-    </details>
-  </div>
-
-  <div class="devhead" data-i18n="d_grp_plant">Meine Anlage</div>
-  <div class="card setgrp">
-    <div class="f" data-i18n="d_peak">Modulleistung je Eingang</div>
-    <div class="pvgrid" id="peakGrid">
-      <label><span>PV1 [Wp]</span><input id="inPeak0" inputmode="numeric" placeholder="200"></label>
-      <label><span>PV2 [Wp]</span><input id="inPeak1" inputmode="numeric" placeholder="200"></label>
-      <label id="peakCell2"><span>PV3 [Wp]</span><input id="inPeak2" inputmode="numeric" placeholder="200"></label>
-      <label id="peakCell3"><span>PV4 [Wp]</span><input id="inPeak3" inputmode="numeric" placeholder="200"></label>
-    </div>
-    <div class="hint" id="peakSum"></div>
-    <label class="f" for="inCap" data-i18n="d_cap">Akku-Kapazität (Wh)</label>
-    <input id="inCap" inputmode="numeric" placeholder="1920">
-    <div class="hint" id="capHint"></div>
-  </div>
-
-  <div class="devhead" data-i18n="d_grp_look">Anzeige</div>
-  <div class="card setgrp">
-    <div class="f" data-i18n="d_lang">Sprache</div>
-    <div class="langsel"><button data-l="de">Deutsch</button><button data-l="en">English</button><button data-l="es">Español</button><button data-l="fr">Français</button><button data-l="ru">Русский</button></div>
-    <label class="f" for="inPlz" data-i18n="d_loc">Standort (für Sonnenauf- und -untergang)</label>
-    <!-- Land bestimmt, wie die PLZ gelesen wird (DE 5-stellig, AT/CH 4-stellig) -->
-    <div class="pvgrid" id="landSel" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:8px">
-      <button class="btn" data-land="0" data-i18n="land_de">Deutschland</button>
-      <button class="btn" data-land="1" data-i18n="land_at">Österreich</button>
-      <button class="btn" data-land="2" data-i18n="land_ch">Schweiz</button>
-    </div>
-    <input id="inPlz" inputmode="numeric" placeholder="40123">
-    <div class="hint" id="locHint"></div>
-    <div class="f" data-i18n="d_theme">Darstellung</div>
-    <div class="selrow" id="themeSel"><button data-t="auto" data-i18n="th_auto">Automatisch</button><button data-t="light" data-i18n="th_light">Hell</button><button data-t="dark" data-i18n="th_dark">Dunkel</button></div>
-    <div class="f" data-i18n="d_size">Schriftgröße</div>
-    <div class="selrow" id="sizeSel"><button data-z="1" data-i18n="sz_normal">Normal</button><button data-z="1.15" data-i18n="sz_big">Groß</button><button data-z="1.3" data-i18n="sz_xl">Sehr groß</button></div>
-  </div>
-
- </section>
 
   <!-- ================= INFO ================= -->
   <!-- Aufbau wie E-Auto Massstab: Gruppenkopf, darunter Karte mit Zeilen (Symbol, Text, ›) -->
@@ -837,8 +533,6 @@
 </div>
 <nav class="tabs" data-i18n-al="al_areas" aria-label="Bereiche">
   <button class="on" data-v="vLive"><svg class="ticon-pvm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.34 17.23 9.15 17.22 8.93 17.12M8.87 17.07 8.38 17.07M18.78 13.19 18.96 12.68 18.96 12.21 17.17 2.84 17.05 2.52 16.84 2.34 16.1 2.26M9.38 17.27 9.49 17.96 10.17 21.05 10.22 21.42 10.2 21.72M4.3 17.04 4.65 17.19 7.94 19.37 8.21 19.45 8.39 19.39 8.47 19.22 8.47 19.04 8.15 17.47 8.17 17.23 8.32 17.09M7.66 15.12 7.66 14.85 6.06 6.63 6.03 6.29 6.15 5.9 6.27 5.75 6.87 5.46 14.98 2.09 15.53 2.0 15.9 2.08 16.05 2.22M4.25 16.98 4.33 16.68 4.46 16.56 7.11 15.33 7.61 15.17M18.74 13.23 18.28 13.38 10.06 17.05 9.42 17.23M8.93 17.06 8.96 16.76 8.89 16.21 7.08 6.95 7.08 6.55 7.15 6.32 7.29 6.15 7.47 6.03 15.93 2.49 16.05 2.3M10.18 21.72 9.75 21.6 4.2 17.84 4.06 17.65 4.04 17.44 4.12 17.15 4.21 17.04M10.21 21.75 10.35 21.94 10.48 22.0 11.01 21.89 19.3 18.12 19.83 17.83 19.92 17.7 19.96 17.44 19.23 13.8 19.11 13.41 18.79 13.24M8.33 17.03 7.96 16.45 7.74 15.32 7.67 15.18M16.12 3.54 15.9 3.54 15.53 3.66 8.78 6.47 8.31 6.7 8.16 6.87 8.1 7.13 8.15 7.68 9.68 15.56 9.83 15.8 10.04 15.84 10.19 15.82 11.03 15.48 17.65 12.54 17.81 12.44 17.92 12.29 17.97 12.1 17.94 11.81 16.49 4.12 16.39 3.75 16.32 3.65 16.15 3.55"/></svg><span data-i18n="tab_mon">PV-Monitor</span></button>
-  <button data-v="vStats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span data-i18n="state">Zustand</span></button>
-  <button id="btnSettings" data-v="vSet" data-i18n-al="al_settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="d_title">Einstellungen</span></button>
   <button id="btnBau" data-v="vBau" aria-label="Bauanleitung" data-i18n-al="tab_bau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span data-i18n="tab_bau">Bauanleitung</span></button>
   <button id="btnInfo" data-v="vInfo" aria-label="Info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/></svg><span data-i18n="tab_info">Info</span></button>
 </nav>
@@ -896,7 +590,7 @@
     interval: Math.max(3, Number(store.get('interval', 5)))
   };
   let demo = false, timer = null, fails = 0, last = null, lastOk = null;
-  let lastMeter = null, meterOk = null, meterFails = 0;
+  let lastMeter = null, meterFails = 0;
   const $ = id => document.getElementById(id);
   // ---------- Standort ----------
   // Grobe Mittelpunkte der deutschen Postleitzahl-Gebiete (erste zwei Ziffern).
@@ -960,95 +654,32 @@
     de: {
       ohne_sp:'Ohne Speicher', ohne_weiter:'Ich habe keinen Speicher', ohne_quellen:'Solarquellen', ohne_info:'Ohne Speicher geht es mit einem Smart Meter und einer Solarquelle: Shelly, OpenDTU, AhoyDTU, Fronius oder Anker Smart Plug.', wz3_ohne:'Trage die Modulleistung deiner Solaranlage ein. Ein Speicher, den die App nicht kennt, verfälscht den Hausverbrauch.',
       no_conn_z:ip=>`Keine Verbindung zum Smart Meter unter <b>${ip}</b>.<br>Ist das Handy im selben WLAN? Vielleicht hat er eine neue IP-Adresse bekommen.<br><button class="btn" id="msgFind">Geräte suchen</button>`,
-      u_w:'W', u_dbm:'dBm', 
-      connecting:'Verbinde…', not_connected:'Nicht verbunden', offline:'Offline', demo_pfx:'Demo ',
+      u_w:'W',
       setup_h:'Speicher suchen',
       setup_p:'Zuerst sucht die App deinen Speicher. Dein Handy muss dafür im selben WLAN sein.',
       find_btn:'Geräte suchen', ip_sp:'Speicher per IP-Adresse hinzufügen', ip_me:'Messgerät per IP-Adresse hinzufügen', ip_spaeter:'Messgerät hinzugefügt – es kommt im nächsten Schritt.', sp_liste:'Diese Speicher anzeigen? Ausgewählte sind grün umrandet. Antippen wählt ab oder wieder an.', sp_nehmen:n=>n===1?'Diesen Speicher anzeigen':`Diese ${n} Speicher anzeigen`, sp_stumm:'antwortet gerade nicht', ms_da:n=>n===1?'Außerdem 1 Messgerät gefunden – das kommt im nächsten Schritt.':`Außerdem ${n} Messgeräte gefunden – die kommen im nächsten Schritt.`, ms_h:'Was messen diese Geräte?', ms_p:'Tippe bei jedem Gerät an, was es misst. Hängt ein Verbraucher oder dein Speicher selbst daran? Dann „Etwas anderes“.', ms_netz:'Netzanschluss', ms_solar:'Solaranlage', ms_rest:'Etwas anderes', ms_kein:'Keine Messgeräte gefunden. Es geht auch ohne.', ms_ohne:'Kein Gerät für den Netzanschluss gewählt. Dann fehlen Netzbezug und Einspeisung.', ip_dazu:'Hinzufügen',
-      
-      
-      
-      
-      d_loc:'Standort (für Sonnenauf- und -untergang)', 
       plz_unknown:'Postleitzahl nicht gefunden – Standort unverändert',
-      solar:'Solar', grid_bat:'Netz → Akku', to_home:'Ins Haus', house:'Haus',
-      bat:'Akku', bat_idle:'Akku ruht', bat_charge:'Akku lädt', bat_discharge:'Akku entlädt',
-      dash_w:'– W', 
-      bat_left:(h,m)=>h ? `noch ${h} h ${m} min` : `noch ${m} min`,
-      bat_full:(h,m)=>h ? `voll in ${h} h ${m} min` : `voll in ${m} min`,
-      bat_stored:v=>`${v} kWh gespeichert`,
-      
-      
-      out_limit:'Ausgangslimit', mode:'Modus', temp:'Temperatur', electronics:'Wechselrichter', wifi:'WLAN',
-      mode_grid:'Laden aus Netz', mode_home:'Abgabe ins Haus',
+      solar:'Solar',   house:'Haus',
+      bat:'Akku',
+       mode:'Modus',   wifi:'WLAN',
       foot_demo:'Demo-Daten – keine Verbindung zum Gerät',
       foot_live:(ip,s)=>`Direkt vom Gerät im WLAN (${ip}) · alle ${s} s`,
       no_conn_html:ip=>`Keine Verbindung zum SolarFlow unter <b>${ip}</b>.<br>Ist das Handy im selben WLAN? Vielleicht hat der SolarFlow eine neue IP-Adresse bekommen.<br><button class="btn" id="msgFind">SolarFlow neu suchen</button>`,
-      d_theme:'Darstellung', th_auto:'Automatisch', th_light:'Hell', th_dark:'Dunkel',
-      d_size:'Schriftgröße', sz_normal:'Normal', sz_big:'Groß', sz_xl:'Sehr groß',
-      z_grp_bat:'Speicher',
-      z_loss:'Verlust im Gerät', meter_dev:'Smart Meter', modbus_dev:'Fremdgerät (Modbus)',
+       meter_dev:'Smart Meter', modbus_dev:'Fremdgerät (Modbus)',
       dg_1:'1 von 4 · Speicher wird ausgelesen', dg_2:'2 von 4 · Suche im WLAN',
       dg_2b:'2 von 4 · Suche läuft, etwa 20 Sekunden', dg_3:'3 von 4 · Zweites Gerät',
       dg_4:'Fertig – jetzt teilen', dg_err:'Abgebrochen',
-      wifi_of:n=>`WLAN · ${n}`,
-      
-      grid_n:'Netz', grid_draw:'Netzbezug', grid_feed:'Einspeisung',
-      d_meter:'Smart Meter (optional)', ph_meter:'wird bei der Suche gefunden',
-      dev_found_n:n=>`${n} Gerät${n>1?'e':''} im WLAN gefunden`,
-      
-      
-      d_meter_hint:'Nur bei Anlagen mit Smart Meter (Zendure, Shelly 3EM oder EcoTracker). Die Suche trägt es selbst ein.',
-      
       found_meter:(n,ip)=>`Zweites Gerät gefunden: ${n} · ${ip}`,
-      d_cap_hint:n=>`Das Gerät meldet ${n} Akkupack${n>1?'s':''}. Die Kapazität selbst steht nicht im Bericht – bei den gängigen Packs sind es 1920 Wh pro Stück.`,
-      state:'Zustand', no_data:'noch keine Daten', u_v:'V', u_a:'A', u_mv:'mV',
-      state_live:'Live vom Gerät', state_as_of:x=>`Stand ${x}`,
+      state:'Zustand',
       kwh:'kWh',
-      z_energy:'Gespeichert', z_packvolt:'Packspannung',
-      z_cur:'Akkustrom', z_packs_n:n=>`${n} Pack${n>1?'s':''}`,
-      z_cells:'Zellen', z_cells_n:n=>`${n} in Reihe`,
-      z_fan:'Lüfter', z_fan_n:n=>`Stufe ${n}`,
-      offgrid:'Off-Grid', z_ready:'bereit',
-      z_spread:'Spreizung',
-      z_sp_ok:'Die Zellen sind ausgeglichen.', z_sp_mid:'Leicht erhöht – im Auge behalten.',
-      z_sp_bad:'Auffällig – eine Zelle fällt ab.',
-      z_sp_base:'Die Spreizung ist der Abstand zwischen höchster und niedrigster Zelle. Das Gerät liefert nur diese beiden Werte, in Schritten von 10 mV. Aussagekräftig wird sie erst im Verlauf über Wochen.',
       z_on:'an', z_off:'aus',
-      z_limits:'Grenzen', z_chgmax_k:'Max. Laden', z_invmax_k:'Max. Abgabe', z_cmax_k:'Höchste', z_cmin_k:'Niedrigste', z_minsoc:'Entladen bis', z_maxsoc:'Laden bis',
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
       foot_src:'Daten direkt vom Gerät im WLAN (zenSDK)',
-      voll_an:'Vollbildmodus (Bildschirm bleibt an)', tab_mon:'PV-Monitor', tab_bau:'Bauanleitung', preis_quelle:'Preis im Vollbild: Börsenpreis ohne Steuern und Netzentgelte. Quelle: Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0).', mon_hint:'Tipp kurz auf das Bild: Unten erscheint das Menü mit Zustand, Verlauf und Einstellungen – dort richtest du den PV-Monitor ein. Hier läuft derselbe Code wie auf dem Display; wie du ihn baust, steht im Reiter „Bauanleitung“.', mon_demo_an:'Demomodus an', mon_demo_aus:'Demomodus aus', tab_info:'Info', mon_handywlan:'WLAN des Handys', mon_wlan_handy:'Das WLAN wählst du in den Einstellungen des Handys.', g_zl:'Smart Meter', g_geraete:'Unterstützte Geräte', g_zg:'Zendure-Speicher', g_ag:'Anker-Speicher', g_ok:'Bestätigt', g_vm:'Sollte laufen (ungetestet)', g_no:'Nicht möglich (keine lokale Schnittstelle)', g_hint:'Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.', g_info:'Info', inf_text:'PV-Monitor ist ein kleines Tischdisplay, das den Energiefluss deines Solarspeichers von Zendure oder Anker rund um die Uhr zeigt. Diese App ist der Begleiter dazu: Im Reiter „PV-Monitor“ siehst du vorab genau, was das Display zeigt – mit deinem Speicher oder im Demomodus. Im Reiter „Bauanleitung“ führt sie dich Schritt für Schritt durch den Bau. Es wird nur gelesen, nichts gesteuert – ohne Konto und ohne Cloud.', inf_ng:'(Alle Angaben ohne Gewähr.)', stand:'Stand', dev_err:'Störung', dev_cold:'Akku kalt', dev_heat:'Akku heizt', dev_derate:'gedrosselt', bat_kalib:'Akku kalibriert',
-      d_title:'Einstellungen', p_sp:'Speicher', p_zl:'Zähler', p_sp_none:'Noch kein Speicher', p_zl_find:'Zähler suchen', p_manual:'IP-Adressen und Takt selbst einstellen', d_grp_look:'Anzeige', d_grp_conn:'Verbindung',
-      d_grp_plant:'Meine Anlage', d_lang:'Sprache', d_app:'App', d_version:'Version __APPVERSION__',
+      mon_fehlt:'Die Anzeige konnte nicht geladen werden. Bitte im Play Store „Android System WebView“ und „Chrome“ aktualisieren und die App neu starten.', voll_an:'Vollbildmodus (Bildschirm bleibt an)', tab_mon:'PV-Monitor', tab_bau:'Bauanleitung', preis_quelle:'Preis im Vollbild: Börsenpreis ohne Steuern und Netzentgelte. Quelle: Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0).', mon_hint:'Tipp kurz auf das Bild: Unten erscheint das Menü mit Zustand, Verlauf und Einstellungen – dort richtest du den PV-Monitor ein. Hier läuft derselbe Code wie auf dem Display; wie du ihn baust, steht im Reiter „Bauanleitung“.', mon_demo_an:'Demomodus an', mon_demo_aus:'Demomodus aus', tab_info:'Info', mon_handywlan:'WLAN des Handys', mon_wlan_handy:'Das WLAN wählst du in den Einstellungen des Handys.', g_zl:'Smart Meter', g_geraete:'Unterstützte Geräte', g_zg:'Zendure-Speicher', g_ag:'Anker-Speicher', g_ok:'Bestätigt', g_vm:'Sollte laufen (ungetestet)', g_no:'Nicht möglich (keine lokale Schnittstelle)', g_hint:'Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.', g_info:'Info', inf_text:'PV-Monitor ist ein kleines Tischdisplay, das den Energiefluss deines Solarspeichers von Zendure oder Anker rund um die Uhr zeigt. Diese App ist der Begleiter dazu: Im Reiter „PV-Monitor“ siehst du vorab genau, was das Display zeigt – mit deinem Speicher oder im Demomodus. Im Reiter „Bauanleitung“ führt sie dich Schritt für Schritt durch den Bau. Es wird nur gelesen, nichts gesteuert – ohne Konto und ohne Cloud.', inf_ng:'(Alle Angaben ohne Gewähr.)', stand:'Stand',
+        d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Nach Update suchen', update_to:n=>`Jetzt updaten auf ${n}`,
-      d_ip:'IP-Adresse des SolarFlow', d_search:'Suchen',
-      d_cap:'Akku-Kapazität [Wh]', d_peak:'Modulleistung je Eingang',
-      d_peak_sum:(w, n) => `Zusammen ${w} Wp an ${n} Eingängen. Daran füllt sich jeder Bogen im Solarkreis.`,
-      d_peak_max:(m, e) => `Der Eingang selbst verträgt ${m} W; Zendure empfiehlt Module bis ${e} Wp je Eingang, weil sie ihre Nennleistung selten erreichen.`, d_int:'Aktualisierung alle … Sekunden (min. 3)',
       m_cfg_wlan:'Das WLAN wählst du danach am PV-Monitor.', m_cfg_t:'Einstellungen aus dieser App mitflashen', m_cfg_none:'Noch nichts eingerichtet – der PV-Monitor fragt alles selbst ab.', m_cfg_ok:'Einstellungen übertragen ✓', m_cfg_fail:'Einstellungen kamen nicht an – bitte am PV-Monitor einrichten.', cfg_sp:'Speicher', cfg_zl:'Smart Meter', cfg_ort:'Ort', cfg_spr:'Sprache', cfg_mod:'Module', cfg_akku:'Akku', bau_title:'So baust du deinen PV-Monitor selbst', bau_1:'Bauteile besorgen', bau_1_hint:'Dazu ein USB-C-Kabel und ein USB-Netzteil (5 V), wie für ein Handy.', bau_2:'Firmware aufspielen (flashen)', bau_3:'Zusammenbauen', bau_3_hint:'3D-Ständer: Display um 90° gedreht in den Rahmen schieben, USB-C-Buchse nach unten, 90°-Adapter einstecken, Kabel durch den Sockel führen und das Display aufsetzen – ohne Schrauben. Fertige Halterung: Display in normaler Lage einsetzen und am PV-Monitor beim Einrichten oder unter Einstellungen → Firmware auf „↻ 90°“ tippen.', bau_4:'Strom anschließen – fertig', bau_4_hint:'Der PV-Monitor zeigt kurz das Intro und fragt dann nach dem WLAN. Hast du die Einstellungen mitgegeben, kennt er deinen Speicher schon und zeigt gleich den Energiefluss – sonst sucht er ihn selbst.', m_flash_go:'Jetzt flashen', tm_halter:'Ohne 3D-Drucker: fertige Halterung bei AliExpress*', bau_video:'Video: Zusammenbau mit 3D-Ständer (1 Minute)', fl_1:'Board per USB-C-Kabel ans Handy stecken', fl_neu:'Erneut prüfen', fl_2:'Einstellungen prüfen', fl_3:'Flashen – etwa 2 Minuten, Kabel nicht ziehen', mon_lbl:'Vorschau', mon_muster:'MUSTER', wz_nr:n=>`Schritt ${n} von 4`, wz1_h:'Sprache und Land', wz1_p:'Daraus berechnet der PV-Monitor Sonnenauf- und -untergang.', wz_plz:'PLZ', wz_sprache:'Sprache', wz_land:'Land', wz_weiter:'Weiter', wz_skip:'Überspringen', wz_zurueck:'Zurück', wz3_h:'Meine Anlage', wz3_p:'Leistung der Module je Eingang und die Akku-Größe. Was der Speicher meldet, ist schon eingetragen.', ip_falsch:'Das ist keine gültige IP-Adresse, z. B. 192.168.178.52', ip_stumm:x=>`Unter ${x} antwortet kein bekannter Speicher, Smart Meter oder Shelly.`, sh_max:'Höchstens vier Geräte', sh_t:'Weitere Solarquellen', sh_selbst:'Misst fast dasselbe, was dein Speicher gerade abgibt. Hängt er selbst daran? Dann bitte „Etwas anderes“ wählen, sonst zählt sein Strom doppelt.', sh_speist:'speist ein', wz_kein_pv:'Kein Solareingang', wz_akku:'Akku gesamt [Wh]', wz_fertig:'Fertig', wz_neu:'Einrichtung wiederholen', wz_ok:'Eingerichtet – so sieht dein PV-Monitor aus.', find_lauf:s=>`Suche läuft … ${s} s`, find_kein_s:'Speicher nicht gefunden', m_flash:'PV-Monitor flashen',
       m_hint:'Spielt die Firmware auf den PV-Monitor. Board mit einem USB-C-Kabel ans Handy stecken, dann flashen. Danach holt sich der PV-Monitor seine Updates selbst über WLAN.',
-      d_lic:'Open-Source-Lizenzen', d_legal:'Rechtliches', d_privacy:'Datenschutz', d_indep:'PV-Monitor ist ein unabhängiges Projekt. Es besteht keine Verbindung zu Zendure oder anderen Herstellern.', 
+      d_lic:'Open-Source-Lizenzen', d_legal:'Rechtliches', d_privacy:'Datenschutz', d_indep:'PV-Monitor ist ein unabhängiges Projekt. Es besteht keine Verbindung zu Zendure oder anderen Herstellern.',
       m_none:'Kein Board gefunden – Board einstecken und Nachfrage von Android bestätigen.',
       m_found:n=>`Board erkannt: ${n}`,
       m_nofw:'Noch keine Firmware veröffentlicht.',
@@ -1061,21 +692,17 @@
       m_log_run_live:'Lese 30 Sekunden mit, der PV-Monitor läuft dabei weiter …', m_log_done:'Das hat das Board gemeldet:', m_log_boot:'Startmeldungen direkt nach dem Flashen:',
       m_failed:'Flashen fehlgeschlagen: ', m_apponly:'Geht nur in der App, nicht im Browser.',
       m_noplug:'Diese Fassung der App kann noch nicht flashen.',
-      d_dev:'Entwicklung', land_de:'Deutschland', land_at:'Österreich', land_ch:'Schweiz',
+      d_dev:'Entwicklung',
       tm_hint:'Ein 4-Zoll-Touchdisplay zeigt den Energiefluss deines Speichers rund um die Uhr, ganz ohne Handy. Der Aufbau dauert etwa 10 Minuten – ohne Löten und ohne PC.',
-      g_support:'Kontakt & Feedback', sup_mail:'Frage oder Problem melden', sup_rate:'App im Play Store bewerten', sup_donate:'Projekt unterstützen', tm_adapter:'90°-Winkeladapter (USB-C) bei Amazon*', dk_title:'Dein PV-Monitor läuft!', dk_text:'Gefällt er dir? Mit einem Kaffee unterstützt du die Weiterentwicklung – freiwillig, die App bleibt kostenlos.', dk_ja:'Unterstützen', dk_spaeter:'Später', mail_body:'Beschreibe hier deine Frage oder das Problem:', tm_link:'Passendes Board bei AliExpress*', tm_link2:'Weiteres Angebot bei AliExpress*', tm_stand:'Ständer zum 3D-Drucken – von zervez (MakerWorld)', tm_ad:'*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht. Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.', 
-      
-      
+      g_support:'Kontakt & Feedback', sup_mail:'Frage oder Problem melden', sup_rate:'App im Play Store bewerten', sup_donate:'Projekt unterstützen', tm_adapter:'90°-Winkeladapter (USB-C) bei Amazon*', dk_title:'Dein PV-Monitor läuft!', dk_text:'Gefällt er dir? Mit einem Kaffee unterstützt du die Weiterentwicklung – freiwillig, die App bleibt kostenlos.', dk_ja:'Unterstützen', dk_spaeter:'Später', mail_body:'Beschreibe hier deine Frage oder das Problem:', tm_link:'Passendes Board bei AliExpress*', tm_link2:'Weiteres Angebot bei AliExpress*', tm_stand:'Ständer zum 3D-Drucken – von zervez (MakerWorld)', tm_ad:'*Affiliate-Link (Werbung): Bei einem Kauf erhalte ich eine kleine Provision, für dich ändert sich der Preis nicht. Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.',
       d_diag:'Alle Daten von Speicher und Smart Meter',
       d_diag_hint:'Hilft bei neuen Modellen: liest einmal den vollständigen Bericht von Speicher und Smart Meter im WLAN – auch Werte, die die App noch nicht zeigt. Kein Konto nötig, es wird nichts verändert. Geräte-Nummern und Namen sind gekürzt.',
       d_diag_run:'Daten auslesen', d_copy:'Kopieren', d_mail:'Per E-Mail an den Entwickler', d_share:'Teilen',
       nz_h:'WLAN nach Geräten durchsuchen', nz_run:'Suche starten',
       nz_hint:'Hilft, wenn dein Speicher nicht gefunden wird: sucht im WLAN nach allem, was antwortet – auch nach Geräten anderer Hersteller, etwa einem GoodWe-Speicher über Modbus TCP. Es wird nur gelesen, nichts verändert. Adressen und Nummern sind gekürzt.',
       nz_running:'Suche läuft – das dauert etwa eine halbe Minute', nz_done:'Fertig – jetzt teilen', nz_err:'Abgebrochen',
-      d_cancel:'Abbrechen', 
-      ph_ip:'z. B. 192.168.178.xx', 
-      al_settings:'Einstellungen', al_flow:'Energiefluss', al_areas:'Bereiche', al_close:'Schließen',
-      
+      d_cancel:'Abbrechen',
+        al_areas:'Bereiche', al_close:'Schließen',
       copied_clip:'In die Zwischenablage kopiert', copied:'Kopiert',
       copy_manual:'Bitte Text markieren und kopieren',
       share_unavail:'Teilen hier nicht möglich',
@@ -1093,111 +720,40 @@
       upd_store_weg:'Der Play Store antwortet gerade nicht. Du kannst auch direkt dort nachsehen.',
       upd_failed:'Update-Prüfung fehlgeschlagen: ',
       zendure_dev:'Zendure-Gerät', find_app_only:'Die Suche funktioniert nur in der App auf dem Handy.',
-      searching:'Suche läuft…', 
       find_none:'Ist der Speicher eingeschaltet und im WLAN? Ist dein Handy im selben WLAN (nicht mobile Daten oder Gäste-WLAN)?',
-      sp_n:n=>`${n} Speicher`, sp_von:(a,b)=>`${a} von ${b}`, sp_max:n=>`Höchstens ${n} Speicher`,
-      
+        sp_max:n=>`Höchstens ${n} Speicher`,
       found_at:(p,ip)=>`${p} gefunden: ${ip}`,
-      
-      
-      
-      
-      
       peak:w=>`Spitze ${w}`
     },
     ru: {
       ohne_sp:'Без накопителя', ohne_weiter:'У меня нет накопителя', ohne_quellen:'Источники солнца', ohne_info:'Без накопителя нужны Smart Meter и источник солнечной энергии: Shelly, OpenDTU, AhoyDTU, Fronius или Anker Smart Plug.', wz3_ohne:'Укажите мощность панелей. Накопитель, который приложение не знает, искажает расход дома.',
       no_conn_z:ip=>`Нет связи со Smart Meter по адресу <b>${ip}</b>.<br>Телефон в той же сети Wi-Fi? Возможно, он получил новый IP-адрес.<br><button class="btn" id="msgFind">Искать устройства</button>`,
-      u_w:'Вт', u_dbm:'дБм', 
-      connecting:'Подключение…', not_connected:'Нет подключения', offline:'Не в сети', demo_pfx:'Демо ',
+      u_w:'Вт',
       setup_h:'Поиск накопителя',
       setup_p:'Сначала приложение ищет ваш накопитель. Телефон должен быть в той же сети Wi-Fi.',
       find_btn:'Найти устройства', ip_sp:'Добавить накопитель по IP-адресу', ip_me:'Добавить измеритель по IP-адресу', ip_spaeter:'Измеритель добавлен – он появится на следующем шаге.', sp_liste:'Показывать эти накопители? Выбранные обведены зелёным. Нажмите, чтобы убрать или вернуть.', sp_nehmen:n=>n===1?'Показывать этот накопитель':`Показывать эти накопители: ${n}`, sp_stumm:'сейчас не отвечает', ms_da:n=>`Найдены измерители: ${n} – они появятся на следующем шаге.`, ms_h:'Что измеряют эти устройства?', ms_p:'Укажите для каждого устройства, что оно измеряет. К нему подключён потребитель или сам накопитель? Тогда «Другое».', ms_netz:'Ввод сети', ms_solar:'Панели', ms_rest:'Другое', ms_kein:'Измерители не найдены. Можно и без них.', ms_ohne:'Не выбран прибор на вводе сети. Потребление из сети и отдача не будут показаны.', ip_dazu:'Добавить',
-      
-      
-      
-      
-      d_loc:'Местоположение (для восхода и заката)', 
       plz_unknown:'Индекс не найден — местоположение не изменено',
-      solar:'Солнце', grid_bat:'Сеть → АКБ', to_home:'В дом', house:'Дом',
-      bat:'Аккумулятор', bat_idle:'АКБ в покое', bat_charge:'АКБ заряжается', bat_discharge:'АКБ разряжается',
-      dash_w:'– Вт', 
-      bat_left:(h,m)=>h ? `ещё ${h} ч ${m} мин` : `ещё ${m} мин`,
-      bat_full:(h,m)=>h ? `полный через ${h} ч ${m} мин` : `полный через ${m} мин`,
-      bat_stored:v=>`накоплено ${v} кВт·ч`,
-      
-      
-      out_limit:'Лимит выдачи', mode:'Режим', temp:'Температура', electronics:'Инвертор', wifi:'Wi-Fi',
-      mode_grid:'Зарядка от сети', mode_home:'Выдача в дом',
+      solar:'Солнце',   house:'Дом',
+      bat:'Аккумулятор',
+       mode:'Режим',   wifi:'Wi-Fi',
       foot_demo:'Демо-данные — нет связи с устройством',
       foot_live:(ip,s)=>`Напрямую с устройства в сети Wi-Fi (${ip}) · каждые ${s} с`,
       no_conn_html:ip=>`Нет связи с SolarFlow по адресу <b>${ip}</b>.<br>Телефон в той же сети Wi-Fi? Возможно, SolarFlow получил новый IP-адрес.<br><button class="btn" id="msgFind">Найти SolarFlow заново</button>`,
-      d_theme:'Оформление', th_auto:'Авто', th_light:'Светлое', th_dark:'Тёмное',
-      d_size:'Размер шрифта', sz_normal:'Обычный', sz_big:'Крупный', sz_xl:'Очень крупный',
-      z_grp_bat:'Накопитель',
-      z_loss:'Потери в устройстве', meter_dev:'Умный счётчик', modbus_dev:'Другое устройство (Modbus)',
+       meter_dev:'Умный счётчик', modbus_dev:'Другое устройство (Modbus)',
       dg_1:'1 из 4 · чтение накопителя', dg_2:'2 из 4 · поиск в сети Wi-Fi',
       dg_2b:'2 из 4 · идёт поиск, около 20 секунд', dg_3:'3 из 4 · второе устройство',
       dg_4:'Готово — теперь поделиться', dg_err:'Прервано',
-      wifi_of:n=>`Wi-Fi · ${n}`,
-      
-      grid_n:'Сеть', grid_draw:'Из сети', grid_feed:'Отдача в сеть',
-      d_meter:'Умный счётчик (необязательно)', ph_meter:'определяется при поиске',
-      dev_found_n:n=>`Найдено ${n} ${n===1?'устройство':n<5?'устройства':'устройств'} в сети`,
-      
-      
-      d_meter_hint:'Только для систем со счётчиком (Zendure, Shelly 3EM или EcoTracker). Поиск впишет его сам.',
-      
       found_meter:(n,ip)=>`Найдено второе устройство: ${n} · ${ip}`,
-      d_cap_hint:n=>`Устройство сообщает ${n} ${n===1?'батарейный блок':n<5?'батарейных блока':'батарейных блоков'}. Самой ёмкости в отчёте нет — у обычных блоков это 1920 Вт·ч за штуку.`,
-      state:'Состояние', no_data:'пока нет данных', u_v:'В', u_a:'А', u_mv:'мВ',
-      state_live:'Онлайн с устройства', state_as_of:x=>`на ${x}`,
+      state:'Состояние',
       kwh:'кВт·ч',
-      z_energy:'Накоплено', z_packvolt:'Напряжение батареи',
-      z_cur:'Ток батареи', 
-      z_packs_n:n=>`${n} ${n===1?'блок':n<5?'блока':'блоков'}`,
-      z_cells:'Ячейки', z_cells_n:n=>`${n} последовательно`,
-      z_fan:'Вентилятор', z_fan_n:n=>`ступень ${n}`,
-      offgrid:'Розетка', z_ready:'готова',
-      z_spread:'Разброс',
-      z_sp_ok:'Ячейки сбалансированы.', z_sp_mid:'Слегка повышен — стоит понаблюдать.',
-      z_sp_bad:'Заметный разброс — одна ячейка отстаёт.',
-      z_sp_base:'Разброс — это разница между самой высокой и самой низкой ячейкой. Устройство отдаёт только эти два значения, с шагом 10 мВ. Показателен он только в динамике за недели.',
       z_on:'вкл.', z_off:'выкл.',
-      z_limits:'Пределы', z_chgmax_k:'Макс. заряд', z_invmax_k:'Макс. отдача', z_cmax_k:'Макс.', z_cmin_k:'Мин.', z_minsoc:'Разряжать до', z_maxsoc:'Заряжать до',
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
       foot_src:'Данные напрямую с устройства в сети Wi-Fi (zenSDK)',
-      voll_an:'Полноэкранный режим (экран не гаснет)', tab_mon:'PV-Monitor', tab_bau:'Инструкция', preis_quelle:'Цена в полноэкранном режиме: биржевая, без налогов и сетевых сборов. Источник: Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0).', mon_hint:'Коротко нажмите на изображение: внизу появится меню с состоянием, историей и настройками – там настраивается PV-Monitor. Здесь работает тот же код, что и на дисплее; как его собрать – во вкладке «Инструкция».', mon_demo_an:'Демо-режим вкл.', mon_demo_aus:'Демо-режим выкл.', tab_info:'Инфо', mon_handywlan:'WLAN телефона', mon_wlan_handy:'WLAN выбирается в настройках телефона.', g_zl:'Счётчики', g_geraete:'Поддерживаемые устройства', g_zg:'Накопители Zendure', g_ag:'Накопители Anker', g_ok:'Проверено', g_vm:'Должно работать (не проверено)', g_no:'Невозможно (нет локального интерфейса)', g_hint:'Ваше устройство работает, но его нет в списке? Напишите нам – мы его добавим.', g_info:'Инфо', inf_text:'PV-Monitor – это небольшой настольный дисплей, который круглосуточно показывает поток энергии вашего накопителя Zendure или Anker. Это приложение – помощник к нему: во вкладке «PV-Monitor» вы заранее видите, что покажет дисплей – с вашим накопителем или в демо-режиме. Во вкладке «Инструкция» оно шаг за шагом проведёт через сборку. Только чтение, без управления – без аккаунта и облака.', inf_ng:'(Все данные без гарантии.)', stand:'Обновлено', dev_err:'Неисправность', dev_cold:'АКБ холодный', dev_heat:'Подогрев АКБ', dev_derate:'Мощность снижена', bat_kalib:'АКБ калибруется',
-      d_title:'Настройки', p_sp:'Накопитель', p_zl:'Счётчик', p_sp_none:'Накопитель не выбран', p_zl_find:'Найти счётчик', p_manual:'Задать IP-адреса и интервал вручную', d_grp_look:'Отображение', d_grp_conn:'Подключение',
-      d_grp_plant:'Моя установка', d_lang:'Язык', d_app:'Приложение', d_version:'Версия __APPVERSION__',
+      mon_fehlt:'Не удалось загрузить изображение. Обновите в Play Store «Android System WebView» и «Chrome» и перезапустите приложение.', voll_an:'Полноэкранный режим (экран не гаснет)', tab_mon:'PV-Monitor', tab_bau:'Инструкция', preis_quelle:'Цена в полноэкранном режиме: биржевая, без налогов и сетевых сборов. Источник: Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0).', mon_hint:'Коротко нажмите на изображение: внизу появится меню с состоянием, историей и настройками – там настраивается PV-Monitor. Здесь работает тот же код, что и на дисплее; как его собрать – во вкладке «Инструкция».', mon_demo_an:'Демо-режим вкл.', mon_demo_aus:'Демо-режим выкл.', tab_info:'Инфо', mon_handywlan:'WLAN телефона', mon_wlan_handy:'WLAN выбирается в настройках телефона.', g_zl:'Счётчики', g_geraete:'Поддерживаемые устройства', g_zg:'Накопители Zendure', g_ag:'Накопители Anker', g_ok:'Проверено', g_vm:'Должно работать (не проверено)', g_no:'Невозможно (нет локального интерфейса)', g_hint:'Ваше устройство работает, но его нет в списке? Напишите нам – мы его добавим.', g_info:'Инфо', inf_text:'PV-Monitor – это небольшой настольный дисплей, который круглосуточно показывает поток энергии вашего накопителя Zendure или Anker. Это приложение – помощник к нему: во вкладке «PV-Monitor» вы заранее видите, что покажет дисплей – с вашим накопителем или в демо-режиме. Во вкладке «Инструкция» оно шаг за шагом проведёт через сборку. Только чтение, без управления – без аккаунта и облака.', inf_ng:'(Все данные без гарантии.)', stand:'Обновлено',
+        d_app:'Приложение', d_version:'Версия __APPVERSION__',
       check_update:'Проверить обновление', update_to:n=>`Обновить до версии ${n}`,
-      d_ip:'IP-адрес SolarFlow', d_search:'Найти',
-      d_cap:'Ёмкость аккумулятора [Вт·ч]', d_peak:'Мощность модуля на каждом входе',
-      d_peak_sum:(w, n) => `Всего ${w} Вт·п на ${n} входах. По этим значениям заполняется каждая дуга.`,
-      d_peak_max:(m, e) => `Сам вход рассчитан на ${m} Вт; Zendure рекомендует модули до ${e} Вт·п на вход — номинал достигается редко.`, d_int:'Обновление каждые … секунд (мин. 3)',
       m_cfg_wlan:'Wi-Fi затем выберите на PV-Monitor.', m_cfg_t:'Прошить вместе с настройками из этого приложения', m_cfg_none:'Пока ничего не настроено – PV-Monitor всё спросит сам.', m_cfg_ok:'Настройки переданы ✓', m_cfg_fail:'Настройки не дошли – настройте на PV-Monitor.', cfg_sp:'Накопитель', cfg_zl:'Счётчик', cfg_ort:'Место', cfg_spr:'Язык', cfg_mod:'Модули', cfg_akku:'АКБ', bau_title:'Как собрать PV-Monitor самому', bau_1:'Купить детали', bau_1_hint:'Плюс кабель USB-C и USB-блок питания (5 В), как для телефона.', bau_2:'Записать прошивку', bau_3:'Собрать', bau_3_hint:'3D-подставка: вставьте дисплей в рамку, повернув на 90°, разъёмом USB-C вниз, вставьте угловой адаптер 90°, проведите кабель через основание и поставьте дисплей – без винтов. Готовый держатель: вставьте дисплей в обычном положении и на PV-Monitor при настройке или в «Настройки → Прошивка» нажмите «↻ 90°».', bau_4:'Подключить питание – готово', bau_4_hint:'PV-Monitor коротко покажет заставку и спросит Wi-Fi. Если вы передали настройки, он уже знает ваш накопитель и сразу покажет поток энергии – иначе найдёт его сам.', m_flash_go:'Прошить сейчас', tm_halter:'Без 3D-принтера: готовый держатель на AliExpress*', bau_video:'Видео: сборка с 3D-подставкой (1 минута)', fl_1:'Подключите плату к телефону кабелем USB-C', fl_neu:'Проверить снова', fl_2:'Проверьте настройки', fl_3:'Прошивка – около 2 минут, не отключайте кабель', mon_lbl:'Предпросмотр', mon_muster:'ОБРАЗЕЦ', wz_nr:n=>`Шаг ${n} из 4`, wz1_h:'Язык и страна', wz1_p:'По нему PV-Monitor считает восход и закат.', wz_plz:'Индекс', wz_sprache:'Язык', wz_land:'Страна', wz_weiter:'Далее', wz_skip:'Пропустить', wz_zurueck:'Назад', wz3_h:'Моя установка', wz3_p:'Мощность панелей на каждый вход и ёмкость АКБ. То, что сообщает накопитель, уже заполнено.', ip_falsch:'Неверный IP-адрес, пример: 192.168.178.52', ip_stumm:x=>`По адресу ${x} не отвечает известный накопитель, счётчик или Shelly.`, sh_max:'Не больше четырёх устройств', sh_t:'Другие источники солнца', sh_selbst:'Показывает почти столько же, сколько сейчас отдаёт накопитель. Он подключён сюда? Тогда выберите «Другое», иначе его энергия посчитается дважды.', sh_speist:'отдаёт энергию', wz_kein_pv:'Нет входа для панелей', wz_akku:'АКБ всего [Вт·ч]', wz_fertig:'Готово', wz_neu:'Повторить настройку', wz_ok:'Готово – так выглядит ваш PV-Monitor.', find_lauf:s=>`Идёт поиск … ${s} с`, find_kein_s:'Накопитель не найден', m_flash:'Прошить PV-Monitor',
       m_hint:'Записывает прошивку на PV-Monitor. Подключите плату к телефону кабелем USB-C и запустите прошивку. Дальше PV-Monitor обновляется сам по Wi-Fi.',
-      d_lic:'Лицензии открытого ПО', d_legal:'Правовая информация', d_privacy:'Конфиденциальность (нем.)', d_indep:'PV-Monitor – независимый проект, не связанный с Zendure или другими производителями.', 
+      d_lic:'Лицензии открытого ПО', d_legal:'Правовая информация', d_privacy:'Конфиденциальность (нем.)', d_indep:'PV-Monitor – независимый проект, не связанный с Zendure или другими производителями.',
       m_none:'Плата не найдена — подключите её и подтвердите запрос Android.',
       m_found:n=>`Плата найдена: ${n}`,
       m_nofw:'Прошивка ещё не опубликована.',
@@ -1210,21 +766,17 @@
       m_log_run_live:'Читаю 30 секунд, PV-Monitor продолжает работать …', m_log_done:'Вот что сообщила плата:', m_log_boot:'Сообщения при запуске сразу после прошивки:',
       m_failed:'Не удалось прошить: ', m_apponly:'Работает только в приложении, не в браузере.',
       m_noplug:'Эта версия приложения ещё не умеет прошивать.',
-      d_dev:'Разработка', land_de:'Германия', land_at:'Австрия', land_ch:'Швейцария',
+      d_dev:'Разработка',
       tm_hint:'4-дюймовый сенсорный дисплей круглосуточно показывает поток энергии вашего накопителя – без телефона. Сборка занимает около 10 минут, без пайки и без ПК.',
-      g_support:'Связь и отзывы', sup_mail:'Задать вопрос или сообщить о проблеме', sup_rate:'Оценить приложение в Play Store', sup_donate:'Поддержать проект', tm_adapter:'Угловой адаптер 90° (USB-C) на Amazon*', dk_title:'Ваш PV-Monitor работает!', dk_text:'Нравится? Чашкой кофе вы поддержите дальнейшую разработку – добровольно, приложение остаётся бесплатным.', dk_ja:'Поддержать', dk_spaeter:'Позже', mail_body:'Опишите здесь ваш вопрос или проблему:', tm_link:'Подходящая плата на AliExpress*', tm_link2:'Другое предложение на AliExpress*', tm_stand:'Подставка для 3D-печати – от zervez (MakerWorld)', tm_ad:'*Партнёрская ссылка (реклама): с покупки я получаю небольшую комиссию, цена для вас не меняется. Как партнёр Amazon я получаю доход с соответствующих покупок.', 
-      
-      
+      g_support:'Связь и отзывы', sup_mail:'Задать вопрос или сообщить о проблеме', sup_rate:'Оценить приложение в Play Store', sup_donate:'Поддержать проект', tm_adapter:'Угловой адаптер 90° (USB-C) на Amazon*', dk_title:'Ваш PV-Monitor работает!', dk_text:'Нравится? Чашкой кофе вы поддержите дальнейшую разработку – добровольно, приложение остаётся бесплатным.', dk_ja:'Поддержать', dk_spaeter:'Позже', mail_body:'Опишите здесь ваш вопрос или проблему:', tm_link:'Подходящая плата на AliExpress*', tm_link2:'Другое предложение на AliExpress*', tm_stand:'Подставка для 3D-печати – от zervez (MakerWorld)', tm_ad:'*Партнёрская ссылка (реклама): с покупки я получаю небольшую комиссию, цена для вас не меняется. Как партнёр Amazon я получаю доход с соответствующих покупок.',
       d_diag:'Все данные накопителя и счётчика',
       d_diag_hint:'Поможет с новыми моделями: один раз считывает полный отчёт накопителя и счётчика в Wi-Fi – включая значения, которые приложение пока не показывает. Аккаунт не нужен, ничего не меняется. Номера и имена устройств сокращены.',
       d_diag_run:'Считать данные', d_copy:'Копировать', d_mail:'Отправить разработчику', d_share:'Поделиться',
       nz_h:'Поиск устройств в Wi-Fi', nz_run:'Начать поиск',
       nz_hint:'Поможет, если накопитель не находится: ищет в Wi-Fi всё, что отвечает, – в том числе устройства других производителей, например накопитель GoodWe через Modbus TCP. Только чтение, ничего не меняется. Адреса и номера сокращены.',
       nz_running:'Идёт поиск — примерно полминуты', nz_done:'Готово — можно поделиться', nz_err:'Прервано',
-      d_cancel:'Отмена', 
-      ph_ip:'напр. 192.168.178.xx', 
-      al_settings:'Настройки', al_flow:'Поток энергии', al_areas:'Разделы', al_close:'Закрыть',
-      
+      d_cancel:'Отмена',
+        al_areas:'Разделы', al_close:'Закрыть',
       copied_clip:'Скопировано в буфер обмена', copied:'Скопировано',
       copy_manual:'Выделите текст и скопируйте вручную',
       share_unavail:'Здесь поделиться нельзя',
@@ -1242,110 +794,40 @@
       upd_store_weg:'Play Маркет сейчас не отвечает. Можно проверить прямо там.',
       upd_failed:'Не удалось проверить обновление: ',
       zendure_dev:'Устройство Zendure', find_app_only:'Поиск работает только в приложении на телефоне.',
-      searching:'Идёт поиск…', 
       find_none:'Накопитель включён и подключён к Wi-Fi? Телефон в той же сети (не мобильный интернет и не гостевая сеть)?',
-      sp_n:n=>`${n} накопителя`, sp_von:(a,b)=>`${a} из ${b}`, sp_max:n=>`Не больше ${n} накопителей`,
-      
+        sp_max:n=>`Не больше ${n} накопителей`,
       found_at:(p,ip)=>`${p} найден: ${ip}`,
-      
-      
-      
-      
-      
       peak:w=>`Пик ${w}`
     },
     en: {
       ohne_sp:'No battery', ohne_weiter:'I have no battery', ohne_quellen:'Solar sources', ohne_info:'Without a battery you need a smart meter and a solar source: Shelly, OpenDTU, AhoyDTU, Fronius or Anker Smart Plug.', wz3_ohne:'Enter the panel power of your solar system. A battery the app does not support distorts the house consumption.',
       no_conn_z:ip=>`No connection to the smart meter at <b>${ip}</b>.<br>Is the phone on the same Wi-Fi? Maybe it got a new IP address.<br><button class="btn" id="msgFind">Search devices</button>`,
-      u_w:'W', u_dbm:'dBm', 
-      connecting:'Connecting…', not_connected:'Not connected', offline:'Offline', demo_pfx:'Demo ',
+      u_w:'W',
       setup_h:'Find your battery',
       setup_p:'First the app looks for your battery. Your phone must be on the same Wi-Fi.',
       find_btn:'Find devices', ip_sp:'Add a battery by IP address', ip_me:'Add a meter by IP address', ip_spaeter:'Meter added – it appears in the next step.', sp_liste:'Show these batteries? Selected ones have a green frame. Tap to remove or add them.', sp_nehmen:n=>n===1?'Show this battery':`Show these ${n} batteries`, sp_stumm:'not responding right now', ms_da:n=>n===1?'1 meter found as well – it comes in the next step.':`${n} meters found as well – they come in the next step.`, ms_h:'What do these devices measure?', ms_p:'Tap what each device measures. Is an appliance or the battery itself connected to it? Then choose “Other”.', ms_netz:'Grid connection', ms_solar:'Solar system', ms_rest:'Other', ms_kein:'No meters found. It works without them, too.', ms_ohne:'No device selected for the grid connection. Grid import and export will be missing.', ip_dazu:'Add',
-      
-      
-      
-      
-      d_loc:'Location (for sunrise and sunset)', 
       plz_unknown:'Postcode not found – location unchanged',
-      solar:'Solar', grid_bat:'Grid → battery', to_home:'To home', house:'Home',
-      bat:'Battery', bat_idle:'Battery idle', bat_charge:'Battery charging', bat_discharge:'Battery discharging',
-      dash_w:'– W', 
-      bat_left:(h,m)=>h ? `${h} h ${m} min left` : `${m} min left`,
-      bat_full:(h,m)=>h ? `full in ${h} h ${m} min` : `full in ${m} min`,
-      bat_stored:v=>`${v} kWh stored`,
-      
-      
-      out_limit:'Output limit', mode:'Mode', temp:'Temperature', electronics:'Inverter', wifi:'Wi-Fi',
-      mode_grid:'Charging from grid', mode_home:'Output to home',
+      solar:'Solar',   house:'Home',
+      bat:'Battery',
+       mode:'Mode',   wifi:'Wi-Fi',
       foot_demo:'Demo data – not connected to a device',
       foot_live:(ip,s)=>`Directly from the device on Wi-Fi (${ip}) · every ${s} s`,
       no_conn_html:ip=>`No connection to the SolarFlow at <b>${ip}</b>.<br>Is the phone on the same Wi-Fi? Maybe the SolarFlow got a new IP address.<br><button class="btn" id="msgFind">Search SolarFlow again</button>`,
-      d_theme:'Appearance', th_auto:'Automatic', th_light:'Light', th_dark:'Dark',
-      d_size:'Font size', sz_normal:'Normal', sz_big:'Large', sz_xl:'Extra large',
-      z_grp_bat:'Battery',
-      z_loss:'Loss in device', meter_dev:'Smart meter', modbus_dev:'Third-party device (Modbus)',
+       meter_dev:'Smart meter', modbus_dev:'Third-party device (Modbus)',
       dg_1:'1 of 4 · Reading battery', dg_2:'2 of 4 · Searching Wi-Fi',
       dg_2b:'2 of 4 · Searching, about 20 seconds', dg_3:'3 of 4 · Second device',
       dg_4:'Done – share now', dg_err:'Cancelled',
-      wifi_of:n=>`Wi-Fi · ${n}`,
-      
-      grid_n:'Grid', grid_draw:'Grid import', grid_feed:'Feed-in',
-      d_meter:'Smart meter (optional)', ph_meter:'found during the search',
-      dev_found_n:n=>`${n} device${n>1?'s':''} found on Wi-Fi`,
-      
-      
-      d_meter_hint:'Only for systems with a smart meter (Zendure, Shelly 3EM or EcoTracker). The search adds it automatically.',
-      
       found_meter:(n,ip)=>`Second device found: ${n} · ${ip}`,
-      d_cap_hint:n=>`The device reports ${n} battery pack${n>1?'s':''}. The capacity itself is not in the report – common packs have 1920 Wh each.`,
-      state:'Status', no_data:'no data yet', u_v:'V', u_a:'A', u_mv:'mV',
-      state_live:'Live from the device', state_as_of:x=>`As of ${x}`,
+      state:'Status',
       kwh:'kWh',
-      z_energy:'Stored', z_packvolt:'Pack voltage',
-      z_cur:'Battery current', z_packs_n:n=>`${n} pack${n>1?'s':''}`,
-      z_cells:'Cells', z_cells_n:n=>`${n} in series`,
-      z_fan:'Fan', z_fan_n:n=>`Level ${n}`,
-      offgrid:'Off-grid', z_ready:'ready',
-      z_spread:'Spread',
-      z_sp_ok:'The cells are balanced.', z_sp_mid:'Slightly high – keep an eye on it.',
-      z_sp_bad:'Noticeable – one cell is falling behind.',
-      z_sp_base:'The spread is the gap between the highest and lowest cell. The device only reports these two values, in steps of 10 mV. It only becomes meaningful over weeks.',
       z_on:'on', z_off:'off',
-      z_limits:'Limits', z_chgmax_k:'Max. charge', z_invmax_k:'Max. output', z_cmax_k:'Highest', z_cmin_k:'Lowest', z_minsoc:'Discharge to', z_maxsoc:'Charge to',
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
       foot_src:'Data directly from the device on Wi-Fi (zenSDK)',
-      voll_an:'Full-screen mode (display stays on)', tab_mon:'PV-Monitor', tab_bau:'Build guide', preis_quelle:'Price in full screen: exchange price without taxes and grid fees. Source: Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0).', mon_hint:'Tap the picture briefly: a menu with Status, History and Settings appears at the bottom – that is where you set up the PV-Monitor. The same code runs here as on the display; how to build it is in the “Build guide” tab.', mon_demo_an:'Demo mode on', mon_demo_aus:'Demo mode off', tab_info:'Info', mon_handywlan:'Phone Wi-Fi', mon_wlan_handy:'You choose the Wi-Fi in your phone settings.', g_zl:'Smart meters', g_geraete:'Supported devices', g_zg:'Zendure batteries', g_ag:'Anker batteries', g_ok:'Confirmed', g_vm:'Should work (untested)', g_no:'Not possible (no local interface)', g_hint:'Does your device work although it is missing here? Write to us – then it goes on the list.', g_info:'Info', inf_text:'PV-Monitor is a small desk display that shows the energy flow of your Zendure or Anker solar battery around the clock. This app is its companion: in the “PV-Monitor” tab you see in advance exactly what the display shows – with your battery or in demo mode. In the “Build guide” tab it guides you step by step through building it. It only reads, nothing is controlled – no account, no cloud.', inf_ng:'(All information without guarantee.)', stand:'Updated', dev_err:'Fault', dev_cold:'Battery cold', dev_heat:'Battery heating', dev_derate:'throttled', bat_kalib:'Battery calibrating',
-      d_title:'Settings', p_sp:'Battery', p_zl:'Meter', p_sp_none:'No battery yet', p_zl_find:'Find meter', p_manual:'Set IP addresses and interval manually', d_grp_look:'Display', d_grp_conn:'Connection',
-      d_grp_plant:'My system', d_lang:'Language', d_app:'App', d_version:'Version __APPVERSION__',
+      mon_fehlt:'The display could not be loaded. Please update “Android System WebView” and “Chrome” in the Play Store, then restart the app.', voll_an:'Full-screen mode (display stays on)', tab_mon:'PV-Monitor', tab_bau:'Build guide', preis_quelle:'Price in full screen: exchange price without taxes and grid fees. Source: Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0).', mon_hint:'Tap the picture briefly: a menu with Status, History and Settings appears at the bottom – that is where you set up the PV-Monitor. The same code runs here as on the display; how to build it is in the “Build guide” tab.', mon_demo_an:'Demo mode on', mon_demo_aus:'Demo mode off', tab_info:'Info', mon_handywlan:'Phone Wi-Fi', mon_wlan_handy:'You choose the Wi-Fi in your phone settings.', g_zl:'Smart meters', g_geraete:'Supported devices', g_zg:'Zendure batteries', g_ag:'Anker batteries', g_ok:'Confirmed', g_vm:'Should work (untested)', g_no:'Not possible (no local interface)', g_hint:'Does your device work although it is missing here? Write to us – then it goes on the list.', g_info:'Info', inf_text:'PV-Monitor is a small desk display that shows the energy flow of your Zendure or Anker solar battery around the clock. This app is its companion: in the “PV-Monitor” tab you see in advance exactly what the display shows – with your battery or in demo mode. In the “Build guide” tab it guides you step by step through building it. It only reads, nothing is controlled – no account, no cloud.', inf_ng:'(All information without guarantee.)', stand:'Updated',
+        d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Check for update', update_to:n=>`Update now to ${n}`,
-      d_ip:'IP address of the SolarFlow', d_search:'Search',
-      d_cap:'Battery capacity [Wh]', d_peak:'Module power per input',
-      d_peak_sum:(w, n) => `Together ${w} Wp on ${n} inputs. Each arc in the solar circle fills up to this.`,
-      d_peak_max:(m, e) => `The input itself handles ${m} W; Zendure recommends modules up to ${e} Wp per input, because they rarely reach their rated power.`, d_int:'Refresh every … seconds (min. 3)',
       m_cfg_wlan:'You then choose the Wi-Fi on the PV-Monitor.', m_cfg_t:'Flash with the settings from this app', m_cfg_none:'Nothing set up yet – the PV-Monitor will ask for everything itself.', m_cfg_ok:'Settings transferred ✓', m_cfg_fail:'Settings did not arrive – please set up on the PV-Monitor.', cfg_sp:'Battery', cfg_zl:'Smart meter', cfg_ort:'Location', cfg_spr:'Language', cfg_mod:'Modules', cfg_akku:'Battery', bau_title:'How to build your PV-Monitor yourself', bau_1:'Get the parts', bau_1_hint:'Plus a USB-C cable and a USB power adapter (5 V), like for a phone.', bau_2:'Install the firmware (flash)', bau_3:'Assemble', bau_3_hint:'3D-printed stand: slide the display into the frame rotated by 90°, USB-C socket facing down, plug in the 90° adapter, route the cable through the base and set the display on – no screws. Ready-made holder: insert the display in its normal orientation and tap “↻ 90°” on the PV-Monitor during setup or under Settings → Firmware.', bau_4:'Connect power – done', bau_4_hint:'The PV-Monitor briefly shows the intro and then asks for the Wi-Fi. If you sent your settings along, it already knows your battery and shows the energy flow right away – otherwise it finds it itself.', m_flash_go:'Flash now', tm_halter:'No 3D printer: ready-made holder on AliExpress*', bau_video:'Video: assembly with the 3D-printed stand (1 minute)', fl_1:'Connect the board to the phone with a USB-C cable', fl_neu:'Check again', fl_2:'Check the settings', fl_3:'Flash – about 2 minutes, do not unplug the cable', mon_lbl:'Preview', mon_muster:'SAMPLE', wz_nr:n=>`Step ${n} of 4`, wz1_h:'Language and country', wz1_p:'The PV-Monitor uses it for sunrise and sunset.', wz_plz:'Postcode', wz_sprache:'Language', wz_land:'Country', wz_weiter:'Next', wz_skip:'Skip', wz_zurueck:'Back', wz3_h:'My system', wz3_p:'Panel power per input and battery size. What the storage reports is already filled in.', ip_falsch:'Not a valid IP address, e.g. 192.168.178.52', ip_stumm:x=>`No known battery, smart meter or Shelly answers at ${x}.`, sh_max:'Four devices at most', sh_t:'Other solar sources', sh_selbst:'Reads almost the same as your battery is delivering right now. Is the battery connected to it? Then choose “Other”, or its power counts twice.', sh_speist:'feeding in', wz_kein_pv:'No solar input', wz_akku:'Total battery [Wh]', wz_fertig:'Done', wz_neu:'Repeat setup', wz_ok:'All set – this is your PV-Monitor.', find_lauf:s=>`Searching … ${s} s`, find_kein_s:'Storage not found', m_flash:'Flash PV-Monitor',
       m_hint:'Installs the firmware on the PV-Monitor. Connect the board to the phone with a USB-C cable, then flash. After that, the PV-Monitor fetches its updates over Wi-Fi by itself.',
-      d_lic:'Open-source licenses', d_legal:'Legal', d_privacy:'Privacy policy', d_indep:'PV-Monitor is an independent project. It is not affiliated with Zendure or any other manufacturer.', 
+      d_lic:'Open-source licenses', d_legal:'Legal', d_privacy:'Privacy policy', d_indep:'PV-Monitor is an independent project. It is not affiliated with Zendure or any other manufacturer.',
       m_none:'No board found – plug in the board and confirm the Android prompt.',
       m_found:n=>`Board detected: ${n}`,
       m_nofw:'No firmware published yet.',
@@ -1358,21 +840,17 @@
       m_log_run_live:'Reading for 30 seconds, the PV-Monitor keeps running …', m_log_done:'This is what the board reported:', m_log_boot:'Startup messages right after flashing:',
       m_failed:'Flashing failed: ', m_apponly:'Only works in the app, not in the browser.',
       m_noplug:'This version of the app cannot flash yet.',
-      d_dev:'Development', land_de:'Germany', land_at:'Austria', land_ch:'Switzerland',
+      d_dev:'Development',
       tm_hint:'A 4-inch touchscreen shows the energy flow of your battery around the clock, no phone needed. Setup takes about 10 minutes – no soldering, no PC.',
-      g_support:'Contact & feedback', sup_mail:'Ask a question or report a problem', sup_rate:'Rate the app on Play Store', sup_donate:'Support the project', tm_adapter:'90° angle adapter (USB-C) on Amazon*', dk_title:'Your PV-Monitor is running!', dk_text:'Enjoying it? A coffee supports further development – voluntary, the app stays free.', dk_ja:'Support', dk_spaeter:'Later', mail_body:'Describe your question or the problem here:', tm_link:'Matching board on AliExpress*', tm_link2:'Another offer on AliExpress*', tm_stand:'Stand to 3D-print – by zervez (MakerWorld)', tm_ad:'*Affiliate link (advertising): if you buy, I receive a small commission; the price stays the same for you. As an Amazon Associate I earn from qualifying purchases.', 
-      
-      
+      g_support:'Contact & feedback', sup_mail:'Ask a question or report a problem', sup_rate:'Rate the app on Play Store', sup_donate:'Support the project', tm_adapter:'90° angle adapter (USB-C) on Amazon*', dk_title:'Your PV-Monitor is running!', dk_text:'Enjoying it? A coffee supports further development – voluntary, the app stays free.', dk_ja:'Support', dk_spaeter:'Later', mail_body:'Describe your question or the problem here:', tm_link:'Matching board on AliExpress*', tm_link2:'Another offer on AliExpress*', tm_stand:'Stand to 3D-print – by zervez (MakerWorld)', tm_ad:'*Affiliate link (advertising): if you buy, I receive a small commission; the price stays the same for you. As an Amazon Associate I earn from qualifying purchases.',
       d_diag:'All battery and smart meter data',
       d_diag_hint:'Helps with new models: reads the complete report of the battery and smart meter on Wi-Fi once – including values the app does not show yet. No account needed, nothing is changed. Device numbers and names are shortened.',
       d_diag_run:'Read data', d_copy:'Copy', d_mail:'Email to the developer', d_share:'Share',
       nz_h:'Search Wi-Fi for devices', nz_run:'Start search',
       nz_hint:'Helps if your battery is not found: searches the Wi-Fi for anything that responds – including devices from other manufacturers, e.g. a GoodWe battery via Modbus TCP. Read-only, nothing is changed. Addresses and numbers are shortened.',
       nz_running:'Searching – this takes about half a minute', nz_done:'Done – share now', nz_err:'Cancelled',
-      d_cancel:'Cancel', 
-      ph_ip:'e.g. 192.168.178.xx', 
-      al_settings:'Settings', al_flow:'Energy flow', al_areas:'Areas', al_close:'Close',
-      
+      d_cancel:'Cancel',
+        al_areas:'Areas', al_close:'Close',
       copied_clip:'Copied to clipboard', copied:'Copied',
       copy_manual:'Please select and copy the text',
       share_unavail:'Sharing not possible here',
@@ -1390,110 +868,40 @@
       upd_store_weg:'The Play Store is not responding right now. You can also check there directly.',
       upd_failed:'Update check failed: ',
       zendure_dev:'Zendure device', find_app_only:'The search only works in the app on the phone.',
-      searching:'Searching…', 
       find_none:'Is the storage switched on and on Wi-Fi? Is your phone on the same Wi-Fi (not mobile data or guest Wi-Fi)?',
-      sp_n:n=>`${n} batteries`, sp_von:(a,b)=>`${a} of ${b}`, sp_max:n=>`${n} batteries at most`,
-      
+        sp_max:n=>`${n} batteries at most`,
       found_at:(p,ip)=>`${p} found: ${ip}`,
-      
-      
-      
-      
-      
       peak:w=>`Peak ${w}`
     },
     fr: {
       ohne_sp:'Sans batterie', ohne_weiter:'Je n’ai pas de batterie', ohne_quellen:'Sources solaires', ohne_info:'Sans batterie, il faut un Smart Meter et une source solaire : Shelly, OpenDTU, AhoyDTU, Fronius ou Anker Smart Plug.', wz3_ohne:'Indiquez la puissance de vos panneaux. Une batterie que l’app ne connaît pas fausse la consommation de la maison.',
       no_conn_z:ip=>`Pas de connexion au Smart Meter à <b>${ip}</b>.<br>Le téléphone est-il sur le même Wi-Fi ? Il a peut-être reçu une nouvelle adresse IP.<br><button class="btn" id="msgFind">Rechercher les appareils</button>`,
-      u_w:'W', u_dbm:'dBm', 
-      connecting:'Connexion…', not_connected:'Non connecté', offline:'Hors ligne', demo_pfx:'Démo ',
+      u_w:'W',
       setup_h:'Chercher la batterie',
       setup_p:'L’application cherche d’abord votre batterie. Votre téléphone doit être sur le même Wi-Fi.',
       find_btn:'Chercher les appareils', ip_sp:'Ajouter une batterie par adresse IP', ip_me:'Ajouter un compteur par adresse IP', ip_spaeter:'Compteur ajouté – il apparaît à l’étape suivante.', sp_liste:'Afficher ces batteries ? Celles choisies sont encadrées en vert. Touchez pour retirer ou remettre.', sp_nehmen:n=>n===1?'Afficher cette batterie':`Afficher ces ${n} batteries`, sp_stumm:'ne répond pas pour le moment', ms_da:n=>n===1?'1 appareil de mesure trouvé aussi – à l’étape suivante.':`${n} appareils de mesure trouvés aussi – à l’étape suivante.`, ms_h:'Que mesurent ces appareils ?', ms_p:'Indiquez ce que mesure chaque appareil. Un consommateur ou la batterie elle-même y est branché ? Alors « Autre ».', ms_netz:'Réseau', ms_solar:'Solaire', ms_rest:'Autre', ms_kein:'Aucun appareil de mesure trouvé. Cela fonctionne aussi sans.', ms_ohne:'Aucun appareil choisi pour le réseau. Le soutirage et l’injection ne seront pas affichés.', ip_dazu:'Ajouter',
-      
-      
-      
-      
-      d_loc:'Lieu (pour le lever et le coucher du soleil)', 
       plz_unknown:'Code postal introuvable – lieu inchangé',
-      solar:'Solaire', grid_bat:'Réseau → batterie', to_home:'Vers la maison', house:'Maison',
-      bat:'Batterie', bat_idle:'Batterie au repos', bat_charge:'Batterie en charge', bat_discharge:'Batterie en décharge',
-      dash_w:'– W', 
-      bat_left:(h,m)=>h ? `encore ${h} h ${m} min` : `encore ${m} min`,
-      bat_full:(h,m)=>h ? `pleine dans ${h} h ${m} min` : `pleine dans ${m} min`,
-      bat_stored:v=>`${v} kWh stockés`,
-      
-      
-      out_limit:'Limite de sortie', mode:'Mode', temp:'Température', electronics:'Onduleur', wifi:'Wi-Fi',
-      mode_grid:'Charge depuis le réseau', mode_home:'Vers la maison',
+      solar:'Solaire',   house:'Maison',
+      bat:'Batterie',
+       mode:'Mode',   wifi:'Wi-Fi',
       foot_demo:'Données de démo – aucun appareil connecté',
       foot_live:(ip,s)=>`Données reçues directement de l’appareil via Wi-Fi (${ip}) · toutes les ${s} s`,
       no_conn_html:ip=>`Pas de connexion au SolarFlow à <b>${ip}</b>.<br>Le téléphone est-il sur le même Wi-Fi ? Le SolarFlow a peut-être reçu une nouvelle adresse IP.<br><button class="btn" id="msgFind">Rechercher le SolarFlow</button>`,
-      d_theme:'Apparence', th_auto:'Automatique', th_light:'Clair', th_dark:'Sombre',
-      d_size:'Taille du texte', sz_normal:'Normale', sz_big:'Grande', sz_xl:'Très grande',
-      z_grp_bat:'Batterie',
-      z_loss:'Pertes internes', meter_dev:'Compteur intelligent', modbus_dev:'Appareil tiers (Modbus)',
+       meter_dev:'Compteur intelligent', modbus_dev:'Appareil tiers (Modbus)',
       dg_1:'1 sur 4 · Lecture de la batterie', dg_2:'2 sur 4 · Recherche Wi-Fi',
       dg_2b:'2 sur 4 · Recherche, env. 20 secondes', dg_3:'3 sur 4 · Second appareil',
       dg_4:'Terminé – partager maintenant', dg_err:'Annulé',
-      wifi_of:n=>`Wi-Fi · ${n}`,
-      
-      grid_n:'Réseau', grid_draw:'Achat réseau', grid_feed:'Injection',
-      d_meter:'Compteur intelligent (facultatif)', ph_meter:'trouvé lors de la recherche',
-      dev_found_n:n=>`${n} appareil${n>1?'s':''} trouvé${n>1?'s':''} sur le Wi-Fi`,
-      
-      
-      d_meter_hint:'Uniquement pour les installations avec un compteur intelligent (Zendure, Shelly 3EM ou EcoTracker). La recherche l’ajoute automatiquement.',
-      
       found_meter:(n,ip)=>`Second appareil trouvé : ${n} · ${ip}`,
-      d_cap_hint:n=>`L’appareil signale ${n} pack${n>1?'s':''} de batterie. La capacité n’est pas dans le rapport – les packs courants font 1920 Wh chacun.`,
-      state:'État', no_data:'pas encore de données', u_v:'V', u_a:'A', u_mv:'mV',
-      state_live:'En direct de l’appareil', state_as_of:x=>`État ${x}`,
+      state:'État',
       kwh:'kWh',
-      z_energy:'Stocké', z_packvolt:'Tension du pack',
-      z_cur:'Courant de batterie', z_packs_n:n=>`${n} pack${n>1?'s':''}`,
-      z_cells:'Cellules', z_cells_n:n=>`${n} en série`,
-      z_fan:'Ventilateur', z_fan_n:n=>`Niveau ${n}`,
-      offgrid:'Hors réseau', z_ready:'prête',
-      z_spread:'Écart',
-      z_sp_ok:'Les cellules sont équilibrées.', z_sp_mid:'Un peu élevé – à surveiller.',
-      z_sp_bad:'Écart anormal : une cellule présente une tension plus faible.',
-      z_sp_base:'L’écart correspond à la différence de tension entre la cellule la plus élevée et la plus faible. L’appareil ne transmet que ces deux valeurs, par incréments de 10 mV. Son évolution sur plusieurs semaines est plus significative.',
       z_on:'marche', z_off:'arrêt',
-      z_limits:'Limites', z_chgmax_k:'Charge max.', z_invmax_k:'Sortie max.', z_cmax_k:'Maximale', z_cmin_k:'Minimale', z_minsoc:'Décharge jusqu’à', z_maxsoc:'Charge jusqu’à',
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
       foot_src:'Données directement de l’appareil sur le Wi-Fi (zenSDK)',
-      voll_an:'Mode plein écran (l’écran reste allumé)', tab_mon:'PV-Monitor', tab_bau:'Guide de montage', preis_quelle:'Prix en plein écran : prix de bourse hors taxes et frais de réseau. Source : Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0).', mon_hint:'Touchez brièvement l’image : le menu État, Historique et Réglages apparaît en bas. Vous pouvez y configurer le PV-Monitor. Le code exécuté ici est identique à celui de l’écran. Les instructions de fabrication se trouvent dans l’onglet « Guide de montage ».', mon_demo_an:'Mode démo activé', mon_demo_aus:'Mode démo désactivé', tab_info:'Info', mon_handywlan:'Wi-Fi du téléphone', mon_wlan_handy:'Vous choisissez le Wi-Fi dans les réglages du téléphone.', g_zl:'Compteurs', g_geraete:'Appareils pris en charge', g_zg:'Batteries Zendure', g_ag:'Batteries Anker', g_ok:'Confirmés', g_vm:'Devraient fonctionner (non testés)', g_no:'Impossible (pas d’interface locale)', g_hint:'Votre appareil fonctionne alors qu’il manque ici ? Écrivez-nous – il rejoindra la liste.', g_info:'Info', inf_text:'Le PV-Monitor est un petit écran de bureau qui affiche en continu les flux d’énergie de votre batterie solaire Zendure ou Anker. Cette application l’accompagne : dans l’onglet « PV-Monitor », vous pouvez prévisualiser l’affichage avec votre batterie ou en mode démo. L’onglet « Guide de montage » vous accompagne pas à pas dans sa fabrication. L’application consulte uniquement les données, sans commander les appareils. Aucun compte ni service cloud n’est nécessaire.', inf_ng:'(Informations fournies sans garantie.)', stand:'Mis à jour', dev_err:'Défaut', dev_cold:'Batterie froide', dev_heat:'Chauffage de la batterie actif', dev_derate:'bridé', bat_kalib:'Batterie en étalonnage',
-      d_title:'Réglages', p_sp:'Batterie', p_zl:'Compteur', p_sp_none:'Pas encore de batterie', p_zl_find:'Rechercher un compteur', p_manual:'Régler adresses IP et intervalle manuellement', d_grp_look:'Affichage', d_grp_conn:'Connexion',
-      d_grp_plant:'Mon installation', d_lang:'Langue', d_app:'App', d_version:'Version __APPVERSION__',
+      mon_fehlt:'L’affichage n’a pas pu être chargé. Mettez à jour « Android System WebView » et « Chrome » dans le Play Store, puis redémarrez l’application.', voll_an:'Mode plein écran (l’écran reste allumé)', tab_mon:'PV-Monitor', tab_bau:'Guide de montage', preis_quelle:'Prix en plein écran : prix de bourse hors taxes et frais de réseau. Source : Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0).', mon_hint:'Touchez brièvement l’image : le menu État, Historique et Réglages apparaît en bas. Vous pouvez y configurer le PV-Monitor. Le code exécuté ici est identique à celui de l’écran. Les instructions de fabrication se trouvent dans l’onglet « Guide de montage ».', mon_demo_an:'Mode démo activé', mon_demo_aus:'Mode démo désactivé', tab_info:'Info', mon_handywlan:'Wi-Fi du téléphone', mon_wlan_handy:'Vous choisissez le Wi-Fi dans les réglages du téléphone.', g_zl:'Compteurs', g_geraete:'Appareils pris en charge', g_zg:'Batteries Zendure', g_ag:'Batteries Anker', g_ok:'Confirmés', g_vm:'Devraient fonctionner (non testés)', g_no:'Impossible (pas d’interface locale)', g_hint:'Votre appareil fonctionne alors qu’il manque ici ? Écrivez-nous – il rejoindra la liste.', g_info:'Info', inf_text:'Le PV-Monitor est un petit écran de bureau qui affiche en continu les flux d’énergie de votre batterie solaire Zendure ou Anker. Cette application l’accompagne : dans l’onglet « PV-Monitor », vous pouvez prévisualiser l’affichage avec votre batterie ou en mode démo. L’onglet « Guide de montage » vous accompagne pas à pas dans sa fabrication. L’application consulte uniquement les données, sans commander les appareils. Aucun compte ni service cloud n’est nécessaire.', inf_ng:'(Informations fournies sans garantie.)', stand:'Mis à jour',
+        d_app:'App', d_version:'Version __APPVERSION__',
       check_update:'Rechercher une mise à jour', update_to:n=>`Mettre à jour vers ${n}`,
-      d_ip:'Adresse IP du SolarFlow', d_search:'Chercher',
-      d_cap:'Capacité de la batterie [Wh]', d_peak:'Puissance des modules par entrée',
-      d_peak_sum:(w, n) => `Puissance totale : ${w} Wc sur ${n} entrées. Chaque arc du cercle solaire se remplit en fonction de cette puissance.`,
-      d_peak_max:(m, e) => `L’entrée supporte ${m} W ; Zendure recommande des modules jusqu’à ${e} Wc par entrée, car ils atteignent rarement leur puissance nominale.`, d_int:'Actualiser toutes les … secondes (min. 3)',
       m_cfg_wlan:'Vous choisirez ensuite le Wi-Fi sur le PV-Monitor.', m_cfg_t:'Flasher le firmware avec les paramètres de cette application', m_cfg_none:'Rien n’est encore configuré – le PV-Monitor demandera tout lui-même.', m_cfg_ok:'Réglages transmis ✓', m_cfg_fail:'Les paramètres n’ont pas été transmis. Effectuez la configuration directement sur le PV-Monitor.', cfg_sp:'Batterie', cfg_zl:'Compteur', cfg_ort:'Lieu', cfg_spr:'Langue', cfg_mod:'Modules', cfg_akku:'Batterie', bau_title:'Construire soi-même son PV-Monitor', bau_1:'Se procurer les pièces', bau_1_hint:'Plus un câble USB-C et un chargeur USB (5 V), comme pour un téléphone.', bau_2:'Installer le micrologiciel (flasher)', bau_3:'Assembler', bau_3_hint:'Support imprimé en 3D : faites pivoter l’écran de 90° et glissez-le dans le cadre, prise USB-C vers le bas. Branchez l’adaptateur coudé à 90°, faites passer le câble dans le socle et installez l’écran, sans vis. Support prêt à l’emploi : insérez l’écran dans son orientation normale, puis touchez « ↻ 90° » sur le PV-Monitor lors de la configuration ou dans Réglages → Firmware.', bau_4:'Brancher – terminé', bau_4_hint:'Le PV-Monitor affiche brièvement l’intro puis demande le Wi-Fi. Si vous avez envoyé vos réglages, il connaît déjà votre batterie et affiche tout de suite le flux d’énergie – sinon il la trouve lui-même.', m_flash_go:'Flasher maintenant', tm_halter:'Sans imprimante 3D : support tout fait sur AliExpress*', bau_video:'Vidéo : montage avec le support imprimé en 3D (1 minute)', fl_1:'Reliez la carte au téléphone avec un câble USB-C', fl_neu:'Vérifier à nouveau', fl_2:'Vérifier les réglages', fl_3:'Flasher – env. 2 minutes, ne pas débrancher le câble', mon_lbl:'Aperçu', mon_muster:'EXEMPLE', wz_nr:n=>`Étape ${n} sur 4`, wz1_h:'Langue et pays', wz1_p:'Le PV-Monitor utilise ces informations pour calculer les heures de lever et de coucher du soleil.', wz_plz:'Code postal', wz_sprache:'Langue', wz_land:'Pays', wz_weiter:'Suivant', wz_skip:'Ignorer', wz_zurueck:'Retour', wz3_h:'Mon installation', wz3_p:'Puissance des modules par entrée et capacité de la batterie. Les valeurs transmises par la batterie sont déjà renseignées.', ip_falsch:'Adresse IP non valide, p. ex. 192.168.178.52', ip_stumm:x=>`Aucune batterie, aucun compteur ni Shelly connu ne répond à ${x}.`, sh_max:'Quatre appareils au maximum', sh_t:'Autres sources solaires', sh_selbst:'Mesure presque la même puissance que celle fournie par la batterie. Est-elle branchée ici ? Choisissez « Autre », sinon son courant compte double.', sh_speist:'injecte', wz_kein_pv:'Pas d’entrée solaire', wz_akku:'Batterie totale [Wh]', wz_fertig:'Terminé', wz_neu:'Refaire la configuration', wz_ok:'C’est prêt – voici votre PV-Monitor.', find_lauf:s=>`Recherche … ${s} s`, find_kein_s:'Batterie non trouvée', m_flash:'Flasher le PV-Monitor',
       m_hint:'Installe le firmware sur le PV-Monitor. Reliez la carte au téléphone avec un câble USB-C, puis flashez. Ensuite, le PV-Monitor récupère lui-même ses mises à jour par Wi-Fi.',
-      d_lic:'Licences open source', d_legal:'Mentions légales', d_privacy:'Politique de confidentialité', d_indep:'PV-Monitor est un projet indépendant. Il n’est lié ni à Zendure ni à aucun autre fabricant.', 
+      d_lic:'Licences open source', d_legal:'Mentions légales', d_privacy:'Politique de confidentialité', d_indep:'PV-Monitor est un projet indépendant. Il n’est lié ni à Zendure ni à aucun autre fabricant.',
       m_none:'Aucune carte trouvée – branchez la carte et confirmez la demande d’Android.',
       m_found:n=>`Carte détectée : ${n}`,
       m_nofw:'Aucun firmware publié pour l’instant.',
@@ -1506,21 +914,17 @@
       m_log_run_live:'Lecture pendant 30 secondes, le PV-Monitor continue de fonctionner …', m_log_done:'Voici ce que la carte a signalé :', m_log_boot:'Messages de démarrage juste après le flash :',
       m_failed:'Échec du flash : ', m_apponly:'Fonctionne uniquement dans l’app, pas dans le navigateur.',
       m_noplug:'Cette version de l’app ne peut pas encore flasher.',
-      d_dev:'Développement', land_de:'Allemagne', land_at:'Autriche', land_ch:'Suisse',
+      d_dev:'Développement',
       tm_hint:'Un écran tactile de 4 pouces affiche jour et nuit le flux d’énergie de votre batterie, sans téléphone. Le montage prend env. 10 minutes – sans soudure, sans PC.',
-      g_support:'Contact et avis', sup_mail:'Poser une question ou signaler un problème', sup_rate:'Noter l’app sur le Play Store', sup_donate:'Soutenir le projet', tm_adapter:'Adaptateur USB-C coudé à 90° sur Amazon*', dk_title:'Votre PV-Monitor fonctionne !', dk_text:'Il vous plaît ? Offrir un café contribue à son développement. C’est facultatif et l’application reste gratuite.', dk_ja:'Soutenir', dk_spaeter:'Plus tard', mail_body:'Décrivez ici votre question ou le problème :', tm_link:'Carte adaptée sur AliExpress*', tm_link2:'Autre offre sur AliExpress*', tm_stand:'Support à imprimer en 3D – par zervez (MakerWorld)', tm_ad:'*Lien affilié (publicité) : en cas d’achat, je reçois une petite commission ; le prix reste le même pour vous. En tant que Partenaire Amazon, je réalise un bénéfice sur les achats remplissant les conditions requises.', 
-      
-      
+      g_support:'Contact et avis', sup_mail:'Poser une question ou signaler un problème', sup_rate:'Noter l’app sur le Play Store', sup_donate:'Soutenir le projet', tm_adapter:'Adaptateur USB-C coudé à 90° sur Amazon*', dk_title:'Votre PV-Monitor fonctionne !', dk_text:'Il vous plaît ? Offrir un café contribue à son développement. C’est facultatif et l’application reste gratuite.', dk_ja:'Soutenir', dk_spaeter:'Plus tard', mail_body:'Décrivez ici votre question ou le problème :', tm_link:'Carte adaptée sur AliExpress*', tm_link2:'Autre offre sur AliExpress*', tm_stand:'Support à imprimer en 3D – par zervez (MakerWorld)', tm_ad:'*Lien affilié (publicité) : en cas d’achat, je reçois une petite commission ; le prix reste le même pour vous. En tant que Partenaire Amazon, je réalise un bénéfice sur les achats remplissant les conditions requises.',
       d_diag:'Toutes les données de la batterie et du compteur',
       d_diag_hint:'Utile pour les nouveaux modèles : cette fonction récupère une fois l’ensemble des données de la batterie et du compteur via Wi-Fi, y compris celles que l’application n’affiche pas encore. Aucun compte requis et aucune donnée modifiée. Les identifiants et noms des appareils sont abrégés.',
       d_diag_run:'Lire les données', d_copy:'Copier', d_mail:'Envoyer au développeur par e-mail', d_share:'Partager',
       nz_h:'Chercher des appareils sur le Wi-Fi', nz_run:'Lancer la recherche',
       nz_hint:'Utile si votre batterie n’est pas détectée : cette fonction recherche sur le réseau Wi-Fi tous les appareils qui répondent, y compris ceux d’autres fabricants, par exemple un système de stockage GoodWe via Modbus TCP. Les données sont uniquement consultées, sans modification. Les adresses et identifiants sont abrégés.',
       nz_running:'Recherche – cela prend environ une demi-minute', nz_done:'Terminé – partager maintenant', nz_err:'Annulé',
-      d_cancel:'Annuler', 
-      ph_ip:'p. ex. 192.168.178.xx', 
-      al_settings:'Réglages', al_flow:'Flux d’énergie', al_areas:'Zones', al_close:'Fermer',
-      
+      d_cancel:'Annuler',
+        al_areas:'Zones', al_close:'Fermer',
       copied_clip:'Copié dans le presse-papiers', copied:'Copié',
       copy_manual:'Veuillez sélectionner et copier le texte',
       share_unavail:'Partage impossible ici',
@@ -1538,89 +942,40 @@
       upd_store_weg:'Le Play Store ne répond pas pour le moment. Vous pouvez aussi vérifier directement là-bas.',
       upd_failed:'Échec de la vérification : ',
       zendure_dev:'Appareil Zendure', find_app_only:'La recherche ne fonctionne que dans l’app sur le téléphone.',
-      searching:'Recherche…', 
       find_none:'La batterie est-elle allumée et sur le Wi-Fi ? Votre téléphone est-il sur le même Wi-Fi (pas de données mobiles ni de Wi-Fi invité) ?',
-      sp_n:n=>`${n} batteries`, sp_von:(a,b)=>`${a} sur ${b}`, sp_max:n=>`${n} batteries au maximum`,
-      
+        sp_max:n=>`${n} batteries au maximum`,
       found_at:(p,ip)=>`${p} trouvé : ${ip}`,
-      
-      
-      
-      
-      
       peak:w=>`Pic ${w}`
     },
     es: {
       ohne_sp:'Sin batería', ohne_weiter:'No tengo batería', ohne_quellen:'Fuentes solares', ohne_info:'Sin batería hacen falta un Smart Meter y una fuente solar: Shelly, OpenDTU, AhoyDTU, Fronius o Anker Smart Plug.', wz3_ohne:'Indica la potencia de tus paneles. Una batería que la app no conoce altera el consumo de la casa.',
       no_conn_z:ip=>`Sin conexión con el Smart Meter en <b>${ip}</b>.<br>¿Está el móvil en el mismo Wi-Fi? Puede que tenga una nueva dirección IP.<br><button class="btn" id="msgFind">Buscar dispositivos</button>`,
-      u_w:'W', u_dbm:'dBm',
-      connecting:'Conectando…', not_connected:'Sin conexión', offline:'Sin conexión', demo_pfx:'Demo ',
+      u_w:'W',
       setup_h:'Buscar la batería',
       setup_p:'Primero la app busca tu batería. El móvil debe estar en el mismo Wi-Fi.',
       find_btn:'Buscar dispositivos', ip_sp:'Añadir una batería por IP', ip_me:'Añadir un medidor por IP', ip_spaeter:'Medidor añadido: aparece en el siguiente paso.', sp_liste:'¿Mostrar estas baterías? Las elegidas tienen un marco verde. Toca para quitarlas o volver a añadirlas.', sp_nehmen:n=>n===1?'Mostrar esta batería':`Mostrar estas ${n} baterías`, sp_stumm:'no responde ahora', ms_da:n=>n===1?'También se encontró 1 medidor: viene en el siguiente paso.':`También se encontraron ${n} medidores: vienen en el siguiente paso.`, ms_h:'¿Qué miden estos dispositivos?', ms_p:'Indica qué mide cada dispositivo. ¿Tiene conectado un consumidor o la propia batería? Entonces «Otra cosa».', ms_netz:'Red eléctrica', ms_solar:'Placas solares', ms_rest:'Otra cosa', ms_kein:'No se encontraron medidores. También funciona sin ellos.', ms_ohne:'Ningún dispositivo elegido para la red. Faltarán el consumo y el vertido a la red.', ip_dazu:'Añadir',
-      d_loc:'Ubicación (para la salida y puesta del sol)',
       plz_unknown:'Código postal no encontrado – ubicación sin cambios',
-      solar:'Solar', grid_bat:'Red → batería', to_home:'A la casa', house:'Casa',
-      bat:'Batería', bat_idle:'Batería en reposo', bat_charge:'Batería cargando', bat_discharge:'Batería descargando',
-      dash_w:'– W',
-      bat_left:(h,m)=>h ? `quedan ${h} h ${m} min` : `quedan ${m} min`,
-      bat_full:(h,m)=>h ? `llena en ${h} h ${m} min` : `llena en ${m} min`,
-      bat_stored:v=>`${v} kWh almacenados`,
-      out_limit:'Límite de salida', mode:'Modo', temp:'Temperatura', electronics:'Inversor', wifi:'Wi-Fi',
-      mode_grid:'Carga desde la red', mode_home:'A la casa',
+      solar:'Solar',   house:'Casa',
+      bat:'Batería',
+       mode:'Modo',   wifi:'Wi-Fi',
       foot_demo:'Datos de demostración – sin conexión a un dispositivo',
       foot_live:(ip,s)=>`Directamente del dispositivo en el Wi-Fi (${ip}) · cada ${s} s`,
       no_conn_html:ip=>`Sin conexión con el SolarFlow en <b>${ip}</b>.<br>¿Está el móvil en el mismo Wi-Fi? Puede que el SolarFlow tenga una nueva dirección IP.<br><button class="btn" id="msgFind">Buscar SolarFlow de nuevo</button>`,
-      d_theme:'Aspecto', th_auto:'Automático', th_light:'Claro', th_dark:'Oscuro',
-      d_size:'Tamaño de letra', sz_normal:'Normal', sz_big:'Grande', sz_xl:'Muy grande',
-      z_grp_bat:'Batería',
-      z_loss:'Pérdidas internas', meter_dev:'Smart Meter', modbus_dev:'Dispositivo de otra marca (Modbus)',
+       meter_dev:'Smart Meter', modbus_dev:'Dispositivo de otra marca (Modbus)',
       dg_1:'1 de 4 · Leyendo la batería', dg_2:'2 de 4 · Buscando en el Wi-Fi',
       dg_2b:'2 de 4 · Buscando, unos 20 segundos', dg_3:'3 de 4 · Segundo dispositivo',
       dg_4:'Listo – compartir ahora', dg_err:'Cancelado',
-      wifi_of:n=>`Wi-Fi · ${n}`,
-      
-      grid_n:'Red', grid_draw:'De la red', grid_feed:'Inyección',
-      d_meter:'Smart Meter (opcional)', ph_meter:'se encuentra en la búsqueda',
-      dev_found_n:n=>`${n} dispositivo${n>1?'s':''} encontrado${n>1?'s':''} en el Wi-Fi`,
-      
-      d_meter_hint:'Solo para instalaciones con Smart Meter (Zendure, Shelly 3EM o EcoTracker). La búsqueda lo añade sola.',
-      
       found_meter:(n,ip)=>`Segundo dispositivo encontrado: ${n} · ${ip}`,
-      d_cap_hint:n=>`El dispositivo informa ${n} pack${n>1?'s':''} de batería. La capacidad no viene en el informe; los packs habituales tienen 1920 Wh cada uno.`,
-      state:'Estado', no_data:'aún sin datos', u_v:'V', u_a:'A', u_mv:'mV',
-      state_live:'En directo del dispositivo', state_as_of:x=>`Estado ${x}`,
+      state:'Estado',
       kwh:'kWh',
-      z_energy:'Almacenado', z_packvolt:'Tensión del pack',
-      z_cur:'Corriente de batería', z_packs_n:n=>`${n} pack${n>1?'s':''}`,
-      z_cells:'Celdas', z_cells_n:n=>`${n} en serie`,
-      z_fan:'Ventilador', z_fan_n:n=>`Nivel ${n}`,
-      offgrid:'Off-grid', z_ready:'lista',
-      z_spread:'Diferencia',
-      z_sp_ok:'Las celdas están equilibradas.', z_sp_mid:'Algo alta – conviene vigilarla.',
-      z_sp_bad:'Llamativa – una celda se queda atrás.',
-      z_sp_base:'La diferencia es la distancia entre la celda más alta y la más baja. El dispositivo solo informa esos dos valores, en pasos de 10 mV. Solo tiene sentido a lo largo de semanas.',
       z_on:'encendida', z_off:'apagada',
-      z_limits:'Límites', z_chgmax_k:'Carga máx.', z_invmax_k:'Salida máx.', z_cmax_k:'Máxima', z_cmin_k:'Mínima', z_minsoc:'Descargar hasta', z_maxsoc:'Cargar hasta',
-      
-      
-      
-      
-      
-      
-      
       foot_src:'Datos directamente del dispositivo en el Wi-Fi (zenSDK)',
-      voll_an:'Modo pantalla completa (siempre encendida)', tab_mon:'PV-Monitor', tab_bau:'Montaje', preis_quelle:'Precio en pantalla completa: precio de bolsa sin impuestos ni peajes. Fuente: Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0).', mon_hint:'Toca la imagen un momento: abajo aparece un menú con Estado, Historial y Ajustes – ahí configuras el PV-Monitor. Aquí se ejecuta el mismo código que en la pantalla; cómo montarla está en la pestaña «Montaje».', mon_demo_an:'Modo demo activado', mon_demo_aus:'Modo demo desactivado', tab_info:'Info', mon_handywlan:'Wi-Fi del móvil', mon_wlan_handy:'El Wi-Fi se elige en los ajustes del móvil.', g_zl:'Smart Meter', g_geraete:'Dispositivos compatibles', g_zg:'Baterías Zendure', g_ag:'Baterías Anker', g_ok:'Confirmados', g_vm:'Deberían funcionar (sin probar)', g_no:'No es posible (sin interfaz local)', g_hint:'¿Tu dispositivo funciona aunque no aparezca aquí? Escríbenos y lo añadimos a la lista.', g_info:'Info', inf_text:'PV-Monitor es una pequeña pantalla de sobremesa que muestra todo el día el flujo de energía de tu batería solar Zendure o Anker. Esta app la acompaña: en la pestaña «PV-Monitor» ves de antemano exactamente lo que muestra la pantalla, con tu batería o en modo demo. En la pestaña «Montaje» te guía paso a paso para construirla. Solo lee, no controla nada – sin cuenta, sin nube.', inf_ng:'(Toda la información sin garantía.)', stand:'Actualizado', dev_err:'Fallo', dev_cold:'Batería fría', dev_heat:'Batería calentando', dev_derate:'limitado', bat_kalib:'Batería calibrando',
-      d_title:'Ajustes', p_sp:'Batería', p_zl:'Contador', p_sp_none:'Aún sin batería', p_zl_find:'Buscar contador', p_manual:'Fijar a mano direcciones IP e intervalo', d_grp_look:'Pantalla', d_grp_conn:'Conexión',
-      d_grp_plant:'Mi instalación', d_lang:'Idioma', d_app:'App', d_version:'Versión __APPVERSION__',
+      mon_fehlt:'No se pudo cargar la pantalla. Actualiza «Android System WebView» y «Chrome» en Play Store y reinicia la app.', voll_an:'Modo pantalla completa (siempre encendida)', tab_mon:'PV-Monitor', tab_bau:'Montaje', preis_quelle:'Precio en pantalla completa: precio de bolsa sin impuestos ni peajes. Fuente: Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0).', mon_hint:'Toca la imagen un momento: abajo aparece un menú con Estado, Historial y Ajustes – ahí configuras el PV-Monitor. Aquí se ejecuta el mismo código que en la pantalla; cómo montarla está en la pestaña «Montaje».', mon_demo_an:'Modo demo activado', mon_demo_aus:'Modo demo desactivado', tab_info:'Info', mon_handywlan:'Wi-Fi del móvil', mon_wlan_handy:'El Wi-Fi se elige en los ajustes del móvil.', g_zl:'Smart Meter', g_geraete:'Dispositivos compatibles', g_zg:'Baterías Zendure', g_ag:'Baterías Anker', g_ok:'Confirmados', g_vm:'Deberían funcionar (sin probar)', g_no:'No es posible (sin interfaz local)', g_hint:'¿Tu dispositivo funciona aunque no aparezca aquí? Escríbenos y lo añadimos a la lista.', g_info:'Info', inf_text:'PV-Monitor es una pequeña pantalla de sobremesa que muestra todo el día el flujo de energía de tu batería solar Zendure o Anker. Esta app la acompaña: en la pestaña «PV-Monitor» ves de antemano exactamente lo que muestra la pantalla, con tu batería o en modo demo. En la pestaña «Montaje» te guía paso a paso para construirla. Solo lee, no controla nada – sin cuenta, sin nube.', inf_ng:'(Toda la información sin garantía.)', stand:'Actualizado',
+        d_app:'App', d_version:'Versión __APPVERSION__',
       check_update:'Buscar actualización', update_to:n=>`Actualizar a ${n}`,
-      d_ip:'Dirección IP del SolarFlow', d_search:'Buscar',
-      d_cap:'Capacidad de la batería [Wh]', d_peak:'Potencia de paneles por entrada',
-      d_peak_sum:(w, n) => `En total ${w} Wp en ${n} entradas. Cada arco del círculo solar se llena hasta este valor.`,
-      d_peak_max:(m, e) => `La entrada admite ${m} W; Zendure recomienda paneles de hasta ${e} Wp por entrada, porque rara vez alcanzan su potencia nominal.`, d_int:'Actualizar cada … segundos (mín. 3)',
       m_cfg_wlan:'El Wi-Fi lo eliges después en el PV-Monitor.', m_cfg_t:'Flashear con los ajustes de esta app', m_cfg_none:'Aún no hay nada configurado – el PV-Monitor lo preguntará todo.', m_cfg_ok:'Ajustes transferidos ✓', m_cfg_fail:'Los ajustes no llegaron – configúralo en el PV-Monitor.', cfg_sp:'Batería', cfg_zl:'Smart Meter', cfg_ort:'Ubicación', cfg_spr:'Idioma', cfg_mod:'Paneles', cfg_akku:'Batería', bau_title:'Cómo montar tu propio PV-Monitor', bau_1:'Conseguir las piezas', bau_1_hint:'Además, un cable USB-C y un cargador USB (5 V), como el de un móvil.', bau_2:'Instalar el firmware (flashear)', bau_3:'Montar', bau_3_hint:'Soporte impreso en 3D: mete la pantalla en el marco girada 90°, con el conector USB-C hacia abajo, conecta el adaptador de 90°, pasa el cable por la base y coloca la pantalla, sin tornillos. Soporte comprado: coloca la pantalla en su posición normal y toca «↻ 90°» en el PV-Monitor durante la configuración o en Ajustes → Firmware.', bau_4:'Conectar la corriente – listo', bau_4_hint:'El PV-Monitor muestra brevemente la introducción y luego pide el Wi-Fi. Si enviaste tus ajustes, ya conoce tu batería y muestra el flujo de energía enseguida; si no, la busca él mismo.', m_flash_go:'Flashear ahora', tm_halter:'Sin impresora 3D: soporte listo en AliExpress*', bau_video:'Vídeo: montaje con el soporte impreso en 3D (1 minuto)', fl_1:'Conecta la placa al móvil con un cable USB-C', fl_neu:'Comprobar de nuevo', fl_2:'Revisar los ajustes', fl_3:'Flashear – unos 2 minutos, no desconectes el cable', mon_lbl:'Vista previa', mon_muster:'EJEMPLO', wz_nr:n=>`Paso ${n} de 4`, wz1_h:'Idioma y país', wz1_p:'El PV-Monitor lo usa para la salida y puesta del sol.', wz_plz:'Código postal', wz_sprache:'Idioma', wz_land:'País', wz_weiter:'Siguiente', wz_skip:'Omitir', wz_zurueck:'Atrás', wz3_h:'Mi instalación', wz3_p:'Potencia de paneles por entrada y tamaño de la batería. Lo que informa la batería ya está rellenado.', ip_falsch:'Dirección IP no válida, p. ej. 192.168.178.52', ip_stumm:x=>`Ninguna batería, medidor o Shelly conocido responde en ${x}.`, sh_max:'Máximo cuatro aparatos', sh_t:'Otras fuentes solares', sh_selbst:'Mide casi lo mismo que entrega ahora la batería. ¿Está conectada aquí? Elige «Otra cosa»; si no, su energía cuenta doble.', sh_speist:'vierte', wz_kein_pv:'Sin entrada solar', wz_akku:'Batería total [Wh]', wz_fertig:'Listo', wz_neu:'Repetir configuración', wz_ok:'Todo listo – este es tu PV-Monitor.', find_lauf:s=>`Buscando … ${s} s`, find_kein_s:'Batería no encontrada', m_flash:'Flashear PV-Monitor',
       m_hint:'Instala el firmware en el PV-Monitor. Conecta la placa al móvil con un cable USB-C y flashea. Después, el PV-Monitor descarga sus actualizaciones solo por Wi-Fi.',
-      d_lic:'Licencias de código abierto', d_legal:'Legal', d_privacy:'Política de privacidad', d_indep:'PV-Monitor es un proyecto independiente. No tiene relación con Zendure ni con ningún otro fabricante.', 
+      d_lic:'Licencias de código abierto', d_legal:'Legal', d_privacy:'Política de privacidad', d_indep:'PV-Monitor es un proyecto independiente. No tiene relación con Zendure ni con ningún otro fabricante.',
       m_none:'No se encontró ninguna placa – conéctala y confirma el aviso de Android.',
       m_found:n=>`Placa detectada: ${n}`,
       m_nofw:'Aún no hay firmware publicado.',
@@ -1633,11 +988,9 @@
       m_log_run_live:'Leyendo 30 segundos, el PV-Monitor sigue funcionando …', m_log_done:'Esto informó la placa:', m_log_boot:'Mensajes de arranque justo después de flashear:',
       m_failed:'Error al flashear: ', m_apponly:'Solo funciona en la app, no en el navegador.',
       m_noplug:'Esta versión de la app aún no puede flashear.',
-      d_dev:'Desarrollo', land_de:'Alemania', land_at:'Austria', land_ch:'Suiza',
+      d_dev:'Desarrollo',
       tm_hint:'Una pantalla táctil de 4 pulgadas muestra todo el día el flujo de energía de tu batería, sin móvil. El montaje lleva unos 10 minutos – sin soldar, sin PC.',
-      g_support:'Contacto y opiniones', sup_mail:'Hacer una pregunta o informar de un problema', sup_rate:'Valorar la app en Play Store', sup_donate:'Apoyar el proyecto', tm_adapter:'Adaptador en ángulo de 90° (USB-C) en Amazon*', dk_title:'¡Tu PV-Monitor funciona!', dk_text:'¿Te gusta? Un café apoya el desarrollo – voluntario, la app sigue siendo gratuita.', dk_ja:'Apoyar', dk_spaeter:'Más tarde', mail_body:'Describe aquí tu pregunta o el problema:', tm_link:'Placa adecuada en AliExpress*', tm_link2:'Otra oferta en AliExpress*', tm_stand:'Soporte para imprimir en 3D – de zervez (MakerWorld)', tm_ad:'*Enlace de afiliado (publicidad): si compras, recibo una pequeña comisión; el precio para ti no cambia. En calidad de Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.', 
-      
-      
+      g_support:'Contacto y opiniones', sup_mail:'Hacer una pregunta o informar de un problema', sup_rate:'Valorar la app en Play Store', sup_donate:'Apoyar el proyecto', tm_adapter:'Adaptador en ángulo de 90° (USB-C) en Amazon*', dk_title:'¡Tu PV-Monitor funciona!', dk_text:'¿Te gusta? Un café apoya el desarrollo – voluntario, la app sigue siendo gratuita.', dk_ja:'Apoyar', dk_spaeter:'Más tarde', mail_body:'Describe aquí tu pregunta o el problema:', tm_link:'Placa adecuada en AliExpress*', tm_link2:'Otra oferta en AliExpress*', tm_stand:'Soporte para imprimir en 3D – de zervez (MakerWorld)', tm_ad:'*Enlace de afiliado (publicidad): si compras, recibo una pequeña comisión; el precio para ti no cambia. En calidad de Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.',
       d_diag:'Todos los datos de la batería y del Smart Meter',
       d_diag_hint:'Ayuda con modelos nuevos: lee una vez el informe completo de la batería y del Smart Meter en el Wi-Fi, incluidos valores que la app aún no muestra. Sin cuenta, no se cambia nada. Los números y nombres de dispositivos se acortan.',
       d_diag_run:'Leer datos', d_copy:'Copiar', d_mail:'Enviar por correo al desarrollador', d_share:'Compartir',
@@ -1645,8 +998,7 @@
       nz_hint:'Ayuda si no se encuentra tu batería: busca en el Wi-Fi todo lo que responda, también dispositivos de otras marcas, p. ej. una batería GoodWe por Modbus TCP. Solo lectura, no se cambia nada. Direcciones y números se acortan.',
       nz_running:'Buscando – tarda unos 30 segundos', nz_done:'Listo – compartir ahora', nz_err:'Cancelado',
       d_cancel:'Cancelar',
-      ph_ip:'p. ej. 192.168.178.xx',
-      al_settings:'Ajustes', al_flow:'Flujo de energía', al_areas:'Zonas', al_close:'Cerrar',
+        al_areas:'Zonas', al_close:'Cerrar',
       copied_clip:'Copiado al portapapeles', copied:'Copiado',
       copy_manual:'Selecciona y copia el texto',
       share_unavail:'Aquí no se puede compartir',
@@ -1664,10 +1016,8 @@
       upd_store_weg:'Play Store no responde ahora. También puedes mirar directamente allí.',
       upd_failed:'Error al buscar actualizaciones: ',
       zendure_dev:'Dispositivo Zendure', find_app_only:'La búsqueda solo funciona en la app del móvil.',
-      searching:'Buscando…',
       find_none:'¿Está la batería encendida y en el Wi-Fi? ¿Está tu móvil en el mismo Wi-Fi (no datos móviles ni Wi-Fi de invitados)?',
-      sp_n:n=>`${n} baterías`, sp_von:(a,b)=>`${a} de ${b}`, sp_max:n=>`Máximo ${n} baterías`,
-      
+        sp_max:n=>`Máximo ${n} baterías`,
       found_at:(p,ip)=>`${p} encontrado: ${ip}`,
       peak:w=>`Pico ${w}`
     }
@@ -1677,13 +1027,11 @@
   const SPRACHCODES = ['de', 'ru', 'en', 'fr', 'es'];
   if (!L10N[lang]) { const nl = (navigator.language || '').toLowerCase(); lang = nl.startsWith('ru') ? 'ru' : nl.startsWith('de') ? 'de' : nl.startsWith('fr') ? 'fr' : nl.startsWith('es') ? 'es' : 'en'; }
   const t = (k, ...a) => { const v = L10N[lang][k] ?? L10N.de[k] ?? k; return typeof v === 'function' ? v(...a) : v; };
-  const LOC = () => lang === 'ru' ? 'ru-RU' : lang === 'en' ? 'en-GB' : lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'de-DE';
   function applyStatic(){
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
     document.querySelectorAll('[data-i18n-ph]').forEach(e => e.placeholder = t(e.dataset.i18nPh));
     document.querySelectorAll('[data-i18n-al]').forEach(e => e.setAttribute('aria-label', t(e.dataset.i18nAl)));
-    document.querySelectorAll('.langsel button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
   }
   function setLang(l){
     if (l === lang || !L10N[l]) return;
@@ -1692,14 +1040,12 @@
     if (typeof datenschutzLink === 'function') datenschutzLink();
     if (last) render(last);
     ['zMail','zPw','zToken','zNode','zDev','zStats'].forEach(store.del);  // Konto wird nicht mehr gebraucht
-  zeigeZustand(); showUpdate(); drawSun();
+    showUpdate();
     monEinst();
   }
   const eWp = () => lang === 'ru' ? 'Вт' : lang === 'fr' ? 'Wc' : 'Wp';   // Modulleistung, wie „PV%d [Wp]“ in texte.h (Eugen 25.12.)
   const fmtW = w => (w == null || isNaN(w)) ? ('– ' + t('u_w')) : `${Math.round(w)} ${t('u_w')}`;
-  const kwh = (wh, dig = 2) => (wh/1000).toLocaleString(LOC(), {minimumFractionDigits:dig, maximumFractionDigits:dig});
   const isApp = !!window.Capacitor;
-  const hm = x => x.toLocaleTimeString(LOC(), {hour:'2-digit', minute:'2-digit'});
 
   function toast(txt, ms = 2600){ const el = $('toast'); el.textContent = txt; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), ms); }
 
@@ -1707,8 +1053,6 @@
   document.querySelectorAll('nav.tabs button[data-v]').forEach(b => b.onclick = () => {
     document.querySelectorAll('nav.tabs button[data-v]').forEach(x => x.classList.toggle('on', x === b));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === b.dataset.v));
-    if (b.dataset.v === 'vStats') zeigeZustand();
-    if (b.dataset.v === 'vSet') ladeEinstellungen();
     if (b.dataset.v === 'vInfo') zeigeMonitor();
     if (b.dataset.v === 'vBau') zeigeMonitor();
     window.scrollTo(0, 0);
@@ -1836,7 +1180,7 @@
     Object.keys(modulTab).slice(0, -8).forEach(k => delete modulTab[k]);      // wächst nicht
     store.set('module', JSON.stringify(modulTab));
   }
-  function modulErster(m){ cfg.peaks = m.p.slice(0, 4); store.set('peaks', cfg.peaks.join(',')); store.set('gesetzt', String((gesBits() & 0x10) | (m.g & 0x6F))); fuellePeaks(); }
+  function modulErster(m){ cfg.peaks = m.p.slice(0, 4); store.set('peaks', cfg.peaks.join(',')); store.set('gesetzt', String((gesBits() & 0x10) | (m.g & 0x6F))); }
   // Anderer Speicher gewählt: die Werte des alten verschwinden sofort, wie am Display (dort leeren() bei W_GERAET)
   function leereAnzeige(){ last = null; lastOk = null; spEinzel = []; if (MON) { monSchreib(gefunden?.find(d => d.ip === cfg.ip)?.product || ''); MON.mon_leer(); } }
   function setzeSpeicher(ips){
@@ -1883,7 +1227,7 @@
   async function holeSpeicher(){
     if (!demo && ohneSp()) {                              // der Smart Meter gibt den Takt vor
       const ip = cfg.meterIp, m = await fetchMeter(ip);
-      if (ohneSp() && ip === cfg.meterIp) { lastMeter = m; meterOk = new Date(); meterFails = 0; }
+      if (ohneSp() && ip === cfg.meterIp) { lastMeter = m; meterFails = 0; }
       spDa = 1; return { ohne: true, product: '', properties: {}, packData: [] };
     }
     if (demo || !cfg.mehr.length) { spDa = 1; return acOhneSolar(await speicherBericht(cfg.ip)); }
@@ -1935,11 +1279,10 @@
       if (mx != null && mn != null && mx - mn > spr) { spr = mx - mn; q.maxVol = mx; q.minVol = mn; if (zahl(x.totalVol) != null) q.totalVol = zahl(x.totalVol); else delete q.totalVol; }
       if (tm > 0) tp.push(tm);
     }));
-    if (tp.length) { const kalt = Math.min(...tp); q.maxTemp = kalt < MODELL.umrechnung.tempOffsetZehntelKelvin ? kalt : Math.max(...tp); }
+    if (tp.length) { const kalt = Math.min(...tp); q.maxTemp = kalt < 2731 ? kalt : Math.max(...tp); }
     return { product: b[an[0]].product, sn: b[an[0]].sn, properties: p, packData: [q], wh: an.reduce((a, i) => a + berichtWh(b[i]), 0) };
   }
-  // Demo: Die Vorschau zeigt die Beispielanlage aus demo.h. Dieser Bericht hält nur den Ablauf der App in Gang und füllt die Ersatzansicht,
-  // falls der Monitorcode nicht lädt.
+  // Demo: Die Vorschau zeigt die Beispielanlage aus demo.h. Dieser Bericht hält nur den Ablauf der App in Gang.
   const DEMO = { pv:[210, 180, 160, 140], peaks:[450, 450, 400, 400], home:800, ent:180, netz:340, soc:64, extra:{ gridOffMode:1, gridOffPower:120, Fanmode:1, Fanspeed:2, hyperTmp:3121 } };
 
   function demoData(){
@@ -1975,215 +1318,12 @@
 
 
   // ---------- Anzeige Live ----------
-  // Eine Leitung, bis zu zwei Quellen: dann laufen zwei Punktspuren versetzt ineinander,
-  // z. B. gruen, gelb, gruen – statt dass eine Farbe die andere verdeckt.
-  // Jede Quelle bekommt eine eigene Spur auf derselben Leitung. Alle Spuren haben
-  // denselben Strichabstand; sie starten nur zeitversetzt, sodass die Striche der
-  // zweiten und dritten Quelle in den Luecken der ersten liegen.
-  // Ein Kreisbogen, Winkel in Grad, 0 = oben, im Uhrzeigersinn.
-  function bogen(cx, cy, r, a0, a1){
-    const pkt = a => { const t = (a - 90) * Math.PI / 180;
-      return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; };
-    const [x0, y0] = pkt(a0), [x1, y1] = pkt(a1);
-    return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${(a1 - a0) > 180 ? 1 : 0} 1 `
-         + `${x1.toFixed(2)} ${y1.toFixed(2)}`;
-  }
-  // Der Solarring: ein Bogen je Eingang. Die Beschriftung sitzt aussen am Bogen,
-  // in Leserichtung (PV1 oben links, PV2 rechts, dann unten) – wie die Boegen selbst.
-  // Fuer zwei und vier Eingaenge stehen die Beschriftungen an festen, abgestimmten
-  // Stellen. Alles andere wird gerechnet: Mitte des jeweiligen Bogens, nach aussen
-  // versetzt, links- oder rechtsbuendig je nach Seite. So kommt die App auch mit
-  // Geraeten zurecht, die wir nie gesehen haben.
-  const PV_POS = {
-    2: [[137, 46, 'end'], [213, 46, 'start']],
-    3: [[137, 46, 'end'], [213, 30, 'start'], [208, 80, 'start']],
-    4: [[137, 22, 'end'], [213, 22, 'start'], [137, 70, 'end'], [213, 70, 'start']]
-  };
-  const PV_PLATZ = { 2: [1, 0], 3: [2, 0, 1], 4: [3, 0, 2, 1] };   // Abschnitt im Ring, gleich PLATZ in seiten.h
-  function pvStellen(n){
-    const aus = [];
-    for (let i = 0; i < n; i++) {
-      const mitte = (i + 0.5) * 360 / n;                 // 0 Grad ist oben
-      const w = (mitte - 90) * Math.PI / 180;
-      const x = 175 + 44 * Math.cos(w), y = 42 + 44 * Math.sin(w) + 4;
-      const rechts = Math.cos(w) > 0.05;
-      const mittig = Math.abs(Math.cos(w)) <= 0.05;
-      aus.push([Math.round(x), Math.round(y), mittig ? 'middle' : rechts ? 'start' : 'end']);
-    }
-    return aus;
-  }
-  let pvN = 0;   // wie viele Eingaenge das Geraet meldet
-  function zeigePv(werte, grenzen, nr){
-    const n = werte.length, g = n === 2 ? 12 : 10, grp = $('pvArcs');
-    const bereich = i => { const p = PV_PLATZ[n]?.[i] ?? i; return [p * 360 / n + g / 2, (p + 1) * 360 / n - g / 2]; };
-    if (grp.dataset.n !== String(n)) {
-      grp.innerHTML = werte.map((_, i) => {
-        const [a0, a1] = bereich(i), d = bogen(175, 42, 28, a0, a1);
-        return `<path d="${d}" stroke="var(--solarLn)" stroke-linecap="round"/>`
-             + `<path id="pvArc${i}" d="${d}" stroke="var(--solar)" stroke-linecap="butt" stroke-dasharray="0 999"/>`;
-      }).join('');
-      grp.dataset.n = String(n);
-    }
-    const pos = PV_POS[n] || pvStellen(n);
-    // Die Beschriftungen entstehen mit, damit die Zahl der Eingaenge offen bleibt.
-    const lab = $('pvLabs');
-    if (lab.dataset.n !== String(n)) {
-      lab.innerHTML = werte.map((_, i) => `<text class="node-sub pvlab" id="pvL${i}"></text>`).join('');
-      lab.dataset.n = String(n);
-    }
-    werte.forEach((w, i) => {
-      const [a0, a1] = bereich(i);
-      const laenge = 28 * (a1 - a0) * Math.PI / 180;
-      const f = Math.max(0, Math.min(1, (w || 0) / Math.max(25, grenzen[i] || 0)));
-      const b = $('pvArc' + i);
-      b.setAttribute('stroke-dasharray', `${(f * laenge).toFixed(2)} ${Math.ceil(laenge)}`);
-      b.setAttribute('stroke-linecap', f > 0.012 ? 'round' : 'butt');
-      const [x, y, anker] = pos[i], el = $('pvL' + i);
-      el.setAttribute('x', x); el.setAttribute('y', y); el.setAttribute('text-anchor', anker);
-      el.textContent = `PV${nr[i] + 1} · ${w == null ? '–' : fmtW(w)}`;
-    });
-  }
-
-/* MODELL-ANFANG – erzeugt aus shared/modell.json, nicht von Hand ändern */
-  const MODELL = {
-    "fluss": {
-      "periode": 24,
-      "strichlaenge": 4,
-      "plaetze": 3,
-      "dauerMs": 1100,
-      "strichbreite": 3,
-      "minWatt": 2
-    },
-    "_hinweisFarben": "Seit 25.11.2026 eigene Palette: dunkel = Variante F (Nacht & Gold), hell = Variante G (Papier). Vorher Netz rot und Haus lila - zu nah an SunAlyze.",
-    "farben": {
-      "hell": {
-        "solar": "#C98A00",
-        "bat": "#0F8A64",
-        "grid": "#2F6FB3",
-        "home": "#3D3A35"
-      },
-      "dunkel": {
-        "solar": "#E8B44C",
-        "bat": "#5ED3A5",
-        "grid": "#8FA3BF",
-        "home": "#F2F4F8"
-      }
-    },
-    "umrechnung": {
-      "tempOffsetZehntelKelvin": 2731,
-      "tempTeiler": 10,
-      "spannungTeiler": 100,
-      "stromTeiler": 10,
-      "socPromilleTeiler": 10,
-      "vorzeichen16bitGrenze": 32767,
-      "vorzeichen16bitAbzug": 65536
-    },
-    "schwellen": {
-      "zellspreizungAuffaelligMv": 50,
-      "zellspreizungAuffaelligMvUnten": 60,
-      "ladestandUntenProzent": 25,
-      "faultLevelStoerungAb": 3,
-      "faultLevelHinweisAb": 2,
-      "pvTotzoneWattJeEingang": 10
-    },
-    "geraete": {
-      "mpptMaxWatt": {
-        "solarFlow800Pro2": 660,
-        "solarFlow800Plus": 750,
-        "solarFlow800": 600
-      },
-      "mpptEmpfehlungFaktor": 1.5,
-      "maxSolarEingaenge": 6,
-      "_hinweisModelle": "Die Zahl der Solareingaenge wird aus dem Bericht gezaehlt, nicht am Modell festgemacht. AC-gekoppelte Speicher melden gar keinen - dann faellt der Solarzweig weg. mpptMaxWatt gilt nur fuer Modelle, deren Datenblatt wir haben; fehlt eines, zeigt die App keine Empfehlung statt einer geratenen."
-    },
-    "zendure": {
-      "pfadBericht": "/properties/report",
-      "pfadSchreiben": "/properties/write",
-      "mindestabstandSekunden": 3,
-      "mdnsDienst": "_zendure._tcp",
-      "empfangslaengeBytes": 512
-    },
-    "modbus": {
-      "port": 502,
-      "geraeteadressen": [
-        1,
-        247
-      ],
-      "bloecke": [
-        {
-          "start": 35000,
-          "anzahl": 32,
-          "zweck": "Geraetetyp und Seriennummer, oft als Text"
-        },
-        {
-          "start": 35100,
-          "anzahl": 125,
-          "zweck": "Laufzeitwerte 1"
-        },
-        {
-          "start": 35225,
-          "anzahl": 125,
-          "zweck": "Laufzeitwerte 2"
-        },
-        {
-          "start": 36000,
-          "anzahl": 60,
-          "zweck": "Akku"
-        },
-        {
-          "start": 37000,
-          "anzahl": 30,
-          "zweck": "Zaehler"
-        }
-      ]
-    }
-  };
-  const LAUF = MODELL.fluss.dauerMs, STRECKE = MODELL.fluss.periode;
-  /* MODELL-ENDE */
-  // Alle Spuren werden aus derselben Uhr gezeichnet. Eine Spur weiss nur, den
-  // wievielten von wie vielen Plaetzen sie belegt – ihre Striche ergeben sich
-  // daraus. So kann keine aus dem Takt geraten, auch wenn eine Quelle erst
-  // spaeter dazukommt; es gibt keine eigene Startzeit, die verrutschen koennte.
-  function flussUhr(ts){
-    const grund = (ts % LAUF) / LAUF * STRECKE;
-    for (const el of document.querySelectorAll('.wire.on')) {
-      const platz = el._platz || 0, anzahl = el._anzahl || 1;
-      const weg = el._rueck ? -grund : grund;
-      el.style.strokeDashoffset = (-(weg + STRECKE * platz / anzahl)).toFixed(2);
-    }
-    requestAnimationFrame(flussUhr);
-  }
-  requestAnimationFrame(flussUhr);
-
-  // Hier wird nur noch gesagt, wer mitlaeuft und auf welchem Platz.
-  // WLAN-Stufe wie in der App seit jeher: ab -55 dBm vier Balken, -67 drei, -75 zwei
-  const rssiStufe = r => !r ? 0 : r >= -55 ? 4 : r >= -67 ? 3 : r >= -75 ? 2 : 1;
-  // Leitungen nur leicht nach Leistung: 2,5 in Ruhe bis 4 ab 800 W
-  const dicke = w => (2.5 + 1.5 * Math.min(1, Math.max(0, w) / 800)).toFixed(2);
-  function setWire(ids, watts, reverse, farben){
-    const cols = [].concat(farben), an = watts > MODELL.fluss.minWatt;
-    const spuren = [].concat(ids).map(i => $(i)).filter(Boolean);
-    const sw = dicke(watts), basis = $('b' + [].concat(ids)[0].slice(1));
-    if (basis) basis.style.strokeWidth = sw;
-    spuren.forEach(el => el.style.strokeWidth = sw);
-    const n = an ? Math.min(cols.length, spuren.length) : 0;
-    spuren.forEach((el, i) => {
-      const laeuft = i < n;
-      el.classList.toggle('on', laeuft);
-      el.style.stroke = laeuft ? cols[i] : '';
-      el._platz = i; el._anzahl = n || 1; el._rueck = !!reverse;
-    });
-  }
-  const tempC = raw => raw ? (raw - MODELL.umrechnung.tempOffsetZehntelKelvin) / MODELL.umrechnung.tempTeiler : null;
-  const de1 = x => x.toFixed(1).replace('.', ',');
-
   function render(d){
     last = d;
     monBericht(d);
-    if (d.ohne) { zeigeZustand(); return; }              // kein Speicher: Akku-Größe und Ersatzbild gibt es nicht
+    if (d.ohne) return;                                  // kein Speicher: keine Akku-Größe
     if (wizOffen && wizStufe === 4 && wizStand() !== wizSig) wizAnlage();
     if (wizOffen && wizStufe === 3) zeigeDran();
-    const p = d.properties || {};
     // Die Akku-Groesse folgt den erkannten Modulen (auch wenn spaeter eins dazukommt), solange
     // niemand selbst eine eingetragen hat.
     const alleDa = demo || spDa >= 1 + cfg.mehr.length, wh = d.wh ?? berichtWh(d);
@@ -2192,203 +1332,9 @@
       if (wizOffen && wizStufe === 4 && !$('wzCap').dataset.hand) $('wzCap').value = cfg.cap;
       if (!demo) { store.set('cap', cfg.cap); store.set('gesetzt', String(gesBits() & ~0x10)); }
       monEinst();
-      if ($('inCap')) $('inCap').value = cfg.cap;
     }
-    const solar = p.solarInputPower ?? 0, home = p.outputHomePower ?? 0, grid = p.gridInputPower ?? 0;
-    const charge = p.outputPackPower ?? 0, discharge = p.packInputPower ?? 0, soc = p.electricLevel ?? 0;
-    // Das Smart Meter misst am Netzanschluss, also hinter dem Balkonkraftwerk.
-    // Positiv heisst Bezug aus dem Netz, negativ Einspeisung. Ohne Messgeraet
-    // kennt die App nur das Netzladen des Speichers – dann bleibt alles wie bisher.
-    const mw = meterWerte();
-    const mNetz = mw ? Number(mw.total_power ?? mw.totalPower ?? mw.total_act_power) : NaN;
-    const hatMeter = Number.isFinite(mNetz);
-    const bezug = hatMeter ? Math.max(0,  mNetz) : grid;
-    const einsp = hatMeter ? Math.max(0, -mNetz) : 0;
-    // Was das Haus zieht: Abgabe des Speichers plus was ueber den Zaehler hereinkommt,
-    // minus was hinausgeht. Das Netzladen laeuft am Haus vorbei und faellt weg.
-    // Deutlich negativ: eine andere PV-Anlage speist ein, der Verbrauch ist unbekannt – gleich hausVerbrauch() in daten.h
-    const hausZahl = !hatMeter ? home : home + mNetz - grid < -20 ? null : Math.max(0, home + mNetz - grid);
-    const hausW = hausZahl ?? 0;
-    const netzW = hatMeter ? Math.max(bezug, einsp) : grid;
-    // Was im Geraet bleibt: was hineingeht minus was herauskommt. Gegengerechnet
-    // an vier Berichten - 40/30, 51/41, 118/106 und 859/799 beim Vater.
-    // Hinein: Solar vom MPPT, Entladen des Akkus, Laden aus dem Netz.
-    // Heraus: Abgabe auf die Wechselstromseite, Laden des Akkus.
-    // Die Werte stammen von verschiedenen Messstellen und aus demselben Bericht,
-    // sind also nicht auf das Watt genau. Unter 15 W Zufluss ist die Differenz
-    // nur noch Rauschen, und negativ kann sie durch Rundung ebenfalls werden -
-    // in beiden Faellen zeigen wir lieber nichts als eine erfundene Zahl.
-    const rein = solar + discharge + grid, raus = home + charge;
-    const verlust = (rein >= 15 && rein - raus >= 1) ? Math.round(rein - raus) : null;
-
-    // Gerätekarte: erstes Wort des Modellnamens oben, der Rest darunter -
-    // oder statt des Rests ein Hinweis, wenn das Gerät etwas zu melden hat.
-    const nm = (d.product ? prodName(d.product, d) : 'SolarFlow').split(' ');
-    const tpk = tempC(d.packData?.[0]?.maxTemp);
-    const hinweis = (p.is_error || (p.faultLevel ?? 0) >= MODELL.schwellen.faultLevelStoerungAb) ? t('dev_err')
-                  : p.heatState ? t('dev_heat') : (tpk != null && tpk < 0) ? t('dev_cold')
-                  : p.derateFlag ? t('dev_derate') : '';
-    $('batHeat').setAttribute('display', p.heatState ? 'inline' : 'none');
-    $('tDev1').textContent = nm[0];
-    $('tDev2').textContent = !alleDa ? t('sp_von', spDa, 1 + cfg.mehr.length) : hinweis || (cfg.mehr.length && !demo ? t('sp_n', 1 + cfg.mehr.length) : nm.slice(1).join(' '));
-    $('tDev2').classList.toggle('hinweis', !!hinweis || !alleDa);
-    const dlvl = rssiStufe(p.rssi);
-    $('devBars').querySelectorAll('rect').forEach((r, i) => r.classList.toggle('on', i < dlvl));
-    void verlust;   // der Verlust steht nur noch in der Ansicht Zustand
-    $('tSolar').textContent = fmtW(solar);
-    // Der 800 Pro 2 hat vier Solareingaenge, das 800 Plus zwei
-    // Wie viele Solareingaenge das Geraet hat, steht nirgends - es meldet sie
-    // einfach. Also zaehlen statt nach dem Modell fragen: so kommen auch Geraete
-    // durch, die wir nie gesehen haben.
-    const pvAlle = [];
-    for (let i = 1; i <= MODELL.geraete.maxSolarEingaenge; i++) pvAlle.push(p['solarPower' + i]);
-    let letzter = -1;
-    pvAlle.forEach((v, i) => { if (v != null) letzter = i; });
-    // AC-gekoppelte Speicher (2400 AC, 1600 AC+, 3000/4000 Mix AC+) haben keinen
-    // Solareingang. Dann faellt der ganze Solarzweig weg statt auf null zu stehen.
-    const acOhnePv = letzter < 0 && p.solarInputPower == null;
-    const eing = acOhnePv ? [] : pvAlle.slice(0, Math.max(2, letzter + 1));
-    const pvSumme = eing.reduce((a, v) => a + (Number(v) || 0), 0);
-    // Unter etwa 10 W je Eingang meldet das Geraet nur die Summe. Dann stehen
-    // Striche statt Nullen, sonst sieht es aus, als laege ein Eingang still.
-    const stumm = eing.some(v => v != null) && pvSumme === 0 && solar > 2;
-    const peaks = demo ? DEMO.peaks : cfg.peaks;
-    ['grpSolarW', 'pvArcs', 'pvLabs'].forEach(id => $(id).style.display = acOhnePv ? 'none' : '');
-    $('tSolar').style.display = acOhnePv ? 'none' : '';
-    document.querySelector('#svgFlow text[data-i18n="solar"]').style.display = acOhnePv ? 'none' : '';
-    document.querySelector('#svgFlow circle[fill="var(--solarBg)"]').style.display = acOhnePv ? 'none' : '';
-    $('solarIcon').style.display = acOhnePv ? 'none' : '';
-    if (!acOhnePv) {
-      // 0 Wp = nicht belegt: auslassen wie flussVon() in seiten.h, die Nummern bleiben
-      const alle = eing.map((_, i) => i), bel = alle.filter(i => peaks[i] !== 0 || eing[i] > 2), nr = bel.length ? bel : alle;
-      zeigePv(nr.map(i => stumm ? null : eing[i]), nr.map(i => peaks[i]), nr);
-      if (pvN !== eing.length) { pvN = eing.length; fuellePeaks(); }
-    }
-    $('tHome').textContent = fmtW(hausZahl);
-    $('tGrid').textContent = fmtW(netzW);
-    $('tGrid').style.fill = netzW > 2 ? '' : 'var(--muted)';
-    // Am Bildrand ist der Platz knapp: vierstellige Werte eine Stufe kleiner.
-    ['tHome', 'tGrid'].forEach(id => $(id).classList.toggle('lang',
-      ($(id).textContent.match(/\d/g) || []).length > 3));
-    // Die Beschriftung nennt immer nur, was gerade wirklich laeuft. Ohne Messgeraet
-    // kennt die App nur das Netzladen – fliesst nichts, heisst der Knoten schlicht Netz.
-    $('lGrid').textContent =
-      hatMeter ? (einsp > 2 ? t('grid_feed') : bezug > 2 ? t('grid_draw') : t('grid_n'))
-               : (grid  > 2 ? t('grid_bat')  : t('grid_n'));
-    // Alle vier Kreise fuellen sich: Solar an der Modulleistung, Haus und Netz
-    // an der Geraetegrenze, die der SolarFlow selbst meldet.
-    const ring = (id, wert, grenze, umfang) => {
-      const f = Math.max(0, Math.min(1, wert / Math.max(50, grenze))), el = $(id);
-      el.setAttribute('stroke-dasharray', `${(f*umfang).toFixed(1)} ${Math.ceil(umfang)}`);
-      el.setAttribute('stroke-linecap', f > 0.004 ? 'round' : 'butt');   // bei 0 sonst ein Punkt
-    };
-    const grenzeAus = p.inverseMaxPower || 800;
-    // Ohne Messgeraet messen Haus und Netz nur, was durch den SolarFlow laeuft –
-    // dafuer ist dessen eigene Grenze der richtige Massstab. Mit Messgeraet geht es
-    // um den ganzen Hausanschluss, und der hat keine sinnvolle Obergrenze: 11 kW
-    // Hausabsicherung wuerde den Ring bei 300 W praktisch leer lassen. Dann lieber
-    // gar nicht fuellen – die Zahl und die laufenden Punkte sagen alles Noetige.
-    ring('homeRing', 0, grenzeAus, 163.4);   // kein Füllstand: das Haus hat keine Obergrenze (27.11.)
-    ring('gridRing', 0, grenzeAus, 163.4);   // kein Füllstand: das Netz hat keine Obergrenze (27.11.)
-    $('tSoc').textContent = `${soc}%`;
-    ring('socRing', soc, 100, 175.9);
-
-    let batW = 0, batTxt = t('bat_idle'), batRev = false;
-    if (charge > 0) { batW = charge; batTxt = t('bat_charge'); }
-    else if (discharge > 0) { batW = discharge; batTxt = t('bat_discharge'); batRev = true; }
-    if (p.socStatus == 1) batTxt = t('bat_kalib');
-    $('tBatState').style.fill = p.socStatus == 1 ? 'var(--solar)' : '';
-    $('tBat').textContent = fmtW(batW); $('tBatState').textContent = batTxt;
-    // Die Leitung traegt die Farbe des Knotens, AUS dem der Strom kommt.
-    // Sonne in den Akku ist also gelb, nicht gruen; Akku ins Haus ist gruen.
-    // Speisen mehrere Quellen gleichzeitig, gewinnt die groesste.
-    // Alle Quellen, die gerade einspeisen – die staerkste zuerst, hoechstens zwei werden gezeigt.
-    const quellen = [
-      {w: solar,     c: 'var(--solar)'},   // von den Modulen
-      {w: bezug,     c: 'var(--grid)'},    // aus dem Netz
-      {w: discharge, c: 'var(--bat)'}      // aus dem Akku
-    ].filter(x => x.w > 2).sort((a, b) => b.w - a.w).map(x => x.c);
-    // Netzstrom laedt den Akku nur beim Netzladen; ins Haus gehen Solar- und Akkustrom nur, wenn der Speicher abgibt.
-    const insHaus = quellen.filter(c => c === 'var(--grid)' ? bezug - grid > 2 : home > 2);
-    const ausHaus = insHaus.length ? insHaus : ['var(--home)'];
-    // Beim Laden kommt der Strom von Sonne oder Netz, nie aus dem Akku selbst.
-    const ausLaden = quellen.filter(c => c !== 'var(--bat)' && (c !== 'var(--grid)' || grid > 2)).slice(0, 2);
-    setWire(['wSolar'], solar, false, 'var(--solar)');
-    // Einspeisung kommt aus Sonne oder Akku und laeuft nach aussen, darum rueckwaerts
-    // und in der Farbe der Quelle; Bezug laeuft nach innen und ist netzfarben.
-    // Striche nur fuer das, was dieser Speicher selbst abgibt – der Rest kommt von einer anderen PV-Anlage.
-    setWire(['wGrid', 'wGrid2'], einsp > 2 ? Math.min(einsp, home) : netzW, einsp > 2,
-            einsp > 2 ? (quellen.length ? quellen : ['var(--solar)']) : 'var(--grid)');
-    // Die Dose zieht aus dem Akku, darum laufen ihre Striche in Akkufarbe.
-    const offW = Number(p.gridOffPower || 0);
-    const hatOff = p.gridOffPower != null || p.gridOffMode != null;
-    $('grpOff').style.display = hatOff ? '' : 'none';
-    // Die Dose passt in die freie linke Spalte – das Bild muss dafuer nicht wachsen.
-    // Ohne Solarzweig faellt das obere Drittel weg, dann wird das Bild flacher
-    // statt eine leere Flaeche zu zeigen.
-    $('svgFlow').setAttribute('viewBox', acOhnePv ? '0 86 350 204' : '0 -60 350 350');
-    // Ohne Solarzweig beginnt das Bild bei 86: Kopfreihe und Sonne mitnehmen
-    $('kopfReihe').setAttribute('transform', acOhnePv ? 'translate(0 146)' : '');
-    if (hatOff) {
-      $('tOff').textContent = Math.abs(offW) > 2 ? fmtW(Math.abs(offW)) : t(Number(p.gridOffMode) === 2 ? 'z_off' : 'z_ready');   // 2 = aus (zenSDK)
-      ring('offRing', Math.abs(offW), 1000, 138.2);   // echte Grenze: 1000 W Dauerleistung der Dose
-      $('tOff').style.fill = offW > 0 ? '' : offW < -2 ? 'var(--solar)' : 'var(--muted)';
-      setWire(['wOff'], Math.abs(offW), offW < 0, offW < 0 ? 'var(--solar)' : 'var(--bat)');   // negativ: ein Wechselrichter speist ein
-    }
-    setWire(['wBat', 'wBat2'], batW, batRev,
-            discharge > 0 ? 'var(--bat)' : (ausLaden.length ? ausLaden : ['var(--bat)']));
-    setWire(['wHome', 'wHome2', 'wHome3'], hausW, false, ausHaus);
-
-    // Zwei kurze Striche quer ueber den Ladering: rot die Entladegrenze, blau die
-    // Ladegrenze. Steht eine Grenze auf 0 bzw. 100 %, faellt ihr Strich weg.
-    const min = (p.minSoc ?? 100) / 10, max = (p.socSet ?? 1000) / 10;
-    const marke = (id, proz) => {
-      const w = (-90 + proz * 3.6) * Math.PI / 180, el = $(id);
-      // Bei 0 % bzw. 100 % liegt die Marke auf dem Ringanfang und sagt nichts.
-      el.style.display = (proz <= 0.5 || proz >= 99.5) ? 'none' : '';
-      el.setAttribute('x1', (175 + 24 * Math.cos(w)).toFixed(1));
-      el.setAttribute('y1', (248 + 24 * Math.sin(w)).toFixed(1));
-      el.setAttribute('x2', (175 + 32 * Math.cos(w)).toFixed(1));
-      el.setAttribute('y2', (248 + 32 * Math.sin(w)).toFixed(1));
-    };
-    marke('socMin', min); marke('socMax', max);
-    // Unter der Akkuleistung steht das, was man wirklich wissen will: wie lange noch.
-    // Nur wenn keine Zeit zu ermitteln ist, steht dort der gespeicherte Inhalt.
-    const hhmm = m => [Math.floor(m / 60), Math.round(m % 60)];
-    let unten = t('bat_stored', kwh(cfg.cap * soc / 100));
-    // Ein Speicher: selbst bis zur Entladegrenze rechnen, Zendures Wert zählt bis 0 % – gleiche Rechnung wie in seiten.h
-    const rest = !cfg.mehr.length && cfg.cap && p.minSoc != null && discharge > 0 ? Math.floor(cfg.cap * (soc - min) / 100 / discharge * 60) : p.remainOutTime;
-    if (discharge > 0 && rest > 0 && rest < 2880) {
-      unten = t('bat_left', ...hhmm(rest));
-    } else if (charge > 0 && cfg.cap && soc < max) {
-      const mins = cfg.cap * (max - soc) / 100 / charge * 60;
-      if (mins < 2880) unten = t('bat_full', ...hhmm(mins));
-    }
-    $('tBatSub').textContent = unten;
-
-    // Wertezeilen unter dem Diagramm
-    const mode = p.acMode === 1 ? t('mode_grid') : (p.acMode === 2 ? t('mode_home') : '–');
-    $('cOutLimit').textContent = fmtW(p.outputLimit);
-    $('cMode').textContent = mode;
-    const te = tempC(p.hyperTmp), tp = tempC(d.packData?.[0]?.maxTemp);
-    $('cTemp').textContent = te == null ? '– °C' : `${Math.round(te)} °C`;
-    $('cPackTemp').textContent = tp == null ? '– °C' : `${Math.round(tp)} °C`;
-    $('cWifiT').textContent = (cfg.meterIp || demo) ? t('wifi_of', t('z_grp_bat')) : t('wifi');
-    // Die Einheit steht jetzt am Wert, nicht mehr in einer Unterzeile.
-    $('cRssi').textContent = p.rssi ? String(p.rssi).replace('-', '−') + ' ' + t('u_dbm') : '–';
-    const lvl = rssiStufe(p.rssi);
-    // Haus: "Ins Haus" nur, wenn etwas fließt, sonst schlicht "Haus"
-    $('lHome').textContent = t(hausW > 2 ? 'to_home' : 'house');
-    $('rssiBars').querySelectorAll('i').forEach((b, i) => b.classList.toggle('on', i < lvl));
-    zeigeZustand();
   }
 
-  // Das Meter antwortet flach (total_power direkt), der Speicher unter properties
-  function meterWerte(){
-    if (!lastMeter) return null;
-    const p = lastMeter.properties;
-    return (p && Object.keys(p).length) ? p : lastMeter;
-  }
   // Ein Fremdgeraet, das Modbus spricht – etwa ein GoodWe-Speicher am LAN-Dongle.
   // Welche Register es fuehrt, wissen wir nicht; deshalb werden die ueblichen
   // Bereiche roh ausgelesen und unausgewertet in den Bericht geschrieben.
@@ -2439,18 +1385,18 @@
 
   // Smart Meter getrennt abfragen – scheitert es, bleibt der Speicher davon unberuehrt
   async function holeMeter(){
-    if (demo) { lastMeter = demoMeter(); if (last) render(last); else zeigeZustand(); return; }
+    if (demo) { lastMeter = demoMeter(); if (last) render(last); return; }
     // Die Solarbank misst das Netz über ihren eigenen Smart Meter; gilt nur, solange kein anderer eingetragen ist (wie am Board)
     if (ohneSp()) { tick(); return; }                    // dort holt ihn holeSpeicher()
-    if (!cfg.meterIp && !cfg.mehr.length && Number.isFinite(last?.netzEigen)) { lastMeter = { total_power: last.netzEigen }; meterOk = new Date(); meterFails = 0; render(last); return; }
-    if (!cfg.meterIp) { if (lastMeter) { lastMeter = null; zeigeZustand(); } return; }
+    if (!cfg.meterIp && !cfg.mehr.length && Number.isFinite(last?.netzEigen)) { lastMeter = { total_power: last.netzEigen }; meterFails = 0; render(last); return; }
+    if (!cfg.meterIp) { lastMeter = null; return; }
     const ip = cfg.meterIp;
     try {
       const m = await fetchMeter(ip);
       if (demo || ip !== cfg.meterIp) return;            // inzwischen umgeschaltet: alter Wert zählt nicht
-      lastMeter = m; meterOk = new Date(); meterFails = 0;
+      lastMeter = m; meterFails = 0;
     } catch { if (demo || ip !== cfg.meterIp) return; meterFails++; if (meterFails >= 3) { lastMeter = null; zArt.nr = -1; } }
-    if (last) render(last); else zeigeZustand();   // render frischt den Zustand mit auf
+    if (last) render(last);
   }
 
   // ---------- Shelly als zweite Solarquelle (nur lesen) ----------
@@ -2508,28 +1454,18 @@
     shMon();
   }
 
-  function setStatus(kind, text){
-    const st = $('status'); st.setAttribute('class', 'flowlbl stand ' + kind); st.textContent = text;
-    // Balken in der Ecke rechts (bis x 350), Text links davor mit 6 Einheiten Abstand
-    const x0 = 350 - 3 * 4.1 - 2.9;
-    $('hdrWlan').querySelectorAll('rect').forEach((r, i) => { r.setAttribute('x', (x0 + i * 4.1).toFixed(1)); r.setAttribute('y', (-37 - (4.4 + 2.9 * i)).toFixed(1)); });
-  }
   function showMsg(html){ const m = $('msg'); if (!html) { m.style.display = 'none'; m.innerHTML = ''; return; } m.innerHTML = html; m.style.display = 'block'; }
 
   // WLAN des Handys, wie oben rechts am Monitor: rot ohne WLAN, sonst die Stufe.
   let handyW = { ok: true, rssi: -60 };
   async function handyWlan(){
-    const el = $('hdrWlan'), cap = window.Capacitor;
-    if (!isApp || !el) return;
+    const cap = window.Capacitor;
+    if (!isApp) return;
     try {
       const plug = cap.Plugins?.Discovery;
       const r = plug?.wlan ? await plug.wlan() : await cap.nativePromise('Discovery', 'wlan', {});
-      el.setAttribute('opacity', 1);
-      el.classList.toggle('aus', !r.wlan);
       handyW = { ok: !!r.wlan, rssi: r.rssi || -60 };
-      const st = r.wlan ? Math.max(1, rssiStufe(r.rssi)) : 4;
-      el.querySelectorAll('rect').forEach((b, i) => b.classList.toggle('on', r.wlan && i < st));
-    } catch { el.setAttribute('opacity', 0); }
+    } catch {}
   }
   setInterval(handyWlan, 10000); setTimeout(handyWlan, 500);
 
@@ -2546,19 +1482,17 @@
       fails = 0; showMsg('');
       lastOk = new Date();
       monBuchen();
-      if (document.getElementById('vSet').classList.contains('active')) zeigePills();
-      setStatus(demo ? 'demo' : 'ok', (demo ? t('demo_pfx') : t('stand') + ' ') + lastOk.toLocaleTimeString(LOC(), {hour:'2-digit', minute:'2-digit', second:'2-digit'}));
       $('foot').textContent = demo ? t('foot_demo')
                                    : t('foot_live', (ohneSp() ? [cfg.meterIp, ...cfg.sh.map(x => x.ip)] : spIps()).join(', '), cfg.interval);
       holeShellys();
       if (demo || !ohneSp()) holeMeter();   // zweites Geraet nebenher, ein Fehler dort stoert die Live-Werte nicht
     } catch (e) {
-      fails++; setStatus('err', lastOk ? t('offline') + ' ' + hm(lastOk) : t('offline'));
+      fails++;
       if (ohneSp() && !demo && fails >= 3) { lastMeter = null; zArt.nr = -1; }   // wie in holeMeter(): Art neu bestimmen
       if (fails === 2 && !ohneSp()) autoSuche('verloren');
       if (fails >= 2 && !$('msgFind')) {
         showMsg(ohneSp() ? t('no_conn_z', cfg.meterIp.replace(/[<>&"']/g, '')) : t('no_conn_html', spIps().join(', ').replace(/[<>&"']/g, '')));
-        $('msgFind').onclick = () => { showMsg(''); wizVonSet = false; wizSuchen(); };
+        $('msgFind').onclick = () => { showMsg(''); wizSuchen(); };
       }
     } finally { tickLaeuft = false; }
   }
@@ -2604,77 +1538,12 @@
     // Der Assistent bleibt offen, bis „Fertig“ getippt ist – auch wenn der Speicher schon gewählt ist
     if (needSetup && !wizOffen) { wizOffen = true; wizGehe(store.get('wz1', '') ? 2 : 1); }
     $('setup').style.display = wizOffen ? 'flex' : 'none';
-    if (needSetup) { setStatus(isApp ? 'demo' : 'err', isApp ? t('searching') : t('not_connected')); showMsg(''); if (wizStufe === 2) autoSuche('setup'); return; }
+    if (needSetup) { showMsg(''); if (wizStufe === 2) autoSuche('setup'); return; }
     tick(); timer = setInterval(tick, cfg.interval * 1000);
     setTimeout(stilleSuche, 4000);   // erst die Live-Werte, dann in Ruhe nachsehen
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearInterval(timer); else start(); });
 
-  // ---------- Zustand (alles lokal aus dem Geraet, ohne Konto) ----------
-  const nz = v => v != null && v !== '' && !isNaN(v);
-  const de2 = x => x.toFixed(2).replace('.', ',');
-  const volt = v => nz(v) ? de2(v / 100) + ' ' + t('u_v') : null;
-
-  function zeigeZustand(){
-    const d = last, p = d?.properties || {}, pk = (d?.packData || [])[0] || {};
-    const s = (id, val, cls) => { const e = $(id); if (!e) return;
-      e.textContent = val == null ? '–' : val; e.className = val == null ? 'dim' : (cls || ''); };
-
-    $('stateInfo').textContent = !d ? t('no_data') : (lastOk ? t('state_as_of', hm(lastOk)) : t('state_live'));
-    // Akku
-    const soc = nz(p.electricLevel) ? p.electricLevel : null;
-    s('zEnergy', soc == null ? null : `${kwh(cfg.cap * soc / 100)} / ${kwh(cfg.cap)} ${t('kwh')}`);
-    s('zPackVolt', volt(nz(pk.totalVol) ? pk.totalVol : p.BatVolt));
-    // batcur kommt als vorzeichenlose 16-Bit-Zahl; ueber 32767 heisst negativ = Entladen
-    const roh = nz(pk.batcur) ? Number(pk.batcur) : null;
-    const amp = roh == null ? null : (roh > MODELL.umrechnung.vorzeichen16bitGrenze
-      ? roh - MODELL.umrechnung.vorzeichen16bitAbzug : roh) / MODELL.umrechnung.stromTeiler;
-    s('zCur', amp == null ? null : de1(amp).replace('-', '−') + ' ' + t('u_a'));
-    $('zPacks').textContent = nz(p.packNum) ? t('z_packs_n', p.packNum) : '';
-
-    // Zellen – der Bericht liefert nur Hoechst- und Tiefstwert, keine Einzelzellen
-    const mx = nz(pk.maxVol) ? pk.maxVol : null, mn = nz(pk.minVol) ? pk.minVol : null;
-    s('zCmax', volt(mx)); s('zCmin', volt(mn));
-    if (mx != null && mn != null && mx > 0) {
-      const sp = mx - mn;                       // Hundertstel-Volt
-      const cls = sp <= 3 ? 'ok' : sp <= 7 ? '' : 'warn';
-      s('zSpread', (sp * 10) + ' ' + t('u_mv'), cls);
-      $('zSpreadNote').textContent = (sp <= 3 ? t('z_sp_ok') : sp <= 7 ? t('z_sp_mid') : t('z_sp_bad')) + ' ' + t('z_sp_base');
-      // Zellenzahl aus Packspannung und mittlerer Zellspannung
-      const mitte = (mx + mn) / 2, tv = nz(pk.totalVol) ? pk.totalVol : null;
-      const n = tv && mitte ? Math.round(tv / mitte) : 0;
-      $('zCellN').textContent = n >= 4 && n <= 32 ? t('z_cells_n', n) : '';
-    } else { s('zSpread', null); $('zSpreadNote').textContent = ''; $('zCellN').textContent = ''; }
-
-    // Temperatur
-    const te = tempC(p.hyperTmp), tp = tempC(pk.maxTemp);
-    s('zTempPack', tp == null ? null : Math.round(tp) + ' °C');
-    s('zTempEl', te == null ? null : Math.round(te) + ' °C');
-    const hatFan = p.Fanmode != null || p.Fanspeed != null;
-    $('zRowFan').style.display = hatFan ? '' : 'none';
-    if (hatFan) s('zFan', nz(p.Fanspeed) && p.Fanspeed > 0 ? t('z_fan_n', p.Fanspeed) : t('z_off'));
-
-    // Grenzen
-    s('zMinSoc', nz(p.minSoc) ? (p.minSoc / 10) + ' %' : null);
-    s('zMaxSoc', nz(p.socSet) ? (p.socSet / 10) + ' %' : null);
-    s('zOutLimit', nz(p.outputLimit) ? fmtW(p.outputLimit) : null);
-    s('zChgMax', nz(p.chargeMaxLimit) ? fmtW(p.chargeMaxLimit) : null);
-    s('zInvMax', nz(p.inverseMaxPower) ? fmtW(p.inverseMaxPower) : null);
-
-    // Betrieb
-    s('zMode', p.acMode === 1 ? t('mode_grid') : p.acMode === 2 ? t('mode_home') : null);
-    const laedt = Number(p.outputPackPower || 0), ent = Number(p.packInputPower || 0);
-    // Dieselbe Rechnung wie am Hub im Flussdiagramm: hinein minus heraus.
-    // Bei Stillstand und bei einer Differenz, die nur aus Rundung stammen kann,
-    // kommt null - die Zeile zeigt dann einen Strich wie jede andere auch.
-    const zDose = Number(p.gridOffPower || 0);          // Off-Grid zählt mit, sonst stünde ihr Verbrauch als Verlust da
-    const zRein = Number(p.solarInputPower || 0) + ent + Number(p.gridInputPower || 0) + Math.max(0, -zDose);
-    const zRaus = Number(p.outputHomePower || 0) + laedt + Math.max(0, zDose);
-    s('zLoss', (zRein >= 15 && zRein - zRaus >= 1) ? fmtW(Math.round(zRein - zRaus)) : null);
-  }
-
-
-  // ---------- Einstellungen ----------
   // ---------- Vollbild für Tablets (Eugen 20.12.): nur der PV-Monitor, Bildschirm bleibt an ----------
   let vollPlatz = null, vollUhr = 0;
   const vollNativ = an => { try { window.Capacitor?.Plugins?.Discovery?.vollbild?.({ an })?.catch?.(() => {}); } catch {} };
@@ -2834,17 +1703,14 @@
     const shVor = cfg.sh.map(x => x.ip).join();
     cfg.sh = Array.from({ length: MON.mon_shanz() }, (_, i) => ({ ip: monLies(MON.mon_ship(i)), name: monLies(MON.mon_shname(i)), wp: MON.mon_shwp(i), ges: MON.mon_shges(i) }));
     shMerken(); if (shVor !== cfg.sh.map(x => x.ip).join()) holeShellys();
-    felderAktuell();
-    for (let i = 0; i < 4; i++) { const el = $('inPeak' + i); if (el) el.value = MON.mon_e(i); }
-    if (MON.mon_e(4) > 0) $('inCap').value = MON.mon_e(4);
-    const land = MON.mon_e(5); if (land !== cfg.land) { cfg.land = land; landGeaendert = true; zeigeLand(); }
-    const p = MON.mon_plz(), m = new Uint8Array(MON.memory.buffer); let s = ''; for (let i = p; m[i]; i++) s += String.fromCharCode(m[i]);
-    $('inPlz').value = s;
+    const peaks = [0, 1, 2, 3].map(i => MON.mon_e(i)), cap = MON.mon_e(4);
+    const land = MON.mon_e(5); if (land !== cfg.land) { cfg.land = land; landGeaendert = true; }
+    const plz = monLies(MON.mon_plz());
     const sp = SPRACHCODES[MON.mon_e(6)] || 'de';   // vor uebernehmen() lesen – das schreibt die App-Sprache zurück
     store.set('gesetzt', String(MON.mon_m(0, 4)));
     cfg.mehr.forEach((ip, i) => modulMerken(ip, { p: [0, 1, 2, 3].map(k => MON.mon_m(i + 1, k)), g: MON.mon_m(i + 1, 4) }));
     if (sp !== lang) setLang(sp);
-    uebernehmen();
+    uebernehmen({ cap, peaks, plz });
   }
   const monLogo = { t: 0, n: 0 };
   function monTippe(ev){
@@ -2941,126 +1807,38 @@
       monCtx = $('monCanvas').getContext('2d');
       monEinst(); if (last) monBericht(last);
       $('monCanvas').addEventListener('click', monTippe);
-      $('monWrap').hidden = false; $('btnVoll').hidden = false; $('monHint').hidden = false; $('svgFlow').style.display = 'none';
+      $('monWrap').hidden = false; $('btnVoll').hidden = false; $('monHint').hidden = false;
       document.querySelector('.card.flow').classList.add('mon');
-      // Zustand und Einstellungen stecken jetzt im Monitor – die App-Reiter entfallen
-      document.querySelectorAll('nav.tabs button[data-v="vStats"], nav.tabs button[data-v="vSet"]').forEach(b => b.style.display = 'none');
       requestAnimationFrame(monFrame);
-    } catch (e) { console.log('Monitor (wasm) nicht geladen:', e); }
+    } catch (e) { console.log('Monitor (wasm) nicht geladen:', e); $('monFehlt').hidden = false; }
   })();
-  // Felder beim Öffnen des Reiters mit den gespeicherten Werten füllen
-  // Pillen wie am Monitor: gruen = liefert Daten (<= 10 s), rot = keine Antwort,
-  // gruen gefuellt = fehlt noch (Pflicht), grau = Zaehler frei waehlbar.
-  function zeigePills(){
-    const jetzt = Date.now(), frisch = t0 => t0 && (jetzt - t0) <= 10000;
-    const sp = $('pSpeicher'), zl = $('pZaehler');
-    $('pSpLbl').textContent = t('p_sp') + (cfg.ip ? ' · ' + spIps().join(', ') : '');
-    if (!demo && ohneSp()) { sp.textContent = t('ohne_sp'); sp.className = 'pill'; }
-    else if (!cfg.ip && !demo) { sp.textContent = t('p_sp_none'); sp.className = 'pill need'; }
-    else if (demo) { sp.textContent = t('sp_n', 2); sp.className = 'pill ok'; }   // Beispielanlage aus demo.h
-    else { const soll = 1 + cfg.mehr.length;
-           sp.textContent = soll > 1 ? (spDa < soll ? t('sp_von', spDa, soll) : t('sp_n', soll)) : last?.product ? prodName(last.product, last) : (cfg.ip || 'Demo');
-           sp.className = 'pill ' + (frisch(lastOk) && spDa >= soll ? 'ok' : 'warn'); }
-    if (cfg.meterIp || (demo && lastMeter)) { zl.textContent = 'Smart Meter'; zl.className = 'pill ' + (frisch(meterOk) || (demo && lastMeter) ? 'ok' : 'warn'); }
-    else { zl.textContent = t('p_zl_find'); zl.className = 'pill'; }
-  }
-  $('pSpeicher').onclick = $('pZaehler').onclick = $('btnFindDlg').onclick = () => { wizVonSet = true; zuReiter('vLive'); wizSuchen(); };
-  function ladeEinstellungen(){
-    zeigePills();
-    $('inIp').value = cfg.ip; $('inMeterIp').value = cfg.meterIp; $('inCap').value = cfg.cap; $('inInt').value = cfg.interval;
-    fuellePeaks();
-    zeigeGeraeteliste();
-    const pn = Number(last?.properties?.packNum) || 0;
-    $('capHint').textContent = pn ? t('d_cap_hint', pn) : '';
-    $('inPlz').value = cfg.plz; zeigeOrt(); zeigeLand();
-  }
-  // Kein Speichern-Knopf: jedes Feld wird uebernommen, sobald man es verlaesst.
-  // Sprache, Darstellung und Schriftgroesse wirken ohnehin schon sofort.
-  // Die Felder der (meist geschlossenen) Einstellungen auf den aktuellen Stand bringen, bevor andere Stellen
-  // uebernehmen() aufrufen. Sonst löschte das leere Feld den eben gefundenen Smart Meter (Fehler 7.12.–17.12.).
-  const felderAktuell = () => { $('inIp').value = cfg.ip; $('inMeterIp').value = cfg.meterIp; $('inCap').value = cfg.cap; $('inInt').value = cfg.interval; };
-  function uebernehmen(){
-    const alteIp = cfg.ip, altesIntervall = cfg.interval;
-    // Nur Adresse oder Name zulassen (kein Pfad, keine Zeichen fuer HTML) – Pruefung 6.12.
-    const adr = v => /^[A-Za-z0-9.\-]{1,63}(:\d{1,5})?$/.test(v);
-    const neuIp = ($('inIp').value || '').trim();
-    cfg.ip = adr(neuIp) ? neuIp : cfg.ip;
-    if (cfg.ip !== alteIp && cfg.mehr.length) { const i = cfg.ip; cfg.ip = alteIp; setzeSpeicher([i]); }   // Adresse von Hand: nur dieser eine
-    else if (cfg.ip !== alteIp) leereAnzeige();
-    $('inIp').value = cfg.ip;
-    const neuZ = ($('inMeterIp').value || '').trim();
-    cfg.meterIp = !neuZ || adr(neuZ) ? neuZ : cfg.meterIp;
-    $('inMeterIp').value = cfg.meterIp;
+  // Geänderte Werte prüfen, merken und an die Anzeige geben; was fehlt, bleibt wie es ist
+  function uebernehmen({ cap, peaks, plz } = {}){
     if (istSolarSh({ ip: cfg.meterIp })) { cfg.sh = cfg.sh.filter(s => s.ip !== cfg.meterIp); shMerken(); }   // Smart Meter oder Solarquelle, nicht beides
     const altCap = cfg.cap, altPeaks = cfg.peaks.slice();
-    cfg.cap = Math.min(100000, Math.max(100, Number($('inCap').value) || cfg.cap || 1920));
-    cfg.peaks = cfg.peaks.map((alt, i) => {
-      const feld = String($('inPeak' + i).value).trim(), roh = Number(feld);
-      return feld && roh >= 0 ? Math.min(3000, Math.round(roh)) : alt;      // 0 = Eingang nicht belegt (André, 22.12.)
-    });
+    cfg.cap = Math.min(100000, Math.max(100, Number(cap) || cfg.cap || 1920));
+    if (peaks) cfg.peaks = cfg.peaks.map((alt, i) => peaks[i] >= 0 ? Math.min(3000, Math.round(peaks[i])) : alt);   // 0 = Eingang nicht belegt (André, 22.12.)
     // Was der Nutzer selbst geändert hat (Bit 0–3 PV1–4, Bit 4 Akku): am PV-Monitor grün, Vorgabe gelb (Eugen 14.12.)
-    let ges = Number(store.get('gesetzt', '0')) || 0;
+    let ges = gesBits();
     cfg.peaks.forEach((v, i) => { if (v !== altPeaks[i]) ges |= 1 << i; });
     if (cfg.cap !== altCap) ges |= 0x10;
     store.set('gesetzt', String(ges));
-    cfg.interval = Math.min(300, Math.max(3, Number($('inInt').value) || 5));
-    $('inCap').value = cfg.cap; $('inInt').value = cfg.interval;
-    fuellePeaks();
-    const plz = String($('inPlz').value || '').replace(/\D/g, '').slice(0, plzStellen(cfg.land));
-    if (plz !== cfg.plz || landGeaendert) {
-      landGeaendert = false;
-      cfg.plz = plz; $('inPlz').value = plz;
-      const o = plzOrt(plz, cfg.land);
-      if (o) { cfg.lat = o[0]; cfg.lon = o[1]; }
-      else if (!plz) { cfg.lat = ORT0[0]; cfg.lon = ORT0[1]; }
-      else toast(t('plz_unknown'), 4000);
+    if (plz != null) {
+      plz = String(plz).replace(/\D/g, '').slice(0, plzStellen(cfg.land));
+      if (plz !== cfg.plz || landGeaendert) {
+        landGeaendert = false; cfg.plz = plz;
+        const o = plzOrt(plz, cfg.land);
+        if (o) { cfg.lat = o[0]; cfg.lon = o[1]; }
+        else if (!plz) { cfg.lat = ORT0[0]; cfg.lon = ORT0[1]; }
+        else toast(t('plz_unknown'), 4000);
+      }
     }
-    store.set('ip', cfg.ip); store.set('meterIp', cfg.meterIp); store.set('cap', cfg.cap);
-    store.set('peaks', cfg.peaks.join(',')); store.set('interval', cfg.interval);
+    store.set('meterIp', cfg.meterIp); store.set('cap', cfg.cap); store.set('peaks', cfg.peaks.join(','));
     store.set('plz', cfg.plz); store.set('lat', cfg.lat); store.set('lon', cfg.lon); store.set('land', String(cfg.land));
-    drawSun();
     monEinst();
     if (last) render(last);
-    // Nur neu verbinden, wenn sich wirklich etwas daran geaendert hat
-    if (cfg.ip !== alteIp || cfg.interval !== altesIntervall) { demo = false; start(); }
-    else zeigeZustand();
   }
-  // Was ein einzelner MPPT-Eingang je Modell vertraegt (Datenblatt, nicht im Bericht).
-  // Zendure empfiehlt ausdruecklich Module bis zum 1,5-fachen dieser Zahl, weil die
-  // Module ihre Nennleistung in der Praxis fast nie erreichen.
-  const MPPT_MAX = MODELL.geraete.mpptMaxWatt;
-  // Nur die Felder zeigen, die das Geraet wirklich hat, und die Summe darunter.
-  function fuellePeaks(){
-    const n = pvN || 2;
-    cfg.peaks.forEach((w, i) => { $('inPeak' + i).value = w; });
-    [2, 3].forEach(i => { $('peakCell' + i).style.display = i < n ? '' : 'none'; });
-    const summe = cfg.peaks.slice(0, n).reduce((a, b) => a + b, 0);
-    cfg.peak = summe;
-    const grenze = MPPT_MAX[last?.product];
-    $('peakSum').textContent = t('d_peak_sum', summe, n)
-      + (grenze ? ' ' + t('d_peak_max', grenze,
-          Math.round(grenze * MODELL.geraete.mpptEmpfehlungFaktor)) : '');
-  }
-  // Land für die PLZ: Deutschland, Österreich, Schweiz
   let landGeaendert = false;
-  function zeigeLand(){
-    document.querySelectorAll('#landSel .btn').forEach(b => b.classList.toggle('on', Number(b.dataset.land) === cfg.land));
-    $('inPlz').placeholder = PLZ_BEISPIEL[cfg.land] || '40123';
-    $('inPlz').maxLength = plzStellen(cfg.land);
-  }
-  document.querySelectorAll('#landSel .btn').forEach(b => b.addEventListener('click', () => {
-    const neu = Number(b.dataset.land);
-    // passt die PLZ nicht zum neuen Land (5 bzw. 4 Stellen), wird sie geleert
-    const p = String($('inPlz').value || '').replace(/\D/g, '');
-    if (neu !== cfg.land && p.length !== plzStellen(neu)) $('inPlz').value = '';
-    cfg.land = neu; landGeaendert = true; zeigeLand(); uebernehmen();
-  }));
-  ['inIp','inMeterIp','inCap','inPeak0','inPeak1','inPeak2','inPeak3','inPlz','inInt'].forEach(id => {
-    const e = $(id); if (!e) return;
-    e.addEventListener('change', uebernehmen);
-    e.addEventListener('keydown', ev => { if (ev.key === 'Enter') e.blur(); });
-  });
-
   // ---------- Diagnose (vorübergehend, nur lesen) ----------
   const cut = v => { const t = String(v ?? ''); return t.length > 4 ? '…' + t.slice(-4) : t; };
   // Felder, die niemand sehen muss: Nummern, Namen, Schlüssel – werden auf die letzten 4 Zeichen gekürzt
@@ -3890,17 +2668,6 @@
     gefunden = devs.map(d => d.fertig ? d : ({ip: d.ip, sn: d.sn || '', product: d.product || '', meter: !!d.meter, art: d.art || '', modell: d.modell || '', eigen: d.eigen || '', ...(istShellyPv(d) ? shLies(d.roh) || {w:0, speist:false} : d.art === 'shelly' && d.roh ? shLies(d.roh) || {} : {})}));
     store.set('devs', JSON.stringify(gefunden));
     store.set('devsAt', String(Date.now()));
-    zeigeGeraeteliste();
-  }
-  function zeigeGeraeteliste(){
-    const box = $('devList'); if (!box) return;
-    if (!gefunden.length) { box.innerHTML = ''; return; }
-    const at = Number(store.get('devsAt', 0));
-    box.innerHTML = `<div class="hint">${t('dev_found_n', gefunden.length)}`
-      + (at ? ' · ' + new Date(at).toLocaleString(LOC(), {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '')
-      + '</div>' + gefunden.map(d =>
-        `<div class="hint" style="margin-top:4px">· ${esc(prodName(d.product, d))} — ${esc(d.ip)}`
-        + (d.sn ? ' · SN …' + esc(String(d.sn).slice(-4)) : '') + '</div>').join('');
   }
   // Smart Meter aus den Funden waehlen. Vorrang wie ZAEHLER_RANG in daten.h: Zendure und
   // EcoTracker sitzen am Hauszaehler, ein Shelly kann auch PV oder Wallbox messen.
@@ -3921,7 +2688,6 @@
   var wizWieder = false;                // Einrichtung wiederholt, Speicher schon bekannt
   var wizOhne = false;                  // „Weiter ohne Speicher“ gewählt, gilt erst mit „Fertig“
   var wizOffen = false, wizStufe = 1;   // var: start() kann vor dieser Zeile laufen
-  var wizVonSet = false;                // aus den Einstellungen geöffnet: „Zurück“ führt wieder dorthin
   const WZ_SEITEN = ['wz1', 'wz2', 'wzM', 'wz3'];     // Sprache, Speicher, Messgeräte, Meine Anlage
   function wizGehe(n){
     wizStufe = n;
@@ -4053,16 +2819,14 @@
     const neu = ((cfg.land || 0) + d + LAENDER.de.length) % LAENDER.de.length, p = String($('wzPlz').value || '').replace(/\D/g, '');
     let plz = $('wzPlz').value;
     if (p.length !== plzStellen(neu)) plz = '';          // passt die PLZ nicht zum Land, wird sie geleert
-    cfg.land = neu; landGeaendert = true; zeigeLand();
+    cfg.land = neu; landGeaendert = true;
     wizSprache(); $('wzPlz').value = plz;
   };
   $('wzLangZ').onclick = () => wizLang(-1); $('wzLangV').onclick = () => wizLang(1);
   $('wzLandZ').onclick = () => wizLand(-1); $('wzLandV').onclick = () => wizLand(1);
   $('wzCap').oninput = () => { $('wzCap').dataset.hand = '1'; };
   $('wz1Weiter').onclick = () => {
-    felderAktuell();
-    $('inPlz').value = String($('wzPlz').value || '').replace(/\D/g, '').slice(0, plzStellen(cfg.land));
-    landGeaendert = true; uebernehmen();
+    landGeaendert = true; uebernehmen({ plz: $('wzPlz').value || '' });
     store.set('wz1', '1');
     wizSuchen();
   };
@@ -4072,11 +2836,11 @@
     wizGehe(2); letzteSuche = 0; autoSuche('setup');
   }
   function wizZu(){
-    wizOffen = false; wizWieder = false; wizOhne = false; wizVonSet = false; handGeraete = []; fundListe = []; fundSchon.clear(); delete $('wzCap').dataset.hand;
+    wizOffen = false; wizWieder = false; wizOhne = false; handGeraete = []; fundListe = []; fundSchon.clear(); delete $('wzCap').dataset.hand;
     $('setup').style.display = 'none';
   }
   $('wz2Skip').onclick = () => wizGehe(3);
-  $('wz2Zurueck').onclick = () => { if (wizVonSet && wizWieder) { wizZu(); zuReiter('vSet'); } else wizGehe(1); };
+  $('wz2Zurueck').onclick = () => wizGehe(1);
   $('wz3Zurueck').onclick = () => wizGehe(3);
   $('wzFertig').onclick = () => {
     wizQuellen().forEach(q => {
@@ -4094,15 +2858,13 @@
     });
     shMerken();
     if (wizOhne) ohneSpeicher();
-    felderAktuell();
-    $('inCap').value = $('wzCap').value || cfg.cap;
-    uebernehmen();
+    uebernehmen({ cap: $('wzCap').value });
     wizZu(); store.set('wzFertig', '1');
     toast(t('wz_ok'), 3500);
     start();
   };
   $('btnWizNeu').onclick = () => {
-    wizOffen = true; wizVonSet = false; wizGehe(1);
+    wizOffen = true; wizGehe(1);
     document.querySelector('nav.tabs button[data-v="vLive"]').click();
     window.scrollTo(0, 0);
   };
@@ -4132,7 +2894,7 @@
     } catch { fehler(t('ip_stumm', ip)); }
     finally { $('ipOk').disabled = false; }
   };
-  // ---------- Sonnenbogen ----------
+  // ---------- Auf- und Untergang für die Sonne im PV-Monitor ----------
   function sunTimes(date){
     const rad = Math.PI/180, start = new Date(date.getFullYear(), 0, 0);
     const n = Math.floor((date - start) / 864e5), g = 2*Math.PI/365 * (n - 1);
@@ -4142,56 +2904,23 @@
     const noon = 720 - 4*cfg.lon - eqt, mid = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
     return {rise: new Date(mid + (noon - 4*ha)*60000), set: new Date(mid + (noon + 4*ha)*60000)};
   }
-  function drawSun(){
-    const now = new Date(), {rise, set} = sunTimes(now);
-    const f = (now - rise) / (set - rise), sonne = $('sunTop');
-    if (!sonne) return;
-    if (f >= 0 && f <= 1) {
-      sonne.setAttribute('transform', `translate(${(14 + 322 * f).toFixed(1)} -60)`);
-      sonne.setAttribute('opacity', 1);
-    } else sonne.setAttribute('opacity', 0);   // nachts ausgeblendet, vorerst kein Mond
-  }
-
-  function zeigeOrt(){
-    $('locHint').textContent = `${cfg.lat.toFixed(3)}° N · ${cfg.lon.toFixed(3)}° O`;
-  }
-  document.querySelectorAll('.langsel button').forEach(b => b.onclick = () => setLang(b.dataset.l));
-
-  // ---------- Darstellung hell / dunkel ----------
+  // ---------- Darstellung hell / dunkel, wie am Handy eingestellt ----------
   const dunkelAbfrage = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
-  let thema = store.get('theme', 'auto');
   function setzeThema(){
-    const hell = thema === 'light' || (thema === 'auto' && dunkelAbfrage && !dunkelAbfrage.matches);
+    const hell = dunkelAbfrage && !dunkelAbfrage.matches;
     document.documentElement.dataset.theme = hell ? 'light' : 'dark';
     const m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute('content', hell ? '#F4F1EA' : '#0B0D12');
-    document.querySelectorAll('#themeSel button').forEach(b => b.classList.toggle('on', b.dataset.t === thema));
   }
-  function waehleThema(w){ thema = w; store.set('theme', w); setzeThema(); }
-
-  // Schriftgroesse: zoom skaliert den ganzen Inhalt mit, auch die Zahlen im Energiefluss.
-  let zoom = store.get('zoom', '1');
-  function setzeZoom(){
-    document.documentElement.style.setProperty('--zoom', zoom);
-    document.documentElement.classList.toggle('gross', Number(zoom) > 1);
-    document.querySelectorAll('#sizeSel button').forEach(b => b.classList.toggle('on', b.dataset.z === zoom));
-  }
-  document.querySelectorAll('#sizeSel button').forEach(b => b.onclick = () => {
-    zoom = b.dataset.z; store.set('zoom', zoom); setzeZoom();
-  });
-  setzeZoom();
-  document.querySelectorAll('#themeSel button').forEach(b => b.onclick = () => waehleThema(b.dataset.t));
-  if (dunkelAbfrage) dunkelAbfrage.addEventListener('change', () => { if (thema === 'auto') setzeThema(); });
+  if (dunkelAbfrage) dunkelAbfrage.addEventListener('change', setzeThema);
   setzeThema();
   applyStatic();
-  drawSun(); setInterval(drawSun, 60000);
 
   // ---------- Start ----------
   if (store.get('demo', '')) demo = true;
   if (location.search.includes('demo')) demo = true;
   if (!isApp && location.protocol === 'https:') demo = true;  // Vorschau
   start();
-  zeigeZustand();
   if (isApp) setTimeout(() => checkUpdate().catch(() => {}), 3000);   // still im Hintergrund, Punkt am ⚙ bei neuer Version
 })();
 </script>

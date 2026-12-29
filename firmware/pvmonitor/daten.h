@@ -14,22 +14,22 @@
 
 enum Feld {
   F_SOLAR, F_PV1, F_PV2, F_PV3, F_PV4, F_PV5, F_PV6,
-  F_HOME, F_GRID, F_LADEN, F_ENTLADEN, F_SOC, F_REST, F_TEMP, F_BATVOLT,
+  F_HOME, F_GRID, F_LADEN, F_ENTLADEN, F_SOC, F_REST, F_TEMP,
   F_ACMODE, F_INLIMIT, F_OUTLIMIT, F_SOCSET, F_MINSOC, F_INVMAX, F_CHGMAX,
-  F_RSSI, F_PACKNUM, F_PACKSTATE, F_FAULT, F_ISERR, F_HEAT, F_DERATE,
+  F_RSSI, F_PACKNUM, F_FAULT, F_ISERR, F_HEAT, F_DERATE,
   F_OFFMODE, F_OFFPOWER, F_FANMODE, F_FANSPEED, F_SOCSTATUS, F_SOCLIMIT,
   F_ANZ
 };
 static const char *const FELD_NAMEN[F_ANZ] = {
   "solarInputPower", "solarPower1", "solarPower2", "solarPower3", "solarPower4", "solarPower5", "solarPower6",
   "outputHomePower", "gridInputPower", "outputPackPower", "packInputPower", "electricLevel", "remainOutTime",
-  "hyperTmp", "BatVolt", "acMode", "inputLimit", "outputLimit", "socSet", "minSoc", "inverseMaxPower",
-  "chargeMaxLimit", "rssi", "packNum", "packState", "faultLevel", "is_error", "heatState", "derateFlag",
+  "hyperTmp", "acMode", "inputLimit", "outputLimit", "socSet", "minSoc", "inverseMaxPower",
+  "chargeMaxLimit", "rssi", "packNum", "faultLevel", "is_error", "heatState", "derateFlag",
   "gridOffMode", "gridOffPower", "Fanmode", "Fanspeed", "socStatus", "socLimit"
 };
-enum PackFeld { P_MAXTEMP, P_MAXVOL, P_MINVOL, P_TOTALVOL, P_BATCUR, P_POWER, P_SOFT, P_SOC, P_STATE, P_HEIZ, P_TYP, P_ANZ };
+enum PackFeld { P_MAXTEMP, P_MAXVOL, P_MINVOL, P_TOTALVOL, P_BATCUR, P_POWER, P_SOC, P_STATE, P_HEIZ, P_TYP, P_ANZ };
 static const char *const PACK_NAMEN[P_ANZ] = {
-  "maxTemp", "maxVol", "minVol", "totalVol", "batcur", "power", "softVersion", "socLevel", "state", "heatState", "packType"
+  "maxTemp", "maxVol", "minVol", "totalVol", "batcur", "power", "socLevel", "state", "heatState", "packType"
 };
 
 // Akkumodule eines Speichers: das eingebaute und jedes angesteckte (z. B. AB2000L) ist ein eigener

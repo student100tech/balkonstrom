@@ -1,7 +1,7 @@
 #pragma once
 // Zeichenschicht des Monitors. Bewusst ohne Arduino-Abhängigkeit, damit
-// dieselben Seiten am PC als Vorschaubild gerendert werden können
-// (tools/vorschau.cpp) - was dort richtig aussieht, sieht auf dem Board gleich aus.
+// dieselben Seiten in der App (wasm/monitor.cpp) laufen - was dort richtig
+// aussieht, sieht auf dem Board gleich aus.
 //
 // Koordinaten sind immer die des Bildes, wie man es an der Wand sieht
 // (480 x 480, oben links 0/0). Im Speicher liegt die Leinwand aber schon in der
@@ -294,12 +294,12 @@ struct Leinwand {
   }
   static const Glyphe *suche(const Schrift &f, uint32_t cp) {
     // Die Zeichentabelle beginnt mit den 95 ASCII-Zeichen (prüft tools/schriften_packen.py): direkt nachschlagen
-    if (cp >= 32 && cp < 127) return &f.gl[cp - 32];
-    int lo = 95, hi = f.n - 1;
+    if (!f.cps && cp >= 32 && cp < 127) return &f.gl[cp - 32];
+    const uint16_t *tab = f.cps ? f.cps : G_CPS; int lo = f.cps ? 0 : 95, hi = f.n - 1;
     while (lo <= hi) {
       int m = (lo + hi) / 2;
-      if (G_CPS[m] == cp) return &f.gl[m];
-      if (G_CPS[m] < cp) lo = m + 1; else hi = m - 1;
+      if (tab[m] == cp) return &f.gl[m];
+      if (tab[m] < cp) lo = m + 1; else hi = m - 1;
     }
     return cp == '?' ? nullptr : suche(f, '?');
   }
