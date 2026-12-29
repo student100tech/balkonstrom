@@ -1756,18 +1756,12 @@ struct Oberflaeche {
     // Zwei Gruppen (Eugen 28.12.): die Speicher als Tabelle, PV1 bis PV4 stehen in ihrem Kopf und gelten nur dort, darunter die
     // weiteren Quellen. Durchnummeriert über beide. Fehlt ein Eingang oder hat er 0 Wp, bleibt sein Platz leer; hat ihn keiner, fehlt auch die Spalte.
     auto rand = [](int spalte) { return 118 + spalte * 84.5f; };          // rechte Kante je Spalte: PV1 bis PV4, dann die Summe
-    const float KOPF = 30, LUFT = 8; uint8_t spalten = 0;
+    const float LUFT = 10; uint8_t spalten = 0;
     for (int s = 0; s < nSp; s++) for (int i = 0; i < pvAnz(s); i++) if (!leer(s, i) && pvAb(g, s) + i <= 4) spalten |= 1 << (pvAb(g, s) + i - 1);
-    const bool nummer = nSp + nSh > 1, koepfe = nSp > 0;
-    const float frei = 412 - (nSp ? KOPF : 0) - (nSh && koepfe ? KOPF + LUFT : 0);
+    const bool nummer = nSp + nSh > 1; const float KOPF = spalten ? 30 : 0;   // ohne Überschriften, nur ein Abstand (Patrizia 29.12.)
+    const float frei = 412 - KOPF - (nSh && nSp ? LUFT : 0);
     const bool paar = nSp * 64 + nSh * 42 > frei; const int rSh = paar ? (nSh + 1) / 2 : nSh;   // zu viele: je zwei Quellen in einer Zeile
     const float hSh = klemm(frei / (nSp * 1.6f + rSh), 42, 54), hS = nSp ? klemm((frei - rSh * hSh) / nSp, 58, 84) : 0; float y = 60;
-    // Rahmen einer Gruppe mit Kopfzeile; gibt zurück, wo die erste Zeile beginnt
-    auto gruppe = [&](float y, float h, const char *name) {
-      L.karte(12, y, 456, h, 12, C_CARD, C_LINE3); if (!name) return y;
-      L.rund(13, y + 1, 454, KOPF + 6, 11, C_CARD2); L.rund(13, y + KOPF, 454, 12, 0, C_CARD);
-      const float bis = spalten && y == 60 ? 67 : 400; const Schrift &q = Leinwand::breite(name, S160) <= bis ? S160 : Leinwand::breite(name, S150) <= bis ? S150 : R140; L.text(24, y + 21, name, q, C_TEXT); return y + KOPF;
-    };
     auto kuerze = [&](const Schrift &s, float bis) {                         // zu lang: am Ende „…“
       if (Leinwand::breite(b, s) <= bis) return;
       size_t n = strlen(b); if (n > sizeof b - 4) n = sizeof b - 4;
@@ -1779,7 +1773,9 @@ struct Oberflaeche {
     const Schrift *sf = &S220;                                             // alle PV-Werte gleich groß: die größte Schrift, die für jeden passt
     for (int s = 0; s < nSp; s++) for (int i = 0; i < pvAnz(s); i++) { fmtW(b, sizeof b, pvWert(s, i)); const Schrift &q = gross(b, 80); if (q.gross < sf->gross) sf = &q; }
     if (nSp) {
-      y = gruppe(y, KOPF + nSp * hS, T(T_SPEICHER_MZ));
+      L.karte(12, y, 456, KOPF + nSp * hS, 12, C_CARD, C_LINE3);
+      if (spalten) { L.rund(13, y + 1, 454, KOPF + 6, 11, C_CARD2); L.rund(13, y + KOPF, 454, 12, 0, C_CARD); }
+      y += KOPF;
       for (int k = 0; k < 4; k++) if (spalten >> k & 1) { snprintf(b, sizeof b, "PV%d", k + 1); L.text(rand(k), y - 9, b, R140, C_MUTED2, 2); }
       if (spalten) L.text(rand(4), y - 9, T(T_SUMME), R140, C_TEXT, 2);
     }
@@ -1801,7 +1797,7 @@ struct Oberflaeche {
     }
     if (!nSh) return;
     if (nSp) y += LUFT;
-    y = gruppe(y, (koepfe ? KOPF : 0) + rSh * hSh, koepfe ? T(T_WEITERE_Q) : nullptr);
+    L.karte(12, y, 456, rSh * hSh, 12, C_CARD, C_LINE3);
     if (paar) L.linie(246, y + 1, 246, y + rSh * hSh - 1, 1, C_LINE3);
     for (int i = 0; i < nSh; i++) {                                      // Shelly, DTU, Fronius, Plug: eine Zeile
       const float watt = shWert(g, i), x0 = paar && i % 2 ? 258 : 24, re = paar && !(i % 2) ? 234 : 456, yz = y + (paar ? i / 2 : i) * hSh;
