@@ -740,12 +740,14 @@ static int zaehlerArt(const char *ip, int ab, float &tp, int timeoutMs) {
   }
   return Z_KEINE;
 }
-// Abfragetakt (Eugen 28.12., Anregung von Surfer1264 im Forum): tagsüber alle 4 s, nachts alle 10 s, solange niemand davor sitzt.
-// Eine Berührung stellt sofort wieder auf schnell. Fristen für „veraltet“ wachsen nachts mit, auch noch 15 s nach dem Aufwecken,
-// sonst stünde kurz „Offline“ da. Der Verlauf rechnet Lücken bis 30 s mit, das reicht.
-static const uint32_t ABFRAGE_TAG_S = 4, ABFRAGE_NACHT_S = 10, NACHT_FRIST = 12000;
+// Abfragetakt nach Benutzung (Eugen 29.12., Anregung von Surfer1264 im Forum): nach einer Berührung 10 min lang alle 3 s, sonst
+// tagsüber alle 5 s, nachts abgedunkelt alle 20 s. Eine Berührung stellt sofort wieder auf schnell. Ein einzelner Aussetzer zählt noch
+// nicht als Ausfall, die Fristen für „veraltet“ sind deshalb länger als zwei Abfragen; nachts gelten sie noch 15 s nach dem Aufwecken,
+// sonst stünde kurz „Offline“ da. Der Verlauf rechnet Lücken bis 45 s mit (Buchung::buche in seiten.h).
+static const uint32_t ABFRAGE_FLOTT_S = 3, ABFRAGE_TAG_S = 5, ABFRAGE_NACHT_S = 20, FLOTT_MS = 600000, TAG_FRIST = 3000, NACHT_FRIST = 34000;
+static volatile bool flott = false;
 static volatile bool ruhig = false; static volatile uint32_t ruhigZuletzt = 0;
-static uint32_t frist(uint32_t ms) { return ruhig || (ruhigZuletzt && millis() - ruhigZuletzt < 15000) ? ms + NACHT_FRIST : ms; }
+static uint32_t frist(uint32_t ms) { return ruhig || (ruhigZuletzt && millis() - ruhigZuletzt < 15000) ? ms + NACHT_FRIST : ms + TAG_FRIST; }
 
 // Zähler abfragen. Die Art wird beim ersten Mal erkannt und gemerkt, nach
 // mehreren Fehlschlägen neu bestimmt (z. B. Zähler getauscht).
@@ -1267,10 +1269,10 @@ static void netzTask(void *) {
       }
     }
 
-    // Abfrage alle 4 s, nachts alle 10 s
+    // Abfrage je nach Benutzung alle 3, 5 oder 20 s
     char ip[16]; bool ohneSp; sperren(); snprintf(ip, sizeof ip, "%s", ein.ip); ohneSp = ein.ohneSp(); freigeben();   // ohne Speicher gibt der Smart Meter den Takt vor
     // Läuft auch im Demomodus weiter, sonst fehlt der Verlauf, solange die Demo an ist (Prüfung 26.12.)
-    if (verbunden && (ip[0] || ohneSp) && millis() - letzteAbfrage >= (ruhig ? ABFRAGE_NACHT_S : ABFRAGE_TAG_S) * 1000UL) {
+    if (verbunden && (ip[0] || ohneSp) && millis() - letzteAbfrage >= (ruhig ? ABFRAGE_NACHT_S : flott ? ABFRAGE_FLOTT_S : ABFRAGE_TAG_S) * 1000UL) {
       letzteAbfrage = millis();
       // Alle gewählten Speicher nacheinander. Antwortet einer nicht, gilt sein letzter Wert noch
       // 10 s (ein einzelner Aussetzer), danach läuft die Anzeige ohne ihn weiter: „1 von 2“.
@@ -1419,7 +1421,7 @@ static bool nachts() {
 static void lichtStellen() {
   const bool still = nachts() && millis() - letzteBeruehrung > 30000 && ui.hauptseite();
   if (ruhig && !still) { ruhigZuletzt = millis(); if (!ruhigZuletzt) ruhigZuletzt = 1; }   // vor ruhig setzen, sonst fehlt kurz die längere Frist
-  ruhig = still;                                    // steuert auch den Abfragetakt
+  ruhig = still; flott = letzteBeruehrung && millis() - letzteBeruehrung < FLOTT_MS;   // steuern auch den Abfragetakt
   int p = still ? ein.nachtHell : 100;
   if (p == lichtJetzt) return;
   lichtJetzt = p;

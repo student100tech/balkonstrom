@@ -122,10 +122,10 @@ struct Buchung {
     v.netz[slot] = (int16_t)lroundf(sumN2 / sumN);
     { float soc = w.f[F_SOC]; if (!isnan(soc) && soc >= 0 && soc <= 100) v.soc[slot] = (int16_t)lroundf(soc); }   // Rohwert: fehlend bleibt NaN, nicht 0 %
     if (letzte) {
-      // Lücke über 30 s (Speicher weg, WLAN weg): gar nicht integrieren, der erste Wert danach ist nur der neue
+      // Lücke über 45 s (Speicher weg, WLAN weg; nachts fragt das Display alle 20 s, ein Aussetzer darf sein): gar nicht integrieren, der erste Wert danach ist nur der neue
       // Startpunkt (Copilot 13.12.: vorher wurden 30 s mit diesem Wert hochgerechnet, bei 600 W 5 Wh zu viel)
       uint32_t d = ms - letzte;
-      if (d <= 30000) {
+      if (d <= 45000) {
         float h = d / 3600000.0f;
         // whHaus ist die Kachel Eigenverbrauch: mit Zähler nicht der ganze Hausverbrauch samt Netzbezug (Copilot 13.12.)
         v.whSolar += solar * h; v.whHaus += eigen * h; v.whNetz += netz * h;
