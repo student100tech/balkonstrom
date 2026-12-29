@@ -183,6 +183,7 @@ struct Lage {
   bool preisGeht = false, preisAn = false; float preis = NAN;   // preisGeht: nur wer ihn holen kann (App); NAN = noch keiner da
   Werte w;
   Werte einzel[SP_MAX];                  // bei mehreren: jeder Speicher für sich (Zustand), .da = antwortet gerade
+  Gesamt ges[SP_MAX];                    // Energiezähler je Speicher, nur wo es sie gibt (Zustand, „Gesamt seit Inbetriebnahme“)
   int spDa = 1;                          // so viele der gewählten Speicher antworten gerade
   int alterS = -1;                       // Sekunden seit dem letzten Bericht, -1 = noch keiner
   int altAb = 10;                        // ab so vielen Sekunden offline; am Display nachts mehr, weil es dann seltener fragt
@@ -1333,7 +1334,31 @@ struct Oberflaeche {
       for (int i = 0; i < x.packs && i < PACK_MAX; i++) { const int32_t d = x.pack[i].vollTag; if (d <= 0) bekannt = false; else if (!alt || d < alt) alt = d; }
     };
     if (sp >= 0) pruefe(w); else for (int i = 0; i < anzSp; i++) pruefe(g.einzel[i]);
-    if (bekannt && alt) {
+    // Gezählt vom Speicher selbst, seit der ersten Inbetriebnahme. Mehrere Speicher: nur, wenn alle zählen, sonst wäre die Summe falsch.
+    Gesamt ges; bool gezaehlt = true;
+    for (int i = sp < 0 ? 0 : sp; i <= (sp < 0 ? anzSp - 1 : sp); i++) {
+      const Gesamt &x = g.ges[i]; if (!x.da()) { gezaehlt = false; break; }
+      auto plus = [](float &a, float b) { if (!isnan(b)) a = (isnan(a) ? 0 : a) + b; };
+      plus(ges.solar, x.solar); plus(ges.haus, x.haus); plus(ges.netz, x.netz); ges.rein += x.rein; ges.raus += x.raus;
+    }
+    const bool vollDa = bekannt && alt; const float hGes = 22 + 80, hVoll = vollDa ? 60 : 0;
+    // Reicht der Platz nicht für beides, geht der Zähler vor; „Zuletzt voll“ steht auch beim einzelnen Akku. Eine fällige Kalibrierung geht immer vor
+    const bool vollNoetig = vollDa && tagNr(g.datum) - tagNr(alt) >= 25;
+    const bool zeigeGes = gezaehlt && y + hGes + (vollNoetig ? hVoll + 32 : 0) <= 472, zeigeVoll = vollDa && (!zeigeGes || y + hGes + hVoll + (vollNoetig ? 32 : 0) <= 472);
+    if (zeigeGes) {
+      const float yg = zeigeVoll ? y + (vollNoetig ? 92 : 60) : y;
+      auto kwh = [&](float v, char *t) { char z[16]; fmtKomma(z, sizeof z, v, v < 100 ? 2 : v < 1000 ? 1 : 0); snprintf(t, 24, "%s %s", z, T(T_KWH)); };
+      Zeile q[4]; int k = 0;
+      if (!isnan(ges.solar)) { q[k].l = T(T_SOLAR); kwh(ges.solar, q[k].v); q[k++].c = C_SOLAR; }
+      q[k].l = T(T_INS_HAUS); kwh(ges.haus, q[k].v); q[k++].c = C_TEXT;
+      if (!isnan(ges.netz)) { q[k].l = T(T_GES_NETZ); kwh(ges.netz, q[k].v); q[k++].c = C_GRID; }
+      q[k].l = T(T_WIRKUNG);                                              // unter 5 kWh sagt er noch nichts: Der Inhalt des Akkus zählt zu stark
+      if (ges.rein >= 5) snprintf(q[k].v, 24, "%d %%", (int)lroundf(fminf(1, ges.raus / ges.rein) * 100)); else snprintf(q[k].v, 24, "–");
+      q[k++].c = C_BAT;
+      L.text(24, yg + 12, T(T_GES_SEIT), R140, C_MUTED2);
+      werteKarte(L, yg + 20, q, k);
+    }
+    if (zeigeVoll) {
       const long tage = tagNr(g.datum) - tagNr(alt);
       const bool bald = tage >= 25, hinweis = bald && y + 80 <= 470;
       if (y + 48 <= 470) {

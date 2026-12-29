@@ -96,8 +96,10 @@ static void demoFuellen(Lage &g, const Einst &e, int szene, uint32_t ms, bool ge
   g.sonneF = DEMO[szene].sonne;
   const int n = e.ip[0] ? 1 + e.mehrAnz : 0; bool da[SP_MAX] = {}; g.spDa = 0;
   for (int i = 0; i < n && i < SP_MAX; i++) {
-    const char *ip = i ? e.mehr[i - 1].ip : e.ip; g.einzel[i].leeren();
-    for (int k = 0; k < 2; k++) if (!strcmp(ip, DEMO_IP[k])) { demoBericht(k, szene, r, g.datum, g.einzel[i]); da[i] = g.einzel[i].da; g.spDa += da[i]; }
+    const char *ip = i ? e.mehr[i - 1].ip : e.ip; g.einzel[i].leeren(); g.ges[i] = Gesamt();
+    for (int k = 0; k < 2; k++) if (!strcmp(ip, DEMO_IP[k])) { demoBericht(k, szene, r, g.datum, g.einzel[i]); da[i] = g.einzel[i].da; g.spDa += da[i];
+      Gesamt &z = g.ges[i]; if (k == 0) { z.solar = 612.4f; z.netz = 18.7f; z.haus = 536.2f; } else { z.netz = 384.6f; z.haus = 312.9f; }
+      z.rein = z.n(z.solar) + z.netz; z.raus = z.haus; }
   }
   if (n == 1) g.w = g.einzel[0]; else if (n) fasseZusammen(g.einzel, da, n, e.cap == 1920 ? 0 : e.cap, g.w); else g.w.leeren();
   g.zaehler = e.zaehler[0] ? r.zaehler : NAN;

@@ -1499,6 +1499,27 @@
   setInterval(handyWlan, 10000); setTimeout(handyWlan, 500);
 
   let tickLaeuft = false;
+  // Energiezähler des Speichers („Gesamt seit Inbetriebnahme“ unter Zustand): alle 10 min, nacheinander, nur lesend. Ohne Konsole
+  // (404, 401) erst nach 6 h wieder. Gelesen wird die Antwort vom Monitorcode (leseGesamt in daten.h), wie am Display
+  const gesStand = {}; let gesLaeuft = false;            // ip → { text, bis }
+  function gesZeigen(){ if (MON?.mon_gesamt && !demo) spIps().forEach((ip, i) => MON.mon_gesamt(i, gesStand[ip]?.text ? monSchreib(gesStand[ip].text) : 0)); }
+  async function holeGesamt(){
+    if (gesLaeuft || demo || !isApp || !MON?.mon_gesamt) return;
+    gesLaeuft = true;
+    try {
+      for (const ip of spIps()) {
+        const x = gesStand[ip] ||= { text:'', bis:0 }; if (Date.now() < x.bis || istAnker(spStand[ip]?.d)) continue;
+        let warte = 6e5;
+        try {
+          const r = await Promise.race([http(`http://${ip}/rpc`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ id:1, method:'Energy.GetLedger', params:{} }) }, 8000),
+            new Promise((_, nein) => setTimeout(() => nein(new Error('Zeit abgelaufen')), 9000))]);
+          if (r.ok) { const text = await r.text(); if (text.length < 16000) x.text = text; } else if (r.status === 404 || r.status === 401) warte = 216e5;
+        } catch {}
+        x.bis = Date.now() + warte;
+      }
+    } finally { gesLaeuft = false; }
+    gesZeigen();
+  }
   async function tick(){
     if (tickLaeuft) return;          // langsame Antwort: keine zweite Abfrage parallel
     tickLaeuft = true;
@@ -1513,7 +1534,7 @@
       monBuchen();
       $('foot').textContent = demo ? t('foot_demo')
                                    : t('foot_live', (ohneSp() ? [cfg.meterIp, ...cfg.sh.map(x => x.ip)] : spIps()).join(', '), cfg.interval);
-      holeShellys();
+      holeShellys(); holeGesamt();
       if (demo || !ohneSp()) holeMeter();   // zweites Geraet nebenher, ein Fehler dort stoert die Live-Werte nicht
     } catch (e) {
       fails++;
@@ -1658,6 +1679,7 @@
     // Dachanlage ohne Messung erkannt (Bit 6, seiten.h): merken, damit der Solarkreis nach einem Neustart gleich da ist
     if (!demo && (MON.mon_m(0, 4) & 0x40) && !(gesBits() & 0x40)) store.set('gesetzt', String(gesBits() | 0x40));
     if (cfg.mehr.length && !demo) spEinzel.forEach((b, i) => { MON.mon_einzel(i, b ? monSchreib(JSON.stringify(b)) : 0); if (b?.wh > 0) MON.mon_einzelwh(i, b.wh); });
+    gesZeigen();
   }
   // Echter Verlauf in der App (Eugen 21.12.): Solange die App läuft – etwa im Vollbild auf einem Tablet –, bucht der
   // Monitorcode jeden frischen Bericht in seine Woche, genau wie am Display. Die Woche liegt als Bytes im Speicher des Handys.

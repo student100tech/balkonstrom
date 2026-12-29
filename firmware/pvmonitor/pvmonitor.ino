@@ -626,12 +626,13 @@ static bool holeText(HTTPClient &http, String &b, int max = 16384) {
 
 // Eine Antwort von http://<ip><pfad> holen. Ergebnis: HTTP-Code, 200 nur mit
 // vollständig gelesenem Text; ≤ 0 = keine Verbindung oder keine Antwort.
-static int holeAntwort(const char *ip, const char *pfad, int timeoutMs, String &b) {
+static int holeAntwort(const char *ip, const char *pfad, int timeoutMs, String &b, const char *frage = nullptr) {   // frage: per POST als JSON
   HTTPClient http;
   char url[64]; snprintf(url, sizeof url, "http://%s%s", ip, pfad);
   http.setConnectTimeout(timeoutMs); http.setTimeout(timeoutMs);
   if (!http.begin(url)) return 0;
-  int code = http.GET();
+  if (frage) http.addHeader("Content-Type", "application/json");
+  int code = frage ? http.POST((uint8_t *)frage, strlen(frage)) : http.GET();
   if (code == 200 && !holeText(http, b)) code = 0;
   http.end();
   return code;
@@ -1336,6 +1337,18 @@ static void netzTask(void *) {
               if (ok) { einstSichern(); Serial.println("Speicher: neue Adresse uebernommen"); }
             }
           }
+        }
+      }
+      // Energiezähler: höchstens ein Speicher je Durchgang und jeder nur alle 10 min. Wer die Konsole nicht hat (404, 401), wird erst nach 6 h wieder gefragt
+      {
+        static char gip[SP_MAX][16] = {}; static uint32_t gzeit[SP_MAX] = {}, gwarte[SP_MAX] = {}; bool gefragt = false;
+        for (int i = 0; i < SP_MAX; i++) {
+          if (strcmp(gip[i], i < soll ? sip[i] : "")) { snprintf(gip[i], 16, "%s", i < soll ? sip[i] : ""); gwarte[i] = 0; sperren(); lage.ges[i] = Gesamt(); freigeben(); }
+          if (gefragt || i >= soll || sfehler[i] || !sw[i].da || istAnker(sw[i].produkt) || (gwarte[i] && millis() - gzeit[i] < gwarte[i])) continue;
+          gefragt = true; gzeit[i] = millis(); String b; Gesamt z;
+          const int code = holeAntwort(sip[i], "/rpc", 2500, b, GES_FRAGE);
+          if (code == 200 && leseGesamt(b.c_str(), z)) { sperren(); lage.ges[i] = z; freigeben(); datenNeu = true; }
+          gwarte[i] = code == 404 || code == 401 ? 6UL * 3600 * 1000 : 600000UL;
         }
       }
       if (ohneSp) {

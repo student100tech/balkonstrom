@@ -439,6 +439,36 @@ static float zahlNach(const char *s, const char *schl) {
   s += strlen(schl); while (*s == ' ' || *s == ':') s++;
   char *ende; float v = strtof(s, &ende); return ende == s || !(fabsf(v) <= 1e9f) ? NAN : v;
 }
+// Energiezähler des Speichers seit der ersten Inbetriebnahme (Eugen 29.12.), Antwort auf Energy.GetLedger an /rpc: nur lesend, ab
+// Netzwerk-Firmware 3.x. Je Kanal {"name":"outputHome","wattMinutes":"737880",…}, 60.000 Wattminuten = 1 kWh. Werte in kWh.
+static const char *const GES_FRAGE = "{\"id\":1,\"method\":\"Energy.GetLedger\",\"params\":{}}";
+struct Gesamt { float solar = NAN, haus = NAN, netz = NAN, rein = 0, raus = 0; bool da() const { return !isnan(haus); } static float n(float v) { return isnan(v) ? 0 : v; } };
+static bool leseGesamt(const char *text, Gesamt &z) {
+  auto weiter = [](const char *s) { while (*s == ' ' || *s == ':' || *s == '"') s++; return s; };
+  z = Gesamt(); const char *p = strstr(text, "\"channels\""); const char *r = strstr(text, "\"ready\"");
+  if (!p || !r || !strncmp(weiter(r + 7), "false", 5)) return false;
+  float solar = 0, haus = NAN, netz = NAN;
+  while ((p = strchr(p, '{'))) {
+    const char *ende = strchr(p, '}'), *n = strstr(p, "\"name\""), *w = strstr(p, "\"wattMinutes\"");
+    if (!ende) break;
+    if (n && w && n < ende && w < ende) {
+      n = weiter(n + 6); w = weiter(w + 13);
+      char *e2; const float v = strtof(w, &e2) / 60000;
+      auto ist = [&](const char *k) { const size_t l = strlen(k); return !strncmp(n, k, l); };
+      if (e2 != w && v >= 0 && v < 1e6) {
+        if (ist("solar")) { solar += v; z.rein += v; }
+        else if (ist("gridInput")) { netz = v; z.rein += v; }
+        else if (ist("offgridInput")) z.rein += v;
+        else if (ist("outputHome")) { haus = v; z.raus += v; }
+        else if (ist("offgridOutput")) z.raus += v;
+      }
+    }
+    p = ende;
+  }
+  if (isnan(haus)) { z = Gesamt(); return false; }
+  z.haus = haus; z.netz = netz; z.solar = solar > 0 ? solar : NAN;   // reine AC-Speicher haben keinen Solareingang
+  return true;
+}
 // Erzeugung in W, nie negativ. Das Vorzeichen hängt vom Einbau ab: Ist fast alles Gezählte zurückgeflossen
 // (ret_aenergy), heißt negativ Erzeugung. Nur der Betrag wäre falsch, nachts verbraucht der Wechselrichter selbst.
 static bool leseShelly(const char *text, float &watt, bool &speist) {

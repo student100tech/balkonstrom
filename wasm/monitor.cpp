@@ -129,7 +129,7 @@ EXPORT void mon_ohne() { g.w.leeren(); g.w.da = true; basisNeu = true; }
 // Akku-Größe aus den Modulen: der zusammengerechnete Bericht enthält die einzelnen Module nicht mehr
 EXPORT void mon_wh(int wh) { if (wh > 0) g.w.wh = wh; basisNeu = true; }
 // Anderer Speicher gewählt: nichts vom alten stehen lassen. Modellname des neuen im Puffer, leer = noch unbekannt
-EXPORT void mon_leer() { g.w.leeren(); for (Werte &w : g.einzel) w.leeren(); snprintf(e.produkt, sizeof e.produkt, "%s", puffer); g.alterS = -1; basisNeu = true; }
+EXPORT void mon_leer() { g.w.leeren(); for (Gesamt &z : g.ges) z = Gesamt(); for (Werte &w : g.einzel) w.leeren(); snprintf(e.produkt, sizeof e.produkt, "%s", puffer); g.alterS = -1; basisNeu = true; }
 EXPORT void mon_zeit(int hh, int mm, int ss, int alterS, int okHH, int okMM, int okSS) {
   if (g.mm != mm || g.alterS != alterS) basisNeu = true;
   g.uhr = true; g.hh = hh; g.mm = mm; g.ss = ss; g.alterS = alterS; g.okHH = okHH; g.okMM = okMM; g.okSS = okSS;
@@ -219,6 +219,10 @@ EXPORT void mon_einzel(int i, int n) {           // Bericht eines einzelnen Spei
   if (i < 0 || i >= SP_MAX) return;
   if (n <= 0) { g.einzel[i].da = false; basisNeu = true; return; }
   puffer[n < (int)sizeof puffer ? n : (int)sizeof puffer - 1] = 0; leseBericht(puffer, g.einzel[i]); basisNeu = true;
+}
+EXPORT void mon_gesamt(int i, int n) {           // Antwort des Energiezählers (Energy.GetLedger) von Speicher i; n = 0: gibt es nicht
+  if (i < 0 || i >= SP_MAX) return;
+  puffer[n < 0 ? 0 : n < (int)sizeof puffer ? n : (int)sizeof puffer - 1] = 0; Gesamt z; if (n > 0) leseGesamt(puffer, z); g.ges[i] = z; basisNeu = true;
 }
 EXPORT void mon_einzelwh(int i, int wh) { if (i >= 0 && i < SP_MAX && wh > 0) g.einzel[i].wh = wh; basisNeu = true; }   // Anker: Größe steht nicht im Bericht
 EXPORT void mon_da(int n) { g.spDa = n; basisNeu = true; }                // so viele Speicher antworten gerade
