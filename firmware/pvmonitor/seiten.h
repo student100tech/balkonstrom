@@ -218,7 +218,7 @@ struct Lage {
 // ---------- Knöpfe ----------
 enum KnopfId {
   K_NETZ = 1, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
-  K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE,
+  K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_SERIENNR,
   K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_PREIS, K_OHNE_SP, K_KURVE
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
@@ -307,6 +307,7 @@ static void ikone(Leinwand &L, const float *ik, float dx, float dy, float s, flo
 struct Oberflaeche {
   Seite seite = S_FLUSS;
   int zustNr = 0, zustAnz = 1;           // Zustand: gezeigte Seite (bei mehreren Speichern 0 = Gesamt) und Zahl der Seiten
+  bool snVoll = false;                   // Akku-Einzelseite: ganze Seriennummer nach Tippen (Energy4Me, Forum 29.12.), beim Verlassen wieder kurz
   bool modAendern = false;               // von dort weiter zum Ändern: zurück geht es erst wieder zur Anzeige
   bool modVonFluss = false;              // Seite Modulleistung über den Solarkreis geöffnet: zurück geht es dorthin
   int zustModul = -1;                    // angetipptes Akkumodul, -1 = Übersicht
@@ -338,7 +339,7 @@ struct Oberflaeche {
   void knopf(float x, float y, float w, float h, uint8_t id, int arg = 0) {
     if (knAnz < 96) kn[knAnz++] = {(int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h, id, (int16_t)arg};
   }
-  void gehe(Seite s) { if (seite != S_ZUSTAND || s != S_ZUSTAND) zustModul = -1; if (s == S_VERLAUF && seite != S_VERLAUF) verlTag = 0; seite = s; neu = true; }
+  void gehe(Seite s) { snVoll = false; if (seite != S_ZUSTAND || s != S_ZUSTAND) zustModul = -1; if (s == S_VERLAUF && seite != S_VERLAUF) verlTag = 0; seite = s; neu = true; }
 
   // ===================== gemeinsame Teile =====================
   bool tabs = false;                  // Reiterleiste eingeblendet (setzt die Hardware)
@@ -1084,7 +1085,10 @@ struct Oberflaeche {
       z[n].l = T(T_ZULETZT_VOLL); tagText(z[n].v, 24, p.vollTag, g.datum); z[n++].c = C_TEXT;
     }
     const size_t l = strlen(p.sn);                                         // nur das Ende: Bilder davon landen im Forum (Wunsch von dort, 29.12.)
-    if (l > 4) { z[n].l = T(T_SERIENNR); snprintf(z[n].v, 24, "\xE2\x80\xA6%s", p.sn + l - 4); z[n++].c = C_TEXT; }
+    if (l > 4) {
+      knopf((int)x0, (int)y + 32 + n * 30 - 4, (int)bw, 40, K_SERIENNR);
+      z[n].l = snVoll ? "" : T(T_SERIENNR); snprintf(z[n].v, 24, snVoll ? "%s" : "\xE2\x80\xA6%s", p.sn + (snVoll ? 0 : l - 4)); z[n++].c = C_TEXT;
+    }
     zKarte(L, x0, y, bw, T(T_AKKU), z, n, eL);
     n = 0; float mx = p.v[P_MAXVOL], mn = p.v[P_MINVOL];
     z[n].l = T(T_HOECHSTE); if (strich(n, mx)) { fmtKomma(t, sizeof t, mx / 100, 2); snprintf(z[n].v, 24, "%s %s", t, eV()); } z[n++].c = C_TEXT;
@@ -2497,7 +2501,8 @@ struct Oberflaeche {
           if (resetScharf != k.arg) resetScharf = k.arg;               // erster Tipp: scharf machen
           else { wuensche |= k.arg == 1 ? W_RESET_VERLAUF : W_RESET_ALLES; resetScharf = 0; if (k.arg == 1) gehe(S_VERLAUF); }
           neu = true; break;
-        case K_MODUL: if (k.arg >= 100) zustNr = k.arg - 99; else zustModul = k.arg; neu = true; break;   // ab 100: Speicher in „Gesamt“
+        case K_MODUL: if (k.arg >= 100) zustNr = k.arg - 99; else zustModul = k.arg; snVoll = false; neu = true; break;   // ab 100: Speicher in „Gesamt“
+        case K_SERIENNR: snVoll = !snVoll; neu = true; break;
         case K_ZUST_SP: zustNr = (zustNr + k.arg + zustAnz) % zustAnz; neu = true; break;
         case K_KURVE: { const uint8_t a = verlAus ^ (1 << k.arg); if (verlDa & ~a) { verlAus = a; neu = true; } break; }
         case K_VERL_TAG: verlTag += k.arg; if (verlTag < 0) verlTag = 0; if (verlTag > TAGE_MAX - 1) verlTag = TAGE_MAX - 1; wuensche |= W_VERL_TAG; neu = true; break;
