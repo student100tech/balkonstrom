@@ -1110,7 +1110,8 @@ struct Oberflaeche {
   // Zeile der Geräteliste: Symbol, Name, Ladebalken, Prozent, darunter zwei Angaben
   // Akkuzeile (Eugen 23.12.): gr = Größe unter dem Namen, temp = oben rechts (Seite Gesamt: Zahl der Akkus), inhalt = in Klammern hinter der Prozentzahl,
   // die unter dem Balken steht. Leer, wo es das nicht gibt; ohne gr die alte Aufteilung
-  struct ZListe { char name[40], klein[48], status[48]; float soc; uint16_t c; int8_t arg; char gr[24] = "", temp[24] = "", inhalt[24] = ""; };
+  struct ZListe { char name[40], klein[48], status[48]; float soc; uint16_t c; int8_t arg; char gr[24] = "", temp[24] = "", inhalt[24] = ""; float von = NAN, bis = NAN; };   // von, bis: Entlade- und Ladegrenze in % als rote und blaue Marke am Balken
+  static void grenzen(ZListe &r, const Werte &x) { if (x.da && x.hat(F_MINSOC)) r.von = x.f[F_MINSOC] / 10; if (x.da && x.hat(F_SOCSET)) r.bis = x.f[F_SOCSET] / 10; }
   // Beginn des Ladebalkens: hinter dem längsten Namen, damit die Balken einer Liste untereinander stehen
   static float balkenX(const ZListe *z, int n, float tx) {
     float x = 0;
@@ -1127,6 +1128,8 @@ struct Oberflaeche {
     float pb = 0;
     if (!isnan(z.soc)) {
       L.rund(bx, by, bw, 8, 4, C_BATLN); if (z.soc > 0) L.rund(bx, by, fmaxf(8, bw * klemm(z.soc, 0, 100) / 100), 8, 4, C_BAT);
+      auto marke = [&](float w, uint16_t c) { if (!isnan(w)) L.rund(klemm(bx + bw * w / 100 - 1.5f, bx, bx + bw - 3), by - 4, 3, 16, 1.5f, c); };   // wie am Ring im Fluss (Eugen 29.12.)
+      marke(z.von, C_LIMLO); marke(z.bis, C_LIMHI);
       char t[12]; snprintf(t, sizeof t, "%d %%", (int)z.soc); if (!neu) L.text(456, eng ? m + 6 : m - 4, t, S180, C_TEXT, 2, true);
       else pb = L.text(bx, u, t, S160, C_TEXT, 0, true);
     }
@@ -1252,7 +1255,7 @@ struct Oberflaeche {
     if (sp < 0) {                                                         // Gesamt: je Speicher eine Zeile
       kopfH = 4;
       for (int i = 0; i < anzSp; i++) {
-        const Werte &x = g.einzel[i]; ZListe &r = z[n++];
+        const Werte &x = g.einzel[i]; ZListe &r = z[n++]; grenzen(r, x);
         geraet(i, nm, sizeof nm); snprintf(r.name, sizeof r.name, "%s", !strncmp(nm, "SolarFlow ", 10) ? nm + 10 : nm);
         r.arg = 100 + i; r.klein[0] = 0; r.soc = x.da ? x.f[F_SOC] : NAN;
         if (x.wh) { const float gr = kapazitaet(x, g); kwhText(gr, r.gr, sizeof r.gr); inhalt(r, gr); }
@@ -1268,7 +1271,7 @@ struct Oberflaeche {
       kopfH = 66;
       const float wh = kapazitaet(w, g);
       for (int i = 0; i < (w.packs ? w.packs : 1); i++) {
-        ZListe &r = z[n++]; modulName(w, i, r.name, sizeof r.name); r.status[0] = r.klein[0] = 0; r.c = C_TEXT;
+        ZListe &r = z[n++]; grenzen(r, w); modulName(w, i, r.name, sizeof r.name); r.status[0] = r.klein[0] = 0; r.c = C_TEXT;
         if (!w.packs) { r.soc = w.f[F_SOC]; r.arg = -1; if (wh > 0) { kwhText(wh, r.gr, sizeof r.gr); inhalt(r, wh); } continue; }
         const Pack &p = w.pack[i]; r.arg = (int8_t)i; r.soc = isnan(p.v[P_SOC]) && w.packs == 1 ? w.f[F_SOC] : p.v[P_SOC];
         const float gr = w.wh > 0 ? wh * p.wh / w.wh : p.wh, tp = tempC(p.v[P_MAXTEMP]);
@@ -1314,15 +1317,9 @@ struct Oberflaeche {
     v[m].l = T(nutzbar ? T_NUTZBAR : T_GESPEICHERT);
     if (!isnan(wh)) kwhText(wh, v[m].v, 24); else snprintf(v[m].v, 24, "–"); v[m++].c = C_TEXT;
     v[m].l = T(T_VERLUST); fmtW(v[m].v, 24, f.verlust); v[m++].c = C_TEXT;
-    if (sp < 0) { v[m].l = T(T_MAX_ABGABE); fmtW(v[m].v, 24, w.f[F_INVMAX]); v[m++].c = C_TEXT; }
-    else {
-      v[m].l = T(T_LADEBEREICH); v[m].c = C_TEXT;
-      if (w.hat(F_MINSOC) && w.hat(F_SOCSET)) snprintf(v[m].v, 24, "%d–%d %%", (int)(w.f[F_MINSOC] / 10), (int)(w.f[F_SOCSET] / 10)); else snprintf(v[m].v, 24, "–");
-      m++;
-    }
+    v[m].l = T(T_MAX_ABGABE); fmtW(v[m].v, 24, w.f[F_INVMAX]); v[m++].c = C_TEXT;     // der Ladebereich steht als Marken an den Balken (Eugen 29.12.)
     v[m].l = T(T_AUSGANGSLIMIT); fmtW(v[m].v, 24, w.f[F_OUTLIMIT]); v[m++].c = C_TEXT;
-    const int vn = istAnker(w.produkt) ? (sp >= 0 && w.hat(F_MINSOC) ? 2 : 1) : y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
-    if (vn == 2 && istAnker(w.produkt)) v[1] = v[2];                                                // Anker: neben „Nutzbar“ der Ladebereich, mehr nennt er nicht
+    const int vn = istAnker(w.produkt) ? 1 : y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
     werteKarte(L, y, v, vn);
     y += 16 + (vn + 1) / 2 * 32 + 12;
     // Letzte Vollladung: das älteste Modul zählt. Nach 30 Tagen ohne 100 % kalibriert Zendure selbst, oft mit
