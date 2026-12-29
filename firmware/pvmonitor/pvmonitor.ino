@@ -749,18 +749,44 @@ static uint32_t frist(uint32_t ms) { return ruhig || (ruhigZuletzt && millis() -
 
 // Zähler abfragen. Die Art wird beim ersten Mal erkannt und gemerkt, nach
 // mehreren Fehlschlägen neu bestimmt (z. B. Zähler getauscht).
+static int zaehlerBekannt = Z_KEINE; static uint32_t zaehlerStumm = 0;   // Art des eingetragenen Zählers; schweigt seit (0 = antwortet)
 static bool holeZaehler(const char *ip, float &tp, int timeoutMs) {
   static char fuer[16] = ""; static int art = Z_KEINE, fehler = 0;
-  if (strcmp(fuer, ip)) { snprintf(fuer, sizeof fuer, "%s", ip); art = Z_KEINE; fehler = 0; }
+  if (strcmp(fuer, ip)) { snprintf(fuer, sizeof fuer, "%s", ip); art = zaehlerBekannt = Z_KEINE; fehler = 0; zaehlerStumm = 0; }
+  if (!zaehlerStumm) zaehlerStumm = millis() | 1;                 // unten gelöscht, wenn er antwortet
   if (art == Z_KEINE) {
     art = zaehlerArt(ip, Z_ZENDURE, tp, timeoutMs); fehler = 0;
-    if (art != Z_KEINE) Serial.printf("Smart Meter: %s\n", ZAEHLER_ART[art]);
+    if (art != Z_KEINE) { zaehlerBekannt = art; zaehlerStumm = 0; Serial.printf("Smart Meter: %s\n", ZAEHLER_ART[art]); }
     return art != Z_KEINE;
   }
   String b;
-  if (holeAntwort(ip, ZAEHLER_PFAD[art], timeoutMs, b) == 200 && leseZaehler(art, b.c_str(), tp)) { fehler = 0; return true; }
+  if (holeAntwort(ip, ZAEHLER_PFAD[art], timeoutMs, b) == 200 && leseZaehler(art, b.c_str(), tp)) { fehler = 0; zaehlerStumm = 0; return true; }
   if (++fehler >= 10) art = Z_KEINE;
   return false;
+}
+// Schweigt der eingetragene Zähler, hat ihm vielleicht der Router eine neue Adresse gegeben (Youri, 29.12.). Ein Zendure meldet
+// sich per mDNS, das geht ohne die lange Suche: nach 30 s, dann alle 10 min. Andere Zähler findet nur die Suche in den Einstellungen.
+static void zaehlerNeueAdresse() {
+  static uint32_t zuletzt = 0; static bool gesucht = false;
+  if (!zaehlerStumm) { gesucht = false; return; }
+  if (millis() - zaehlerStumm < 30000 || (gesucht && millis() - zuletzt < 600000UL) || !mdnsLaeuft) return;
+  if (zaehlerBekannt != Z_KEINE && zaehlerBekannt != Z_ZENDURE) return;
+  gesucht = true; zuletzt = millis();
+  char alt[16]; sperren(); snprintf(alt, sizeof alt, "%s", ein.zaehler); freigeben();
+  if (!alt[0]) return;
+  char neu[16] = ""; int anz = 0;
+  for (int i = 0, n = MDNS.queryService("zendure", "tcp"); i < n; i++) {
+    char ip[16]; snprintf(ip, sizeof ip, "%s", MDNS.IP(i).toString().c_str());
+    if (!strcmp(ip, neu)) continue;
+    String b; float tp;
+    if (holeAntwort(ip, ZENDURE_PFAD, 2000, b) != 200 || !leseZaehler(Z_ZENDURE, b.c_str(), tp)) continue;
+    if (!strcmp(ip, alt)) return;                                 // er ist wieder da
+    snprintf(neu, sizeof neu, "%s", ip); anz++;
+  }
+  if (anz != 1) return;
+  bool ok = false;
+  sperren(); if (!strcmp(ein.zaehler, alt)) { snprintf(ein.zaehler, sizeof ein.zaehler, "%s", neu); ok = true; } freigeben();
+  if (ok) { einstSichern(); Serial.println("Smart Meter: neue Adresse uebernommen"); }
 }
 // Was antwortet unter dieser Adresse? 1 = Speicher, 2 = Zähler (art), 0 = nichts davon.
 // code: Antwort auf den Zendure-Pfad; 404 heißt sicher „kein Zendure-Gerät“.
@@ -978,7 +1004,7 @@ static void sucheSpeicher() {
   }
   // Smart Meter übernehmen, bevor die Suche als fertig gilt; ohne eindeutigen Fund bleibt der
   // bisherige Eintrag stehen, bei mehreren tippt der Nutzer den richtigen an
-  sperren(); int zw = waehleZaehler(zf, zanz, ein.zaehler, [](const char *ip) { return ein.shNr(ip) >= 0; });
+  sperren(); int zw = waehleZaehler(zf, zanz, ein.zaehler, zaehlerBekannt, [](const char *ip) { return ein.shNr(ip) >= 0; });
   if (zw >= 0) snprintf(ein.zaehler, sizeof ein.zaehler, "%s", zf[zw].ip);
   freigeben();
   if (zw >= 0) einstSichern();
@@ -1294,6 +1320,7 @@ static void netzTask(void *) {
         char zip[16]; sperren(); snprintf(zip, sizeof zip, "%s", ein.zaehler); freigeben();
         float tp; if (holeZaehler(zip, tp, 2500)) { zaehlerW = tp; zaehlerZeit = millis(); frisch = true; ersteAntwort = false; }
       }
+      zaehlerNeueAdresse();
       if (frisch) {
         bool da[SP_MAX]; int anz = 0;
         for (int i = 0; i < soll; i++) { da[i] = szeit[i] && millis() - szeit[i] < frist(10000); anz += da[i]; }

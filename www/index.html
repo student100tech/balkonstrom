@@ -1227,7 +1227,7 @@
   async function holeSpeicher(){
     if (!demo && ohneSp()) {                              // der Smart Meter gibt den Takt vor
       const ip = cfg.meterIp, m = await fetchMeter(ip);
-      if (ohneSp() && ip === cfg.meterIp) { lastMeter = m; meterFails = 0; }
+      if (ohneSp() && ip === cfg.meterIp) { lastMeter = m; meterFails = 0; zGut(ip); }
       spDa = 1; return { ohne: true, product: '', properties: {}, packData: [] };
     }
     if (demo || !cfg.mehr.length) { spDa = 1; return acOhneSolar(await speicherBericht(cfg.ip)); }
@@ -1394,8 +1394,8 @@
     try {
       const m = await fetchMeter(ip);
       if (demo || ip !== cfg.meterIp) return;            // inzwischen umgeschaltet: alter Wert zählt nicht
-      lastMeter = m; meterFails = 0;
-    } catch { if (demo || ip !== cfg.meterIp) return; meterFails++; if (meterFails >= 3) { lastMeter = null; zArt.nr = -1; } }
+      lastMeter = m; meterFails = 0; zGut(ip);
+    } catch { if (demo || ip !== cfg.meterIp) return; meterFails++; if (meterFails >= 3) { lastMeter = null; zArt.nr = -1; zaehlerSuche(meterFails); } }
     if (last) render(last);
   }
 
@@ -1488,7 +1488,7 @@
       if (demo || !ohneSp()) holeMeter();   // zweites Geraet nebenher, ein Fehler dort stoert die Live-Werte nicht
     } catch (e) {
       fails++;
-      if (ohneSp() && !demo && fails >= 3) { lastMeter = null; zArt.nr = -1; }   // wie in holeMeter(): Art neu bestimmen
+      if (ohneSp() && !demo && fails >= 3) { lastMeter = null; zArt.nr = -1; zaehlerSuche(fails); }   // wie in holeMeter(): Art neu bestimmen
       if (fails === 2 && !ohneSp()) autoSuche('verloren');
       if (fails >= 2 && !$('msgFind')) {
         showMsg(ohneSp() ? t('no_conn_z', cfg.meterIp.replace(/[<>&"']/g, '')) : t('no_conn_html', spIps().join(', ').replace(/[<>&"']/g, '')));
@@ -1508,8 +1508,28 @@
       const devs = await discover(), sp = devs.filter(istSpeicher);
       if (devs.length) merkeListe(devs);
       if (wizOffen || demo || spIps().length !== 1 || sp.length !== 1 || sp[0].ip === cfg.ip) return;
-      setzeSpeicher([sp[0].ip]); merkeZweites(devs); monEinst(); fails = 0; showMsg('');
+      setzeSpeicher([sp[0].ip]); if (cfg.meterIp || !store.get('wzFertig', '')) merkeZweites(devs); monEinst(); fails = 0; showMsg('');
       toast(t('found_at', prodName(sp[0].product, sp[0]), sp[0].ip), 3500); start();
+    } catch {}
+    finally { sucheLaeuft = false; }
+  }
+
+  // Der eingetragene Smart Meter schweigt, vielleicht hat ihm der Router eine neue Adresse gegeben (Youri, 29.12.). Nach etwa
+  // 30 s einmal suchen, bleibt er weg, nach 10, 20, 30 … Minuten wieder, höchstens stündlich.
+  let zSuche = { ip:'', n:0, zeit:0 };
+  async function zaehlerSuche(n){
+    const ip = cfg.meterIp;
+    if (zSuche.ip !== ip) zSuche = { ip, n:0, zeit:0 };
+    if (!isApp || !ip || n < 6 || sucheLaeuft || wizOffen || document.hidden || Date.now() - zSuche.zeit < Math.min(60, 10 * zSuche.n) * 60000) return;
+    sucheLaeuft = true; zSuche.n++; zSuche.zeit = Date.now();
+    try {
+      const devs = await discover();
+      if (wizOffen || demo || ip !== cfg.meterIp || !meterFails && !ohneSp()) return;      // inzwischen gewählt oder wieder da
+      if (devs.length) merkeListe(devs);
+      const m = merkeZweites(devs);
+      if (!m || m.ip === ip) return;
+      meterFails = 0; monEinst(); toast(t('found_at', m.eigen || prodName(m.product, m), m.ip), 3500);
+      if (ohneSp()) { fails = 0; showMsg(''); start(); } else holeMeter();
     } catch {}
     finally { sucheLaeuft = false; }
   }
@@ -2664,7 +2684,23 @@
   const istSolarSh = d => !!d && cfg.sh.some(s => s.ip === d.ip);
   const istShellyPv = d => !!(d && d.art === 'shellypv');
   var gefunden = (() => { try { return JSON.parse(store.get('devs', '[]')); } catch { return []; } })();
+  // Was über den eingetragenen Smart Meter bekannt ist: seine Art und welche anderen Zähler neben ihm im Netz stehen. Nur damit
+  // lässt sich ein Zähler mit neuer Adresse von einem fremden unterscheiden.
+  let zMerk = (() => { try { return JSON.parse(store.get('zMerk', '{}')) || {}; } catch { return {}; } })();
+  const Z_NAMEN = ['', 'shelly', 'ecotracker', 'shelly3em', 'homewizard', 'shellyem1', 'tasmota', 'fronius'];   // wie ZAEHLER_ARTEN
+  function zMerke(devs){
+    const z = cfg.meterIp && devs.find(d => d.ip === cfg.meterIp && istMeter(d));
+    if (z) zSetz({ ip: z.ip, art: z.art || '', neben: devs.filter(d => istMeter(d) && d !== z).map(d => d.ip) });
+    return !!z;
+  }
+  const zSetz = x => { zMerk = x; store.set('zMerk', JSON.stringify(x)); };
+  function zGut(ip){                                    // er hat geantwortet
+    if (zMerk.ip === ip || demo) return;
+    if (!zMerke(gefunden)) zSetz({ ip, art: Z_NAMEN[zArt.nr] ?? '', neben: gefunden.filter(d => istMeter(d) && d.ip !== ip).map(d => d.ip) });
+  }
   function merkeListe(devs){
+    if (zMerk.ip !== cfg.meterIp) zMerke(gefunden);      // Stand vor dieser Suche
+    zMerke(devs);
     gefunden = devs.map(d => d.fertig ? d : ({ip: d.ip, sn: d.sn || '', product: d.product || '', meter: !!d.meter, art: d.art || '', modell: d.modell || '', eigen: d.eigen || '', ...(istShellyPv(d) ? shLies(d.roh) || {w:0, speist:false} : d.art === 'shelly' && d.roh ? shLies(d.roh) || {} : {})}));
     store.set('devs', JSON.stringify(gefunden));
     store.set('devsAt', String(Date.now()));
@@ -2674,8 +2710,14 @@
   function besterZaehler(devs){
     const rang = d => !d.art ? 3 : /^(ecotracker|homewizard|tasmota|fronius)$/.test(d.art) ? 2 : 1;
     const alle = devs.filter(d => istMeter(d) && !istSpeicher(d) && !istModbus(d) && !istSolarSh(d));
-    const beste = alle.filter(d => rang(d) === Math.max(...alle.map(rang)));
-    return alle.find(d => d.ip === cfg.meterIp) || (beste.length === 1 ? beste[0] : null);   // der eingetragene bleibt; mehrere: der Nutzer wählt
+    const da = cfg.meterIp && alle.find(d => d.ip === cfg.meterIp);
+    if (da) return da;                                   // der eingetragene bleibt
+    // Er antwortet nicht: Ersatz nur, wenn es derselbe mit neuer Adresse sein muss – einziger dieser Art und vorher nicht neben ihm da.
+    // Ist die Art unbekannt, nur ein Zendure. Gleich waehleZaehler() in daten.h
+    const kennt = zMerk.ip === cfg.meterIp;
+    const beste = cfg.meterIp ? alle.filter(d => (d.art || '') === (kennt ? zMerk.art : '') && !(kennt && zMerk.neben.includes(d.ip)))
+                              : alle.filter(d => rang(d) === Math.max(...alle.map(rang)));
+    return beste.length === 1 ? beste[0] : null;         // mehrere: der Nutzer wählt
   }
   function merkeZweites(devs){
     const m = besterZaehler(devs);

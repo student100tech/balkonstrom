@@ -509,11 +509,14 @@ static void zendureModell(const char *host, char *ziel, int max) {
 // Welchen Zähler nehmen? Der eingetragene bleibt, wenn er noch antwortet. Sonst der mit dem
 // höchsten Rang; stehen dort mehrere, wird nicht geraten (-1) – der Nutzer tippt ihn an.
 // solar(ip): dieser Shelly misst eine Solaranlage, zählt hier also nicht mit.
-template <class F> static int waehleZaehler(const ZFund *z, int anz, const char *bisher, F solar) {
+// Antwortet der eingetragene nicht (Youri, 29.12.), ersetzt ihn nur der einzige andere derselben Art: Dann hat er wohl eine neue
+// Adresse. bisherArt unbekannt (-1): nur ein Zendure. Gleich besterZaehler() in www/index.html
+template <class F> static int waehleZaehler(const ZFund *z, int anz, const char *bisher, int bisherArt, F solar) {
+  if (bisher[0]) for (int i = 0; i < anz; i++) if (!strcmp(z[i].ip, bisher) && !solar(z[i].ip)) return i;
   int best = -1; bool mehrere = false;
   for (int i = 0; i < anz; i++) {
     if (solar(z[i].ip)) continue;
-    if (bisher[0] && !strcmp(z[i].ip, bisher)) return i;
+    if (bisher[0] && z[i].art != (bisherArt < 0 ? (int)Z_ZENDURE : bisherArt)) continue;
     if (best < 0 || ZAEHLER_RANG[z[i].art] > ZAEHLER_RANG[z[best].art]) { best = i; mehrere = false; }
     else if (ZAEHLER_RANG[z[i].art] == ZAEHLER_RANG[z[best].art]) mehrere = true;
   }
