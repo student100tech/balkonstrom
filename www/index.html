@@ -2777,9 +2777,10 @@
   // ---------- Börsenpreis (Matthias/Eugen 27.12.) ----------
   // Nur im Vollbild: Die Vorschau zeigt genau das, was das Display kann, und das kennt keinen Preis (Eugen 28.12.).
   // Ein Tipp auf den Netzkreis blendet den aktuellen Preis darüber ein und wieder aus. Nur eingeschaltet geht die App dafür ins Internet:
-  // einmal am Tag alle Viertelstunden von heute. Freie Lizenz (CC BY 4.0) nur für diese Zonen, Spanien fehlt deshalb. Reihenfolge wie ZONEN in texte.h
+  // einmal am Tag alle Viertelstunden von heute, ab 14 Uhr zusätzlich die von morgen; beide bleiben gespeichert, damit ein Ausfall der Quelle nicht auffällt (Eugen 29.12.). Freie Lizenz (CC BY 4.0) nur für diese Zonen, Spanien fehlt deshalb. Reihenfolge wie ZONEN in texte.h
   const PREIS_ZONE = ['DE-LU', 'AT', 'CH', 'NL', 'FR', 'BE', null];
-  let preisAn = store.get('preisAn') === '1', preis = null, preisLaeuft = false, preisVersuch = 0;      // preis: { zone, tag, werte }
+  let preisAn = store.get('preisAn') === '1', preis = {}, preisLaeuft = false, preisVersuch = 0, morgenVersuch = 0;      // preis: { zone, tage: { 20261229: [96 Werte in ct] } }
+  try { const p = JSON.parse(store.get('preis') || '{}'); if (p && typeof p.tage === 'object' && p.tage) preis = p; } catch {}
   // Antwort (Unixzeit, EUR/MWh) in Viertelstunden ab 0 Uhr heute, ct/kWh. Stundenwerte gelten für alle vier Viertel. Fehlt am heutigen Tag etwas, gilt nichts
   function preisWerte(d, jetzt = new Date()){
     const t0 = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate()) / 1000, t1 = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() + 1) / 1000;
@@ -2793,23 +2794,30 @@
     }
     return w.length === Math.round((t1 - t0) / 900) ? w : null;
   }
-  function preisTipp(){ preisAn = !preisAn; store.set('preisAn', preisAn ? '1' : ''); preisVersuch = 0; zeigePreis(); }
+  function preisTipp(){ preisAn = !preisAn; store.set('preisAn', preisAn ? '1' : ''); preisVersuch = morgenVersuch = 0; zeigePreis(); }
   function zeigePreis(){
     if (!MON?.mon_preis) return;
-    const j = new Date(), zone = PREIS_ZONE[cfg.land || 0], tag = tagNr(j), passt = preis && preis.zone === zone && preis.tag === tag;
+    const j = new Date(), zone = PREIS_ZONE[cfg.land || 0], w = preis.zone === zone && preis.tage?.[tagNr(j)];
     const nr = Math.floor((j - new Date(j.getFullYear(), j.getMonth(), j.getDate())) / 9e5);
-    MON.mon_preis(zone && vollPlatz ? 1 : 0, preisAn ? 1 : 0, demo ? 8.4 : passt ? preis.werte[nr] ?? NaN : NaN);
+    MON.mon_preis(zone && vollPlatz ? 1 : 0, preisAn ? 1 : 0, demo ? 8.4 : w ? w[nr] ?? NaN : NaN);
     $('preisQuelle').hidden = !(preisAn && zone);
-    if (vollPlatz && preisAn && zone && !demo && !passt && !document.hidden) holePreis(zone, tag, j);
+    if (!(vollPlatz && preisAn && zone && !demo && !document.hidden)) return;
+    if (!w) { holePreis(zone, j); return; }
+    const m = new Date(j.getFullYear(), j.getMonth(), j.getDate() + 1, 12);
+    if (j.getHours() >= 14 && !preis.tage[tagNr(m)] && !preisLaeuft && Date.now() - preisVersuch >= 6e4 && j - morgenVersuch > 18e5) { morgenVersuch = +j; holePreis(zone, m); }   // Preise für morgen; klappt es nicht, in einer halben Stunde wieder
   }
-  async function holePreis(zone, tag, j){
-    if (preisLaeuft || j - preisVersuch < 6e4) return;               // Energy-Charts erlaubt zwei Abfragen je Minute; nach einem Fehler erst nach einer Minute wieder
-    preisLaeuft = true; preisVersuch = +j;
+  async function holePreis(zone, j){                                 // j: der Tag, für den die Preise geholt werden
+    if (preisLaeuft || Date.now() - preisVersuch < 6e4) return;               // Energy-Charts erlaubt zwei Abfragen je Minute; nach einem Fehler erst nach einer Minute wieder
+    preisLaeuft = true; preisVersuch = Date.now();
     try {
       const d = `${j.getFullYear()}-${String(j.getMonth() + 1).padStart(2, '0')}-${String(j.getDate()).padStart(2, '0')}`;
       const r = await http(`https://api.energy-charts.info/price?bzn=${zone}&start=${d}&end=${d}`, {}, 15000);
       const w = r.ok ? preisWerte(await r.json(), j) : null;
-      if (w) preis = { zone, tag, werte: w };
+      if (w) {
+        const heute = tagNr(new Date()), tage = { [tagNr(j)]: w };
+        if (preis.zone === zone) for (const [k, v] of Object.entries(preis.tage || {})) if (+k >= heute && !tage[k]) tage[k] = v;   // Vergangenes fällt weg
+        preis = { zone, tage }; store.set('preis', JSON.stringify(preis));
+      }
     } catch {} finally { preisLaeuft = false; }
   }
   function monZeit(){

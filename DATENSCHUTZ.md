@@ -58,8 +58,9 @@ erhalten davon nichts. Datenschutzerklärung von Google:
 <https://policies.google.com/privacy>
 
 Auf Wunsch zeigt die App den **Börsenstrompreis** (ab Version 3.26). Nur wenn
-Sie ihn mit einem Tipp auf den Netzkreis einschalten, ruft die App einmal am
-Tag die Preise bei Energy-Charts ab (`api.energy-charts.info`, Fraunhofer ISE);
+Sie ihn mit einem Tipp auf den Netzkreis einschalten, ruft die App die Preise
+für heute und ab dem Nachmittag die für morgen bei Energy-Charts ab
+(`api.energy-charts.info`, Fraunhofer ISE) und speichert sie auf Ihrem Gerät;
 ein weiterer Tipp schaltet ihn wieder aus.
 Übertragen werden nur das Datum und die Preiszone Ihres Landes, dazu technisch
 bedingt Ihre IP-Adresse, aber keine Werte Ihrer Anlage. Datenschutzhinweise:
