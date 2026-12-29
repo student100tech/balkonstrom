@@ -107,8 +107,9 @@
   .geraete summary+.gstat{margin-top:12px}
   .geraete .gdot{width:8px;height:8px;border-radius:50%;flex:none}
   .geraete .ok .gdot{background:var(--bat)} .geraete .vm .gdot{background:var(--solar)} .geraete .no .gdot{background:var(--muted)}
-  .geraete .gsp{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;margin-left:16px;font-size:13px;color:var(--muted2);line-height:1.6}
-  .geraete .gsp span{padding-left:10px;text-indent:-10px}   /* umbrochene Namen eingerückt */
+  /* erst die linke, dann die rechte Spalte; Einträge im HTML alphabetisch (Eugen 29.12.) */
+  .geraete .gsp{columns:2;column-gap:12px;margin-left:16px;font-size:13px;color:var(--muted2);line-height:1.6}
+  .geraete .gsp span{display:block;break-inside:avoid;padding-left:10px;text-indent:-10px}   /* umbrochene Namen eingerückt */
   .geraete .ganz{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted2)} .geraete .ganz .gdot{background:var(--bat)}
   .legrow.update{color:var(--solar);font-weight:600} .legrow.update svg{color:var(--solar)}
   .legrow svg{flex:none;color:var(--bat)}
@@ -378,7 +379,7 @@
     <div class="gstat vm"><span class="gdot"></span><span data-i18n="g_vm">Sollte laufen (ungetestet)</span></div>
     <div class="gsp"><span>SolarFlow 3000 Mix AC+</span><span>SolarFlow 4000 Mix AC+</span></div>
     <div class="gstat no"><span class="gdot"></span><span data-i18n="g_no">Nicht möglich (keine lokale Schnittstelle)</span></div>
-    <div class="gsp"><span>Hyper 2000</span><span>Hub 1200</span><span>Hub 2000</span><span>AIO 2400</span><span>Ace 1500</span></div>
+    <div class="gsp"><span>Ace 1500</span><span>AIO 2400</span><span>Hub 1200</span><span>Hub 2000</span><span>Hyper 2000</span></div>
   </details>
   <details class="card setgrp geraete">
     <summary><span data-i18n="g_ag">Anker Solix-Speicher</span><span class="ganz"><span class="gdot"></span></span></summary>
@@ -390,17 +391,17 @@
   <details class="card setgrp geraete">
     <summary><span data-i18n="g_zl">Smart Meter</span><span class="ganz"><span class="gdot"></span></span></summary>
     <div class="gstat ok"><span class="gdot"></span><span data-i18n="g_ok">Bestätigt</span></div>
-    <div class="gsp"><span>Zendure 3CT</span><span>Zendure 3CT-S</span><span>Zendure D0</span><span>everHome EcoTracker</span><span>IOmeter</span><span>Shelly Pro 3EM (120 A)</span><span>Shelly 3EM (Gen1)</span></div>
+    <div class="gsp"><span>everHome EcoTracker</span><span>IOmeter</span><span>Shelly 3EM (Gen1)</span><span>Shelly Pro 3EM (120 A)</span><span>Zendure 3CT</span><span>Zendure 3CT-S</span><span>Zendure D0</span></div>
     <div class="gstat vm"><span class="gdot"></span><span data-i18n="g_vm">Sollte laufen (ungetestet)</span></div>
-    <div class="gsp"><span>Shelly 3EM-63 Gen3</span><span>Shelly Pro 3EM-3CT63</span><span>Shelly Pro EM-50</span><span>HomeWizard P1 Meter</span><span>Tasmota-Lesekopf (SML)</span><span>Fronius Smart Meter</span><span>Shelly Pro 3EM-400</span></div>
+    <div class="gsp"><span>Fronius Smart Meter</span><span>HomeWizard P1 Meter</span><span>Shelly 3EM-63 Gen3</span><span>Shelly Pro 3EM-3CT63</span><span>Shelly Pro 3EM-400</span><span>Shelly Pro EM-50</span><span>Tasmota-Lesekopf (SML)</span></div>
   </details>
   <!-- was Solarstrom misst und als weitere Solarquelle gewählt werden kann (Eugen 29.12.) -->
   <details class="card setgrp geraete">
     <summary><span data-i18n="g_sq">Solarquellen</span><span class="ganz"><span class="gdot"></span></span></summary>
     <div class="gstat ok"><span class="gdot"></span><span data-i18n="g_ok">Bestätigt</span></div>
-    <div class="gsp"><span>OpenDTU (Hoymiles)</span><span>AhoyDTU 0.8 (Hoymiles)</span><span>Fronius Symo 6.0-3-M</span><span>Shelly Plug S Gen3</span><span>Shelly 1PM Mini Gen3</span><span>Shelly PM Mini Gen3</span><span>Shelly 3EM-63 Gen3</span><span>Anker Smart Plug Gen 2</span></div>
+    <div class="gsp"><span>AhoyDTU 0.8 (Hoymiles)</span><span>Anker Smart Plug Gen 2</span><span>Fronius Symo 6.0-3-M</span><span>OpenDTU (Hoymiles)</span><span>Shelly 1PM Mini Gen3</span><span>Shelly 3EM-63 Gen3</span><span>Shelly Plug S Gen3</span><span>Shelly PM Mini Gen3</span></div>
     <div class="gstat vm"><span class="gdot"></span><span data-i18n="g_vm">Sollte laufen (ungetestet)</span></div>
-    <div class="gsp"><span>Shelly 1PM (Gen1)</span><span>Shelly Plus 1PM</span><span>Shelly 1PM Gen3</span><span>Shelly 1PM Gen4</span><span>Shelly Plug S (Gen1)</span><span>Shelly Plus Plug S</span><span>Shelly Outdoor Plug S Gen3</span><span>Shelly Plus PM Mini</span><span>Shelly Pro 3EM (120 A)</span><span>Fronius Primo</span><span>Fronius Primo GEN24</span><span>Fronius Symo GEN24</span></div>
+    <div class="gsp"><span>Fronius Primo</span><span>Fronius Primo GEN24</span><span>Fronius Symo GEN24</span><span>Shelly 1PM (Gen1)</span><span>Shelly 1PM Gen3</span><span>Shelly 1PM Gen4</span><span>Shelly Outdoor Plug S Gen3</span><span>Shelly Plug S (Gen1)</span><span>Shelly Plus 1PM</span><span>Shelly Plus Plug S</span><span>Shelly Plus PM Mini</span><span>Shelly Pro 3EM (120 A)</span></div>
   </details>
   <div class="hint" style="padding:0 6px" data-i18n="g_hint">Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.</div>
 
