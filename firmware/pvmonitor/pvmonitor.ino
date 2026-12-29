@@ -754,6 +754,9 @@ static int zaehlerArt(const char *ip, int ab, float &tp, int timeoutMs) {
 // sonst stünde kurz „Offline“ da. Der Verlauf rechnet Lücken bis 45 s mit (Buchung::buche in seiten.h).
 static const uint32_t ABFRAGE_FLOTT_S = 3, ABFRAGE_TAG_S = 5, ABFRAGE_NACHT_S = 20, FLOTT_MS = 600000, TAG_FRIST = 3000, NACHT_FRIST = 34000;
 static volatile bool flott = false;
+// Nachts fragt das Display zwischendurch nur den Smart Meter (eigenes Gerät, belastet den Speicher nicht) und holt bei einem Sprung sofort
+// alles (Idee von Henry im Forum, Eugen 29.12.: nur nachts). Der 20-s-Takt bleibt, denn bei Nulleinspeisung ändern sich Solar und Akku ohne Sprung.
+static const uint32_t HORCH_S = 5; static const float SPRUNG_W = 30;
 static volatile bool ruhig = false; static volatile uint32_t ruhigZuletzt = 0;
 static uint32_t frist(uint32_t ms) { return ruhig || (ruhigZuletzt && millis() - ruhigZuletzt < 15000) ? ms + NACHT_FRIST : ms + TAG_FRIST; }
 
@@ -829,6 +832,15 @@ static void zaehlerName(ZFund &z, const char *host, const char *produkt) {
   }
 }
 static float zaehlerW = NAN; static uint32_t zaehlerZeit = 0;   // letzter Zählerwert
+// nur nachts, nur mit eigenem Smart Meter, der zuletzt geantwortet hat; der Wert dient nur zum Vergleich mit dem der letzten Abfrage
+static bool zaehlerSprung(uint32_t letzteAbfrage) {
+  static uint32_t zuletzt = 0; char zip[16]; float tp;
+  if (!ruhig || !zaehlerZeit || zaehlerStumm || isnan(zaehlerW) || millis() - letzteAbfrage < HORCH_S * 1000UL || millis() - zuletzt < HORCH_S * 1000UL) return false;
+  sperren(); const bool geht = ein.ip[0] && ein.zaehler[0]; snprintf(zip, sizeof zip, "%s", ein.zaehler); freigeben();
+  if (!geht) return false;
+  zuletzt = millis();
+  return holeZaehler(zip, tp, 1500) && fabsf(tp - zaehlerW) > SPRUNG_W;
+}
 static volatile bool zaehlerEigen = false;                        // Wert kommt vom Speicher selbst (Anker Solarbank)
 
 // ---------- Shelly als zweite Solarquelle (nur lesen) ----------
@@ -1277,10 +1289,10 @@ static void netzTask(void *) {
       }
     }
 
-    // Abfrage je nach Benutzung alle 3, 5 oder 20 s
+    // Abfrage je nach Benutzung alle 3, 5 oder 20 s, nachts auch bei einem Sprung am Smart Meter
     char ip[16]; bool ohneSp; sperren(); snprintf(ip, sizeof ip, "%s", ein.ip); ohneSp = ein.ohneSp(); freigeben();   // ohne Speicher gibt der Smart Meter den Takt vor
     // Läuft auch im Demomodus weiter, sonst fehlt der Verlauf, solange die Demo an ist (Prüfung 26.12.)
-    if (verbunden && (ip[0] || ohneSp) && millis() - letzteAbfrage >= (ruhig ? ABFRAGE_NACHT_S : flott ? ABFRAGE_FLOTT_S : ABFRAGE_TAG_S) * 1000UL) {
+    if (verbunden && (ip[0] || ohneSp) && (millis() - letzteAbfrage >= (ruhig ? ABFRAGE_NACHT_S : flott ? ABFRAGE_FLOTT_S : ABFRAGE_TAG_S) * 1000UL || zaehlerSprung(letzteAbfrage))) {
       letzteAbfrage = millis();
       // Alle gewählten Speicher nacheinander. Antwortet einer nicht, gilt sein letzter Wert noch
       // 10 s (ein einzelner Aussetzer), danach läuft die Anzeige ohne ihn weiter: „1 von 2“.
