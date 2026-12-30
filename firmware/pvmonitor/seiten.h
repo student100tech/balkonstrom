@@ -1762,7 +1762,7 @@ struct Oberflaeche {
     }
     int z = pvZahl(g.w), n = pvAlle(g) ? (z > 4 ? 4 : z) : 0;
     L.text(x0 + 12, y + (pillen ? 20 : 22), T(n ? T_MODULLEISTUNG : T_ANLAGE_T), R135, C_MUTED2);   // Kartenname wie im Zustand
-    if (z || (e->gesetzt & FREMD_PV)) solarPille(L, x0 + bw - 12, y + 4, 0);   // AC-Speicher: nur bei erkannter Dachanlage zu schalten
+    if (z || (e->gesetzt & FREMD_PV)) solarPille(L, x0 + bw - 12, y + (pillen ? 2 : 4), 0);   // AC-Speicher: nur bei erkannter Dachanlage zu schalten
     float fw = n ? (bw - 24 - n * 8.0f) / (n + 1) : 120;
     for (int i = 0; i <= n; i++) {
       float x = x0 + 12 + i * (fw + 8);
