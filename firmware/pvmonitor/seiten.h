@@ -196,7 +196,7 @@ struct Lage {
   Netz netze[24]; int netzAnz = 0; bool scanLaeuft = false;
   Fund funde[6]; int fundAnz = 0; bool sucheLaeuft = false;
   ZFund zfunde[4]; int zfundAnz = 0;     // bei der letzten Suche gefundene Smart Meter
-  int sperrAnz = 0; char sperrModell[32] = "";   // Shellys mit Passwort: nur Modell lesbar (Mave242, Forum 30.12.)
+  ZFund sperr[SPERR_MAX]; int sperrAnz = 0;   // Shellys mit Passwort: nennen nur Modell und Namen (Mave242, Forum 30.12.)
   ShFund shfunde[12]; int shfundAnz = 0; // gefundene Shellys mit Messung (nicht die Smart Meter)
   float shW[SH_MAX] = {NAN, NAN, NAN, NAN};        // Erzeugung an den gewählten Shellys, NAN = antwortet nicht
   int verbinden = 0;                     // 0 nichts, 1 läuft, 2 ok, 3 Fehler
@@ -2182,8 +2182,8 @@ struct Oberflaeche {
   // ===================== Messgeräte =====================
   // Schritt 5: je Gerät Netzanschluss (nur eines), Solaranlage oder etwas anderes. Angeboten wird nur, was das Gerät messen kann.
   // Gleich wizMess() in www/index.html (Eugen 28.12.)
-  struct Mess { char ip[16], modell[32], name[32]; float w; bool speist, netz, solar; };
-  static const int MESS_MAX = 4 + 12 + 1 + SH_MAX;
+  struct Mess { char ip[16], modell[32], name[32]; float w; bool speist, netz, solar, zu; };   // zu = mit Passwort geschützt, nicht auswählbar
+  static const int MESS_MAX = 4 + 12 + 1 + SH_MAX + SPERR_MAX;
   Mess mess[MESS_MAX]; int messAnz = 0;
   Mess *messNr(const char *ip) { for (int i = 0; i < messAnz; i++) if (!strcmp(mess[i].ip, ip)) return &mess[i]; return nullptr; }
   Mess &messDazu(const char *ip, const char *modell, const char *name) {
@@ -2203,6 +2203,7 @@ struct Oberflaeche {
     // Einspeisende zuerst, dann nach Leistung
     auto wert = [](const Mess &m) { return (m.speist ? 1e6f : 0) + (isnan(m.w) ? 0 : m.w); };
     for (int i = ab + 1; i < messAnz; i++) { Mess t = mess[i]; int k = i; for (; k > ab && wert(mess[k - 1]) < wert(t); k--) mess[k] = mess[k - 1]; mess[k] = t; }
+    for (int i = 0; i < g.sperrAnz && i < SPERR_MAX; i++) { const ZFund &f = g.sperr[i]; Mess *m = messNr(f.ip); if (!m) m = &messDazu(f.ip, f.modell, f.name); m->zu = true; }   // zuletzt
     return messAnz;
   }
   enum Rolle { R_REST, R_NETZ, R_SOLAR };
@@ -2227,7 +2228,7 @@ struct Oberflaeche {
     // Bei der ersten Einrichtung: OpenDTU, AhoyDTU und Fronius messen nichts als Solarstrom, also vorbelegen
     if (einrichtung && !dtuVor) { dtuVor = true; for (int i = 0; i < messListe(g); i++) { const Mess m = mess[i];
       if (!m.netz && rolle(m.ip) == R_REST && (!strcmp(m.modell, DTU_NAME) || !strcmp(m.modell, AHOY_NAME) || !strcmp(m.modell, FRO_NAME))) setzeRolle(m, R_SOLAR); } }
-    gehe(ohne || messListe(g) || g.sperrAnz ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS);
+    gehe(ohne || messListe(g) ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS);
   }
   // Misst dieses Gerät fast genau, was ein Speicher gerade abgibt? Dann hängt er vermutlich selbst daran, und seine Abgabe zählte
   // doppelt, einmal als Solar (Andreas 28.12.: 166 W „Solar“ im Dunkeln). Nur ein Hinweis, die Wahl bleibt beim Nutzer.
@@ -2253,6 +2254,9 @@ struct Oberflaeche {
       const bool dran = ro == R_SOLAR && speicherDran(g, m.w);
       if (dran) snprintf(b, sizeof b, "%s", T(T_SELBST)); else snprintf(b, sizeof b, "%s%s%s", m.name[0] ? mod : m.ip, m.speist ? " \xC2\xB7 " : "", m.speist ? T(T_SPEIST) : "");
       L.text(34, y + 41, b, R135, dran ? C_WARN : C_MUTED2);
+      if (m.zu) {                                                     // statt der Knöpfe (Eugen 30.12.)
+        L.text(34, y + 65, T(T_MS_SPERRE), R140, C_SOLAR); L.text(34, y + 83, T(T_MS_SPERRE2), R135, C_MUTED2); continue;
+      }
       const struct { Rolle r; Txt t; } K[3] = {{R_NETZ, T_MS_NETZ}, {R_SOLAR, T_MS_SOLAR}, {R_REST, T_MS_REST}};
       int k = 0; const int anz = 1 + m.netz + m.solar; const float bb = (420.0f - (anz - 1) * 8) / anz;
       for (const auto &q : K) {
@@ -2266,15 +2270,7 @@ struct Oberflaeche {
     const bool geht = !muss || (e->zaehler[0] && e->shAnz > 0);
     if (!n) L.text(240, 200, T(T_MS_KEIN), R150, C_MUTED, 1);
     if (bl > 1) { snprintf(b, sizeof b, "%d/%d", shBlatt + 1, bl); pilleBl(L, 460, 382, b); }
-    // Shelly mit Passwort: unter den Karten, sonst statt „kein Netzanschluss“, denn er ist vermutlich der Grund dafür
-    const bool sperrUnten = g.sperrAnz && n >= 3;
-    if (g.sperrAnz) {
-      char m[40]; if (g.sperrAnz > 1) snprintf(m, sizeof m, "%s +%d", g.sperrModell, g.sperrAnz - 1); else snprintf(m, sizeof m, "%s", g.sperrModell);
-      snprintf(b, sizeof b, T(T_MS_SPERRE), m);
-      if (!sperrUnten) L.text(240, n ? 78 + n * 101 + 20 : 232, b, L.breite(b, R140) <= 440 ? R140 : R135, C_SOLAR, 1);
-      else if (geht) L.text(bl > 1 ? 20 : 240, 401, b, bl > 1 || L.breite(b, R140) > 440 ? R135 : R140, C_SOLAR, bl > 1 ? 0 : 1);
-    }
-    if (!geht || (!e->zaehler[0] && !sperrUnten)) { const char *t = T(!geht ? T_MS_MUSS : T_MS_OHNE); L.text(bl > 1 ? 20 : 240, 401, t, L.breite(t, R140) <= (bl > 1 ? 340 : 440) ? R140 : R135, C_SOLAR, bl > 1 ? 0 : 1); }
+    if (!geht || !e->zaehler[0]) { const char *t = T(!geht ? T_MS_MUSS : T_MS_OHNE); L.text(bl > 1 ? 20 : 240, 401, t, L.breite(t, R140) <= (bl > 1 ? 340 : 440) ? R140 : R135, C_SOLAR, bl > 1 ? 0 : 1); }
     taste(L, 20, 418, 440, 52, T(T_WEITER), S200, geht ? C_BAT : C_CARD, geht ? C_ONBAT : C_DIM, geht ? K_SH_WEITER : 0, 0);
   }
   void pilleBl(Leinwand &L, float rx, float y, const char *t) {
@@ -2530,7 +2526,7 @@ struct Oberflaeche {
             wuensche |= W_GERAET | W_SICHERN;
           }
           gehe(einrichtung ? S_ANLAGE : S_FLUSS); break;
-        case K_SHELLY: if (k.arg / 4 < messListe(g)) { const Mess m = mess[k.arg / 4]; setzeRolle(m, (Rolle)(k.arg % 4)); } neu = true; break;
+        case K_SHELLY: if (k.arg / 4 < messListe(g) && !mess[k.arg / 4].zu) { const Mess m = mess[k.arg / 4]; setzeRolle(m, (Rolle)(k.arg % 4)); } neu = true; break;
         case K_SOLAR: e->ges(k.arg) ^= SOLAR_AUS; wuensche |= W_SICHERN; neu = true; break;
         case K_DREHEN: e->lage = !e->lage; wuensche |= W_SICHERN | W_LAGE; neu = true; break;
         case K_LAND: {      // blättern: arg 0 = zurück, 1 = vor

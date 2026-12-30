@@ -25,7 +25,7 @@ enum Txt {
   T_SPEICHER_FEHLT, T_N_SPEICHER, T_N_VON_M, T_WAHL_ALLE, T_GESAMT, T_N_MODULE, T_MODUL_N, T_LADESTAND, T_LEISTUNG, T_KEINE_STOERUNG, T_LAEDT_W, T_ENTLAEDT_W, T_RUHT, T_ZULETZT_VOLL, T_VOR_TAGEN, T_KAPAZITAET_AKKU, T_AKKU_VOLL, T_HINWEIS,
   T_KEIN_PV, T_SOLAR_WEG, T_SPEIST, T_ZELLE_V, T_KALIB_BALD, T_AKKU_GES, T_NUTZBAR,
   T_OHNE_WEITER, T_OHNE_SP, T_QUELLEN, T_ANLAGE_OHNE, T_EIGEN_ANTEIL, T_SELBST,
-  T_SP_EINER, T_SP_ALLE, T_SP_STUMM, T_MS_DA, T_MS_T, T_MS_FRAGE, T_MS_NETZ, T_MS_SOLAR, T_MS_REST, T_MS_KEIN, T_MS_OHNE, T_MS_MUSS, T_SUMME, T_SERIENNR, T_WAHL_GLEICH, T_GES_SEIT, T_GES_NETZ, T_WIRKUNG, T_VERLUST_GES, T_MS_SPERRE,
+  T_SP_EINER, T_SP_ALLE, T_SP_STUMM, T_MS_DA, T_MS_T, T_MS_FRAGE, T_MS_NETZ, T_MS_SOLAR, T_MS_REST, T_MS_KEIN, T_MS_OHNE, T_MS_MUSS, T_SUMME, T_SERIENNR, T_WAHL_GLEICH, T_GES_SEIT, T_GES_NETZ, T_WIRKUNG, T_VERLUST_GES, T_MS_SPERRE, T_MS_SPERRE2,
   T_ANZ
 };
 
@@ -70,7 +70,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Ich habe keinen Speicher", "Ohne Speicher", "Solarquellen", "Leistung der Module je Solarquelle. Ein Speicher, den der PV-Monitor nicht kennt, verfälscht den Hausverbrauch.",
     "Eigenverbrauch", "Hängt der Speicher daran?", "Diesen Speicher anzeigen", "Diese %d Speicher anzeigen", "antwortet gerade nicht", "Messgeräte gefunden: %d, die kommen als Nächstes", "Messgeräte", "Was misst welches Gerät?", "Netzanschluss", "Solaranlage", "Etwas anderes", "Keine Messgeräte gefunden", "Kein Gerät für den Netzanschluss gewählt", "Nötig: Netzanschluss und Solaranlage", "Summe", "Seriennummer",
     "Auswählen geht gleich, die Suche läuft noch",
-    "Gesamt seit Inbetriebnahme", "Aus dem Netz", "Wirkungsgrad", "Verlust gesamt", "%s: passwortgeschützt, nicht lesbar"
+    "Gesamt seit Inbetriebnahme", "Aus dem Netz", "Wirkungsgrad", "Verlust gesamt", "Mit Passwort geschützt, nicht auswählbar", "Passwortschutz in der Shelly-App abschalten"
   },
   { // Русский
     "Солнце", "Сеть", "Сеть → АКБ", "В дом", "Аккумулятор", "АКБ в покое", "АКБ заряжается", "АКБ разряжается",
@@ -110,7 +110,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "У меня нет накопителя", "Без накопителя", "Источники солнца", "Мощность панелей каждого источника. Неизвестный монитору накопитель искажает расход дома.",
     "Самопотребление", "Подключён накопитель?", "Показывать этот накопитель", "Показывать накопители: %d", "сейчас не отвечает", "Найдены измерители: %d, они на следующем шаге", "Измерители", "Что измеряет каждый?", "Ввод сети", "Панели", "Другое", "Измерители не найдены", "Прибор на вводе сети не выбран", "Нужны: ввод сети и панели", "Сумма", "Серийный номер",
     "Выбрать можно, когда поиск закончится",
-    "Всего с начала работы", "Из сети", "КПД", "Потери всего", "%s: защищён паролем"
+    "Всего с начала работы", "Из сети", "КПД", "Потери всего", "Защищено паролем, выбрать нельзя", "Отключите пароль в приложении Shelly"
   },
   { // English
     "Solar", "Grid", "Grid → battery", "To home", "Battery", "Battery idle", "Battery charging",
@@ -149,7 +149,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "I have no battery", "No battery", "Solar sources", "Panel power of each solar source. A battery the PV-Monitor does not support distorts the house consumption.",
     "Self-use", "Battery connected here?", "Show this battery", "Show these %d batteries", "not responding right now", "Meters found as well: %d, they come next", "Meters", "What does each one measure?", "Grid", "Solar", "Other", "No meters found", "No device chosen for the grid connection", "Needed: grid and solar", "Total", "Serial number",
     "You can choose once the search is done",
-    "Total since first use", "From the grid", "Efficiency", "Total loss", "%s: password protected, not readable"
+    "Total since first use", "From the grid", "Efficiency", "Total loss", "Password protected, can't be selected", "Turn off the password in the Shelly app"
   },
   { // Français
     "Solaire", "Réseau", "Réseau → batterie", "Vers la maison", "Batterie", "Batterie au repos",
@@ -193,7 +193,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Je n’ai pas de batterie", "Sans batterie", "Sources solaires", "Puissance PV de chaque source. Une batterie non reconnue fausse la consommation de la maison.",
     "Autoconso.", "Batterie branchée ici ?", "Afficher cette batterie", "Afficher ces %d batteries", "ne répond pas pour le moment", "Appareils de mesure trouvés : %d, à l’étape suivante", "Appareils de mesure", "Que mesure chaque appareil ?", "Réseau", "Solaire", "Autre", "Aucun appareil de mesure trouvé", "Aucun appareil choisi pour le réseau", "Nécessaires : réseau et solaire", "Total", "N° de série",
     "Choix possible dès la fin de la recherche",
-    "Total depuis la mise en service", "Du réseau", "Rendement", "Pertes totales", "%s : protégé par mot de passe"
+    "Total depuis la mise en service", "Du réseau", "Rendement", "Pertes totales", "Protégé par mot de passe, non sélectionnable", "Désactivez-le dans l'application Shelly"
   },
   { // Español (13.12.)
     "Solar", "Red", "Red → batería", "A la casa", "Batería", "Batería en reposo", "Batería cargando",
@@ -235,7 +235,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "No tengo batería", "Sin batería", "Fuentes solares", "Potencia de paneles de cada fuente. Una batería no compatible altera el consumo de la casa.",
     "Autoconsumo", "¿Batería conectada aquí?", "Mostrar esta batería", "Mostrar estas %d baterías", "no responde ahora", "Medidores encontrados: %d, vienen después", "Medidores", "¿Qué mide cada uno?", "Red eléctrica", "Placas solares", "Otra cosa", "No se encontraron medidores", "Ningún dispositivo elegido para la red", "Hacen falta: red y placas solares", "Total", "Número de serie",
     "Podrás elegir cuando termine la búsqueda",
-    "Total desde la puesta en marcha", "De la red", "Rendimiento", "Pérdidas totales", "%s: protegido con contraseña"
+    "Total desde la puesta en marcha", "De la red", "Rendimiento", "Pérdidas totales", "Protegido con contraseña, no se puede elegir", "Desactívala en la app de Shelly"
   }
 };
 

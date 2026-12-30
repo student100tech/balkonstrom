@@ -432,6 +432,7 @@ static bool plugWatt(const uint16_t *r, float &watt) {
   watt = r[1] / 10.0f; if (watt < 3) watt = 0;                      // Eigenverbrauch des Wechselrichters, wie beim Shelly
   return true;
 }
+static const int SPERR_MAX = 8;          // Shellys mit Passwort, höchstens so viele in der Liste
 struct ShFund { char ip[16] = ""; char modell[32] = ""; char name[32] = ""; float w = 0; bool speist = false; };
 // Zahl hinter "schl": ab der Stelle s; NAN, wenn sie fehlt
 static float zahlNach(const char *s, const char *schl) {

@@ -198,7 +198,13 @@ EXPORT void mon_shfund(int i, float w, int speist) {
   snprintf(f.ip, sizeof f.ip, "%s", a); snprintf(f.modell, sizeof f.modell, "%s", b); snprintf(f.name, sizeof f.name, "%s", c);
   f.w = w; f.speist = speist; if (g.shfundAnz < i + 1) g.shfundAnz = i + 1; basisNeu = true;
 }
-EXPORT void mon_sperre(int n) { g.sperrAnz = n; snprintf(g.sperrModell, sizeof g.sperrModell, "%s", puffer); basisNeu = true; }   // Shellys mit Passwort, Puffer: Modell des ersten
+EXPORT void mon_sperre(int i) {                  // Shellys mit Passwort, Puffer: "ip\tmodell\tname"; -1 = neu anfangen
+  if (i < 0) { g.sperrAnz = 0; basisNeu = true; return; }
+  char *a = puffer, *b = strchr(a, '\t'); if (i >= SPERR_MAX || !b) return; *b++ = 0;
+  char *c = strchr(b, '\t'); if (!c) return; *c++ = 0;
+  ZFund &f = g.sperr[i]; snprintf(f.ip, sizeof f.ip, "%s", a); snprintf(f.modell, sizeof f.modell, "%s", b); snprintf(f.name, sizeof f.name, "%s", c);
+  g.sperrAnz = i + 1; basisNeu = true;
+}
 EXPORT void mon_sh(int i, int wp, int ges) {     // i = 0 fängt die Auswahl neu an, i < 0: keine
   if (i <= 0) e.shAnz = 0;
   char *b = strchr(puffer, '\t'); if (i < 0 || !b) { basisNeu = true; return; }
