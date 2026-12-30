@@ -602,7 +602,7 @@ struct Oberflaeche {
   int shAnz(const Lage &g) const { return e->shAnz; }
   // Fronius schläft nachts und antwortet dann oft gar nicht: im Dunkeln gilt Schweigen als 0 W, sonst bliebe das Haus die ganze Nacht „–“
   float shWert(const Lage &g, int i) const {
-    if (!isnan(g.shW[i]) || !strstr(e->sh[i].name, FRO_NAME) || !g.uhr) return g.shW[i];
+    if (!isnan(g.shW[i]) || strcmp(e->sh[i].name, FRO_NAME) || !g.uhr) return g.shW[i];
     const bool dunkel = g.sonneF < 0 ? g.hh < 9 || g.hh >= 16 : g.sonneF < 0.08f || g.sonneF > 0.92f;
     return dunkel ? 0 : NAN;
   }
@@ -741,7 +741,20 @@ struct Oberflaeche {
           anker = fabsf(cosf(wi)) <= 0.05f ? 1 : cosf(wi) > 0.05f ? 0 : 2;
         }
         char z[16]; fmtW(z, sizeof z, f.pv[i]);
-        if (!f.pvNr[i]) { const int k = i - (n - shAnz(g)); snprintf(b, sizeof b, "%s \xC2\xB7 %s", shKurz(k >= 0 ? e->sh[k].name : nullptr), z); }
+        if (!f.pvNr[i]) {
+          const int k = i - (n - shAnz(g)); char nm[32]; snprintf(nm, sizeof nm, "%s", shKurz(k >= 0 ? e->sh[k].name : nullptr));
+          const float platz = anker == 1 ? 200 : anker == 2 ? AX(x) - 8 : 472 - AX(x);
+          // zu langer eigener Name: hinten kürzen. Gemessen mit vier Stellen, sonst spränge er beim Wechsel der Wattzahl
+          int l = strlen(nm); const char *punkte = ""; char mass[48]; const char *zm = !isnan(f.pv[i]) && f.pv[i] > 9999 ? z : "0000 W";
+          for (;;) {
+            snprintf(mass, sizeof mass, "%s%s \xC2\xB7 %s", nm, punkte, zm);
+            if (l < 2 || Leinwand::breite(mass, M171) <= platz) break;
+            do l--; while (l > 1 && (nm[l] & 0xC0) == 0x80);             // ganze Zeichen
+            while (l > 1 && nm[l - 1] == ' ') l--;
+            nm[l] = 0; punkte = "\xE2\x80\xA6";
+          }
+          snprintf(b, sizeof b, "%s%s \xC2\xB7 %s", nm, punkte, z);
+        }
         else snprintf(b, sizeof b, "PV%d \xC2\xB7 %s", f.pvNr[i], z);
         L.text(AX(x), AY(y), b, M171, C_MUTED2, anker);
       }

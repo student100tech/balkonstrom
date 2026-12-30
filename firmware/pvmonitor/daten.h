@@ -420,8 +420,6 @@ static const char *const SH_EM_ZAEHLER = "/rpc/EMData.GetStatus?id=0";
 static const int SH_PLUG = SH_PFADE;                              // hinter allen Webpfaden
 static const uint16_t PLUG_WERTE = 30029, PLUG_ANZ = 2, PLUG_SN = 30005, PLUG_SN_ANZ = 8;
 static const char *const PLUG_NAME = "Anker Smart Plug", *const DTU_NAME = "OpenDTU", *const AHOY_NAME = "AhoyDTU", *const FRO_NAME = "Fronius";
-// Kurzname im Energiefluss
-static const char *shKurz(const char *name) { return !name ? "Shelly" : strstr(name, PLUG_NAME) ? "Plug" : strstr(name, "DTU") ? "DTU" : strstr(name, FRO_NAME) ? FRO_NAME : "Shelly"; }
 static bool plugSn(const uint16_t *r) {
   char sn[PLUG_SN_ANZ * 2 + 1]; int n = 0;
   for (int i = 0; i < PLUG_SN_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? r[i] & 255 : r[i] >> 8; if (z > 32 && z < 127) sn[n++] = z; }
@@ -519,15 +517,25 @@ static bool shellyGesperrt(const char *j) {
   return false;
 }
 // Modellkennung aus /shelly -> Verkaufsname (Namen wie in aioshelly; gleich SHELLY_MODELL in index.html)
-static void shellyModell(const char *code, char *ziel, int max) {
-  static const char *const M[][2] = {
+static const char *const SHELLY_M[][2] = {
     {"SHEM-3", "Shelly 3EM"}, {"SPEM-003CEBEU", "Shelly Pro 3EM"}, {"SPEM-003CEBEU120", "Shelly Pro 3EM"},
     {"SPEM-003CEBEU400", "Shelly Pro 3EM-400"}, {"SPEM-003CEBEU63", "Shelly Pro 3EM 3CT63"}, {"S3EM-003CXCEU63", "Shelly 3EM-63 Gen3"},
     {"S3PL-00112EU", "Shelly Plug S Gen3"}, {"S3PL-20112EU", "Shelly Outdoor Plug S Gen3"}, {"SNPL-00112EU", "Shelly Plus Plug S"},
     {"SHPLG-S", "Shelly Plug S"}, {"SHSW-PM", "Shelly 1PM"}, {"SNSW-001P16EU", "Shelly Plus 1PM"}, {"S3SW-001P16EU", "Shelly 1PM Gen3"}, {"S3SW-001P8EU", "Shelly 1PM Mini Gen3"}, {"S4SW-001P16EU", "Shelly 1PM Gen4"},
     {"SNPM-001PCEU16", "Shelly Plus PM Mini"}, {"S3PM-001PCEU16", "Shelly PM Mini Gen3"}};
-  for (auto &m : M) if (!strcmp(code, m[0])) { snprintf(ziel, max, "%s", m[1]); return; }
+static void shellyModell(const char *code, char *ziel, int max) {
+  for (auto &m : SHELLY_M) if (!strcmp(code, m[0])) { snprintf(ziel, max, "%s", m[1]); return; }
   snprintf(ziel, max, code[0] ? "Shelly %s" : "Shelly", code);      // neues Modell: wenigstens die Kennung
+}
+// Beschriftung im Energiefluss: der eigene Name, sonst kurz die Art (berniewet, Eugen 30.12.). Modellnamen wie „Shelly Plug S Gen3“ und
+// unbekannte Kennungen („Shelly S3XX-…“) sind kein eigener Name.
+static const char *shKurz(const char *name) {
+  if (!name || !name[0] || !strcmp(name, "Shelly")) return "Shelly";
+  if (strstr(name, PLUG_NAME)) return "Plug";
+  if (!strcmp(name, DTU_NAME) || !strcmp(name, AHOY_NAME)) return "DTU";
+  for (auto &m : SHELLY_M) if (!strcmp(name, m[1])) return "Shelly";
+  if (!strncmp(name, "Shelly S", 8)) { const char *p = name + 8; while ((*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9')) p++; if (*p == '-') return "Shelly"; }
+  return name;
 }
 // "Zendure-SmartMeter3CT-A1B2C3D4E5F6" (mDNS) -> "Smart Meter 3CT"; leer, wenn der Name anders aussieht
 static void zendureModell(const char *host, char *ziel, int max) {
