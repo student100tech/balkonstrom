@@ -860,32 +860,48 @@ static bool holePlug(const char *ip, float &w, int timeoutMs, bool pruefen) {   
   bool ok = (!pruefen || (modbusFrage(c, 1, 4, PLUG_SN, PLUG_SN_ANZ, sn, timeoutMs) == 1 && plugSn(sn))) && modbusFrage(c, 1, 4, PLUG_WERTE, PLUG_ANZ, r, timeoutMs) == 1 && plugWatt(r, w);
   c.stop(); return ok;
 }
-static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs, String *zst = nullptr) {   // welche Bauart? -1 = keine Messung; zst = Zählerstände (3EM)
+static bool holeSma(const char *ip, float &w, uint8_t &adr, int timeoutMs) {   // adr 0: noch unbekannt, dann auch die Geräteklasse prüfen
+  WiFiClient c; IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
+  uint16_t r[4]; uint8_t u = adr; bool ok = true;
+  if (!u) {
+    u = modbusFrage(c, 1, 3, SMA_ADR, 4, r, timeoutMs) == 1 && r[3] >= 3 && r[3] <= 123 ? r[3] : 3;
+    ok = modbusFrage(c, u, 3, SMA_KLASSE, 2, r, timeoutMs) == 1 && r[0] == 0 && r[1] == 8001;
+  }
+  ok = ok && modbusFrage(c, u, 3, SMA_WATT, 2, r, timeoutMs) == 1 && smaWatt(r, w);
+  if (ok) adr = u;
+  c.stop(); return ok;
+}
+static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs, String *zst = nullptr, uint8_t *adr = nullptr) {   // welche Bauart? -1 = keine Messung; zst = Zählerstände (3EM)
   for (int i = 0; i < SH_PFADE; i++) {
     String b; int code = holeAntwort(ip, SH_PFAD[i], i >= SH_FRO ? 3000 : timeoutMs, b);
-    if (code <= 0) { speist = false; return !i && holePlug(ip, w, timeoutMs, true) ? SH_PLUG : -1; }   // kein Webserver: vielleicht ein Smart Plug
+    if (code <= 0) {                                       // kein Webserver: vielleicht ein Smart Plug oder SMA
+      speist = false; if (i) return -1;
+      if (holePlug(ip, w, timeoutMs, true)) return SH_PLUG;
+      if (adr) *adr = 0; return adr && holeSma(ip, w, *adr, timeoutMs) ? SH_SMA : -1;
+    }
     if (code == 200 && i == SH_EM) {                       // ohne Zählerstände wäre die Richtung geraten: später noch einmal
       String z; if (holeAntwort(ip, SH_EM_ZAEHLER, timeoutMs, z) != 200) return -1;
       b += z; if (zst) *zst = z;
     }
     if (code == 200 && leseShelly(b.c_str(), w, speist)) return i;
   }
-  return -1;
+  speist = false; if (adr) *adr = 0; return adr && holeSma(ip, w, *adr, timeoutMs) ? SH_SMA : -1;   // SMA mit Weboberfläche
 }
 // Gewählten Shelly abfragen. Schweigt er, nur alle 15 s wieder fragen, damit der Speicher nicht warten muss.
-static float shellyW[SH_MAX] = {NAN, NAN, NAN, NAN}; static uint32_t shellyZeit[SH_MAX] = {}; static bool shellyRuhig[SH_MAX] = {};   // ruhig = AhoyDTU, seltener gefragt
+static float shellyW[SH_MAX] = {NAN, NAN, NAN, NAN}; static uint32_t shellyZeit[SH_MAX] = {}; static bool shellyRuhig[SH_MAX] = {};   // ruhig = AhoyDTU und SMA, seltener gefragt
 static void holeShelly(int nr, const char *ip) {
-  static String zst[SH_MAX];
+  static String zst[SH_MAX]; static uint8_t adr[SH_MAX] = {};
   static char fuer[SH_MAX][16] = {}; static int pfad[SH_MAX], fehler[SH_MAX] = {}; static uint32_t wann[SH_MAX] = {};
   if (strcmp(fuer[nr], ip)) { snprintf(fuer[nr], sizeof fuer[nr], "%s", ip); pfad[nr] = -1; fehler[nr] = 0; shellyZeit[nr] = 0; }
   if (fehler[nr] >= 2 && millis() - wann[nr] < 15000) return;
-  if (pfad[nr] == SH_AHOY && !fehler[nr] && millis() - wann[nr] < AHOY_TAKT) return;
+  if ((pfad[nr] == SH_AHOY || pfad[nr] == SH_SMA) && !fehler[nr] && millis() - wann[nr] < (pfad[nr] == SH_SMA ? SMA_TAKT : AHOY_TAKT)) return;
   wann[nr] = millis();
   float w = 0; bool speist; String b; bool ok;
-  if (pfad[nr] < 0) ok = (pfad[nr] = shellyPfad(ip, w, speist, 1500, &zst[nr])) >= 0;
+  if (pfad[nr] < 0) ok = (pfad[nr] = shellyPfad(ip, w, speist, 1500, &zst[nr], &adr[nr])) >= 0;
   else if (pfad[nr] == SH_PLUG) ok = holePlug(ip, w, 1500, false);
+  else if (pfad[nr] == SH_SMA) ok = holeSma(ip, w, adr[nr], 2000);
   else { ok = holeAntwort(ip, SH_PFAD[pfad[nr]], pfad[nr] >= SH_FRO ? 3000 : 1500, b) == 200; if (ok && pfad[nr] == SH_EM) b += zst[nr]; ok = ok && leseShelly(b.c_str(), w, speist); }
-  shellyRuhig[nr] = pfad[nr] == SH_AHOY;
+  shellyRuhig[nr] = pfad[nr] == SH_AHOY || pfad[nr] == SH_SMA;
   if (ok) { shellyW[nr] = w; shellyZeit[nr] = millis(); fehler[nr] = 0; }
   else if (++fehler[nr] % 10 == 0) pfad[nr] = -1;
 }
@@ -998,6 +1014,10 @@ static void sucheSpeicher() {
     }
     if (!was && code <= 0 && sanz < 12) {          // kein Webserver, aber vielleicht ein Anker Smart Plug
       ShFund f; if (holePlug(ip, f.w, 2000, true)) { snprintf(f.ip, sizeof f.ip, "%s", ip); snprintf(f.modell, sizeof f.modell, "%s", PLUG_NAME); sf[sanz++] = f; Serial.println("Suche: Anker Smart Plug gefunden"); }
+    }
+    bool neu = sanz < 12; for (int k = 0; k < sanz; k++) neu = neu && strcmp(sf[k].ip, ip); for (int k = 0; k < zuAnz; k++) neu = neu && strcmp(zu[k].ip, ip);
+    if (!was && neu) {                             // SMA hat je nach Modell eine Weboberfläche oder nicht
+      ShFund f; uint8_t adr = 0; if (holeSma(ip, f.w, adr, code > 0 ? 800 : 2000)) { snprintf(f.ip, sizeof f.ip, "%s", ip); snprintf(f.modell, sizeof f.modell, "%s", SMA_NAME); sf[sanz++] = f; Serial.println("Suche: SMA gefunden"); return; }
     }
     if (was != 1) return;
     antworten++;

@@ -601,9 +601,9 @@ struct Oberflaeche {
     return n;
   }
   int shAnz(const Lage &g) const { return e->shAnz; }
-  // Fronius schläft nachts und antwortet dann oft gar nicht: im Dunkeln gilt Schweigen als 0 W, sonst bliebe das Haus die ganze Nacht „–“
+  // Fronius und SMA schlafen nachts und antworten dann oft gar nicht: im Dunkeln gilt Schweigen als 0 W, sonst bliebe das Haus die ganze Nacht „–“
   float shWert(const Lage &g, int i) const {
-    if (!isnan(g.shW[i]) || strcmp(e->sh[i].name, FRO_NAME) || !g.uhr) return g.shW[i];
+    if (!isnan(g.shW[i]) || (strcmp(e->sh[i].name, FRO_NAME) && strcmp(e->sh[i].name, SMA_NAME)) || !g.uhr) return g.shW[i];
     const bool dunkel = g.sonneF < 0 ? g.hh < 9 || g.hh >= 16 : g.sonneF < 0.08f || g.sonneF > 0.92f;
     return dunkel ? 0 : NAN;
   }
@@ -2247,9 +2247,9 @@ struct Oberflaeche {
   bool ohneWahl = false;                 // „Ich habe keinen Speicher“ getippt: gilt erst mit „Weiter“ auf der nächsten Seite
   void nachSpeicher(const Lage &g, bool ohne) {
     shBlatt = 0; ohneWahl = ohne;
-    // Bei der ersten Einrichtung: OpenDTU, AhoyDTU und Fronius messen nichts als Solarstrom, also vorbelegen
+    // Bei der ersten Einrichtung: OpenDTU, AhoyDTU, Fronius und SMA messen nichts als Solarstrom, also vorbelegen
     if (einrichtung && !dtuVor) { dtuVor = true; for (int i = 0; i < messListe(g); i++) { const Mess m = mess[i];
-      if (!m.netz && rolle(m.ip) == R_REST && (!strcmp(m.modell, DTU_NAME) || !strcmp(m.modell, AHOY_NAME) || !strcmp(m.modell, FRO_NAME))) setzeRolle(m, R_SOLAR); } }
+      if (!m.netz && rolle(m.ip) == R_REST && istWr(m.modell)) setzeRolle(m, R_SOLAR); } }
     gehe(ohne || messListe(g) ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS);
   }
   // Misst dieses Gerät fast genau, was ein Speicher gerade abgibt? Dann hängt er vermutlich selbst daran, und seine Abgabe zählte
@@ -2264,9 +2264,8 @@ struct Oberflaeche {
   // Wechselrichter bzw. DTU und dazu ein Messgerät als Solaranlage: Messen beide denselben, zählt der Strom doppelt (berniewet, Forum 30.12.).
   // Ob es so ist, weiß nur der Nutzer, darum nur ein Hinweis; gleich zweiQuellen in www/index.html
   bool zweiQuellen() const {
-    auto wr = [](const char *t) { return !strcmp(t, DTU_NAME) || !strcmp(t, AHOY_NAME) || !strcmp(t, FRO_NAME); };
     int a = 0, m = 0;
-    for (int i = 0; i < messAnz; i++) if (rolle(mess[i].ip) == R_SOLAR) { if (wr(mess[i].modell) || wr(mess[i].name)) a++; else m++; }
+    for (int i = 0; i < messAnz; i++) if (rolle(mess[i].ip) == R_SOLAR) { if (istWr(mess[i].modell) || istWr(mess[i].name)) a++; else m++; }
     return a && m;
   }
   void shellySeite(Leinwand &L, const Lage &g) {

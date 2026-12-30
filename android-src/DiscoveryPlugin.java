@@ -347,6 +347,11 @@ public class DiscoveryPlugin extends Plugin {
                 o.put("roh", stecker.toString());
                 return o;
             }
+            JSObject sma = smaLesen(ip);                                 // SMA-Wechselrichter ohne Akku als Solarquelle (Manfred, 30.12.)
+            if (sma != null && sma.optLong("r30051") == 8001 && sma.has("r30775")) {
+                o.put("art", "shellypv"); o.put("modell", "SMA Modbus"); o.put("unit", unit); o.put("roh", sma.toString());
+                return o;
+            }
             o.put("modbus", true);
             o.put("unit", unit);
             return o;
@@ -791,6 +796,23 @@ public class DiscoveryPlugin extends Plugin {
         }).start();
     }
 
+    /** SMA fuer die laufende Anzeige: nur die AC-Leistung (30775). Ohne unit wird die Geraeteadresse erst nachgesehen. */
+    @PluginMethod
+    public void sma(PluginCall call) {
+        final String ip = call.getString("ip", "");
+        final int vorgabe = call.getInt("unit", 0);
+        new Thread(() -> {
+            int unit = vorgabe > 0 ? vorgabe : smaAdresse(ip);
+            int[] r = modbusRead(ip, unit, 30775, 2, 2000, 2500);
+            if (r == null || r.length != 2) { call.reject("SMA antwortet nicht"); return; }
+            JSObject o = new JSObject(); o.put("unit", unit); o.put("r30775", ((long) r[0] << 16) | r[1]); call.resolve(o);
+        }).start();
+    }
+    private int smaAdresse(String ip) {
+        int[] k = modbusRead(ip, 1, 42109, 4, 1200, 2500);          // Seriennummer (2), SusyID, Geraeteadresse
+        return k != null && k.length == 4 && k[3] >= 3 && k[3] <= 123 ? k[3] : 3;
+    }
+
     /** Marstek-Speicher im WLAN suchen und auslesen, nur fuer den Bericht. Was dabei zu beachten ist, steht in Marstek.java. */
     @PluginMethod
     public void marstek(PluginCall call) {
@@ -827,9 +849,7 @@ public class DiscoveryPlugin extends Plugin {
      * Rueckgabe null: kein SMA.
      */
     private JSObject smaLesen(String ip) {
-        int unit = 3;
-        int[] k = modbusRead(ip, 1, 42109, 4, 1200, 2500);          // Seriennummer (2), SusyID, Geraeteadresse
-        if (k != null && k.length == 4 && k[3] >= 3 && k[3] <= 123) unit = k[3];
+        int unit = smaAdresse(ip);
         JSObject o = new JSObject();
         o.put("unit", unit);
         for (int i = 0; i < SMA_REG.length; i++) {
