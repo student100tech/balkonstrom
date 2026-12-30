@@ -812,8 +812,8 @@ static int frage(const char *ip, Werte &w, int timeoutMs, int &art, int &code) {
   if (code == 200 && leseZaehler(Z_ZENDURE, b.c_str(), tp)) { art = Z_ZENDURE; return 2; }
   return 0;
 }
-// Eigener Name eines Shellys: der des Geräts (text = Antwort auf /shelly), sonst der des Kanals. In der Shelly-App benennt man oft
-// nur den Kanal (berniewet, Forum 30.12.). bauart wie SH_PFAD; gleich shellyName() in DiscoveryPlugin.java
+// Eigener Name eines Shellys: der des Geräts (text = Antwort auf /shelly), sonst der des Kanals. Den Namen aus der Shelly-App
+// gibt er lokal oft nicht heraus (berniewet, 30.12.); eigene Namen vergibt man in der App. bauart wie SH_PFAD; gleich shellyName() in DiscoveryPlugin.java
 static void shellyName(const char *ip, const char *text, int bauart, char *ziel, int max) {
   static const char *const KANAL[] = { "/rpc/Switch.GetConfig?id=0", "/rpc/PM1.GetConfig?id=0", "/settings/relay/0", "/rpc/EM.GetConfig?id=0" };
   if (textFeld(text, "name", ziel, max) || bauart < 0 || bauart > SH_EM) return;

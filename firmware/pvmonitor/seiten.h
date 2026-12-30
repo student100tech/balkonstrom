@@ -2191,7 +2191,10 @@ struct Oberflaeche {
       const ShFund &f = g.shfunde[i]; Mess *m = messNr(f.ip); if (!m) m = &messDazu(f.ip, f.modell, f.name);
       m->w = f.w; m->speist = f.speist; m->solar = true;
     }
-    for (int i = 0; i < e->shAnz; i++) { Mess *m = messNr(e->sh[i].ip); if (!m) m = &messDazu(e->sh[i].ip, "", e->sh[i].name); m->solar = true; }
+    for (int i = 0; i < e->shAnz; i++) {
+      const Einst::Sh &s = e->sh[i]; Mess *m = messNr(s.ip); if (!m) m = &messDazu(s.ip, "", s.name); m->solar = true;
+      if (s.name[0] && strcmp(s.name, m->modell) && strcmp(s.name, "Shelly")) snprintf(m->name, sizeof m->name, "%s", s.name);   // in der App vergebener Name (Eugen 30.12.)
+    }
     // Einspeisende zuerst, dann nach Leistung
     auto wert = [](const Mess &m) { return (m.speist ? 1e6f : 0) + (isnan(m.w) ? 0 : m.w); };
     for (int i = ab + 1; i < messAnz; i++) { Mess t = mess[i]; int k = i; for (; k > ab && wert(mess[k - 1]) < wert(t); k--) mess[k] = mess[k - 1]; mess[k] = t; }

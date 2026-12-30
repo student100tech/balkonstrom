@@ -398,7 +398,7 @@ public class DiscoveryPlugin extends Plugin {
         return o;
     }
 
-    /** Eigener Name: der des Geraets, sonst der des Kanals. In der Shelly-App benennt man oft nur den Kanal (berniewet, Forum 30.12.). */
+    /** Eigener Name: der des Geraets, sonst der des Kanals. Den Namen aus der Shelly-App gibt er lokal oft nicht heraus (berniewet, 30.12.), dafür nameSetzen() in index.html. */
     private String shellyName(JSONObject shelly, String ip, String kanal) {
         String n = shelly.isNull("name") ? "" : shelly.optString("name", "").trim();
         if (n.isEmpty()) { JSONObject k = json(ip, kanal); if (k != null && !k.isNull("name")) n = k.optString("name", "").trim(); }
