@@ -1491,7 +1491,7 @@ struct Oberflaeche {
     // Einspeisung braucht einen Zähler; ohne steht dort ein Strich.
     struct { int t; float wh; uint16_t c; } bil[4] = {
       {T_PV_ERTRAG, v ? v->whSolar : 0, C_SOLAR}, {T_EIGENVERBRAUCH, v ? v->whHaus : 0, C_HOME},
-      {T_EINSPEISUNG, v ? v->whEinsp : -1, C_BAT}, {T_AUS_NETZ, v ? v->whNetz : 0, C_GRID}};
+      {T_EINSPEISUNG, v ? v->whEinsp : -1, C_WARN}, {T_AUS_NETZ, v ? v->whNetz : 0, C_GRID}};   // rot: Grün gehört dem Akku (Eugen 30.12.)
     float kb = ohneSol ? (440 - 2 * 8) / 3.0f : (440 - 3 * 8) / 4.0f;
     for (int i = ohneSol; i < 4; i++) {
       float x = 20 + (i - ohneSol) * (kb + 8);
