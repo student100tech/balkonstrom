@@ -17,7 +17,7 @@
      ("Papier") hell - eigene Palette statt Netz rot / Haus lila, siehe
      Projektdoku Abschnitt 13. */
   :root{
-    --bg:#0B0D12; --card:#14171E; --card2:#1A1E26; --card3:#171A22; --line:#20242D; --line2:#1A1E26; --line3:#2A2F3A;
+    --bg:#0B0D12; --card:#14171E; --card2:#1A1E26; --line:#20242D; --line2:#1A1E26; --line3:#2A2F3A;
     --text:#F2F4F8; --muted:#858C9B; --muted2:#BFC5D0; --dim:#646B7A;
     --solar:#E8B44C; --bat:#5ED3A5; --batText:#8FE3C2; --warn:#F87171; --achtung:#E8B44C; --kasten:#1D222C; --kastenRand:#2A2F3A; --gewaehlt:rgba(94,211,165,.6);
     --onbat:#06261B; --tabon:#20242D;
@@ -26,7 +26,7 @@
     --num:Manrope,system-ui,sans-serif;
   }
   :root[data-theme="light"]{
-    --bg:#F4F1EA; --card:#FFFFFF; --card2:#EFEBE2; --card3:#FAF8F3; --line:#DDD6C8; --line2:#E8E2D6; --line3:#CFC6B4;
+    --bg:#F4F1EA; --card:#FFFFFF; --card2:#EFEBE2; --line:#DDD6C8; --line2:#E8E2D6; --line3:#CFC6B4;
     --text:#1E1D1A; --muted:#6F6A60; --muted2:#4A463F; --dim:#8F897D;
     --solar:#C98A00; --bat:#0F8A64; --batText:#0B6B4E; --warn:#C62828; --achtung:#8A5A00; --kasten:#F2F3F5; --kastenRand:#D3D6DB; --gewaehlt:rgba(15,138,100,.55);
     --onbat:#FFFFFF; --tabon:#E8E2D6;
@@ -211,8 +211,6 @@
   .wznr{font-size:12px;color:var(--muted);letter-spacing:.04em;align-self:flex-start;margin:-8px 0 -4px}
   .wzgrid{display:grid;gap:8px;width:100%}
    .wzgrid.w2{grid-template-columns:1fr 1fr}
-  .wzgrid .btn{height:48px;font-size:15px;justify-content:center}
-  .wzgrid .btn.on{background:var(--bat);border-color:var(--bat);color:#052219;font-weight:600}
   .wzzeile{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:10px;width:100%;text-align:left}
   .wzzeile>span{font-size:14px;color:var(--muted)}
   .blatt{display:flex;align-items:center;height:52px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
@@ -230,16 +228,16 @@
   #msListe{gap:10px} #msListe .wzsp{padding:12px 14px;border-radius:16px;border:1px solid var(--kastenRand);background:var(--kasten)} #msListe .msw button{background:var(--card);border-color:var(--kastenRand)}
   #msListe .zu b{display:block;color:var(--achtung);font-size:13px;font-weight:600} #msListe .zu{margin:0;font-size:13px;color:var(--muted);text-align:left}
   .msw{display:flex;gap:6px;width:100%} .msw button{flex:1;min-height:44px;padding:4px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px}
-  #msListe .msw button.an{color:var(--batText);border-color:var(--gewaehlt);box-shadow:inset 0 0 0 .5px var(--gewaehlt);font-weight:600} #msListe .msw button.an.rest{color:var(--text)}   /* gewählt: dezent grün umrandet (Eugen 30.12.) */
+  #msListe .msw button.an{color:var(--text);border-color:var(--gewaehlt);font-weight:600}   /* gewählt oder an: überall dezent grün umrandet (Eugen 30.12.), gleich C_WAHL in seiten.h */
   #ipOrt2,#ipOrt3{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px} #ipOrt3:empty{display:none}
-  .wzsol.an{color:var(--batText);border-color:var(--bat)}
+  .wzsol.an{color:var(--text);border-color:var(--gewaehlt)}
   .wzpv{display:flex;flex-direction:column;gap:4px;text-align:left}
   .wzpv span{font-size:13px;color:var(--muted)}
   .wzpv input{height:52px;font-size:20px !important;text-align:center}
   .found:empty{display:none}
   .found .hint{margin:0;text-align:center}
   .found .warn{color:var(--errTx)}
-  .devbtn{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card3);color:var(--text);text-align:left;cursor:pointer}
+  .devbtn{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;border:1px solid var(--kastenRand);background:var(--kasten);color:var(--text);text-align:left;cursor:pointer}
   /* nur mit Maus: am Handy bliebe der Rahmen am zuletzt berührten Gerät stehen und sah wie eine Auswahl aus (Sam, 27.12.) */
   @media (hover:hover){.devbtn:not(.fest):hover{border-color:var(--bat)}}
   .devbtn:not(.fest):focus-visible{border-color:var(--bat)}
@@ -2750,7 +2748,7 @@
     $('btnFind').classList.toggle('primary', !speicher.length);          // nur ein grüner Knopf: der zum Bestätigen
     const zeig = () => {
       fundWahl = gew;
-      out.querySelectorAll('.devbtn[data-i]').forEach(x => { const an = gew.includes(speicher[Number(x.dataset.i)].ip); x.style.borderColor = an ? 'var(--bat)' : ''; x.setAttribute('aria-pressed', an); x.querySelector('.ok').textContent = an ? '✓' : ''; });
+      out.querySelectorAll('.devbtn[data-i]').forEach(x => { const an = gew.includes(speicher[Number(x.dataset.i)].ip); x.style.borderColor = an ? 'var(--gewaehlt)' : ''; x.setAttribute('aria-pressed', an); x.querySelector('.ok').textContent = an ? '✓' : ''; });
       knopf.firstChild.textContent = t('sp_nehmen', gew.length);
       knopf.style.display = gew.length ? '' : 'none'; $('findOhne').style.display = gew.length ? 'none' : '';   // keiner gewählt: Es geht auch ohne (Eugen 28.12.)
     };
@@ -2917,7 +2915,7 @@
     $('msP').hidden = !l.length;
     $('msListe').innerHTML = l.map(({ d, ip, netz, solar }) => {
       const name = d.eigen || prodName(d.product, d), modell = d.eigen && zModell(d) !== d.eigen && d.modell ? zModell(d) : '';
-      const knopf = (rolle, text) => `<button type="button" data-ip="${esc(ip)}" data-rolle="${rolle}" class="${wizRolle[ip] === rolle ? 'an' + (rolle ? '' : ' rest') : ''}" aria-pressed="${wizRolle[ip] === rolle}">${t(text)}</button>`;
+      const knopf = (rolle, text) => `<button type="button" data-ip="${esc(ip)}" data-rolle="${rolle}" class="${wizRolle[ip] === rolle ? 'an' : ''}" aria-pressed="${wizRolle[ip] === rolle}">${t(text)}</button>`;
       return `<div class="wzsp"><div class="wzspk wzsh" style="margin-top:0"><span><b>${esc(name)}</b><small>${[modell, ip, d.w == null ? '' : fmtW(Math.round(d.w)) + (d.speist ? ' · ' + t('sh_speist') : '')].filter(Boolean).map(esc).join(' · ')}</small></span></div>`
         + (istGesperrt(d) ? `<p class="zu"><b>${t('ms_sperre')}</b>${t('ms_sperre2')}</p></div>` : `<div class="msw">${netz ? knopf('netz', 'ms_netz') : ''}${solar ? knopf('solar', 'ms_solar') : ''}${knopf('', 'ms_rest')}</div>`
         + (wizRolle[ip] === 'solar' ? `<p data-dran="${Number(d.w) || 0}" style="color:var(--warn);margin-top:8px" hidden>${t('sh_selbst')}</p>` : '') + '</div>');

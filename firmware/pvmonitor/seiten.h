@@ -75,6 +75,7 @@ static const uint16_t C_BG = rgb(0x0B0D12), C_CARD = rgb(0x14171E), C_CARD2 = rg
   C_TEXT = rgb(0xF2F4F8), C_MUTED = rgb(0xA3AAB7), C_MUTED2 = rgb(0xBFC5D0), C_DIM = rgb(0x646B7A),
   C_SOLAR = rgb(FARBE_DUNKEL_SOLAR), C_HOME = rgb(FARBE_DUNKEL_HOME), C_BAT = rgb(FARBE_DUNKEL_BAT),
   C_GRID = rgb(FARBE_DUNKEL_GRID), C_OK = rgb(0x4ADE80), C_WARN = rgb(0xF87171), C_HEAT = rgb(0xF0954F),
+  C_WAHL = rgb(0x408870),                                        // Rahmen um alles Ausgewählte und Eingeschaltete, dezent (Eugen 30.12.); gleich --gewaehlt in index.html
   C_LIMLO = rgb(0xFF6B81), C_LIMHI = rgb(0x6FA8FF),
   C_SOLARBG = rgb(0x22200F), C_SOLARLN = rgb(0x412E1B), C_GRIDBG = rgb(0x181B21), C_GRIDLN = rgb(0x2C3343),
   C_HOMEBG = rgb(0x1E2025), C_HOMELN = rgb(0x3A3C42), C_BATBG = rgb(0x111B1C), C_BATLN = rgb(0x1E4136),
@@ -1524,17 +1525,14 @@ struct Oberflaeche {
 
   // ===================== Einstellungen =====================
   // Alles, was antippen ein Fenster öffnet, sieht gleich aus (Eugen 14.12.): Pille 30 px hoch.
-  // farbe = 0: neutraler Wert (weiß); sonst Status (grün/rot/gelb) als Schrift + Hauch. gefuellt: Pflichtangabe fehlt.
+  // farbe = 0: neutraler Wert (weiß); sonst Status als Schrift + Hauch: grün = eingetragen, gelb = fehlt noch, rot = antwortet nicht.
   static const int PH = 30;
-  float wertPille(Leinwand &L, float bx, float py, float bw, const char *t, uint16_t farbe, bool gefuellt, bool grau,
+  float wertPille(Leinwand &L, float bx, float py, float bw, const char *t, uint16_t farbe, bool grau,
                   int knopfArt, int arg = 0) {
     if (bw <= 0) bw = Leinwand::breite(t, R140) + 28;
-    if (gefuellt) { L.rund(bx, py, bw, PH, PH / 2, C_BAT); L.text(bx + bw / 2, py + 20, t, R140, C_ONBAT, 1); }
-    else {
-      L.rund(bx, py, bw, PH, PH / 2, C_CARD2);
-      if (farbe) L.hauch(bx, py, bw, PH, PH / 2, farbe, 40);
-      L.text(bx + bw / 2, py + 20, t, R140, grau ? C_MUTED2 : farbe ? farbe : C_TEXT, 1, true);
-    }
+    L.rund(bx, py, bw, PH, PH / 2, C_CARD2);
+    if (farbe) L.hauch(bx, py, bw, PH, PH / 2, farbe, 40);
+    L.text(bx + bw / 2, py + 20, t, R140, grau ? C_MUTED2 : farbe ? farbe : C_TEXT, 1, true);
     knopf(bx - 6, py - 8, bw + 12, PH + 16, (uint8_t)knopfArt, arg);
     return bw;
   }
@@ -1544,16 +1542,16 @@ struct Oberflaeche {
     char b[64];
     // Zwei Zeilen: oben Speicher (Knopf) und Zähler, unten WLAN (Knopf).
     // Speicher- und WLAN-Name sind selbst Knöpfe, wie die Buildnummer:
-    // grün = verbunden, rot = keine Antwort; fehlt die Angabe, grün gefüllt.
+    // grün = verbunden, rot = keine Antwort; fehlt die Angabe, gelb.
     // Karten wie im Zustand (Eugen 14.12.): 12 px vom Displayrand, Breite 456, Rundung 12, Innenrand 12,
     // 12 px zwischen den Karten, Beschriftungen R140
     float y = 52;
     L.karte(12, y, 456, 126, 12, C_CARD, C_LINE2);
-    // pflicht = false: fehlende Angabe grau statt grün gefüllt (Zähler ist freiwillig)
+    // pflicht = false: fehlende Angabe grau statt gelb (Zähler ist freiwillig)
     auto pille = [&](float bx, float py, const char *wert, const char *leer, bool da, bool ok, int knopfArt, bool pflicht = true) {
       char t[40]; snprintf(t, sizeof t, "%s", da ? wert : leer);
       while (Leinwand::breite(t, R140) > 190 && strlen(t) > 4) { size_t n = strlen(t); t[n - 4] = 0; strcat(t, "…"); }
-      wertPille(L, bx, py, 0, t, da ? (ok ? C_BAT : C_WARN) : 0, !da && pflicht, !da && !pflicht, knopfArt);
+      wertPille(L, bx, py, 0, t, da ? (ok ? C_BAT : C_WARN) : pflicht ? C_SOLAR : 0, !da && !pflicht, knopfArt);
     };
     char name[40]; produktName(e->produkt[0] ? e->produkt : g.w.produkt, name, sizeof name);
     bool alleDa = e->mehrAnz == 0 || g.spDa > e->mehrAnz;
@@ -1578,7 +1576,7 @@ struct Oberflaeche {
       bool neu = g.updBuild > g.build;
       char fw[20]; fwName(fw, sizeof fw, neu ? g.updBuild : g.build);
       if (neu) snprintf(b, sizeof b, T(T_UPD_PILLE), fw); else snprintf(b, sizeof b, "%s", fw);
-      wertPille(L, 264, y + 90, 0, b, neu ? C_SOLAR : C_BAT, false, false, K_UPDATE);
+      wertPille(L, 264, y + 90, 0, b, neu ? C_SOLAR : C_BAT, false, K_UPDATE);
     }
     // Modulleistung und Kapazität
     y = 190;
@@ -1592,7 +1590,7 @@ struct Oberflaeche {
     { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, landName(z), K_LAND, 456); }
     // PLZ direkt unter dem Land; rechts daneben, wie viele Stellen das Land hat
     L.text(24, y + 113, T(T_PLZ_KURZ), R140, C_MUTED);
-    wertPille(L, 150, y + 94, 145, e->plz[0] ? e->plz : "–", e->plz[0] ? C_BAT : C_SOLAR, false, false, K_FELD, 6);   // wie PV: gelb = noch nicht eingetragen
+    wertPille(L, 150, y + 94, 145, e->plz[0] ? e->plz : "–", e->plz[0] ? C_BAT : C_SOLAR, false, K_FELD, 6);   // wie PV: gelb = noch nicht eingetragen
     L.text(456, y + 113, T(plzStellen(e->zone) == 4 ? T_PLZ_4 : T_PLZ_5), R135, C_DIM, 2);
     L.text(24, y + 149, T(T_HELL_NACHT), R140, C_MUTED);
     snprintf(b, sizeof b, T(T_HELL_FMT), e->nachtHell); L.text(456, y + 149, b, R140, C_MUTED2, 2);
@@ -1627,11 +1625,6 @@ struct Oberflaeche {
     }
     if (n) { z[n] = 0; if (zeichnen) L.text(x, y, z, f, c); }
     return y;
-  }
-  void feld(Leinwand &L, float x, float y, float w, const char *t, uint8_t id, int arg, bool rechts) {
-    L.rund(x, y, w, 38, 9, C_LINE); L.rund(x + 1, y + 1, w - 2, 36, 8, C_BG);
-    L.text(rechts ? x + w - 14 : x + 14, y + 25, t, R160, C_TEXT, rechts ? 2 : 0, true);
-    knopf(x, y, w, 38, id, arg);
   }
 
   // Solange gesucht wird: ein Ring wie der Akku im Fluss, auf dem ein Bogen kreist –
@@ -1717,7 +1710,7 @@ struct Oberflaeche {
     L.text(34, y + 71, T(T_ZEITZONE), R135, C_MUTED);
     { const Zone &z = ZONEN[e->zone % ZONEN_ANZ]; blaetterKnopf(L, y + 50, landName(z), K_LAND); }
     L.text(34, y + 113, T(T_PLZ_KURZ), R135, C_MUTED);
-    feld(L, 150, y + 90, 145, e->plz[0] ? e->plz : "–", K_FELD, 6, false);
+    wertPille(L, 150, y + 94, 145, e->plz[0] ? e->plz : "–", e->plz[0] ? C_BAT : C_SOLAR, false, K_FELD, 6);
     L.text(446, y + 113, T(plzStellen(e->zone) == 4 ? T_PLZ_4 : T_PLZ_5), R135, C_DIM, 2);
     umbruch(L, 34, 268, 412, T(T_START_INFO), R140, C_MUTED);
     taste(L, 20, 412, 440, 52, T(T_WEITER), S200, C_BAT, C_ONBAT, K_WEITER_START, 0);
@@ -1733,9 +1726,8 @@ struct Oberflaeche {
     char b[32]; bool aus = solarWeg(s);
     snprintf(b, sizeof b, "%s: %s", T(T_SOLAR), T(aus ? T_AUS : T_AN));
     float pw = Leinwand::breite(b, R135) + 24, px = rx - pw;
-    L.rund(px, y, pw, 26, 13, C_CARD2);
-    if (!aus) L.hauch(px, y, pw, 26, 13, C_BAT, 40);
-    L.text(px + pw / 2, y + 17.5f, b, R135, aus ? C_MUTED2 : C_BAT, 1);
+    L.karte(px, y, pw, 26, 13, C_CARD2, aus ? C_CARD2 : C_WAHL);
+    L.text(px + pw / 2, y + 17.5f, b, R135, aus ? C_MUTED2 : C_TEXT, 1);
     knopf(px - 10, y - 8, pw + 20, 42, K_SOLAR, s);
     return pw;
   }
@@ -1761,11 +1753,11 @@ struct Oberflaeche {
       if (wp && spAnz(g) < 2) snprintf(b, sizeof b, "%d %s", wp, wpEinheit());
       else if (wp) snprintf(b, sizeof b, "%d %s · %s", wp, wpEinheit(), c); else snprintf(b, sizeof b, "%s: %s", T(T_SOLAR), T(T_AUS));
       float w2 = (bw - 24 - 12) / 2;
-      wertPille(L, x0 + 12, y + 50, w2 + 20, b, wp ? (alle ? C_BAT : C_SOLAR) : 0, false, !wp, K_MODULE);
+      wertPille(L, x0 + 12, y + 50, w2 + 20, b, wp ? (alle ? C_BAT : C_SOLAR) : 0, !wp, K_MODULE);
       if (e->ohneSp()) return;
       akkuLabel(L, x0 + bw - 12 - (w2 - 20), y + (pillen ? 44 : 46), w2 - 20, 0);
       snprintf(b, sizeof b, "%d", capWert(g));
-      wertPille(L, x0 + bw - 12 - (w2 - 20), y + 50, w2 - 20, b, capOk(g) ? C_BAT : C_SOLAR, false, false, K_FELD, 4);
+      wertPille(L, x0 + bw - 12 - (w2 - 20), y + 50, w2 - 20, b, capOk(g) ? C_BAT : C_SOLAR, false, K_FELD, 4);
       return;
     }
     int z = pvZahl(g.w), n = pvAlle(g) ? (z > 4 ? 4 : z) : 0;
@@ -1778,8 +1770,7 @@ struct Oberflaeche {
       else { akkuLabel(L, x, y + (pillen ? 44 : 46), fw, n); snprintf(b, sizeof b, "%d", capWert(g)); }
       // grün = eingetragen bzw. aus der App, gelb = Vorgabe der Firmware (Eugen 14.12.)
       bool ges = i < n ? (e->gesetzt >> i) & 1 : capOk(g);
-      if (pillen) wertPille(L, x, y + 50, fw, b, ges ? C_BAT : C_SOLAR, false, false, K_FELD, i < n ? i : 4);
-      else feld(L, x, y + 52, fw, b, K_FELD, i < n ? i : 4, false);
+      wertPille(L, x, y + (pillen ? 50 : 56), fw, b, ges ? C_BAT : C_SOLAR, false, K_FELD, i < n ? i : 4);
     }
   }
   // „Wp“ / „Вт“ / „Wc“ aus der Feldbeschriftung „PV%d [Wp]“
@@ -1875,7 +1866,7 @@ struct Oberflaeche {
       while (Leinwand::breite(b, R140) > 100 && strlen(b) > 4) { size_t n = strlen(b) - 1; while (n && (b[n] & 0xC0) == 0x80) n--; b[n] = 0; }
       L.text(x0 + 10, y + 22, b, R140, C_TEXT); L.text(x0 + 10, y + 40, x.ip, R135, C_MUTED);
       snprintf(b, sizeof b, "%d %s", x.wp, wpEinheit());
-      wertPille(L, x0 + 125, y + 10, 92, b, x.ges & 1 ? C_BAT : C_SOLAR, false, false, K_FELD, (SP_MAX + i) * 16);
+      wertPille(L, x0 + 125, y + 10, 92, b, x.ges & 1 ? C_BAT : C_SOLAR, false, K_FELD, (SP_MAX + i) * 16);
     }
     for (int i = 0; !paar && i < nSh; i++) {                     // Quelle: Name, IP daneben wie bei den Speichern (Patrizia 28.12.), Watt und Modulleistung
       const Einst::Sh &x = e->sh[i]; float y = y0 + nSp * (hS + luft) + i * (50 + luft);
@@ -1886,7 +1877,7 @@ struct Oberflaeche {
       while (Leinwand::breite(b, S150) > bis && strlen(b) > 4) { size_t n = strlen(b) - 1; while (n && (b[n] & 0xC0) == 0x80) n--; b[n] = 0; }
       const float xn = 24 + L.text(24, y + 31, b, S150, C_TEXT) + 10; L.text(xn, y + 31, x.ip, R135, C_MUTED);
       snprintf(b, sizeof b, "%d %s", x.wp, wpEinheit());
-      wertPille(L, 354, y + 10, 102, b, x.ges & 1 ? C_BAT : C_SOLAR, false, false, K_FELD, (SP_MAX + i) * 16);
+      wertPille(L, 354, y + 10, 102, b, x.ges & 1 ? C_BAT : C_SOLAR, false, K_FELD, (SP_MAX + i) * 16);
     }
     for (int s = 0; s < nSp; s++) {
       const Werte &w = quelle(g, s); float y = y0 + s * (hS + luft);
@@ -1904,13 +1895,13 @@ struct Oberflaeche {
         x = 24 + i * (fw + 8);
         if (knapp) {
           snprintf(b, sizeof b, n > 2 ? "PV%d · %d" : "PV%d · %d %s", pvAb(g, s) + i, e->wp(s)[i], wpEinheit());
-          wertPille(L, x, y + 33.5f, fw, b, (e->ges(s) >> i) & 1 ? C_BAT : C_SOLAR, false, false, K_FELD, s * 16 + i); continue;
+          wertPille(L, x, y + 33.5f, fw, b, (e->ges(s) >> i) & 1 ? C_BAT : C_SOLAR, false, K_FELD, s * 16 + i); continue;
         }
         snprintf(b, sizeof b, "PV%d", pvAb(g, s) + i); L.text(x, y + 52, b, R135, C_MUTED);
         fmtW(b, sizeof b, pvWatt(g, s, i));
         L.text(x + fw, y + 52, b, R135, C_SOLAR, 2);
         snprintf(b, sizeof b, "%d %s", e->wp(s)[i], wpEinheit());
-        wertPille(L, x, y + 60, fw, b, (e->ges(s) >> i) & 1 ? C_BAT : C_SOLAR, false, false, K_FELD, s * 16 + i);
+        wertPille(L, x, y + 60, fw, b, (e->ges(s) >> i) & 1 ? C_BAT : C_SOLAR, false, K_FELD, s * 16 + i);
       }
     }
   }
@@ -2143,20 +2134,21 @@ struct Oberflaeche {
     const bool fertig = !g.sucheLaeuft && g.sucheMdns >= 0;     // eine Suche ist wirklich gelaufen
     if (fertig) vorwahl(g);
     Fund z[SP_MAX]; bool stumm[SP_MAX]; const int n = spZeilen(g, z, stumm);
-    auto karte = [&](int zeile, uint16_t farbe, const char *name, uint16_t nameFarbe, const char *rechts, const char *klein, uint16_t rahmen) {
+    auto karte = [&](int zeile, uint16_t farbe, const char *name, uint16_t nameFarbe, const char *klein, bool haken, uint16_t rahmen) {
       float y = 84 + zeile * 64;
       L.karte(20, y, 440, 56, 11, C_CARD, rahmen);
       ikone(L, IK_AKKU, 34, y + 16, 1.0f, 2.0f, farbe);
-      float platz = 444 - 68 - 12 - (rechts ? L.breite(rechts, R140) : 0);
+      const float platz = 444 - 68 - 34;
       L.text(68, klein ? y + 26 : y + 34, name, L.breite(name, R160) <= platz ? R160 : L.breite(name, R150) <= platz ? R150 : R140, nameFarbe);
       if (klein) L.text(68, y + 45, klein, R135, C_MUTED2);
-      if (rechts) L.text(444, y + 34, rechts, R140, C_MUTED2, 2);
+      if (haken) { float p[6] = {426, y + 28, 432, y + 34, 443, y + 22}; L.polylinie(p, 3, 2.6f, C_BAT, false); }
     };
     for (int i = 0; i < n; i++) {
       char name[40]; produktName(z[i].produkt, name, sizeof name);
       const bool gew = fertig && wahlNr(z[i].ip) >= 0;
       if (fertig) knopf(20, 84 + i * 64, 440, 56, K_GERAET, i);
-      karte(i, gew || !fertig ? C_BAT : C_MUTED, z[i].produkt[0] ? name : z[i].host[0] ? z[i].host : T(T_SPEICHER), C_TEXT, z[i].ip, stumm[i] ? T(T_SP_STUMM) : nullptr, gew ? C_BAT : C_LINE2);
+      char klein[72]; snprintf(klein, sizeof klein, stumm[i] ? "%s \xC2\xB7 %s" : "%s", z[i].ip, T(T_SP_STUMM));
+      karte(i, C_BAT, z[i].produkt[0] ? name : z[i].host[0] ? z[i].host : T(T_SPEICHER), C_TEXT, klein, gew || !fertig, gew ? C_WAHL : C_LINE2);
     }
     if (g.sucheLaeuft) {
       if (n == 0) L.text(240, 220, T(T_SUCHE_GERAETE), R150, C_MUTED, 1);
@@ -2164,7 +2156,7 @@ struct Oberflaeche {
       if (84 + n * 64 <= 286) { suchAnim = true; suchPunkte(L, 0); }        // Ring unter der Liste
     } else if (n == 0) {
       const bool ohne = e->ohneSp();
-      if (fertig) karte(0, ohne ? C_MUTED : C_WARN, T(T_SPEICHER_FEHLT), ohne ? C_MUTED : C_WARN, nullptr, nullptr, C_LINE2);
+      if (fertig) karte(0, ohne ? C_MUTED : C_WARN, T(T_SPEICHER_FEHLT), ohne ? C_MUTED : C_WARN, nullptr, false, C_LINE2);
       L.text(240, 200, T(T_KEIN_GERAET), R150, C_MUTED, 1);
       if (fertig) { char zl[64]; snprintf(zl, sizeof zl, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort); L.text(240, 352, zl, R135, C_DIM, 1); }
     }
@@ -2262,8 +2254,8 @@ struct Oberflaeche {
       for (const auto &q : K) {
         if ((q.r == R_NETZ && !m.netz) || (q.r == R_SOLAR && !m.solar)) continue;
         const float x = 30 + k++ * (bb + 8); const bool an = ro == q.r;
-        L.karte(x, y + 49, bb, 38, 9, an && q.r != R_REST ? C_BAT : C_CARD2, an ? q.r == R_REST ? C_MUTED2 : C_BAT : C_CARD2);
-        L.text(x + bb / 2, y + 73, T(q.t), R140, an ? q.r == R_REST ? C_TEXT : C_ONBAT : C_MUTED2, 1);
+        L.karte(x, y + 49, bb, 38, 9, C_CARD2, an ? C_WAHL : C_CARD2);
+        L.text(x + bb / 2, y + 73, T(q.t), an ? M142 : R140, an ? C_TEXT : C_MUTED2, 1);
         knopf((int)x, (int)y + 45, (int)bb, 48, K_SHELLY, i * 4 + q.r);
       }
     }
