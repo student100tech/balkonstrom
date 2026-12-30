@@ -448,6 +448,7 @@ static void aufraeumen() {
       uint32_t tg = strtoul(nm + 1, nullptr, 10);
       for (int i = 0; i < n && i < TAGE; i++) if (t[i] == tg) behalten = true;
     }
+    if (nm[0] == 'n' && !f.isDirectory() && atoi(nm + 1) > FW_BUILD) behalten = true;       // Neuerungsliste einer neueren Firmware
     if (!behalten && w < 16) snprintf(weg[w++], 32, "/%s", nm);
     f.close();
   }
@@ -1118,15 +1119,40 @@ static void updatePruefen() {
 // Neuerungen der Builds zwischen installiertem und neuestem laden (aenderungen.txt
 // am neuesten Firmware-Release). Zeilen: Build|Deutsch|Русский|English|Français|Español
 static const char *UPD_NEU = "https://github.com/student100tech/balkonstrom/releases/download/fw-%d/aenderungen.txt";
+// Je Firmware nur einmal laden, vorher jede Stunde (Eugen 30.12.): Die Liste liegt danach als /nNUMMER.txt im Dateibereich und
+// übersteht einen Neustart; nach dem Update räumt aufraeumen() sie weg.
+static int neuDa = 0;                    // für diese Firmware steht die Liste schon in lage
+static bool neuLesen(const char *pfad, String &t) {
+  if (!fsOk) return false;
+  xSemaphoreTake(dateiSperre, portMAX_DELAY);
+  File f = LittleFS.open(pfad, "r"); size_t l = f ? f.size() : 0, da = 0;
+  if (l > 0 && l <= 65536) { t.reserve(l + 1); uint8_t p[257]; for (size_t k; da < l && (k = f.read(p, 256)) > 0 && k <= 256; da += k) { p[k] = 0; t += (const char *)p; } }
+  if (f) f.close();
+  xSemaphoreGive(dateiSperre);
+  return l > 0 && da == l && t.length() == l;
+}
+static void neuMerken(const char *pfad, const String &t) {
+  if (!fsOk) return;
+  xSemaphoreTake(dateiSperre, portMAX_DELAY);
+  File f = LittleFS.open("/liste.tmp", "w");
+  if (f) { const bool gut = f.write((const uint8_t *)t.c_str(), t.length()) == t.length(); f.close(); if (gut) LittleFS.rename("/liste.tmp", pfad); else LittleFS.remove("/liste.tmp"); }
+  xSemaphoreGive(dateiSperre);
+}
 static void neuerungenLaden(int neuestes) {
-  char url[160]; snprintf(url, sizeof url, UPD_NEU, neuestes);
-  WiFiClientSecure cl; cl.setCACert(GITHUB_WURZELN);
-  HTTPClient http; http.setConnectTimeout(8000); http.setTimeout(12000);
-  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  if (neuDa == neuestes) return;
+  char pfad[24]; snprintf(pfad, sizeof pfad, "/n%d.txt", neuestes);
   String t;
-  bool ok = http.begin(cl, url) && http.GET() == 200 && holeText(http, t, 65536);   // wächst mit jeder Firmware (21.12.: über 16 KB kam nichts mehr)
-  http.end();
-  if (!ok) { Serial.println("Update: keine Neuerungsliste"); return; }
+  if (!neuLesen(pfad, t)) {
+    t = "";
+    char url[160]; snprintf(url, sizeof url, UPD_NEU, neuestes);
+    WiFiClientSecure cl; cl.setCACert(GITHUB_WURZELN);
+    HTTPClient http; http.setConnectTimeout(8000); http.setTimeout(12000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    bool ok = http.begin(cl, url) && http.GET() == 200 && holeText(http, t, 65536);   // wächst mit jeder Firmware (21.12.: über 16 KB kam nichts mehr)
+    http.end();
+    if (!ok) { Serial.println("Update: keine Neuerungsliste"); return; }
+    neuMerken(pfad, t);
+  }
   int anz = 0, mehr = 0, nr[Lage::NEU_MAX] = {}; static char tx[Lage::NEU_MAX][5][Lage::NEU_LEN];
   memset(tx, 0, sizeof tx);
   int pos = 0;
@@ -1155,7 +1181,7 @@ static void neuerungenLaden(int neuestes) {
   sperren();
   lage.neuAnz = anz; lage.neuMehr = mehr;
   memcpy(lage.neuNr, nr, sizeof nr); memcpy(lage.neuText, tx, sizeof tx);
-  freigeben(); listeNeu = true;
+  freigeben(); listeNeu = true; neuDa = neuestes;
   Serial.printf("Update: %d Neuerungen (+%d)\n", anz, mehr);
 }
 static void updateLaden() {
