@@ -19,7 +19,7 @@
   :root{
     --bg:#0B0D12; --card:#14171E; --card2:#1A1E26; --card3:#171A22; --line:#20242D; --line2:#1A1E26; --line3:#2A2F3A;
     --text:#F2F4F8; --muted:#858C9B; --muted2:#BFC5D0; --dim:#646B7A;
-    --solar:#E8B44C; --bat:#5ED3A5; --batText:#8FE3C2; --warn:#F87171; --achtung:#E8B44C; --kasten:#1D222C;
+    --solar:#E8B44C; --bat:#5ED3A5; --batText:#8FE3C2; --warn:#F87171; --achtung:#E8B44C; --kasten:#1D222C; --kastenRand:#2A2F3A; --gewaehlt:rgba(94,211,165,.6);
     --onbat:#06261B; --tabon:#20242D;
     --navBg:rgba(20,23,30,.92);
     --errBg:#3a1f25; --errLn:#6b2a33; --errTx:#fecaca; --errBtn:#4a2229; --errBtnLn:#7a3340;
@@ -28,7 +28,7 @@
   :root[data-theme="light"]{
     --bg:#F4F1EA; --card:#FFFFFF; --card2:#EFEBE2; --card3:#FAF8F3; --line:#DDD6C8; --line2:#E8E2D6; --line3:#CFC6B4;
     --text:#1E1D1A; --muted:#6F6A60; --muted2:#4A463F; --dim:#8F897D;
-    --solar:#C98A00; --bat:#0F8A64; --batText:#0B6B4E; --warn:#C62828; --achtung:#8A5A00; --kasten:#F7F4EC;
+    --solar:#C98A00; --bat:#0F8A64; --batText:#0B6B4E; --warn:#C62828; --achtung:#8A5A00; --kasten:#F2F3F5; --kastenRand:#D3D6DB; --gewaehlt:rgba(15,138,100,.55);
     --onbat:#FFFFFF; --tabon:#E8E2D6;
     --navBg:rgba(255,253,248,.92);
     --errBg:#FDECEC; --errLn:#F2BDBA; --errTx:#8E1C17; --errBtn:#FAD6D4; --errBtnLn:#E8A29E;
@@ -227,10 +227,10 @@
   .wzspk b{font-size:15px;font-weight:600} .wzspk small{font-size:12px;color:var(--muted);flex:1} .wzspk b:empty{flex:1}
   .wzsol{margin-left:auto;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px;white-space:nowrap}
   /* je Gerät ein Kasten, wie am Display und wie die Speicher im Schritt davor (Eugen 30.12.) */
-  #msListe{gap:10px} #msListe .wzsp{padding:12px 14px;border-radius:16px;border:1px solid var(--line3);background:var(--kasten)} #msListe .msw button{background:var(--card)}
+  #msListe{gap:10px} #msListe .wzsp{padding:12px 14px;border-radius:16px;border:1px solid var(--kastenRand);background:var(--kasten)} #msListe .msw button{background:var(--card);border-color:var(--kastenRand)}
   #msListe .zu b{display:block;color:var(--achtung);font-size:13px;font-weight:600} #msListe .zu{margin:0;font-size:13px;color:var(--muted);text-align:left}
   .msw{display:flex;gap:6px;width:100%} .msw button{flex:1;min-height:44px;padding:4px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px}
-  .msw button.an{color:var(--batText);border-color:var(--bat);border-width:2px;font-weight:600} .msw button.an.rest{color:var(--tx);border-color:var(--muted)}
+  #msListe .msw button.an{color:var(--batText);border-color:var(--gewaehlt);box-shadow:inset 0 0 0 .5px var(--gewaehlt);font-weight:600} #msListe .msw button.an.rest{color:var(--text)}   /* gewählt: dezent grün umrandet (Eugen 30.12.) */
   #ipOrt2,#ipOrt3{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px} #ipOrt3:empty{display:none}
   .wzsol.an{color:var(--batText);border-color:var(--bat)}
   .wzpv{display:flex;flex-direction:column;gap:4px;text-align:left}
