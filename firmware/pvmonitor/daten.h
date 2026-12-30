@@ -524,7 +524,7 @@ static void shellyModell(const char *code, char *ziel, int max) {
     {"SHEM-3", "Shelly 3EM"}, {"SPEM-003CEBEU", "Shelly Pro 3EM"}, {"SPEM-003CEBEU120", "Shelly Pro 3EM"},
     {"SPEM-003CEBEU400", "Shelly Pro 3EM-400"}, {"SPEM-003CEBEU63", "Shelly Pro 3EM 3CT63"}, {"S3EM-003CXCEU63", "Shelly 3EM-63 Gen3"},
     {"S3PL-00112EU", "Shelly Plug S Gen3"}, {"S3PL-20112EU", "Shelly Outdoor Plug S Gen3"}, {"SNPL-00112EU", "Shelly Plus Plug S"},
-    {"SHPLG-S", "Shelly Plug S"}, {"SHSW-PM", "Shelly 1PM"}, {"SNSW-001P16EU", "Shelly Plus 1PM"}, {"S3SW-001P16EU", "Shelly 1PM Gen3"}, {"S4SW-001P16EU", "Shelly 1PM Gen4"},
+    {"SHPLG-S", "Shelly Plug S"}, {"SHSW-PM", "Shelly 1PM"}, {"SNSW-001P16EU", "Shelly Plus 1PM"}, {"S3SW-001P16EU", "Shelly 1PM Gen3"}, {"S3SW-001P8EU", "Shelly 1PM Mini Gen3"}, {"S4SW-001P16EU", "Shelly 1PM Gen4"},
     {"SNPM-001PCEU16", "Shelly Plus PM Mini"}, {"S3PM-001PCEU16", "Shelly PM Mini Gen3"}};
   for (auto &m : M) if (!strcmp(code, m[0])) { snprintf(ziel, max, "%s", m[1]); return; }
   snprintf(ziel, max, code[0] ? "Shelly %s" : "Shelly", code);      // neues Modell: wenigstens die Kennung

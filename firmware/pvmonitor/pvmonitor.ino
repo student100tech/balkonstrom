@@ -812,6 +812,13 @@ static int frage(const char *ip, Werte &w, int timeoutMs, int &art, int &code) {
   if (code == 200 && leseZaehler(Z_ZENDURE, b.c_str(), tp)) { art = Z_ZENDURE; return 2; }
   return 0;
 }
+// Eigener Name eines Shellys: der des Geräts (text = Antwort auf /shelly), sonst der des Kanals. In der Shelly-App benennt man oft
+// nur den Kanal (berniewet, Forum 30.12.). bauart wie SH_PFAD; gleich shellyName() in DiscoveryPlugin.java
+static void shellyName(const char *ip, const char *text, int bauart, char *ziel, int max) {
+  static const char *const KANAL[] = { "/rpc/Switch.GetConfig?id=0", "/rpc/PM1.GetConfig?id=0", "/settings/relay/0", "/rpc/EM.GetConfig?id=0" };
+  if (textFeld(text, "name", ziel, max) || bauart < 0 || bauart > SH_EM) return;
+  String b; if (holeAntwort(ip, KANAL[bauart], 2000, b) == 200) textFeld(b.c_str(), "name", ziel, max);
+}
 // Modell und eigener Name eines gefundenen Zählers; was das Gerät nicht nennt, bleibt leer
 static void zaehlerName(ZFund &z, const char *host, const char *produkt) {
   if (z.art == Z_ZENDURE) {
@@ -827,7 +834,7 @@ static void zaehlerName(ZFund &z, const char *host, const char *produkt) {
     String b; char code[24] = "";
     if (holeAntwort(z.ip, "/shelly", 2000, b) == 200) {
       if (!textFeld(b.c_str(), "model", code, sizeof code)) textFeld(b.c_str(), "type", code, sizeof code);   // 1. Generation: "type"
-      textFeld(b.c_str(), "name", z.name, sizeof z.name);
+      shellyName(z.ip, b.c_str(), SH_EM, z.name, sizeof z.name);
     }
     shellyModell(code, z.modell, sizeof z.modell);
   }
@@ -961,7 +968,7 @@ static void sucheSpeicher() {
       Serial.printf("Suche: Smart Meter gefunden (%s)\n", ZAEHLER_ART[art]); return;
     }
     if (!was && code > 0 && sanz < 12) {           // ein anderer Webserver: vielleicht ein messender Shelly
-      ShFund f; String b; char kennung[24] = "";
+      ShFund f; String b; char kennung[24] = ""; int bauart = -1;
       const bool istSh = holeAntwort(ip, "/shelly", 2000, b) == 200 && strstr(b.c_str(), "\"mac\"");
       if (istSh && shellyGesperrt(b.c_str())) {      // nennt nur Modell und Namen, keine Messwerte
         if (zuAnz < SPERR_MAX) {
@@ -971,9 +978,9 @@ static void sucheSpeicher() {
           sperren(); lage.sperr[zuAnz] = z; lage.sperrAnz = ++zuAnz; freigeben();
         }
         Serial.println("Suche: Shelly mit Passwort");
-      } else if (istSh && shellyPfad(ip, f.w, f.speist, 2000) >= 0) {
+      } else if (istSh && (bauart = shellyPfad(ip, f.w, f.speist, 2000)) >= 0) {
         if (!textFeld(b.c_str(), "model", kennung, sizeof kennung)) textFeld(b.c_str(), "type", kennung, sizeof kennung);
-        textFeld(b.c_str(), "name", f.name, sizeof f.name); shellyModell(kennung, f.modell, sizeof f.modell);
+        shellyName(ip, b.c_str(), bauart, f.name, sizeof f.name); shellyModell(kennung, f.modell, sizeof f.modell);
         snprintf(f.ip, sizeof f.ip, "%s", ip); sf[sanz++] = f;
         Serial.println("Suche: Shelly mit Messung gefunden");
       } else if (b = "", holeAntwort(ip, SH_PFAD[SH_DTU], 2000, b) == 200 && leseShelly(b.c_str(), f.w, f.speist)) {

@@ -2161,10 +2161,10 @@ struct Oberflaeche {
       if (fertig) { char zl[64]; snprintf(zl, sizeof zl, T(T_SUCHZAHLEN), g.sucheMdns, g.suchePort, g.sucheAntwort); L.text(240, 352, zl, R135, C_DIM, 1); }
     }
     if (fertig) {
-      const int m = messListe(g); char t[72];
-      if (m && n < 4) { snprintf(t, sizeof t, T(T_MS_DA), m); L.text(240, 84 + (n ? n : 2) * 64 + 24, t, R135, C_MUTED, 1); }
+      const int m = messListe(g); char t[120];
+      if (m && n < 4) { snprintf(t, sizeof t, T(T_MS_DA), m); L.text(240, 84 + (n ? n : 2) * 64 + 24, t, L.breite(t, R150) <= 440 ? R150 : R140, C_TEXT, 1); }
       if (n) L.text(240, 361, T(T_WAHL_ALLE), R135, C_MUTED, 1);
-      if (wahlAnz) { if (wahlAnz == 1) snprintf(t, sizeof t, "%s", T(T_SP_EINER)); else snprintf(t, sizeof t, T(T_SP_ALLE), wahlAnz); taste(L, 20, 418, 440, 52, t, L.breite(t, S200) <= 420 ? S200 : S180, C_BAT, C_ONBAT, K_SP_FERTIG, 0); }
+      if (wahlAnz) taste(L, 20, 418, 440, 52, T(T_WEITER), S200, C_BAT, C_ONBAT, K_SP_FERTIG, 0);   // „Weiter“ statt „Diesen Speicher anzeigen“: Es folgen die Messgeräte (berniewet, Forum 30.12.)
       else taste(L, 20, 418, 440, 52, T(T_OHNE_WEITER), S180, C_CARD, C_TEXT, K_OHNE_SP, 0);
     }
     taste(L, 20, 370, 215, 42, T(T_NEU_SUCHEN), R150, C_CARD, g.sucheLaeuft ? C_DIM : C_MUTED2, g.sucheLaeuft ? 0 : K_NEU_SUCHEN, 0);
@@ -2231,6 +2231,14 @@ struct Oberflaeche {
     for (int i = 0; e->mehrAnz && i <= e->mehrAnz && i < SP_MAX; i++) if (gleich(g.einzel[i])) return true;
     return false;
   }
+  // Wechselrichter bzw. DTU und dazu ein Messgerät als Solaranlage: Messen beide denselben, zählt der Strom doppelt (berniewet, Forum 30.12.).
+  // Ob es so ist, weiß nur der Nutzer, darum nur ein Hinweis; gleich zweiQuellen in www/index.html
+  bool zweiQuellen() const {
+    auto wr = [](const char *t) { return !strcmp(t, DTU_NAME) || !strcmp(t, AHOY_NAME) || !strcmp(t, FRO_NAME); };
+    int a = 0, m = 0;
+    for (int i = 0; i < messAnz; i++) if (rolle(mess[i].ip) == R_SOLAR) { if (wr(mess[i].modell) || wr(mess[i].name)) a++; else m++; }
+    return a && m;
+  }
   void shellySeite(Leinwand &L, const Lage &g) {
     const int n = messListe(g), bl = n > 3 ? (n + 2) / 3 : 1; shBlatt %= bl;
     char b[72], s1[32]; snprintf(s1, sizeof s1, T(T_SCHRITT), 5); snprintf(b, sizeof b, "%s \xC2\xB7 %s", s1, T(T_MS_FRAGE));
@@ -2262,7 +2270,8 @@ struct Oberflaeche {
     const bool geht = !muss || (e->zaehler[0] && e->shAnz > 0);
     if (!n) L.text(240, 200, T(T_MS_KEIN), R150, C_MUTED, 1);
     if (bl > 1) { snprintf(b, sizeof b, "%d/%d", shBlatt + 1, bl); pilleBl(L, 460, 382, b); }
-    if (!geht || !e->zaehler[0]) { const char *t = T(!geht ? T_MS_MUSS : T_MS_OHNE); L.text(bl > 1 ? 20 : 240, 401, t, L.breite(t, R140) <= (bl > 1 ? 340 : 440) ? R140 : R135, C_SOLAR, bl > 1 ? 0 : 1); }
+    const bool zwei = zweiQuellen();
+    if (!geht || zwei || !e->zaehler[0]) { const char *t = T(!geht ? T_MS_MUSS : zwei ? T_MS_DOPPELT : T_MS_OHNE); L.text(bl > 1 ? 20 : 240, 401, t, L.breite(t, R140) <= (bl > 1 ? 340 : 440) ? R140 : R135, C_SOLAR, bl > 1 ? 0 : 1); }
     taste(L, 20, 418, 440, 52, T(T_WEITER), S200, geht ? C_BAT : C_CARD, geht ? C_ONBAT : C_DIM, geht ? K_SH_WEITER : 0, 0);
   }
   void pilleBl(Leinwand &L, float rx, float y, const char *t) {

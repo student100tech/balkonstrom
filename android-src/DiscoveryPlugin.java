@@ -296,7 +296,7 @@ public class DiscoveryPlugin extends Plugin {
                     JSONObject s = json(ip, "/shelly");
                     if (s != null) {
                         o.put("modell", s.optString("model", s.optString("type", "")));
-                        if (!s.isNull("name")) o.put("eigen", s.optString("name", ""));
+                        o.put("eigen", shellyName(s, ip, "/rpc/EM.GetConfig?id=0"));
                     }
                 }
                 if (art.equals("ecotracker")) {              // der IOmeter liefert dasselbe Format, nur er kennt /v1/status
@@ -382,9 +382,10 @@ public class DiscoveryPlugin extends Plugin {
     private JSObject shellyMessung(String ip) {
         JSONObject s = json(ip, "/shelly");
         if (s == null || !s.has("mac")) return null;
+        String kanal = "/rpc/Switch.GetConfig?id=0";
         JSONObject j = json(ip, "/rpc/Switch.GetStatus?id=0");
-        if (j == null || !j.has("apower")) j = json(ip, "/rpc/PM1.GetStatus?id=0");
-        if (j == null || !j.has("apower")) { j = json(ip, "/meter/0"); if (j == null || !j.has("is_valid")) return null; }
+        if (j == null || !j.has("apower")) { j = json(ip, "/rpc/PM1.GetStatus?id=0"); kanal = "/rpc/PM1.GetConfig?id=0"; }
+        if (j == null || !j.has("apower")) { j = json(ip, "/meter/0"); if (j == null || !j.has("is_valid")) return null; kanal = "/settings/relay/0"; }
         JSObject o = new JSObject();
         o.put("ip", ip);
         o.put("sn", "");
@@ -392,9 +393,16 @@ public class DiscoveryPlugin extends Plugin {
         o.put("meter", false);
         o.put("art", "shellypv");
         o.put("modell", s.optString("model", s.optString("type", "")));
-        if (!s.isNull("name")) o.put("eigen", s.optString("name", ""));
+        o.put("eigen", shellyName(s, ip, kanal));
         o.put("roh", j.toString());
         return o;
+    }
+
+    /** Eigener Name: der des Geraets, sonst der des Kanals. In der Shelly-App benennt man oft nur den Kanal (berniewet, Forum 30.12.). */
+    private String shellyName(JSONObject shelly, String ip, String kanal) {
+        String n = shelly.isNull("name") ? "" : shelly.optString("name", "").trim();
+        if (n.isEmpty()) { JSONObject k = json(ip, kanal); if (k != null && !k.isNull("name")) n = k.optString("name", "").trim(); }
+        return n;
     }
 
     /** Shelly mit Passwort: Modell und Name nennt er auf /shelly trotzdem, Messwerte nicht (Gen2+ auth_en, 1. Generation auth). */

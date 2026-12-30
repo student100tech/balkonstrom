@@ -248,6 +248,7 @@
   .spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;flex:none}
   /* Suchring wie der Akku-Ring am PV-Monitor, darunter Sekunden und die Funde */
   .devbtn.an{border-color:var(--gewaehlt);box-shadow:inset 0 0 0 .5px var(--gewaehlt)}
+  .msda{font-size:15px;color:var(--text)}   /* soll auffallen (berniewet, Forum 30.12.) */
   .devbtn.fest{cursor:default}
   .devbtn.fehlt{border-style:dashed}
   .devbtn .ok{margin-left:auto;color:var(--bat);font-size:18px;font-weight:700}
@@ -303,6 +304,7 @@
         <h3 data-i18n="ms_h">Was messen diese Geräte?</h3></div>
         <p id="msP" data-i18n="ms_p">Tippe bei jedem Gerät an, was es misst.</p>
         <div class="wzsps" id="msListe"></div>
+        <div class="hint" id="msDoppelt" style="color:var(--achtung);font-size:14px" data-i18n="ms_doppelt" hidden></div>
         <div class="hint" id="msHinweis" aria-live="polite"></div>
         <button class="btn primary" id="msWeiter"><span data-i18n="wz_weiter">Weiter</span></button>
         <div id="ipOrt3"></div>
@@ -686,7 +688,7 @@
       u_w:'W',
       setup_h:'Speicher suchen',
       setup_p:'Zuerst sucht die App deinen Speicher. Dein Handy muss dafür im selben WLAN sein.',
-      find_btn:'Geräte suchen', ip_sp:'Speicher per IP-Adresse hinzufügen', ip_me:'Messgerät per IP-Adresse hinzufügen', ip_spaeter:'Messgerät hinzugefügt – es kommt im nächsten Schritt.', ms_sperre:'Mit Passwort geschützt, nicht auswählbar', ms_sperre2:'Passwortschutz in der Shelly-App abschalten', sp_gleich:'Auswählen geht gleich, die Suche läuft noch.', sp_liste:'Diese Speicher anzeigen? Ausgewählte sind grün umrandet. Antippen wählt ab oder wieder an.', sp_nehmen:n=>n===1?'Diesen Speicher anzeigen':`Diese ${n} Speicher anzeigen`, sp_stumm:'antwortet gerade nicht', ms_da:n=>n===1?'Außerdem 1 Messgerät gefunden – das kommt im nächsten Schritt.':`Außerdem ${n} Messgeräte gefunden – die kommen im nächsten Schritt.`, ms_h:'Was messen diese Geräte?', ms_p:'Tippe bei jedem Gerät an, was es misst. Hängt ein Verbraucher oder dein Speicher selbst daran? Dann „Etwas anderes“.', ms_netz:'Netzanschluss', ms_solar:'Solaranlage', ms_rest:'Etwas anderes', ms_kein:'Keine Messgeräte gefunden. Es geht auch ohne.', ms_ohne:'Kein Gerät für den Netzanschluss gewählt. Dann fehlen Netzbezug und Einspeisung.', ip_dazu:'Hinzufügen',
+      find_btn:'Geräte suchen', ip_sp:'Speicher per IP-Adresse hinzufügen', ip_me:'Messgerät per IP-Adresse hinzufügen', ip_spaeter:'Messgerät hinzugefügt – es kommt im nächsten Schritt.', ms_sperre:'Mit Passwort geschützt, nicht auswählbar', ms_sperre2:'Passwortschutz in der Shelly-App abschalten', sp_gleich:'Auswählen geht gleich, die Suche läuft noch.', sp_liste:'Diese Speicher anzeigen? Ausgewählte sind grün umrandet. Antippen wählt ab oder wieder an.', sp_stumm:'antwortet gerade nicht', ms_da:n=>n===1?'Außerdem 1 Messgerät gefunden – das kommt im nächsten Schritt.':`Außerdem ${n} Messgeräte gefunden – die kommen im nächsten Schritt.`, ms_h:'Was messen diese Geräte?', ms_p:'Tippe bei jedem Gerät an, was es misst. Hängt ein Verbraucher oder dein Speicher selbst daran? Dann „Etwas anderes“.', ms_netz:'Netzanschluss', ms_solar:'Solaranlage', ms_rest:'Etwas anderes', ms_kein:'Keine Messgeräte gefunden. Es geht auch ohne.', ms_doppelt:'Messen zwei dieser Geräte denselben Wechselrichter? Dann wähle nur eines als Solaranlage, sonst zählt der Strom doppelt.', ms_ohne:'Kein Gerät für den Netzanschluss gewählt. Dann fehlen Netzbezug und Einspeisung.', ip_dazu:'Hinzufügen',
       plz_unknown:'Postleitzahl nicht gefunden – Standort unverändert',
       solar:'Solar',   house:'Haus',
       bat:'Akku',
@@ -760,7 +762,7 @@
       u_w:'Вт',
       setup_h:'Поиск накопителя',
       setup_p:'Сначала приложение ищет ваш накопитель. Телефон должен быть в той же сети Wi-Fi.',
-      find_btn:'Найти устройства', ip_sp:'Добавить накопитель по IP-адресу', ip_me:'Добавить измеритель по IP-адресу', ms_sperre:'Защищено паролем, выбрать нельзя', ms_sperre2:'Отключите пароль в приложении Shelly', ip_spaeter:'Измеритель добавлен – он появится на следующем шаге.', sp_gleich:'Выбрать можно, когда поиск закончится.', sp_liste:'Показывать эти накопители? Выбранные обведены зелёным. Нажмите, чтобы убрать или вернуть.', sp_nehmen:n=>n===1?'Показывать этот накопитель':`Показывать эти накопители: ${n}`, sp_stumm:'сейчас не отвечает', ms_da:n=>`Найдены измерители: ${n} – они появятся на следующем шаге.`, ms_h:'Что измеряют эти устройства?', ms_p:'Укажите для каждого устройства, что оно измеряет. К нему подключён потребитель или сам накопитель? Тогда «Другое».', ms_netz:'Ввод сети', ms_solar:'Панели', ms_rest:'Другое', ms_kein:'Измерители не найдены. Можно и без них.', ms_ohne:'Не выбран прибор на вводе сети. Потребление из сети и отдача не будут показаны.', ip_dazu:'Добавить',
+      find_btn:'Найти устройства', ip_sp:'Добавить накопитель по IP-адресу', ip_me:'Добавить измеритель по IP-адресу', ms_sperre:'Защищено паролем, выбрать нельзя', ms_sperre2:'Отключите пароль в приложении Shelly', ip_spaeter:'Измеритель добавлен – он появится на следующем шаге.', sp_gleich:'Выбрать можно, когда поиск закончится.', sp_liste:'Показывать эти накопители? Выбранные обведены зелёным. Нажмите, чтобы убрать или вернуть.', sp_stumm:'сейчас не отвечает', ms_da:n=>`Найдены измерители: ${n} – они появятся на следующем шаге.`, ms_h:'Что измеряют эти устройства?', ms_p:'Укажите для каждого устройства, что оно измеряет. К нему подключён потребитель или сам накопитель? Тогда «Другое».', ms_netz:'Ввод сети', ms_solar:'Панели', ms_rest:'Другое', ms_kein:'Измерители не найдены. Можно и без них.', ms_doppelt:'Два из этих приборов измеряют один и тот же инвертор? Тогда выберите только один как солнечную установку, иначе энергия считается дважды.', ms_ohne:'Не выбран прибор на вводе сети. Потребление из сети и отдача не будут показаны.', ip_dazu:'Добавить',
       plz_unknown:'Индекс не найден — местоположение не изменено',
       solar:'Солнце',   house:'Дом',
       bat:'Аккумулятор',
@@ -834,7 +836,7 @@
       u_w:'W',
       setup_h:'Find your battery',
       setup_p:'First the app looks for your battery. Your phone must be on the same Wi-Fi.',
-      find_btn:'Find devices', ip_sp:'Add a battery by IP address', ip_me:'Add a meter by IP address', ip_spaeter:'Meter added – it appears in the next step.', ms_sperre:'Password protected, can’t be selected', ms_sperre2:'Turn off the password in the Shelly app', sp_gleich:'You can choose once the search is done.', sp_liste:'Show these batteries? Selected ones have a green frame. Tap to remove or add them.', sp_nehmen:n=>n===1?'Show this battery':`Show these ${n} batteries`, sp_stumm:'not responding right now', ms_da:n=>n===1?'1 meter found as well – it comes in the next step.':`${n} meters found as well – they come in the next step.`, ms_h:'What do these devices measure?', ms_p:'Tap what each device measures. Is an appliance or the battery itself connected to it? Then choose “Other”.', ms_netz:'Grid connection', ms_solar:'Solar system', ms_rest:'Other', ms_kein:'No meters found. It works without them, too.', ms_ohne:'No device selected for the grid connection. Grid import and export will be missing.', ip_dazu:'Add',
+      find_btn:'Find devices', ip_sp:'Add a battery by IP address', ip_me:'Add a meter by IP address', ip_spaeter:'Meter added – it appears in the next step.', ms_sperre:'Password protected, can’t be selected', ms_sperre2:'Turn off the password in the Shelly app', sp_gleich:'You can choose once the search is done.', sp_liste:'Show these batteries? Selected ones have a green frame. Tap to remove or add them.', sp_stumm:'not responding right now', ms_da:n=>n===1?'1 meter found as well – it comes in the next step.':`${n} meters found as well – they come in the next step.`, ms_h:'What do these devices measure?', ms_p:'Tap what each device measures. Is an appliance or the battery itself connected to it? Then choose “Other”.', ms_netz:'Grid connection', ms_solar:'Solar system', ms_rest:'Other', ms_kein:'No meters found. It works without them, too.', ms_doppelt:'Do two of these devices measure the same inverter? Then select only one as solar, otherwise the power is counted twice.', ms_ohne:'No device selected for the grid connection. Grid import and export will be missing.', ip_dazu:'Add',
       plz_unknown:'Postcode not found – location unchanged',
       solar:'Solar',   house:'Home',
       bat:'Battery',
@@ -908,7 +910,7 @@
       u_w:'W',
       setup_h:'Chercher la batterie',
       setup_p:'L’application cherche d’abord votre batterie. Votre téléphone doit être sur le même Wi-Fi.',
-      find_btn:'Chercher les appareils', ip_sp:'Ajouter une batterie par adresse IP', ip_me:'Ajouter un compteur par adresse IP', ms_sperre:'Protégé par mot de passe, non sélectionnable', ms_sperre2:'Désactivez-le dans l’application Shelly', ip_spaeter:'Compteur ajouté – il apparaît à l’étape suivante.', sp_gleich:'Choix possible dès la fin de la recherche.', sp_liste:'Afficher ces batteries ? Celles choisies sont encadrées en vert. Touchez pour retirer ou remettre.', sp_nehmen:n=>n===1?'Afficher cette batterie':`Afficher ces ${n} batteries`, sp_stumm:'ne répond pas pour le moment', ms_da:n=>n===1?'1 appareil de mesure trouvé aussi – à l’étape suivante.':`${n} appareils de mesure trouvés aussi – à l’étape suivante.`, ms_h:'Que mesurent ces appareils ?', ms_p:'Indiquez ce que mesure chaque appareil. Un consommateur ou la batterie elle-même y est branché ? Alors « Autre ».', ms_netz:'Réseau', ms_solar:'Solaire', ms_rest:'Autre', ms_kein:'Aucun appareil de mesure trouvé. Cela fonctionne aussi sans.', ms_ohne:'Aucun appareil choisi pour le réseau. Le soutirage et l’injection ne seront pas affichés.', ip_dazu:'Ajouter',
+      find_btn:'Chercher les appareils', ip_sp:'Ajouter une batterie par adresse IP', ip_me:'Ajouter un compteur par adresse IP', ms_sperre:'Protégé par mot de passe, non sélectionnable', ms_sperre2:'Désactivez-le dans l’application Shelly', ip_spaeter:'Compteur ajouté – il apparaît à l’étape suivante.', sp_gleich:'Choix possible dès la fin de la recherche.', sp_liste:'Afficher ces batteries ? Celles choisies sont encadrées en vert. Touchez pour retirer ou remettre.', sp_stumm:'ne répond pas pour le moment', ms_da:n=>n===1?'1 appareil de mesure trouvé aussi – à l’étape suivante.':`${n} appareils de mesure trouvés aussi – à l’étape suivante.`, ms_h:'Que mesurent ces appareils ?', ms_p:'Indiquez ce que mesure chaque appareil. Un consommateur ou la batterie elle-même y est branché ? Alors « Autre ».', ms_netz:'Réseau', ms_solar:'Solaire', ms_rest:'Autre', ms_kein:'Aucun appareil de mesure trouvé. Cela fonctionne aussi sans.', ms_doppelt:'Deux de ces appareils mesurent le même onduleur ? N’en choisissez qu’un comme installation solaire, sinon l’énergie est comptée deux fois.', ms_ohne:'Aucun appareil choisi pour le réseau. Le soutirage et l’injection ne seront pas affichés.', ip_dazu:'Ajouter',
       plz_unknown:'Code postal introuvable – lieu inchangé',
       solar:'Solaire',   house:'Maison',
       bat:'Batterie',
@@ -982,7 +984,7 @@
       u_w:'W',
       setup_h:'Buscar la batería',
       setup_p:'Primero la app busca tu batería. El móvil debe estar en el mismo Wi-Fi.',
-      find_btn:'Buscar dispositivos', ip_sp:'Añadir una batería por IP', ip_me:'Añadir un medidor por IP', ms_sperre:'Protegido con contraseña, no se puede elegir', ms_sperre2:'Desactívala en la app de Shelly', ip_spaeter:'Medidor añadido: aparece en el siguiente paso.', sp_gleich:'Podrás elegir cuando termine la búsqueda.', sp_liste:'¿Mostrar estas baterías? Las elegidas tienen un marco verde. Toca para quitarlas o volver a añadirlas.', sp_nehmen:n=>n===1?'Mostrar esta batería':`Mostrar estas ${n} baterías`, sp_stumm:'no responde ahora', ms_da:n=>n===1?'También se encontró 1 medidor: viene en el siguiente paso.':`También se encontraron ${n} medidores: vienen en el siguiente paso.`, ms_h:'¿Qué miden estos dispositivos?', ms_p:'Indica qué mide cada dispositivo. ¿Tiene conectado un consumidor o la propia batería? Entonces «Otra cosa».', ms_netz:'Red eléctrica', ms_solar:'Placas solares', ms_rest:'Otra cosa', ms_kein:'No se encontraron medidores. También funciona sin ellos.', ms_ohne:'Ningún dispositivo elegido para la red. Faltarán el consumo y el vertido a la red.', ip_dazu:'Añadir',
+      find_btn:'Buscar dispositivos', ip_sp:'Añadir una batería por IP', ip_me:'Añadir un medidor por IP', ms_sperre:'Protegido con contraseña, no se puede elegir', ms_sperre2:'Desactívala en la app de Shelly', ip_spaeter:'Medidor añadido: aparece en el siguiente paso.', sp_gleich:'Podrás elegir cuando termine la búsqueda.', sp_liste:'¿Mostrar estas baterías? Las elegidas tienen un marco verde. Toca para quitarlas o volver a añadirlas.', sp_stumm:'no responde ahora', ms_da:n=>n===1?'También se encontró 1 medidor: viene en el siguiente paso.':`También se encontraron ${n} medidores: vienen en el siguiente paso.`, ms_h:'¿Qué miden estos dispositivos?', ms_p:'Indica qué mide cada dispositivo. ¿Tiene conectado un consumidor o la propia batería? Entonces «Otra cosa».', ms_netz:'Red eléctrica', ms_solar:'Placas solares', ms_rest:'Otra cosa', ms_kein:'No se encontraron medidores. También funciona sin ellos.', ms_doppelt:'¿Dos de estos aparatos miden el mismo inversor? Elige solo uno como instalación solar; si no, la energía se cuenta dos veces.', ms_ohne:'Ningún dispositivo elegido para la red. Faltarán el consumo y el vertido a la red.', ip_dazu:'Añadir',
       plz_unknown:'Código postal no encontrado – ubicación sin cambios',
       solar:'Solar',   house:'Casa',
       bat:'Batería',
@@ -2691,7 +2693,7 @@
   const SHELLY_MODELL = { 'SHEM-3':'Shelly 3EM', 'SPEM-003CEBEU':'Shelly Pro 3EM', 'SPEM-003CEBEU120':'Shelly Pro 3EM',
     'SPEM-003CEBEU400':'Shelly Pro 3EM-400', 'SPEM-003CEBEU63':'Shelly Pro 3EM 3CT63', 'S3EM-003CXCEU63':'Shelly 3EM-63 Gen3',
     'S3PL-00112EU':'Shelly Plug S Gen3', 'S3PL-20112EU':'Shelly Outdoor Plug S Gen3', 'SNPL-00112EU':'Shelly Plus Plug S', 'SHPLG-S':'Shelly Plug S',
-    'SHSW-PM':'Shelly 1PM', 'SNSW-001P16EU':'Shelly Plus 1PM', 'S3SW-001P16EU':'Shelly 1PM Gen3', 'S4SW-001P16EU':'Shelly 1PM Gen4', 'SNPM-001PCEU16':'Shelly Plus PM Mini', 'S3PM-001PCEU16':'Shelly PM Mini Gen3' };
+    'SHSW-PM':'Shelly 1PM', 'SNSW-001P16EU':'Shelly Plus 1PM', 'S3SW-001P16EU':'Shelly 1PM Gen3', 'S3SW-001P8EU':'Shelly 1PM Mini Gen3', 'S4SW-001P16EU':'Shelly 1PM Gen4', 'SNPM-001PCEU16':'Shelly Plus PM Mini', 'S3PM-001PCEU16':'Shelly PM Mini Gen3' };
   const ZAEHLER_FREMD = { homewizard: 'HomeWizard P1', tasmota: 'Tasmota', fronius: 'Fronius' };
   const zModell = d => d.art === 'ecotracker' ? (d.modell || 'EcoTracker')
     : ZAEHLER_FREMD[d.art] ? ZAEHLER_FREMD[d.art]
@@ -2733,7 +2735,7 @@
   const mitHand = l => [...l, ...handGeraete.filter(h => !l.some(d => d.ip === h.ip))];
   const istGesperrt = d => d?.art === 'shellysperre';     // Shelly mit Passwort: nennt nur Modell und Namen (Mave242, Forum 30.12.)
   const kannMessen = d => !istSpeicher(d) && !istModbus(d) && (istMeter(d) || istShellyPv(d) || d.w != null || istGesperrt(d));
-  const mehrDa = devs => { const n = devs.filter(kannMessen).length; return n ? `<div class="hint">${t('ms_da', n)}</div>` : ''; };
+  const mehrDa = devs => { const n = devs.filter(kannMessen).length; return n ? `<div class="hint msda">${t('ms_da', n)}</div>` : ''; };
   function zeigeWahl(devs){
     const out = $('findResult'), da = devs.filter(istSpeicher);
     // Beim Wiederholen: eingetragene zuerst, auch wenn sie gerade nicht antworten; neu gefundene sind dann nicht vorgewählt
@@ -2744,13 +2746,12 @@
     speicher.forEach(d => fundSchon.add(d.ip));
     out.innerHTML = (speicher.length ? `<div class="hint">${t('sp_liste')}</div>` + speicher.map((d, i) => geraetZeile(d, i)).join('')
         : `<div class="devbtn fest fehlt"><span class="di" style="color:var(--warn)">${DEV_ICON}</span><span><b style="color:var(--warn)">${t('find_kein_s')}</b></span></div><div class="hint">${t('find_none')}</div>`)
-      + mehrDa(devs) + `<button class="btn primary" id="findWeiter" style="margin-top:8px"><span></span></button><button class="btn" id="findOhne" style="margin-top:8px"><span>${t('ohne_weiter')}</span></button>`;
+      + mehrDa(devs) + `<button class="btn primary" id="findWeiter" style="margin-top:8px"><span>${t('wz_weiter')}</span></button><button class="btn" id="findOhne" style="margin-top:8px"><span>${t('ohne_weiter')}</span></button>`;
     const knopf = $('findWeiter');
     $('btnFind').classList.toggle('primary', !speicher.length);          // nur ein grüner Knopf: der zum Bestätigen
     const zeig = () => {
       fundWahl = gew;
       out.querySelectorAll('.devbtn[data-i]').forEach(x => { const an = gew.includes(speicher[Number(x.dataset.i)].ip); x.classList.toggle('an', an); x.setAttribute('aria-pressed', an); x.querySelector('.ok').textContent = an ? '✓' : ''; });
-      knopf.firstChild.textContent = t('sp_nehmen', gew.length);
       knopf.style.display = gew.length ? '' : 'none'; $('findOhne').style.display = gew.length ? 'none' : '';   // keiner gewählt: Es geht auch ohne (Eugen 28.12.)
     };
     zeig();
@@ -2930,6 +2931,9 @@
     const netz = l.some(x => wizRolle[x.ip] === 'netz'), sperre = wizOhne && !(netz && l.some(x => wizRolle[x.ip] === 'solar'));
     const text = sperre ? 'ohne_info' : !l.length ? 'ms_kein' : !netz ? 'ms_ohne' : '';
     $('msHinweis').textContent = text ? t(text) : ''; $('msHinweis').hidden = !text; $('msHinweis').classList.toggle('warn', !!text && text !== 'ms_kein');
+    // Wechselrichter bzw. DTU und dazu ein Messgerät: Messen beide denselben, zählt der Strom doppelt (berniewet, Forum 30.12.); gleich zweiQuellen() in seiten.h
+    const wr = x => /^(OpenDTU|AhoyDTU|Fronius)$/.test(x.d.modell || x.d.eigen || ''), solar = l.filter(x => wizRolle[x.ip] === 'solar');
+    $('msDoppelt').hidden = !(solar.some(wr) && solar.some(x => !wr(x)));
     $('msWeiter').disabled = sperre; $('msWeiter').style.opacity = sperre ? .4 : '';
     zeigeDran();
   }
