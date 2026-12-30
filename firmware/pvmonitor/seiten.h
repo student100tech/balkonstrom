@@ -181,7 +181,7 @@ struct Einst {
 
 struct Lage {
   // Börsenpreis in ct/kWh über dem Netzkreis, ein Tipp auf den Kreis schaltet ihn um (Matthias/Eugen 27.12.). Nur diese eine Zahl, keine eigene Seite.
-  bool preisGeht = false, preisAn = false; float preis = NAN;   // preisGeht: nur wer ihn holen kann (App); NAN = noch keiner da
+  bool preisGeht = false, preisAn = false; float preis = NAN;   // preisGeht: in diesem Land zu haben; NAN = noch keiner da
   Werte w;
   Werte einzel[SP_MAX];                  // bei mehreren: jeder Speicher für sich (Zustand), .da = antwortet gerade
   Gesamt ges[SP_MAX];                    // Energiezähler je Speicher, nur wo es sie gibt (Zustand, „Gesamt seit Inbetriebnahme“)
@@ -319,6 +319,7 @@ struct Oberflaeche {
   int verlTag = 0;                       // Verlauf: 0 = heute, 1 = gestern … TAGE_MAX − 1
   int resetScharf = 0;                   // Zurücksetzen: 1/2 = erster Tipp erfolgt, zweiter löst aus
   Knopf kn[96]; int knAnz = 0;
+  bool preisInfo = false;                // Sprechblase zum Börsenpreis, einige Sekunden nach dem Einschalten
   uint32_t wuensche = 0;
   Einst *e = nullptr;
   Draht draht[8]; int drahtAnz = 0;
@@ -658,6 +659,18 @@ struct Oberflaeche {
     if (fremdRoh <= 0 || fremdSeit < 0 || g.hh * 3600 + g.mm * 60 + g.ss - fremdSeit < 10) return NAN;
     return fremdVor > 0 ? fminf(fremdRoh, fremdVor) : fremdRoh;
   }
+  // Sprechblase über dem Börsenpreis: was die Zahl ist und woher sie kommt (CC BY 4.0 verlangt die Quelle). yu = Spitze
+  // breit: ohne Solarkreis rückt alles nach oben, dafür ist rechts Platz
+  void preisBlase(Leinwand &L, float x, float yu, bool breit) {
+    static const uint16_t DUNKEL = rgb(0x12161D), GRAU = rgb(0x4A5160);
+    const float b = breit ? 340 : 188, x0 = 8, klein = R120.asc + R120.desc + 3;
+    const float h1 = umbruch(L, 0, 0, b - 22, T(T_PREIS_WAS), R135, DUNKEL, false) + R135.asc + R135.desc + 4, h = h1 + klein * (breit ? 1 : 2) + 13, y0 = yu - 8 - h;
+    L.rund(x0, y0, b, h, 11, C_TEXT);
+    for (int i = 0; i < 9; i++) L.flaeche((int)x - 8 + i, (int)(y0 + h) - 1 + i, 17 - 2 * i, 1, C_TEXT);
+    umbruch(L, x0 + 11, y0 + 8 + R135.asc, b - 22, T(T_PREIS_WAS), R135, DUNKEL);
+    L.text(x0 + 11, y0 + 9 + h1 + R120.asc, breit ? "Energy-Charts, SMARD.de · CC BY 4.0" : "Energy-Charts, SMARD.de", R120, GRAU);
+    if (!breit) L.text(x0 + 11, y0 + 9 + h1 + klein + R120.asc, "CC BY 4.0", R120, GRAU);
+  }
   void fluss(Leinwand &L, const Lage &g) {
     const Werte &w = g.w;
     float pvWp[6] = {}; Fluss f = flussVon(g, pvWp);
@@ -950,6 +963,7 @@ struct Oberflaeche {
     else neuerDraht(175, 162, 175, 217.5f, f.batW, false, &C_BAT, 1);
     if (hn) neuerDraht(225, 142, 275.5f, 142, hausW, false, insHaus, hn);
     else neuerDraht(225, 142, 275.5f, 142, hausW, false, &C_HOME, 1);
+    if (g.preisGeht && g.preisAn && preisInfo) preisBlase(L, AX(46), AY(102) - 23 - 20, f.ohnePv);
     reiter(L);
   }
   void zeitText(char *b, int n, int min, int hm, int m) {
@@ -2519,6 +2533,7 @@ struct Oberflaeche {
     return -1;
   }
   void tippe(int x, int y, const Lage &g) {
+    if (preisInfo) { preisInfo = false; neu = true; }               // jede Berührung schließt die Sprechblase
     for (int i = knAnz - 1; i >= 0; i--) {
       const Knopf &k = kn[i];
       if (x < k.x || y < k.y || x >= k.x + k.w || y >= k.y + k.h) continue;
@@ -2533,7 +2548,7 @@ struct Oberflaeche {
         case K_SPAETER: if (seite == S_START) { netzSeite = 0; gehe(S_NETZE); break; } einrichtung = false; gehe(S_FLUSS); break;
         case K_DANKE_ZU: gehe(S_FLUSS); break;
         case K_MODULE: if (seite == S_MODULE) modAendern = true; else { modVonFluss = seite == S_FLUSS; modAendern = false; } gehe(S_MODULE); break;
-        case K_PREIS: wuensche |= W_PREIS; neu = true; break;
+        case K_PREIS: preisInfo = !g.preisAn; wuensche |= W_PREIS; neu = true; break;
         case K_SH_BL: shBlatt++; neu = true; break;
         case K_OHNE_SP: nachSpeicher(g, true); break;
         case K_SH_WEITER:

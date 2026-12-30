@@ -2,7 +2,7 @@
 
 *English version: [PRIVACY.md](PRIVACY.md)*
 
-Stand: 29. Dezember 2026
+Stand: 31. Dezember 2026
 
 Diese Erklärung gilt für die Android-App **PV-Monitor** (Google Play, Paket
 `de.elektroautonews.pvmonitor`, sowie die Fassung aus den GitHub-Freigaben)
@@ -66,7 +66,9 @@ die App (ab Version 3.28) stattdessen SMARD (`www.smard.de`, Bundesnetzagentur).
 Übertragen werden nur das Datum und die Preiszone Ihres Landes, dazu technisch
 bedingt Ihre IP-Adresse, aber keine Werte Ihrer Anlage. Datenschutzhinweise:
 <https://energy-charts.info/data-protection.html> und
-<https://www.smard.de/home/datenschutz>
+<https://www.smard.de/home/datenschutz>. Für den PV-Monitor (das Display) gilt ab
+Firmware 2026-12-31 dasselbe: Er ruft die Preise nur nach dem Einschalten und
+direkt bei diesen beiden Stellen ab.
 
 ## 6. USB-Zugriff
 

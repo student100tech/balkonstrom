@@ -31,6 +31,7 @@
 #include "seiten.h"
 #include "demo.h"
 #include "zertifikate.h"
+#include "preis.h"
 #include "plz.h"
 
 #ifndef FW_BUILD
@@ -1258,6 +1259,66 @@ static void startBestaetigen() {
 static volatile bool demoAn = false;
 static Einst demoEin; static int demoSzene = 0; static bool demoGesucht = false;   // nur in loop() benutzt
 static bool ip0() { bool b; sperren(); b = ein.ip[0] != 0 || ein.ohneSp(); freigeben(); return b; }   // eingerichtet
+// ---------- Börsenpreis (Eugen 30.12.) ----------
+// Nur eingeschaltet (Tipp auf den Netzkreis) geht der PV-Monitor dafür ins Internet: einmal am Tag alle Viertelstunden von heute, ab
+// etwa 14 Uhr die von morgen. Zuerst Energy-Charts, antwortet das nicht, SMARD. Eigener Task, damit die Werte weiterlaufen.
+static volatile bool preisAn = false, preisLaeuft = false, preisGleich = false;
+static PreisTag preisTage[2]; static int preisLandNr = -1;            // unter der Sperre
+static int64_t tagAnfang(int plus) { time_t j = time(nullptr); struct tm t; localtime_r(&j, &t); t.tm_mday += plus; t.tm_hour = t.tm_min = t.tm_sec = 0; t.tm_isdst = -1; return mktime(&t); }
+static float preisUm(int64_t t) { float w = preisWert(preisTage[0], t); return isnan(w) ? preisWert(preisTage[1], t) : w; }   // nur unter der Sperre
+static bool preisHolen(const char *url, String &t) {
+  // Ohne Prüfung des Zertifikats: öffentliche Zahlen, es wird nichts Eigenes übertragen, und preisLesen() nimmt nur vollständige Tage
+  WiFiClientSecure cl; cl.setInsecure(); cl.setHandshakeTimeout(10);
+  HTTPClient http; http.setConnectTimeout(6000); http.setTimeout(8000);
+  t = ""; t.reserve(24000);
+  bool ok = false;
+  if (http.begin(cl, url)) { http.setUserAgent("PV-Monitor"); int code = http.GET(); ok = code == 200 && holeText(http, t, 65536); if (!ok) Serial.printf("Preis: HTTP %d\n", code); }
+  http.end();
+  return ok;
+}
+static void preisTask(void *) {
+  {                                                                  // Klammer: vTaskDelete kehrt nicht zurück, alles muss vorher freigegeben sein
+    int land; bool heuteDa; const int64_t h = tagAnfang(0), m = tagAnfang(1), u = tagAnfang(2);
+    sperren(); land = preisLandNr; heuteDa = !isnan(preisUm(h)); freigeben();
+    const int64_t von = heuteDa ? m : h, bis = heuteDa ? u : m;
+    static PreisTag neu[2]; neu[0] = neu[1] = PreisTag();
+    char url[128]; String t; time_t v = von; struct tm d; localtime_r(&v, &d);
+    char tag[12]; strftime(tag, sizeof tag, "%Y-%m-%d", &d);
+    snprintf(url, sizeof url, "https://api.energy-charts.info/price?bzn=%s&start=%s&end=%s", PREIS_ZONE[land], tag, tag);
+    bool ok = preisHolen(url, t) && preisLesen(t.c_str(), von, bis, neu[0]);
+    if (!ok) {                                                       // je Datei eine Woche ab Montag 0 Uhr, morgen steht meist schon mit drin
+      struct tm mo = d; mo.tm_mday -= (d.tm_wday + 6) % 7; mo.tm_hour = mo.tm_min = mo.tm_sec = 0; mo.tm_isdst = -1;
+      snprintf(url, sizeof url, "https://www.smard.de/app/chart_data/%d/DE/%d_DE_quarterhour_%lu000.json", PREIS_SMARD[land], PREIS_SMARD[land], (unsigned long)mktime(&mo));
+      if (preisHolen(url, t)) { ok = preisLesen(t.c_str(), von, bis, neu[0]); if (ok && !heuteDa) preisLesen(t.c_str(), m, u, neu[1]); }
+    }
+    sperren();
+    if (ok && land == preisLandNr) {
+      if (heuteDa) { if (isnan(preisWert(preisTage[0], h))) preisTage[0] = preisTage[1]; preisTage[1] = neu[0]; }
+      else { preisTage[0] = neu[0]; preisTage[1] = neu[1]; }
+    }
+    freigeben();
+    Serial.printf("Preis: %s\n", ok ? "geladen" : "nicht erreichbar");
+    if (ok) datenNeu = true;
+  }
+  preisLaeuft = false;
+  vTaskDelete(nullptr);
+}
+// Im Netz-Task: Fehlt heute, nach 1, 2, 4 … höchstens 30 min wieder; morgen ab 14 Uhr mit zufälligem Versatz, damit nicht alle Displays zugleich fragen
+static void preisPlanen(bool frei) {
+  static uint32_t zuletzt = 0, warte = 0; static int fehl = 0; static const uint32_t versatz = esp_random() % 1800;
+  sperren();
+  if (ein.zone != preisLandNr) { preisLandNr = ein.zone; preisTage[0] = preisTage[1] = PreisTag(); warte = zuletzt ? 60000 : 0; fehl = 0; }
+  const int land = preisLandNr; freigeben();
+  if (preisGleich) { preisGleich = false; fehl = 0; if (warte > 60000) warte = 60000; }
+  if (!preisAn || !frei || preisLaeuft || pruefLaeuft || !preisLand(land) || (warte && millis() - zuletzt < warte)) return;
+  const int64_t h = tagAnfang(0), m = tagAnfang(1);
+  sperren(); const bool heute = !isnan(preisUm(h)), morgen = !isnan(preisUm(m)); freigeben();
+  if (heute) { fehl = 0; if (morgen || time(nullptr) < h + 14 * 3600 + (int64_t)versatz) return; }
+  zuletzt = millis(); warte = heute ? 1800000 : 60000UL << (fehl < 5 ? fehl : 5); if (warte > 1800000) warte = 1800000;
+  if (fehl < 5) fehl++;
+  preisLaeuft = true;
+  if (xTaskCreatePinnedToCore(preisTask, "preis", 12288, nullptr, 1, nullptr, 0) != pdPASS) preisLaeuft = false;
+}
 static void pruefTask(void *) {
   updatePruefen();
   sperren(); pruefOk = lage.updGeprueft; freigeben();
@@ -1315,7 +1376,9 @@ static void netzTask(void *) {
     static uint32_t verbundenSeit = 0;
     if (!verbunden) verbundenSeit = 0; else if (!verbundenSeit) verbundenSeit = millis();
     bool ersteFrei = zeitGestellt() && (!ersteAntwort || !ip0() || millis() - verbundenSeit > 60000);
-    if (verbunden && (erstePruefung ? ersteFrei : millis() - letztePruefung > abstand)) a |= A_UPD_PRUEFEN;
+    if (verbunden && !preisLaeuft && (erstePruefung ? ersteFrei : millis() - letztePruefung > abstand)) a |= A_UPD_PRUEFEN;
+    // Nie zwei verschlüsselte Verbindungen zugleich (Arbeitsspeicher): Von Hand Gewünschtes wartet, bis der Preis da ist
+    if (preisLaeuft && (a & (A_UPD_PRUEFEN | A_UPD_LADEN))) { anfrage(a & (A_UPD_PRUEFEN | A_UPD_LADEN)); a &= ~(uint32_t)(A_UPD_PRUEFEN | A_UPD_LADEN); }
     // Eigener Task (Eugen 13.12.: die Werte froren beim Prüfen bis zu 20 s ein) - die Abfrage alle 3 s läuft weiter.
     if (verbunden && (a & A_UPD_PRUEFEN)) {
       erstePruefung = false; letztePruefung = millis();
@@ -1323,6 +1386,7 @@ static void netzTask(void *) {
     }
     else if (a & A_UPD_PRUEFEN) updStatus(4, "kein WLAN");
     if (verbunden && (a & A_UPD_LADEN)) updateLaden();
+    preisPlanen(verbunden && !erstePruefung && ersteFrei);
     // Suche erst, wenn das WLAN steht - nach dem Einschalten dauert das ein paar Sekunden
     static uint32_t sucheSeit = 0;
     if (a & A_SUCHE) {
@@ -1668,6 +1732,8 @@ static void lageHolen() {
   }
   zeichenLage.build = FW_BUILD;
   zeichenLage.demo = demoAn;
+  zeichenLage.preisGeht = preisLand(ein.zone); zeichenLage.preisAn = preisAn;
+  sperren(); zeichenLage.preis = demoAn ? 8.4f : ein.zone == preisLandNr ? preisUm(j) : NAN; freigeben();
   // Smart Meter: nur ein frischer Wert zählt (höchstens 15 s alt), sonst wie ohne Zähler
   zeichenLage.zaehler = ((ein.zaehler[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < frist(15000)) ? zaehlerW : NAN;
   zeichenLage.sonneF = -1;
@@ -1798,7 +1864,7 @@ void setup() {
   // Intro: ein paar Sekunden der PV-Monitor mit Name und Firmware, waehrend
   // im Hintergrund Touch, Dateien und Einstellungen geladen werden.
   uint32_t introAb = millis();
-  { Preferences p; p.begin("pvm", true); lageGerade = p.getInt("lage", 0) != 0; p.end(); }   // Bildlage schon fürs Intro
+  { Preferences p; p.begin("pvm", true); lageGerade = p.getInt("lage", 0) != 0; preisAn = p.isKey("preis") && p.getBool("preis", false); p.end(); }   // Bildlage schon fürs Intro
   if (basisBuf && fb) { intro(basis, FW_BUILD); allesZeigen(nullptr); ledcWrite(0, 4095); }
 
   Wire.begin(PIN_SDA, PIN_SCL, 400000);
@@ -1838,6 +1904,7 @@ void setup() {
 static bool unten = false, schlucken = false, gedrueckt = false;
 static uint32_t tabsBis = 0;      // bis wann die Reiterleiste stehen bleibt
 static int tx0, ty0, txl, tyl; static uint32_t t0 = 0, tZuletzt = 0;
+static uint32_t preisSeit = 0;                       // Sprechblase zum Börsenpreis
 static uint32_t letzteSekunde = 0, letzterTouch = 0, letztesLaufen = 0;
 static int letzteSek = -1;
 
@@ -1912,6 +1979,10 @@ void loop() {
     if (w & W_GERAET) { sperren(); lage.w.leeren(); freigeben(); letzteOk = 0; }
     if (w & W_ZONE) anfrage(A_ZEIT);
     if (w & W_HELL) lichtJetzt = -1;
+    if (w & W_PREIS) {
+      preisAn = !preisAn; preisGleich = preisAn; preisSeit = millis();
+      Preferences pr; pr.begin("pvm", false); pr.putBool("preis", preisAn); pr.end();
+    }
     if (w & W_LAGE) { lageGerade = ein.lage; ersterAufbau = true; }   // nächstes Bild ganz neu
     if (w & W_UPD_PRUEFEN) anfrage(A_UPD_PRUEFEN);
     if (w & W_UPD_LADEN) anfrage(A_UPD_LADEN);
@@ -1988,6 +2059,8 @@ void loop() {
     Preferences pr; pr.begin("pvm", false); pr.putBool("kofi", true); pr.end();
     ui.gehe(S_DANKE);
   }
+
+  if (ui.preisInfo && millis() - preisSeit > 5000) { ui.preisInfo = false; ui.neu = true; }
 
   // ---- Zeichnen ----
   time_t tj = time(nullptr); struct tm tt; localtime_r(&tj, &tt);

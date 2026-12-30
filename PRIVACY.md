@@ -2,7 +2,7 @@
 
 *Deutsche Fassung: [DATENSCHUTZ.md](DATENSCHUTZ.md)*
 
-Last updated: 29 December 2026
+Last updated: 31 December 2026
 
 This policy applies to the Android app **PV-Monitor** (Google Play, package
 `de.elektroautonews.pvmonitor`, and the version from the GitHub releases)
@@ -64,7 +64,9 @@ another tap switches it off again. If Energy-Charts does not answer, the app
 the German Federal Network Agency). It sends only the date and the price zone of your country and, for
 technical reasons, your IP address, but no values from your system. Privacy
 information: <https://energy-charts.info/data-protection.html> and
-<https://www.smard.de/home/datenschutz>
+<https://www.smard.de/home/datenschutz>. The same applies to the PV-Monitor (the
+display) from firmware 2026-12-31: it fetches the prices only after you switch
+them on, directly from these two services.
 
 ## 6. USB access
 

@@ -242,9 +242,7 @@ EXPORT void mon_preis(int geht, int an, float ct) {
   if (g.preisGeht == (geht != 0) && g.preisAn == (an != 0) && (g.preis == ct || (isnan(g.preis) && isnan(ct)))) return;
   g.preisGeht = geht; g.preisAn = an; g.preis = ct; basisNeu = true;
 }
-// Oberkante des Preises in Bildpunkten (0 = gerade nicht zu sehen); x ist die Mitte des Netzkreises. Für die Sprechblase der App
-EXPORT int mon_preis_y() { for (int i = 0; i < o.knAnz; i++) if (o.kn[i].id == K_PREIS) return o.kn[i].y - 48; return 0; }
-EXPORT int mon_preis_x() { for (int i = 0; i < o.knAnz; i++) if (o.kn[i].id == K_PREIS) return o.kn[i].x + 50; return 0; }
+EXPORT void mon_preis_zu() { if (o.preisInfo || o2.preisInfo) { o.preisInfo = o2.preisInfo = false; basisNeu = true; } }   // Sprechblase dazu nach 5 s schließen
 EXPORT int mon_seite() { return o.seite; }
 EXPORT void mon_gehe(int s) { o.gehe((Seite)s); basisNeu = true; }
 EXPORT int mon_tabs() { return o.tabs; }
