@@ -57,7 +57,7 @@ und Fronius-Wechselrichter mit Smart Meter. Neu: **Anker Solarbank Max AC** (in 
 nicht möglich: Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500.
 
 Eine weitere Solaranlage zählt mit, wenn sie hinter einem messenden Shelly hängt (1PM, Plug S, PM Mini,
-auch Plus/Gen3): bei der Einrichtung auswählen, der Ertrag kommt zum Solarkreis dazu. Bestätigt mit Shelly Plug S Gen3, Outdoor Plug S Gen3, 1PM Mini Gen3 und dem dreiphasigen 3EM-63 Gen3,
+auch Plus/Gen3): bei der Einrichtung auswählen, der Ertrag kommt zum Solarkreis dazu. Bestätigt mit Shelly Plug S Gen3, Outdoor Plug S Gen3, Plus Plug S, 1PM Mini Gen3 und dem dreiphasigen 3EM-63 Gen3,
 auch mit vier Stück, mit zwei PM Mini Gen3 und mit dem **Anker Smart Plug Gen 2** (Modbus TCP). Ohne Shelly ebenfalls bestätigt:
 **OpenDTU**, auch mehrere (Summe aller Hoymiles-Wechselrichter aus `/api/livedata/status`; „nur Lesen ohne Anmeldung“ muss in OpenDTU erlaubt sein, wie ab Werk),
 **AhoyDTU** bis Version 0.8.x (alle erreichbaren Wechselrichter aus `/api/index`) und ein **Fronius-Wechselrichter** ohne Smart Meter und ohne Akku
