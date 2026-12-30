@@ -1297,9 +1297,10 @@ static bool preisHolen(const char *url, String &t) {
   return ok;
 }
 static void preisTask(void *) {
-  {                                                                  // Klammer: vTaskDelete kehrt nicht zurück, alles muss vorher freigegeben sein
-    int land; bool heuteDa; const int64_t h = tagAnfang(0), m = tagAnfang(1), u = tagAnfang(2);
-    sperren(); land = preisLandNr; heuteDa = !isnan(preisUm(h)); freigeben();
+  int land; sperren(); land = preisLandNr; freigeben();
+  if (preisLand(land)) {                                                                  // Klammer: vTaskDelete kehrt nicht zurück, alles muss vorher freigegeben sein
+    bool heuteDa; const int64_t h = tagAnfang(0), m = tagAnfang(1), u = tagAnfang(2);
+    sperren(); heuteDa = !isnan(preisUm(h)); freigeben();
     const int64_t von = heuteDa ? m : h, bis = heuteDa ? u : m;
     static PreisTag neu[2]; neu[0] = neu[1] = PreisTag();
     char url[128]; String t; time_t v = von; struct tm d; localtime_r(&v, &d);
