@@ -511,6 +511,12 @@ static bool leseShelly(const char *text, float &watt, bool &speist) {
   watt = speist ? -p : p; if (watt < 3) watt = 0;
   return true;
 }
+// /shelly bleibt auch mit Passwort lesbar und sagt es dazu: auth_en (ab Gen2), auth (1. Generation)
+static bool shellyGesperrt(const char *j) {
+  static const char *const K[] = {"\"auth_en\"", "\"auth\""};
+  for (const char *k : K) { const char *p = strstr(j, k); if (!p) continue; p += strlen(k); while (*p == ' ' || *p == ':') p++; if (!strncmp(p, "true", 4)) return true; }
+  return false;
+}
 // Modellkennung aus /shelly -> Verkaufsname (Namen wie in aioshelly; gleich SHELLY_MODELL in index.html)
 static void shellyModell(const char *code, char *ziel, int max) {
   static const char *const M[][2] = {

@@ -307,6 +307,8 @@ public class DiscoveryPlugin extends Plugin {
             }
             JSObject sh = web ? shellyMessung(ip) : null;    // messender Shelly: daran kann eine Solaranlage haengen
             if (sh != null) return sh;
+            JSObject zu = web ? shellyGesperrt(ip) : null;   // Shelly mit Passwort: nur melden (Mave242, Forum 30.12.)
+            if (zu != null) return zu;
             JSObject dtu = web ? dtuMessung(ip) : null;      // OpenDTU: Summe aller Hoymiles-Wechselrichter
             if (dtu != null) return dtu;
             JSObject ahoy = web ? ahoyMessung(ip) : null;    // AhoyDTU: dasselbe, je Wechselrichter
@@ -327,7 +329,11 @@ public class DiscoveryPlugin extends Plugin {
                 return o;
             }
             int unit = modbusUnit(ip);
-            if (unit < 0) return null;
+            if (unit < 0) {                                  // Huaweis SDongle antwortet erst eine Weile nach dem Verbinden
+                JSObject h = offen(ip, 502, 500) ? huaweiLesen(ip, true) : null;
+                if (h == null) return null;
+                unit = h.optInt("unit", 1);
+            }
             JSObject stecker = plugLesen(ip, unit, 1200, 2500);          // Anker Smart Plug: kann eine Solaranlage messen, wie ein Shelly
             JSObject o = new JSObject();
             o.put("ip", ip);
@@ -388,6 +394,21 @@ public class DiscoveryPlugin extends Plugin {
         o.put("modell", s.optString("model", s.optString("type", "")));
         if (!s.isNull("name")) o.put("eigen", s.optString("name", ""));
         o.put("roh", j.toString());
+        return o;
+    }
+
+    /** Shelly mit Passwort: Modell und Name nennt er auf /shelly trotzdem, Messwerte nicht (Gen2+ auth_en, 1. Generation auth). */
+    private JSObject shellyGesperrt(String ip) {
+        JSONObject s = json(ip, "/shelly");
+        if (s == null || !s.has("mac") || !(s.optBoolean("auth_en", false) || s.optBoolean("auth", false))) return null;
+        JSObject o = new JSObject();
+        o.put("ip", ip);
+        o.put("sn", "");
+        o.put("product", "");
+        o.put("meter", false);
+        o.put("art", "shellysperre");
+        o.put("modell", s.optString("model", s.optString("type", "")));
+        if (!s.isNull("name")) o.put("eigen", s.optString("name", ""));
         return o;
     }
 
@@ -813,6 +834,44 @@ public class DiscoveryPlugin extends Plugin {
         return o;
     }
 
+    // Huawei: Eingangsleistung (W), AC-Leistung (W), Status, Gesamt- und Tagesertrag (kWh/100), Akku: Status und Leistung, Zaehler: Status und Leistung
+    private static final int[][] HUAWEI_REG = { { 32064, 2 }, { 32080, 2 }, { 32089, 1 }, { 32106, 2 }, { 32114, 2 }, { 37000, 1 }, { 37001, 2 }, { 37100, 1 }, { 37113, 2 } };
+
+    private static boolean offen(String ip, int port, int ms) {
+        try (Socket so = new Socket()) { so.connect(new InetSocketAddress(ip, port), ms); return true; } catch (Exception e) { return false; }
+    }
+
+    /**
+     * Huawei SUN2000 ueber den SDongle (DerRenz, Forum 29.12.2026), nur lesen, vorerst nur fuer den Bericht. Der Dongle vertraegt
+     * eine einzige Verbindung und braucht nach dem Verbinden 1 bis 2 s (openHAB- und Home-Assistant-Forum), deshalb alles
+     * nacheinander auf einer Verbindung. Geraeteadresse meist 1, am eigenen WLAN des Wechselrichters 0.
+     * Erkannt am Modellnamen (30000, Text "SUN2000-..."). Die Seriennummer (30015) wird nicht gelesen. Rueckgabe null: kein Huawei.
+     */
+    private static JSObject huaweiLesen(String ip, boolean nurErkennen) {
+        for (int unit : new int[] { 1, 0 }) try (Socket so = new Socket()) {
+            so.connect(new InetSocketAddress(ip, 502), 1500);
+            so.setSoTimeout(nurErkennen ? 2500 : 5000);
+            Thread.sleep(1500);
+            OutputStream out = so.getOutputStream();
+            DataInputStream in = new DataInputStream(so.getInputStream());
+            StringBuilder name = new StringBuilder();
+            for (int v : frage(out, in, unit, 3, 30000, 15)) for (int z : new int[] { v >> 8, v & 255 }) if (z > 32 && z < 127) name.append((char) z);
+            if (name.indexOf("SUN") != 0) continue;
+            JSObject o = new JSObject();
+            o.put("unit", unit);
+            o.put("modell", name.toString());
+            if (nurErkennen) return o;
+            for (int[] b : HUAWEI_REG) {
+                Thread.sleep(300);
+                int[] r;
+                try { r = frage(out, in, unit, 3, b[0], b[1]); } catch (Exception e) { o.put("abbruch", b[0]); break; }   // danach passt keine Antwort mehr zur Frage
+                if (r.length == b[1]) o.put("r" + b[0], b[1] == 2 ? ((long) r[0] << 16) | r[1] : (long) r[0]);
+            }
+            return o;
+        } catch (Exception ignored) { }
+        return null;
+    }
+
     /**
      * Liest mehrere Registerbloecke roh aus – fuer den Diagnosebericht. Welche Register
      * ein GoodWe-Geraet fuehrt, wissen wir noch nicht; deshalb werden die ueblichen
@@ -828,6 +887,10 @@ public class DiscoveryPlugin extends Plugin {
                 JSObject ret = new JSObject();
                 ret.put("ip", ip);
                 ret.put("unit", unit);
+                JSObject huawei = huaweiLesen(ip, false);  // zuerst: Der Dongle verwechselt Anfragen, wenn viele Verbindungen kommen
+                if (huawei != null) {
+                    ret.put("huawei", huawei); ret.put("blocks", new JSArray()); call.resolve(ret); return;
+                }
                 if (unit < 0) { ret.put("blocks", new JSArray()); call.resolve(ret); return; }
                 JSObject anker = ankerLesen(ip, 1200, 2500);
                 if (anker != null && anker.has("a")) ret.put("anker", anker);   // nicht erkannt, aber mit Antwort: roh in den Bericht

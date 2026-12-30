@@ -935,11 +935,13 @@ static void sucheSpeicher() {
   // Verbindung (dem Anklopfen) einen Moment, bevor sie wieder antworten.
   ZFund zf[4]; int zanz = 0;                       // gefundene Smart Meter
   static ShFund sf[12]; int sanz = 0;              // Shellys mit Messung, an denen Solar hängen könnte
-  sperren(); lage.zfundAnz = lage.shfundAnz = 0; freigeben();
+  char zuIp[8][16] = {}; int zuAnz = 0;            // Shellys mit Passwort
+  sperren(); lage.zfundAnz = lage.shfundAnz = lage.sperrAnz = 0; freigeben();
   auto aufnehmen = [&](const char *host, const char *ip) {
     for (int k = 0; k < anz; k++) if (!strcmp(tmp[k].ip, ip)) return;
     for (int k = 0; k < zanz; k++) if (!strcmp(zf[k].ip, ip)) return;
     for (int k = 0; k < sanz; k++) if (!strcmp(sf[k].ip, ip)) return;
+    for (int k = 0; k < zuAnz; k++) if (!strcmp(zuIp[k], ip)) return;
     if (anz >= 6) return;
     int was = 0, art = Z_KEINE, code = 0;
     for (int v = 0; v < 3 && !was && code != 404; v++) { if (v) delay(600); was = frage(ip, probe, 3500, art, code); }
@@ -960,7 +962,16 @@ static void sucheSpeicher() {
     }
     if (!was && code > 0 && sanz < 12) {           // ein anderer Webserver: vielleicht ein messender Shelly
       ShFund f; String b; char kennung[24] = "";
-      if (holeAntwort(ip, "/shelly", 2000, b) == 200 && strstr(b.c_str(), "\"mac\"") && shellyPfad(ip, f.w, f.speist, 2000) >= 0) {
+      const bool istSh = holeAntwort(ip, "/shelly", 2000, b) == 200 && strstr(b.c_str(), "\"mac\"");
+      if (istSh && shellyGesperrt(b.c_str())) {      // nennt nur Modell und Namen, keine Messwerte
+        if (zuAnz < 8) {
+          snprintf(zuIp[zuAnz++], 16, "%s", ip);
+          if (!textFeld(b.c_str(), "model", kennung, sizeof kennung)) textFeld(b.c_str(), "type", kennung, sizeof kennung);
+          char mo[32]; shellyModell(kennung, mo, sizeof mo);
+          sperren(); if (zuAnz == 1) snprintf(lage.sperrModell, sizeof lage.sperrModell, "%s", mo); lage.sperrAnz = zuAnz; freigeben();
+        }
+        Serial.println("Suche: Shelly mit Passwort");
+      } else if (istSh && shellyPfad(ip, f.w, f.speist, 2000) >= 0) {
         if (!textFeld(b.c_str(), "model", kennung, sizeof kennung)) textFeld(b.c_str(), "type", kennung, sizeof kennung);
         textFeld(b.c_str(), "name", f.name, sizeof f.name); shellyModell(kennung, f.modell, sizeof f.modell);
         snprintf(f.ip, sizeof f.ip, "%s", ip); sf[sanz++] = f;
