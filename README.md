@@ -1,11 +1,22 @@
 # PV-Monitor
 
+![Der PV-Monitor als Tischdisplay: Solar, Netz, Haus und Akku live](docs/bilder/titel.jpg)
+
+[**App kostenlos bei Google Play**](https://play.google.com/store/apps/details?id=de.elektroautonews.pvmonitor) (Android)
+
 **Ein Tischdisplay für deinen Balkonspeicher – zum Selberbauen.** Der PV-Monitor
 zeigt rund um die Uhr, wohin dein Strom fließt: von den Solarmodulen in den Akku,
 ins Haus und ins Netz. Er liest den Speicher **direkt im WLAN** – kein Konto,
 keine Cloud, und es wird nur gelesen, nichts verändert.
 
-Die **Android-App** ist die Begleit-App zum Bau:
+![Vier Seiten des Displays: Energiefluss, Zustand der Akkus, Verlauf und Solarquellen](docs/bilder/seiten.jpg)
+
+Kein Display? Die App zeigt dasselbe auf Handy und Tablet, im Vollbild mit zwei Seiten
+nebeneinander, und der Bildschirm bleibt an.
+
+![Vollbild auf dem Tablet: links der Energiefluss, rechts der Zustand der Akkus](docs/bilder/tablet.jpg)
+
+Die **Android-App** ist auch die Begleit-App zum Bau:
 
 - **Bauanleitung** – Bauteile mit Links, Zusammenbau mit Video
 - **Flashen** – Board per USB-C ans Handy, Firmware aufspielen, ohne PC und
@@ -21,8 +32,9 @@ Die **Android-App** ist die Begleit-App zum Bau:
 
 Danach läuft der PV-Monitor allein und holt sich Updates selbst über WLAN.
 
-Play Store: im geschlossenen Test. Sprachen: Deutsch, Englisch, Französisch,
-Russisch.
+![Die App: Geräte finden, alles sehen, Display bauen](docs/bilder/app.jpg)
+
+Sprachen: Deutsch, Englisch, Französisch, Spanisch und Russisch. Alle Bilder zeigen Beispielwerte.
 
 ## Bauteile
 
