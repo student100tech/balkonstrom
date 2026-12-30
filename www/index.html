@@ -131,7 +131,7 @@
   .stepnote{font-size:12px;color:var(--muted);margin-bottom:8px;min-height:15px}
   /* Vorschau bis an den Bildschirmrand (Eugen 7.12.): Seitenabstand der .wrap wieder aufheben */
   /* Vollbild: nur der PV-Monitor, z. B. auf einem alten Tablet */
-  .voll{position:fixed;inset:0;z-index:50;background:#0B0D12;display:flex;align-items:center;justify-content:center}
+  .voll{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:#0B0D12;display:flex;align-items:center;justify-content:center}
   .voll[hidden]{display:none}
   /* Quer: Energiefluss links, Zustand rechts; hochkant untereinander; fast quadratisch nur der Energiefluss */
   .voll .monwrap,.voll .voll2{width:100vmin;height:100vmin;margin:0;padding:0;border:0;border-radius:0;flex:none}
@@ -1650,12 +1650,12 @@
   function vollAn(){
     if (vollPlatz || !MON) return;
     const w = $('monWrap'); vollPlatz = document.createComment('voll'); w.replaceWith(vollPlatz);
-    $('voll').prepend(w); $('voll').hidden = false; monZweitZeit = 0; document.body.style.overflow = 'hidden';
+    $('voll').prepend(w); $('voll').hidden = false; MON.mon_neu(); monTakt = -1e9; document.body.style.overflow = 'hidden';
     history.pushState({ voll: 1 }, ''); vollNativ(true); vollKnopf(); zeigePreis();       // Zurück-Taste beendet das Vollbild
   }
   function vollAus(vonZurueck){
     if (!vollPlatz) return;
-    vollPlatz.replaceWith($('monWrap')); vollPlatz = null; $('voll').hidden = true; document.body.style.overflow = '';
+    vollPlatz.replaceWith($('monWrap')); vollPlatz = null; monTakt = -1e9; $('voll').hidden = true; document.body.style.overflow = '';
     zeigePreis(); vollNativ(false); if (vonZurueck !== true && history.state?.voll) history.back();
   }
   addEventListener('popstate', () => vollAus(true));
@@ -1899,33 +1899,40 @@
     start();
   }
   let monPx = 480, monZuletzt = 0;                              // Bildpunkte je Kante: 960, damit es auf Tablets scharf ist
-  function monFrame(ms){
-    if (ms - monZuletzt < 30) { requestAnimationFrame(monFrame); return; }   // 30 Bilder je Sekunde genügen
-    monZuletzt = ms;
-    if (MON && !document.hidden && $('vLive').classList.contains('active')) {
-      if (MON.mon_tabs() && Date.now() > monTabsBis) MON.mon_tabs_aus();
-      monZeit(); zeigePreis();
-      const p = MON.mon_bild(Math.round(ms) >>> 0);
-      const px = new Uint8ClampedArray(MON.memory.buffer, p, monPx * monPx * 4);
-      monCtx.putImageData(new ImageData(px, monPx, monPx), 0, 0);
-      $('monMuster').hidden = MON.mon_seite() !== 2 || !!MON.mon_echt?.();   // Beispieltag nur, solange es keine echten Daten gibt
-      // Zweite Hälfte: eigene Seite (Fluss, Zustand, Verlauf). Der Fluss mit laufenden Strichen jedes Bild, sonst 2,5-mal je Sekunde
-      if (vollPlatz && $('monCanvas2').offsetWidth && (MON.mon_seite2() === 0 || ms - monZweitZeit > 400)) {
-        monZweitZeit = ms;
-        if (MON.mon_tabs2() && Date.now() > monTabsBis2) MON.mon_tabs2_aus();
-        monCtx2 ||= $('monCanvas2').getContext('2d');
-        $('monMuster2').hidden = MON.mon_seite2() !== 2 || !!MON.mon_echt?.();
-        monCtx2.putImageData(new ImageData(new Uint8ClampedArray(MON.memory.buffer, MON.mon_bild2(Math.round(ms) >>> 0), monPx * monPx * 4), monPx, monPx), 0, 0);
-      }
-    }
-    requestAnimationFrame(monFrame);
+  // Nur ausgeben, was sich geändert hat: die laufenden Striche, bei neuen Werten das ganze Bild, sonst nichts. Alte Tablets werden sonst
+  // im Dauerbetrieb warm (Eugen 30.12.). h = 0 linke, 1 rechte Hälfte des Vollbilds. Zurück kommt, ob die ganze Seite neu ist.
+  function monAus(ctx, p, h){
+    const n = MON.mon_felder(h); if (!n) return false;
+    const bild = new ImageData(new Uint8ClampedArray(MON.memory.buffer, p, monPx * monPx * 4), monPx, monPx);
+    if (n < 0) { ctx.putImageData(bild, 0, 0); return true; }
+    const f = Array.from({ length: n }, (_, i) => [0, 1, 2, 3].map(k => MON.mon_feld(h, i, k)));
+    if (n <= 12) { f.forEach(([x, y, w, hh]) => ctx.putImageData(bild, 0, 0, x, y, w, hh)); return false; }
+    const x = Math.min(...f.map(q => q[0])), y = Math.min(...f.map(q => q[1]));       // viele kleine (Weihnachtslichter): ein Rechteck um alle
+    ctx.putImageData(bild, 0, 0, x, y, Math.max(...f.map(q => q[0] + q[2])) - x, Math.max(...f.map(q => q[1] + q[3])) - y);
+    return false;
   }
-  let monCtx = null, monCtx2 = null, monZweitZeit = 0, monTabsBis2 = 0;
+  let monTakt = -1e9, monZwei = false;
+  function monFrame(ms){
+    requestAnimationFrame(monFrame);
+    if (ms - monZuletzt < 30) return;                          // 30 Bilder je Sekunde genügen
+    monZuletzt = ms;
+    if (!MON || document.hidden || !$('vLive').classList.contains('active')) return;
+    if (ms - monTakt > 240) {                                  // Uhr, Preis, Reiter: viermal je Sekunde
+      monTakt = ms; monZeit(); zeigePreis(); monZwei = !!vollPlatz && $('monCanvas2').offsetWidth > 0;
+      if (MON.mon_tabs() && Date.now() > monTabsBis) MON.mon_tabs_aus();
+      if (MON.mon_tabs2() && Date.now() > monTabsBis2) MON.mon_tabs2_aus();
+    }
+    if (monAus(monCtx, MON.mon_bild(Math.round(ms) >>> 0), 0)) $('monMuster').hidden = MON.mon_seite() !== 2 || !!MON.mon_echt?.();   // Beispieltag nur, solange es keine echten Daten gibt
+    if (!monZwei) return;                                      // zweite Hälfte: eigene Seite (Fluss, Zustand, Verlauf)
+    monCtx2 ||= $('monCanvas2').getContext('2d');
+    if (monAus(monCtx2, MON.mon_bild2(Math.round(ms) >>> 0), 1)) $('monMuster2').hidden = MON.mon_seite2() !== 2 || !!MON.mon_echt?.();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && MON) { MON.mon_neu(); monTakt = -1e9; } });   // Android darf den Canvas im Hintergrund leeren
+  let monCtx = null, monCtx2 = null, monTabsBis2 = 0;
   $('monCanvas2').addEventListener('click', ev => {
     const c = $('monCanvas2'), r = c.getBoundingClientRect();
     if (MON) {
       if (MON.mon_tippe2(Math.round((ev.clientX - r.left) / r.width * 480), Math.round((ev.clientY - r.top) / r.height * 480)) & 32768) preisTipp();
-      monZweitZeit = 0;
       if (MON.mon_tabs2()) monTabsBis2 = Date.now() + 3000;
       store.set('voll2', String(MON.mon_seite2()));                // gewählte Seite rechts merken
     }

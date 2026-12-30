@@ -18,9 +18,11 @@ static uint32_t rgba[PX * PX];       // fürs Canvas, normale Lage
 static uint16_t tanneBuf[TANNE_W * TANNE_H * LW_S * LW_S];   // fertig gemalte Weihnachtstanne
 static char puffer[16384];           // Bericht bzw. Text von der App
 static Einst e; static Lage g; static Verlauf v; static Oberflaeche o; static Leinwand L;
-static bool basisNeu = true;
+// Es hat sich etwas geändert: Beide Hälften zeichnen ihre Seite einmal neu, jede hakt es für sich ab. „basisNeu = true“ gilt für beide
+struct Frisch { bool h[2]; void operator=(bool b) { h[0] = h[1] = b; } };
+static Frisch basisNeu = {{true, true}};
 // Zweite Seite für das Vollbild auf Tablets (Eugen 21.12.): Zustand neben dem Energiefluss, eigene Oberfläche, nur lesen
-static uint16_t bild2[PX * PX]; static uint32_t rgba2[PX * PX]; static Oberflaeche o2; static Leinwand L2;
+static uint16_t bild2[PX * PX], basis2[PX * PX]; static uint32_t rgba2[PX * PX]; static Oberflaeche o2; static Leinwand L2;
 static inline uint32_t farbe32(uint16_t c) {
   uint32_t r = (c >> 11) << 3, gg = ((c >> 5) & 63) << 2, b = (c & 31) << 3;
   r |= r >> 5; gg |= gg >> 6; b |= b >> 5;
@@ -78,7 +80,7 @@ EXPORT int mon_buche(int tag, int hh, int mm, uint32_t ms, int vollstaendig) {
   if (buchTag != (uint32_t)tag) { buchung.neu(); buchTag = tag; }
   float extra = 0; for (int i = 0; i < e.shAnz && i < SH_MAX; i++) if (!isnan(g.shW[i])) extra += g.shW[i];
   buchung.buche(*d, hh, mm, ms, g.w, g.zaehler, extra);
-  echt = true; if (o.seite == S_VERLAUF) basisNeu = true;
+  echt = true; if (o.seite == S_VERLAUF || o2.seite == S_VERLAUF) basisNeu = true;
   return 1;
 }
 // Verlauf-Seite: heute zuerst, dann die gespeicherten Tage, neueste zuerst. Ohne echte Daten der Beispieltag.
@@ -131,11 +133,13 @@ EXPORT void mon_wh(int wh) { if (wh > 0) g.w.wh = wh; basisNeu = true; }
 // Anderer Speicher gewählt: nichts vom alten stehen lassen. Modellname des neuen im Puffer, leer = noch unbekannt
 EXPORT void mon_leer() { g.w.leeren(); for (Gesamt &z : g.ges) z = Gesamt(); for (Werte &w : g.einzel) w.leeren(); snprintf(e.produkt, sizeof e.produkt, "%s", puffer); g.alterS = -1; basisNeu = true; }
 EXPORT void mon_zeit(int hh, int mm, int ss, int alterS, int okHH, int okMM, int okSS) {
-  if (g.mm != mm || g.alterS != alterS) basisNeu = true;
+  // Nicht jede Sekunde neu zeichnen (Eugen 30.12.: alte Tablets werden warm), nur wenn man es sieht: Minute, „Stand“, warten, offline, Striche halten an
+  auto stufe = [](int a) { return a < 0 ? 0 : a <= 10 && a <= g.altAb ? 1 : a <= g.altAb ? 2 : a <= 10 ? 3 : 4; };
+  if (!g.uhr || g.hh != hh || g.mm != mm || (g.demo && g.ss != ss) || stufe(g.alterS) != stufe(alterS) || g.okHH != okHH || g.okMM != okMM || g.okSS != okSS) basisNeu = true;
   g.uhr = true; g.hh = hh; g.mm = mm; g.ss = ss; g.alterS = alterS; g.okHH = okHH; g.okMM = okMM; g.okSS = okSS;
 }
 EXPORT void mon_datum(int monat, int tag) { if (g.monat != monat || g.tag != tag) basisNeu = true; g.monat = monat; g.tag = tag; }
-EXPORT void mon_wlan(int ok, int rssi) { g.wlanOk = ok; g.wlanRssi = rssi; }
+EXPORT void mon_wlan(int ok, int rssi) { if (g.wlanOk != (ok != 0) || g.wlanRssi != rssi) basisNeu = true; g.wlanOk = ok; g.wlanRssi = rssi; }
 EXPORT void mon_sonne(float f) { g.sonneF = f; }
 EXPORT void mon_zaehler(float w) { g.zaehler = w; basisNeu = true; }   // NAN = keiner
 // Demomodus: Beispielanlage aus demo.h mit eigenen Einstellungen, wie am Board; die Berichte der App laufen in g weiter
@@ -261,69 +265,67 @@ EXPORT int mon_tippe(int x, int y) {
 // Einstellungen und Einrichtung bleiben links: rechts hat die Reiterleiste nur Fluss, Zustand, Verlauf.
 // Tipp auf den Solarkreis zeigt auch hier die Eingänge (Patrizia, 27.12.), aber nur zum Ansehen: Dort wirkt nur „Zurück“.
 static bool seite2Erlaubt(Seite s) { return s == S_FLUSS || s == S_ZUSTAND || s == S_VERLAUF || s == S_MODULE; }
-EXPORT uint32_t *mon_bild2(uint32_t ms) {
-  if (!seite2Erlaubt(o2.seite)) o2.gehe(S_ZUSTAND);
-  demoMs = ms;
-  o2.ohneKopf = true;
-  o2.zeichne(L2, sicht(o2));
-  if (o2.seite == S_FLUSS) {
-    if (o2.tabs) L2.beschnitt(0, 0, 480, 400);
-    if (g.demo || g.alterS <= 10) for (int i = 0; i < o2.drahtAnz; i++) Oberflaeche::striche(L2, o2.draht[i], ms);
-    L2.beschnitt(0, 0, 480, 480);
-  }
-  // Rechts sitzt alles auf derselben Höhe wie links, nur die Kopfzeile fehlt (Eugen 22.12.)
-  nachRgba(bild2, rgba2, 0, 0, PX, PX); return rgba2;
-}
 EXPORT int mon_tippe2(int x, int y) {          // wie links: ins Leere blendet die Reiter ein, ein Knopf wirkt sofort
   const Seite vorher = o2.seite;
   bool direkt = !(o2.hauptseite() && !o2.tabs) || o2.treffer(x, y) >= 0;
+  basisNeu.h[1] = true;
   if (!direkt) { o2.tabs = true; return 0; }
   o2.wuensche = 0; o2.tippe(x, y, g.demo ? sicht(o2) : g); const int w = (int)o2.wuensche & W_PREIS; o2.wuensche = 0;   // rechts nur den Preis umschalten, sonst nichts
   if (!seite2Erlaubt(o2.seite)) o2.gehe(vorher);
   return w;
 }
 EXPORT int mon_seite2() { return o2.seite; }
-EXPORT void mon_gehe2(int s) { if (seite2Erlaubt((Seite)s)) o2.gehe((Seite)s); }
+EXPORT void mon_gehe2(int s) { if (seite2Erlaubt((Seite)s)) o2.gehe((Seite)s); basisNeu.h[1] = true; }
 EXPORT int mon_tabs2() { return o2.tabs; }
-EXPORT void mon_tabs2_aus() { o2.tabs = false; }
+EXPORT void mon_tabs2_aus() { if (o2.tabs) { o2.tabs = false; basisNeu.h[1] = true; } }
 
 // Ein Bild: Seite (nur wenn nötig) neu, dann die laufenden Striche zur Zeit ms.
 // Zwischen zwei neuen Seiten ändern sich nur Striche, Suchpunkte und Weihnachtslichter: Nur diese Rechtecke werden
 // zurückgesetzt, neu gezeichnet und umgerechnet, sonst wäre die doppelte Auflösung für ältere Geräte zu viel.
 struct Kasten { int x, y, w, h; };
-static Kasten felder[80]; static int felderAnz = 0;
-static void feld(int x, int y, int w, int h) {
+static Kasten felder[2][80]; static int felderAnz[2] = {0, 0};     // je Hälfte; Anzahl −1 = das ganze Bild ist neu
+static void feld(int h2, int x, int y, int w, int h) {
   if (x < 0) { w += x; x = 0; } if (y < 0) { h += y; y = 0; } if (x + w > 480) w = 480 - x; if (y + h > 480) h = 480 - y;
-  if (w > 0 && h > 0 && felderAnz < 80) felder[felderAnz++] = {x * LW_S, y * LW_S, w * LW_S, h * LW_S};
+  if (w > 0 && h > 0 && felderAnz[h2] < 80) felder[h2][felderAnz[h2]++] = {x * LW_S, y * LW_S, w * LW_S, h * LW_S};
 }
+// Welche Stellen des Canvas die App nach mon_bild/mon_bild2 ausgeben muss: −1 = alles, 0 = nichts, sonst so viele Rechtecke
+EXPORT int mon_felder(int h2) { return felderAnz[h2 & 1]; }
+EXPORT int mon_feld(int h2, int i, int k) { const Kasten &f = felder[h2 & 1][i]; return k == 0 ? f.x : k == 1 ? f.y : k == 2 ? f.w : f.h; }
+EXPORT void mon_neu() { basisNeu = true; }                        // Canvas leer oder neu im Bild: alles ausgeben
 EXPORT int mon_px() { return PX; }
-EXPORT uint32_t *mon_bild(uint32_t ms) {
+static uint32_t *haelfte(int h2, Oberflaeche &ob, Leinwand &Lw, uint16_t *bi, uint16_t *ba, uint32_t *ziel, uint32_t ms) {
   demoMs = ms;
   if (g.demo && ms / 3000 != demoTakt) { demoTakt = ms / 3000; basisNeu = true; }   // neue Werte alle 3 s, wie am Board
-  const bool ganz = basisNeu || o.neu;
+  const bool ganz = basisNeu.h[h2] || ob.neu;
   if (ganz) {
-    o.zeichne(L, sicht(o)); memcpy(basis, bild, sizeof bild); basisNeu = false; o.neu = false;
+    ob.zeichne(Lw, sicht(ob)); memcpy(ba, bi, sizeof bild); basisNeu.h[h2] = false; ob.neu = false;
   }
-  const bool licht = o.seite == S_FLUSS && o.weihnacht == 1 && Oberflaeche::weihnachtszeit(g) && (g.demo || g.w.da);
-  felderAnz = 0;
-  if (o.suchAnim) feld(Oberflaeche::PKT_X, Oberflaeche::PKT_Y, Oberflaeche::PKT_W, Oberflaeche::PKT_H);
-  if (o.seite == S_FLUSS) {
-    for (int i = 0; i < o.drahtAnz; i++) if (o.draht[i].an) { int x, y, w, h; Oberflaeche::drahtRahmen(o.draht[i], x, y, w, h); feld(x, y, w, h); }
-    if (licht) for (int i = 0; i < Oberflaeche::funkelAnz(); i++) { int x, y, w, h; Oberflaeche::funkelRahmen(i, o.sternX, o.sternY, x, y, w, h); feld(x, y, w, h); }
+  int &anz = felderAnz[h2]; Kasten *fe = felder[h2]; anz = 0;
+  const bool fluss = ob.seite == S_FLUSS, laeuft = fluss && (g.demo || g.alterS <= 10);          // offline: keine laufenden Striche
+  const bool licht = !h2 && fluss && ob.weihnacht == 1 && Oberflaeche::weihnachtszeit(g) && (g.demo || g.w.da);
+  if (ob.suchAnim) feld(h2, Oberflaeche::PKT_X, Oberflaeche::PKT_Y, Oberflaeche::PKT_W, Oberflaeche::PKT_H);
+  if (laeuft) for (int i = 0; i < ob.drahtAnz; i++) if (ob.draht[i].an) { int x, y, w, h; Oberflaeche::drahtRahmen(ob.draht[i], x, y, w, h); feld(h2, x, y, w, h); }
+  if (licht) for (int i = 0; i < Oberflaeche::funkelAnz(); i++) { int x, y, w, h; Oberflaeche::funkelRahmen(i, ob.sternX, ob.sternY, x, y, w, h); feld(h2, x, y, w, h); }
+  if (!ganz) for (int i = 0; i < anz; i++) { const Kasten &f = fe[i];
+    for (int x = f.x; x < f.x + f.w; x++) memcpy(bi + (PX - 1 - x) * PX + f.y, ba + (PX - 1 - x) * PX + f.y, f.h * 2); }
+  if (ob.suchAnim) {                                  // Suchpunkte wie am Board
+    Lw.flaeche(Oberflaeche::PKT_X, Oberflaeche::PKT_Y, Oberflaeche::PKT_W, Oberflaeche::PKT_H, C_BG);
+    Oberflaeche::suchPunkte(Lw, ms);
   }
-  if (!ganz) for (int i = 0; i < felderAnz; i++) { const Kasten &f = felder[i];
-    for (int x = f.x; x < f.x + f.w; x++) memcpy(bild + (PX - 1 - x) * PX + f.y, basis + (PX - 1 - x) * PX + f.y, f.h * 2); }
-  if (o.suchAnim) {                                   // Suchpunkte wie am Board
-    L.flaeche(Oberflaeche::PKT_X, Oberflaeche::PKT_Y, Oberflaeche::PKT_W, Oberflaeche::PKT_H, C_BG);
-    Oberflaeche::suchPunkte(L, ms);
+  if (fluss) {
+    if (ob.tabs) Lw.beschnitt(0, 0, 480, 400);        // wie am Board: nicht über die Reiterleiste
+    if (laeuft) for (int i = 0; i < ob.drahtAnz; i++) Oberflaeche::striche(Lw, ob.draht[i], ms);
+    if (licht) Oberflaeche::funkeln(Lw, ms, ob.sternX, ob.sternY);   // Stern und Lichter wie am Board
+    Lw.beschnitt(0, 0, 480, 480);
   }
-  if (o.seite == S_FLUSS) {
-    if (o.tabs) L.beschnitt(0, 0, 480, 400);          // wie am Board: nicht über die Reiterleiste
-    if (g.demo || g.alterS <= 10) for (int i = 0; i < o.drahtAnz; i++) Oberflaeche::striche(L, o.draht[i], ms);   // offline: keine laufenden Striche
-    if (licht) Oberflaeche::funkeln(L, ms, o.sternX, o.sternY);   // Stern und Lichter wie am Board
-    L.beschnitt(0, 0, 480, 480);
-  }
-  if (ganz) nachRgba(bild, rgba, 0, 0, PX, PX);
-  else for (int i = 0; i < felderAnz; i++) nachRgba(bild, rgba, felder[i].x, felder[i].y, felder[i].x + felder[i].w, felder[i].y + felder[i].h);
-  return rgba;
+  if (ganz) { nachRgba(bi, ziel, 0, 0, PX, PX); anz = -1; }
+  else for (int i = 0; i < anz; i++) nachRgba(bi, ziel, fe[i].x, fe[i].y, fe[i].x + fe[i].w, fe[i].y + fe[i].h);
+  return ziel;
+}
+EXPORT uint32_t *mon_bild(uint32_t ms) { return haelfte(0, o, L, bild, basis, rgba, ms); }
+// Rechts sitzt alles auf derselben Höhe wie links, nur die Kopfzeile fehlt (Eugen 22.12.)
+EXPORT uint32_t *mon_bild2(uint32_t ms) {
+  if (!seite2Erlaubt(o2.seite)) { o2.gehe(S_ZUSTAND); basisNeu.h[1] = true; }
+  o2.ohneKopf = true;
+  return haelfte(1, o2, L2, bild2, basis2, rgba2, ms);
 }
