@@ -75,7 +75,7 @@ static const uint16_t C_BG = rgb(0x0B0D12), C_CARD = rgb(0x14171E), C_CARD2 = rg
   C_TEXT = rgb(0xF2F4F8), C_MUTED = rgb(0xA3AAB7), C_MUTED2 = rgb(0xBFC5D0), C_DIM = rgb(0x646B7A),
   C_SOLAR = rgb(FARBE_DUNKEL_SOLAR), C_HOME = rgb(FARBE_DUNKEL_HOME), C_BAT = rgb(FARBE_DUNKEL_BAT),
   C_GRID = rgb(FARBE_DUNKEL_GRID), C_OK = rgb(0x4ADE80), C_WARN = rgb(0xF87171), C_HEAT = rgb(0xF0954F),
-  C_WAHL = rgb(0x408870),                                        // Rahmen um alles Ausgewählte und Eingeschaltete, dezent (Eugen 30.12.); gleich --gewaehlt in index.html
+  C_WAHL = rgb(0x54B892),                                        // Rahmen um alles Ausgewählte und Eingeschaltete, dezent (Eugen 30.12.); gleich --gewaehlt in index.html
   C_LIMLO = rgb(0xFF6B81), C_LIMHI = rgb(0x6FA8FF),
   C_SOLARBG = rgb(0x22200F), C_SOLARLN = rgb(0x412E1B), C_GRIDBG = rgb(0x181B21), C_GRIDLN = rgb(0x2C3343),
   C_HOMEBG = rgb(0x1E2025), C_HOMELN = rgb(0x3A3C42), C_BATBG = rgb(0x111B1C), C_BATLN = rgb(0x1E4136),
