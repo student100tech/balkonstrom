@@ -8,4 +8,4 @@
 struct Glyphe { uint16_t ofs, vor; uint8_t w, h; int8_t xo, yo; };
 // cps: eigene kurze Zeichentabelle, wenn die Schrift nur wenige Zeichen braucht; sonst gilt G_CPS
 // ziffer: Vorschub der breitesten Ziffer in 1/16 px, für Zahlen in fester Breite
-struct Schrift { const Glyphe *gl; uint16_t n; const uint8_t *px; uint8_t asc, desc, gross; uint16_t ziffer; const uint16_t *cps = nullptr; };
+struct Schrift { const Glyphe *gl; uint16_t n; const uint8_t *px; uint8_t asc, desc, gross; uint16_t ziffer; const uint16_t *cps; };
