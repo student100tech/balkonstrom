@@ -774,7 +774,8 @@ static bool holeVenus(const char *ip, Werte &w, int timeoutMs) {
 // nur noch die passende Frage; -1 = unbekannt
 static char mbIp[SP_MAX + 4][16]; static int8_t mbArt[SP_MAX + 4]; static int mbFrei = 0;
 static int modbusArt(const char *ip) {
-  for (int i = 0; i < SP_MAX + 4; i++) if (!strcmp(mbIp[i], ip)) return mbArt[i];
+  if (!ip[0]) return -1;
+  for (int i = 0; i < SP_MAX + 4; i++) if (mbArt[i] >= 0 && !strcmp(mbIp[i], ip)) return mbArt[i];
   int art = -1; sperren();
   for (int i = 0; ein.ip[0] && i <= ein.mehrAnz && i < SP_MAX; i++) {
     const char *x = i ? ein.mehr[i - 1].ip : ein.ip, *pr = i ? ein.mehr[i - 1].produkt : ein.produkt;
@@ -824,7 +825,10 @@ static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
     if (!strcmp(x, ip) && pr[0] && !istModbusSp(pr)) zendure = true;
   }
   freigeben();
-  return !zendure && holeModbusSp(ip, w, timeoutMs);
+  if (zendure) return false;
+  static uint32_t gehorcht = 0;                                     // Art noch unbekannt (gerade geflasht): erst hören, ob es ein Marstek ist, fremde Fragen verträgt er schlecht
+  if (!gehorcht || millis() - gehorcht > 60000) { char x[4][16]; venusHorchen(x, 4, 1500); gehorcht = millis() | 1; }
+  return holeModbusSp(ip, w, timeoutMs);
 }
 // Welcher Zähler spricht dort? ab = erste Art, die probiert wird.
 static int zaehlerArt(const char *ip, int ab, float &tp, int timeoutMs) {
@@ -892,7 +896,7 @@ static void zaehlerNeueAdresse() {
 // code: Antwort auf den Zendure-Pfad; 404 heißt sicher „kein Zendure-Gerät“.
 static int frage(const char *ip, Werte &w, int timeoutMs, int &art, int &code) {
   String b; float tp;
-  art = Z_KEINE; if (modbusArt(ip) == 2) { code = holeVenus(ip, w, 2500) ? 200 : 0; return code ? 1 : 0; }   // am Rundruf erkannt: nichts anderes fragen
+  art = Z_KEINE; if (modbusArt(ip) == 2 && holeVenus(ip, w, 2500)) { code = 200; return 1; }   // Marstek: nichts anderes fragen. Schweigt er, hat die Adresse vielleicht ein anderes Gerät
   code = holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b);
   if (code == 200 && leseBericht(b.c_str(), w)) return 1;
   if (code <= 0 && holeModbusSp(ip, w, 2500)) { code = 200; return 1; }   // Port 80 zu, aber Modbus: Anker Solarbank oder Solakon ONE
@@ -1063,6 +1067,7 @@ static int klopfeNetz(uint8_t *offen, int max, uint16_t port = 80, uint8_t *lebt
 // melden sich per mDNS nicht oder nicht rechtzeitig - beim ersten echten Test
 // am 24.11. fand mDNS allein den Speicher nicht.
 static void sucheSpeicher() {
+  for (auto &x : mbArt) if (x == 2) x = -1;                        // Adressen können gewechselt haben; wer noch da ist, ruft sich gleich wieder
   mdnsStart();
   Fund tmp[6]; int anz = 0, antworten = 0;
   static Werte probe;

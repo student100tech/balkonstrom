@@ -321,7 +321,7 @@ public class DiscoveryPlugin extends Plugin {
             // sich z. B. ein GoodWe-Speicher am LAN-Dongle. Port 502 ist eindeutig
             // genug, im Heimnetz lauscht dort sonst praktisch nichts.
             // Marstek nimmt nur eine Verbindung an: wer am Rundruf erkannt ist, wird hier gar nicht erst gefragt (Eugen, 31.12.)
-            String venus = VENUS_NAME.get(ip);
+            String venus = venusGehoert(ip, web);
             if (venus != null) {
                 JSObject o = new JSObject();
                 o.put("ip", ip); o.put("sn", ""); o.put("product", venus); o.put("meter", false);
@@ -882,6 +882,7 @@ public class DiscoveryPlugin extends Plugin {
     private static final int[][] MK_REG = { { 30001, 1 }, { 30006, 1 }, { 32104, 1 }, { 32302, 1 }, { 30037, 4 } };
     private static final int[] MK_LANGSAM = { 32105, 35000, 30303, 32300 };
     private static final java.util.Map<String, String> VENUS_NAME = new java.util.concurrent.ConcurrentHashMap<>();   // ip -> Modell
+    private static final java.util.Map<String, Long> VENUS_ZEIT = new java.util.concurrent.ConcurrentHashMap<>();     // ip -> zuletzt gehoert
     private static final java.util.Map<String, Object[]> MK_MERK = new java.util.concurrent.ConcurrentHashMap<>();    // ip -> { naechstes Mal, langsame Werte }
 
     /** Modellkennung aus 31000 oder dem Rundruf; wie venusName() in daten.h. null: andere Bauart. */
@@ -893,6 +894,11 @@ public class DiscoveryPlugin extends Plugin {
         if (n < 8 || p[0] != 1 || p[1] != 2) return null;
         String[] t = new String(p, 2, n - 2, java.nio.charset.StandardCharsets.ISO_8859_1).split("\\|", 3);
         return t.length < 3 ? null : venusName(t[1]);
+    }
+    /** Name, wenn sich der Speicher in der letzten Minute gemeldet hat. Laenger her: nur ohne Webserver, sonst hat der Router die Adresse neu vergeben. */
+    private static String venusGehoert(String ip, boolean web) {
+        Long z = VENUS_ZEIT.get(ip);
+        return !web || (z != null && System.currentTimeMillis() - z < 60000) ? VENUS_NAME.get(ip) : null;
     }
     /** Hoert eine Weile an Port 12345 zu und merkt sich die Speicher. Fragt nichts. */
     private void venusHorchen(int ms) {
@@ -908,7 +914,7 @@ public class DiscoveryPlugin extends Plugin {
                 java.net.DatagramPacket p = new java.net.DatagramPacket(b, b.length);
                 so.receive(p);
                 String name = venusRuf(b, p.getLength());
-                if (name != null) VENUS_NAME.put(p.getAddress().getHostAddress(), name);
+                if (name != null) { String ip = p.getAddress().getHostAddress(); VENUS_NAME.put(ip, name); VENUS_ZEIT.put(ip, System.currentTimeMillis()); }
             }
         } catch (Exception ignored) {                        // Zeit um oder Port belegt
         } finally { if (lock != null && lock.isHeld()) lock.release(); }
