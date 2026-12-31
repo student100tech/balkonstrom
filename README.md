@@ -54,7 +54,7 @@ Weitere Zendure-Modelle mit lokaler Schnittstelle sollten laufen
 (SolarFlow 3000/4000 Mix AC+),
 ebenso Shelly 3EM-63 Gen3, Pro 3EM (3CT63, 400) und Pro EM, HomeWizard P1, Tasmota-Lesekopf (SML)
 und Fronius-Wechselrichter mit Smart Meter. Neu: **Anker Solarbank Max AC** (in der App bestätigt), **4 Pro** und **Max** (ungetestet) über Modbus TCP, in der Anker-App unter Einstellungen für externe Steuerung einzuschalten. Ohne lokale Schnittstelle und damit
-nicht möglich: Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500.
+nicht möglich: Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500, Anker Solarbank E1600, Solarbank 2 E1600 (AC, Plus, Pro) und Solarbank 3 E2700 Pro.
 
 Eine weitere Solaranlage zählt mit, wenn sie hinter einem messenden Shelly hängt (1PM, Plug S, PM Mini,
 auch Plus/Gen3): bei der Einrichtung auswählen, der Ertrag kommt zum Solarkreis dazu. Bestätigt mit Shelly Plug S Gen3, Outdoor Plug S Gen3, Plus Plug S, 1PM Mini Gen3 und dem dreiphasigen 3EM-63 Gen3,
