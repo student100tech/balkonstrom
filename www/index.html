@@ -2780,7 +2780,7 @@
   }
   // Eine Zeile je Speicher: Symbol, Name, Adresse; fest = nur Anzeige während der Suche
   const geraetZeile = (d, i, fest) =>
-    `<button class="devbtn${fest ? ' fest' : ''}" data-i="${i}"><span class="di">${DEV_ICON}</span><span><b>${esc(prodName(d.product, d))}</b><small>${d.eigen ? esc(d.eigen) + ' · ' : ''}${esc(d.ip)}${d.sn ? ' · SN …' + esc(String(d.sn).slice(-5)) : ''}${d.stumm ? '<br>' + t('sp_stumm') : ''}</small></span><span class="ok">${fest ? '✓' : ''}</span></button>`;
+    `<button class="devbtn${fest ? ' fest' : ''}" data-i="${i}"><span class="di">${DEV_ICON}</span><span><b>${esc(prodName(d.product, d))}</b><small>${d.eigen ? esc(d.eigen) + ' · ' : ''}${esc(d.ip)}${d.sn ? ' · SN …' + esc(String(d.sn).slice(-4)) : ''}${d.stumm ? '<br>' + t('sp_stumm') : ''}</small></span><span class="ok">${fest ? '✓' : ''}</span></button>`;
   // Schritt 2, Speicher: Gefundene sind vorgewählt, der Nutzer bestätigt. Von Hand per IP eingetragene Geräte (Patrizia, Eugen 26.12.)
   // behält auch eine neue Suche. fundSchon = schon gezeigt, dort gilt die Wahl des Nutzers in fundWahl.
   var handGeraete = [], fundListe = [], fundWahl = [], fundSchon = new Set();
