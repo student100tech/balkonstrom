@@ -1150,9 +1150,11 @@ struct Oberflaeche {
   // Beginn des Ladebalkens: hinter dem längsten Namen, damit die Balken einer Liste untereinander stehen
   static float balkenX(const ZListe *z, int n, float tx) {
     float x = 0;
-    for (int i = 0; i < n; i++) if (z[i].gr[0]) x = fmaxf(x, tx + 16 + fmaxf(Leinwand::breite(z[i].name, S160), Leinwand::breite(z[i].gr, R150)));
+    for (int i = 0; i < n; i++) if (z[i].gr[0]) x = fmaxf(x, tx + 16 + fmaxf(Leinwand::breite(z[i].name, S160) + (z[i].arg >= 0 ? 14 : 0), Leinwand::breite(z[i].gr, R150)));
     return x > 0 ? klemm(x, 180, 236) : 236;
   }
+  // Kleiner Pfeil hinter einem Namen: Hier geht es weiter (Eugen 31.12.). mitte = Mitte der Kleinbuchstaben
+  static void weiter(Leinwand &L, float x, float mitte, float h) { const float p[6] = {x, mitte - h, x + h, mitte, x, mitte + h}; L.polylinie(p, 3, h > 5 ? 2.5f : 2, C_MUTED2, false); }
   void listenZeile(Leinwand &L, const ZListe &z, float y, float rh, float x, bool ast, bool letzte, float balken = 236) {
     const float m = y + rh / 2; const bool eng = rh < 48;                // ab fünf Modulen einzeilig
     if (ast) { L.flaeche(34, (int)y, 2, (int)(letzte ? rh / 2 + 1 : rh), C_LINE3); L.flaeche(34, (int)m, 14, 2, C_LINE3); }
@@ -1160,6 +1162,7 @@ struct Oberflaeche {
     const bool neu = !eng && z.gr[0];                                    // Zeile eines Akkus mit bekannter Größe
     const float tx = x + 36, bx = eng ? 236 : balken, bw = eng ? 70 : 340 - bx, by = eng ? m - 4 : neu ? m - 13 : m - 5, u = m + (rh < 60 ? 15 : 18);
     L.text(tx, eng ? m + 6 : m - 4, z.name, S160, C_TEXT);
+    { const float px = tx + Leinwand::breite(z.name, S160) + 9; if (z.arg >= 0 && px + 11 <= bx) weiter(L, px, eng ? m + 0.5f : m - 9.5f, 5); }   // bei sehr langem Namen keiner
     float pb = 0;
     if (!isnan(z.soc)) {
       L.rund(bx, by, bw, 8, 4, C_BATLN); if (z.soc > 0) L.rund(bx, by, fmaxf(8, bw * klemm(z.soc, 0, 100) / 100), 8, 4, C_BAT);
@@ -1415,8 +1418,7 @@ struct Oberflaeche {
     y += 16 + (vn + 1) / 2 * 32 + 12;
     const bool zeigeGes = gezaehlt && y + hGes + (vollNoetig ? hVoll : 0) <= 472, zeigeVoll = vollDa && (!zeigeGes || y + hGes + hVoll <= 472);
     if (gezaehlt && !zeigeGes && sp >= 0) {                               // kleiner Pfeil hinter dem Namen: Antippen zeigt sie auf eigener Seite
-      geraet(sp, nm, sizeof nm); const float px = 24 + L.breite(nm, S200) + 12; float p[6] = {px, yKarte + 17, px + 6, yKarte + 23, px, yKarte + 29};
-      L.polylinie(p, 3, 2.5f, C_MUTED2, false); knopf(12, (int)yKarte, 456, 62, K_MODUL, -2);
+      geraet(sp, nm, sizeof nm); weiter(L, 24 + L.breite(nm, S200) + 12, yKarte + 23, 6); knopf(12, (int)yKarte, 456, 62, K_MODUL, -2);
     }
     if (zeigeGes) {
       const float yg = zeigeVoll ? y + 60 : y;
