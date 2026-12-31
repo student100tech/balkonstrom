@@ -61,8 +61,9 @@ auch Plus/Gen3): bei der Einrichtung auswählen, der Ertrag kommt zum Solarkreis
 auch mit vier Stück, mit zwei PM Mini Gen3 und mit dem **Anker Smart Plug Gen 2** (Modbus TCP). Ohne Shelly ebenfalls bestätigt:
 **OpenDTU**, auch mehrere (Summe aller Hoymiles-Wechselrichter aus `/api/livedata/status`; „nur Lesen ohne Anmeldung“ muss in OpenDTU erlaubt sein, wie ab Werk),
 **AhoyDTU** bis Version 0.8.x (alle erreichbaren Wechselrichter aus `/api/index`) und ein **Fronius-Wechselrichter** ohne Smart Meter und ohne Akku
-(`P_PV` aus `/solar_api/v1/GetPowerFlowRealtimeData.fcgi`). Noch ungetestet: Shelly Pro 3EM als Solarquelle
-und **SMA-Wechselrichter** ohne Akku (AC-Leistung, Register 30775 über Modbus TCP, muss am Wechselrichter eingeschaltet sein).
+(`P_PV` aus `/solar_api/v1/GetPowerFlowRealtimeData.fcgi`). Noch ungetestet: Shelly Pro 3EM als Solarquelle.
+**SMA-Wechselrichter** ohne Akku gehen ebenfalls (AC-Leistung über Modbus TCP, muss am Wechselrichter eingeschaltet
+sein), bestätigt mit dem Sunny Boy 3600TL-21.
 
 ## Woher die Daten kommen
 
