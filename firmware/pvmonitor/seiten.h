@@ -75,7 +75,7 @@ static const uint16_t C_BG = rgb(0x0B0D12), C_CARD = rgb(0x14171E), C_CARD2 = rg
   C_TEXT = rgb(0xF2F4F8), C_MUTED = rgb(0xA3AAB7), C_MUTED2 = rgb(0xBFC5D0), C_DIM = rgb(0x646B7A),
   C_SOLAR = rgb(FARBE_DUNKEL_SOLAR), C_HOME = rgb(FARBE_DUNKEL_HOME), C_BAT = rgb(FARBE_DUNKEL_BAT),
   C_GRID = rgb(FARBE_DUNKEL_GRID), C_OK = rgb(0x4ADE80), C_WARN = rgb(0xF87171), C_HEAT = rgb(0xF0954F),
-  C_WAHL = rgb(0x54B892),                                        // Rahmen um alles Ausgewählte und Eingeschaltete, dezent (Eugen 30.12.); gleich --gewaehlt in index.html
+  C_WAHL = rgb(0x54B892),                                        // Rahmen um alles Ausgewählte und Eingeschaltete, dezent (Eugen 30.12.), die Schrift dazu in C_BAT (31.12.); gleich --gewaehlt in index.html
   C_LIMLO = rgb(0xFF6B81), C_LIMHI = rgb(0x6FA8FF),
   C_SOLARBG = rgb(0x22200F), C_SOLARLN = rgb(0x412E1B), C_GRIDBG = rgb(0x181B21), C_GRIDLN = rgb(0x2C3343),
   C_HOMEBG = rgb(0x1E2025), C_HOMELN = rgb(0x3A3C42), C_BATBG = rgb(0x111B1C), C_BATLN = rgb(0x1E4136),
@@ -1785,7 +1785,7 @@ struct Oberflaeche {
     snprintf(b, sizeof b, "%s: %s", T(T_SOLAR), T(aus ? T_AUS : T_AN));
     float pw = Leinwand::breite(b, R135) + 24, px = rx - pw;
     L.karte(px, y, pw, 26, 13, C_CARD2, aus ? C_CARD2 : C_WAHL);
-    L.text(px + pw / 2, y + 17.5f, b, R135, aus ? C_MUTED2 : C_TEXT, 1);
+    L.text(px + pw / 2, y + 17.5f, b, R135, aus ? C_MUTED2 : C_BAT, 1);
     knopf(px - 10, y - 8, pw + 20, 42, K_SOLAR, s);
     return pw;
   }
@@ -2323,7 +2323,7 @@ struct Oberflaeche {
         if ((q.r == R_NETZ && !m.netz) || (q.r == R_SOLAR && !m.solar)) continue;
         const float x = 30 + k++ * (bb + 8); const bool an = ro == q.r;
         L.karte(x, y + 49, bb, 38, 9, C_CARD2, an ? C_WAHL : C_CARD2);
-        L.text(x + bb / 2, y + 73, T(q.t), an ? M142 : R140, an ? C_TEXT : C_MUTED2, 1);
+        L.text(x + bb / 2, y + 73, T(q.t), an ? M142 : R140, an ? C_BAT : C_MUTED2, 1);
         knopf((int)x, (int)y + 45, (int)bb, 48, K_SHELLY, i * 4 + q.r);
       }
     }
