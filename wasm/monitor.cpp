@@ -212,7 +212,8 @@ EXPORT void mon_sperre(int i) {                  // Shellys mit Passwort, Puffer
 EXPORT void mon_sh(int i, int wp, int ges) {     // i = 0 fängt die Auswahl neu an, i < 0: keine
   if (i <= 0) e.shAnz = 0;
   char *b = strchr(puffer, '\t'); if (i < 0 || !b) { basisNeu = true; return; }
-  *b++ = 0; if (e.shTippe(puffer, b)) { e.sh[e.shAnz - 1].wp = wp; e.sh[e.shAnz - 1].ges = (uint8_t)ges; } basisNeu = true;
+  *b++ = 0; if (e.shNr(puffer) < 0 && e.shTippe(puffer, b)) {   // doppelt in der Liste: shTippe nähme sie sonst wieder heraus
+    e.sh[e.shAnz - 1].wp = wp; e.sh[e.shAnz - 1].ges = (uint8_t)ges; } basisNeu = true;
 }
 static bool shSpeist = false;
 EXPORT float mon_shlies() { float w; shSpeist = false; return leseShelly(puffer, w, shSpeist) ? w : NAN; }   // Antwort im Puffer -> Erzeugung

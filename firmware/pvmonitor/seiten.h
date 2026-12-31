@@ -1628,7 +1628,7 @@ struct Oberflaeche {
     pille(18, y + 90, e->ssid, T(T_KEIN_WLAN), e->ssid[0], g.wlanOk, K_WLAN_AENDERN);
     // Rechts daneben die Firmware als Knopf: grün = aktuell, gelb = neues Build da
     // Während der Prüfung (beim Öffnen der Einstellungen) sieht man es hier (Eugen 6.12.)
-    if (g.updStatus == 1) { snprintf(b, sizeof b, "%s · %s", T(T_FIRMWARE), T(T_PRUEFE)); L.text(270, y + 83, b, R140, C_MUTED); }
+    if (g.updStatus == 1) { snprintf(b, sizeof b, "%s · %s", T(T_FIRMWARE), T(T_PRUEFE)); if (L.breite(b, R140) > 186) snprintf(b, sizeof b, "%s", T(T_PRUEFE)); L.text(270, y + 83, b, R140, C_MUTED); }
     else L.text(270, y + 83, T(T_FIRMWARE), R140, C_MUTED);
     {
       bool neu = g.updBuild > g.build;
@@ -2092,7 +2092,7 @@ struct Oberflaeche {
     if (code < 0x80) t[l++] = (char)code;
     else if (code < 0x800) { t[l++] = (char)(0xC0 | (code >> 6)); t[l++] = (char)(0x80 | (code & 63)); }
     else { t[l++] = (char)(0xE0 | (code >> 12)); t[l++] = (char)(0x80 | ((code >> 6) & 63)); t[l++] = (char)(0x80 | (code & 63)); }
-    if (n + l < (tastZweck == 0 ? 64 : 32)) { memcpy(eingabe + n, t, l); eingabe[n + l] = 0; }
+    if (n + l <= (tastZweck == 0 ? 64 : 32)) { memcpy(eingabe + n, t, l); eingabe[n + l] = 0; }
     if (tastModus == 1) tastModus = 0;   // Großschreibung gilt für einen Buchstaben
   }
   void bestaetige() {
@@ -2363,6 +2363,7 @@ struct Oberflaeche {
     kopfZurueck(L, t);
     L.rund(20, 60, 440, 54, 10, C_BAT); L.rund(21, 61, 438, 52, 9, C_CARD);
     float tb = L.text(440, 96, eingabe, S220, C_TEXT, 2, true);
+    if (zahlFeld == 6) L.text(36, 93, T(plzStellen(e->zone) == 4 ? T_PLZ_4 : T_PLZ_5), R140, C_MUTED);   // unvollständig wird nicht angenommen
     (void)tb;
     static const char *Z = "123456789";
     float kw = (440 - 2 * 10) / 3.0f, kh = 58;
@@ -2621,7 +2622,8 @@ struct Oberflaeche {
         case K_TASTE: tippeTaste(k.arg); neu = true; break;
         case K_ZEIGEN: zeigen = !zeigen; neu = true; break;
         case K_VERBINDEN: bestaetige(); neu = true; break;
-        case K_NOCHMAL: eingabe[0] = 0; snprintf(eingabe, sizeof eingabe, "%s", e->pass); tastZweck = 0; gehe(S_TASTATUR); break;
+        case K_NOCHMAL: tastZweck = 0;   // im Feld steht noch das eben Eingetippte; e->pass gehört schon wieder zum alten WLAN
+          gehe(S_TASTATUR); break;
         case K_ZURUECK:
           if (seite == S_EINST) gehe(S_FLUSS);
           else if (seite == S_UPDATE) gehe(S_EINST);
@@ -2664,7 +2666,7 @@ struct Oberflaeche {
             int v = atoi(eingabe);
             if (v >= 0 && v <= 100000) { e->cap = v; if (v > 0) e->gesetzt |= 0x10; else e->gesetzt &= ~0x10; }   // 0 = wieder aus den Packs
           }
-          else if (zahlFeld == 6) { snprintf(e->plz, sizeof e->plz, "%s", eingabe); wuensche |= W_ZONE; }   // Kanaren: andere Zeitzone
+          else if (zahlFeld == 6) { if (eingabe[0] && (int)strlen(eingabe) != plzStellen(e->zone)) break; snprintf(e->plz, sizeof e->plz, "%s", eingabe); wuensche |= W_ZONE; }   // Kanaren: andere Zeitzone
           else {
             if (!ipGueltig(eingabe)) break;
             // Kommt zur Auswahl dazu. Antwortet der eingetragene nicht (oder lief noch keine Suche), ersetzt die neue Adresse ihn
