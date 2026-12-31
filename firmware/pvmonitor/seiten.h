@@ -670,7 +670,7 @@ struct Oberflaeche {
   // x0/x1 = Wort, y = Grundlinie, dazu die Tippfläche. Gezeichnet wird die Blase am Ende von zeichne(), nur wenn das Wort noch dasteht.
   // TIPP_FREI: nur von Eugen freigegebene Texte erscheinen (31.12.), Bit = Nummer; ohne Freigabe weder Punkte noch Tippfläche
 #ifndef TIPP_FREI
-#define TIPP_FREI 3   // frei: 0 Solar (31.12., 21:56), 1 Nutzbar (31.12., 21:58, Text von Eugen)
+#define TIPP_FREI 7   // frei: 0 Solar (31.12., 21:56), 1 Nutzbar (21:58, Text von Eugen), 2 Umwandlungsverlust (22:02)
 #endif
   static const uint32_t TIPP_MS = 3000;
   int tippNr = -1; float tippX = 0, tippY = 0; bool tippDa = false;      // tippNr = 0 … T_WAS_EIGEN - T_WAS_SOLAR, -1 = keine
@@ -681,7 +681,7 @@ struct Oberflaeche {
     if (nr == tippNr && !tippDa) { tippDa = true; tippX = (x0 + x1) / 2; tippY = y; }
   }
   static int tippFuer(const char *wort) {
-    return wort == T(T_NUTZBAR) ? 1 : wort == T(T_VERLUST) || wort == T(T_VERLUST_GES) ? 2 : wort == T(T_MAX_ABGABE) ? 3 : wort == T(T_AUSGANGSLIMIT) ? 4
+    return wort == T(T_NUTZBAR) ? 1 : wort == T(T_VERLUST) ? 2 : wort == T(T_MAX_ABGABE) ? 3 : wort == T(T_AUSGANGSLIMIT) ? 4
          : wort == T(T_WIRKUNG) ? 5 : wort == T(T_EIGENVERBRAUCH) ? 6 : -1;
   }
   void tippBlase(Leinwand &L) {
@@ -1444,7 +1444,7 @@ struct Oberflaeche {
     if (sp < 0) for (int i = 0; i < anzSp; i++) dazu(g.einzel[i]); else dazu(w);
     v[m].l = T(nutzbar ? T_NUTZBAR : T_GESPEICHERT);
     if (!isnan(wh)) kwhText(wh, v[m].v, 24); else snprintf(v[m].v, 24, "–"); v[m++].c = C_TEXT;
-    v[m].l = T(sp < 0 ? T_VERLUST_GES : T_VERLUST); fmtW(v[m].v, 24, f.verlust); v[m++].c = C_TEXT;
+    v[m].l = T(T_VERLUST); fmtW(v[m].v, 24, f.verlust); v[m++].c = C_TEXT;
     v[m].l = T(T_MAX_ABGABE); fmtW(v[m].v, 24, w.f[F_INVMAX]); v[m++].c = C_TEXT;     // der Ladebereich steht als Marken an den Balken (Eugen 29.12.)
     v[m].l = T(T_AUSGANGSLIMIT); fmtW(v[m].v, 24, w.f[F_OUTLIMIT]); v[m++].c = C_TEXT;
     const int vn = istAnker(w.produkt) ? 1 : !kurz && y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
@@ -2208,7 +2208,7 @@ struct Oberflaeche {
     if (!wahlAnz) return false;
     for (int i = e->mehrAnz; i >= 0 && e->ip[0]; i--) if (wahlNr(i ? e->mehr[i - 1].ip : e->ip) < 0) { spWeg(i); neuer = true; }
     for (int i = 0; i < wahlAnz; i++) if (spNr(wahl[i]) < 0) {
-      Fund f; snprintf(f.ip, sizeof f.ip, "%s", wahl[i]);
+      Fund f = {}; snprintf(f.ip, sizeof f.ip, "%s", wahl[i]);   // leer, falls die neue Suche ihn nicht mehr fand (sonst Zufallsinhalt als Name)
       for (int k = 0; k < g.fundAnz; k++) if (!strcmp(g.funde[k].ip, wahl[i])) f = g.funde[k];
       spDazu(f); neuer = true;
     }
