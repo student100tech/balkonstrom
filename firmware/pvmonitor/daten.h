@@ -434,8 +434,22 @@ static bool smaWatt(const uint16_t *r, float &watt) {
   const int32_t w = (int32_t)v; if (w < -1000 || w > 200000) return false;
   watt = w < 3 ? 0 : w; return true;
 }
+// Huawei SUN2000 über den SDongle, Modbus TCP Funktion 3 (DerRenz, SUN2000-8KTL-M1, 31.12.: 684 W wie in FusionSolar). 32080 = AC-Leistung in W.
+// Nur ohne Akku am Wechselrichter (37000 = 0): Sonst mischte der Ausgang Solar- und Akkustrom. Der Dongle verträgt nur eine Verbindung zugleich
+// und antwortet erst rund 1,5 s nach dem Verbinden; App und Display wechseln sich ab, darum seltener fragen.
+static const int SH_HUA = SH_SMA + 1;
+static const uint32_t HUA_TAKT = 15000, HUA_PAUSE = 1500;         // ms, Takt gleich in www/index.html
+static const uint16_t HUA_MODELL = 30000, HUA_NAME_ANZ = 15, HUA_WATT = 32080, HUA_AKKU = 37000;
+static const char *const HUA_NAME = "Huawei Modbus";
+static bool huaweiDa(const uint16_t *r) { return r[0] == ('S' << 8 | 'U') && r[1] >> 8 == 'N'; }   // Modell „SUN2000-…“ als Text
+static bool huaweiWatt(const uint16_t *r, float &watt) {
+  const uint32_t v = (uint32_t)r[0] << 16 | r[1];
+  if (v == 0x7FFFFFFFUL) { watt = 0; return true; }                // „kein Wert“
+  const int32_t w = (int32_t)v; if (w < -1000 || w > 200000) return false;
+  watt = w < 3 ? 0 : w; return true;
+}
 // Misst nichts als Solarstrom: DTU oder Wechselrichter selbst
-static bool istWr(const char *t) { return !strcmp(t, DTU_NAME) || !strcmp(t, AHOY_NAME) || !strcmp(t, FRO_NAME) || !strcmp(t, SMA_NAME); }
+static bool istWr(const char *t) { return !strcmp(t, DTU_NAME) || !strcmp(t, AHOY_NAME) || !strcmp(t, FRO_NAME) || !strcmp(t, SMA_NAME) || !strcmp(t, HUA_NAME); }
 static bool plugSn(const uint16_t *r) {
   char sn[PLUG_SN_ANZ * 2 + 1]; int n = 0;
   for (int i = 0; i < PLUG_SN_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? r[i] & 255 : r[i] >> 8; if (z > 32 && z < 127) sn[n++] = z; }
@@ -550,6 +564,7 @@ static const char *shKurz(const char *name) {
   if (strstr(name, PLUG_NAME)) return "Plug";
   if (!strcmp(name, DTU_NAME) || !strcmp(name, AHOY_NAME)) return "DTU";
   if (!strcmp(name, SMA_NAME)) return "SMA";
+  if (!strcmp(name, HUA_NAME)) return "Huawei";
   for (auto &m : SHELLY_M) if (!strcmp(name, m[1])) return "Shelly";
   if (!strncmp(name, "Shelly S", 8)) { const char *p = name + 8; while ((*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9')) p++; if (*p == '-') return "Shelly"; }
   return name;

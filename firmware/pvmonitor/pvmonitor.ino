@@ -29,6 +29,7 @@
 #include "esp_ota_ops.h"
 #include "lwip/sockets.h"
 #include "seiten.h"
+#include "bildlage.h"
 #include "demo.h"
 #include "zertifikate.h"
 #include "preis.h"
@@ -206,7 +207,7 @@ static uint16_t *fb = nullptr, *basisBuf = nullptr, *arbeitBuf = nullptr, *teilB
 // Bericht (alle 3 s) für die Dauer des Neuzeichnens.
 static Leinwand basis, arbeit;
 static SemaphoreHandle_t bildSperre;
-static bool lageGerade = false;      // Board gerade in fertiger Halterung (sonst 3D-Ständer, 90° gedreht)
+static int bildLage = 0;              // wie das Board eingebaut ist, siehe bildlage.h
 static bool ersterAufbau = true;      // beim ersten Bild alles kopieren   // fb und basis: Striche-Task gegen Seitenwechsel
 static const int TEIL_PX = 12288;   // Striche, Suchring und Weihnachts-Funkeln (13.12.: 8192 -> 12288)
 
@@ -247,7 +248,7 @@ static void einstLaden() {
   ein.nachtHell = prefs.getInt("hell", 20);
   ein.zone = prefs.getInt("zone", 0);
   ein.sprache = prefs.getInt("spr", 0);
-  ein.lage = prefs.getInt("lage", 0) ? 1 : 0;
+  ein.lage = lageGueltig(prefs.getInt("lage", 0));
   prefs.end();
   if (ein.zone < 0 || ein.zone >= ZONEN_ANZ) ein.zone = 0;
   if (ein.sprache < 0 || ein.sprache >= SPRACHEN_ANZ) ein.sprache = 0;
@@ -316,7 +317,7 @@ static bool konfigAnwenden(const char *z) {
         }
       }
       else if (!strcmp(k, "so")) { if (atoi(v)) ein.gesetzt &= ~SOLAR_AUS; else ein.gesetzt |= SOLAR_AUS; etwas = true; }
-      else if (!strcmp(k, "ro")) { ein.lage = atoi(v) ? 1 : 0; etwas = true; }
+      else if (!strcmp(k, "ro")) { ein.lage = lageGueltig(atoi(v)); etwas = true; }
       else if (!strcmp(k, "cap")) { int x = atoi(v); if (x >= 0 && x <= 100000) { ein.cap = x; if (x > 0) ein.gesetzt |= 0x10; etwas = true; } }
       else if (k[0] == 'p' && k[1] >= '0' && k[1] <= '3' && !k[2]) { int x = atoi(v); if (*v && x >= 0 && x <= 5000) { ein.peaks[k[1] - '0'] = x; ein.gesetzt |= 1 << (k[1] - '0'); etwas = true; } }
     }
@@ -860,9 +861,10 @@ static bool holePlug(const char *ip, float &w, int timeoutMs, bool pruefen) {   
   bool ok = (!pruefen || (modbusFrage(c, 1, 4, PLUG_SN, PLUG_SN_ANZ, sn, timeoutMs) == 1 && plugSn(sn))) && modbusFrage(c, 1, 4, PLUG_WERTE, PLUG_ANZ, r, timeoutMs) == 1 && plugWatt(r, w);
   c.stop(); return ok;
 }
+static bool modbusOffen = false;                                  // hat die letzte SMA-Frage eine Verbindung bekommen?
 static bool holeSma(const char *ip, float &w, uint8_t &adr, int timeoutMs) {   // adr 0: noch unbekannt, dann auch die Geräteklasse prüfen
   WiFiClient c; IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
-  uint16_t r[4]; uint8_t u = adr; bool ok = true;
+  modbusOffen = true; uint16_t r[4]; uint8_t u = adr; bool ok = true;
   if (!u) {
     u = modbusFrage(c, 1, 3, SMA_ADR, 4, r, timeoutMs) == 1 && r[3] >= 3 && r[3] <= 123 ? r[3] : 3;
     ok = modbusFrage(c, u, 3, SMA_KLASSE, 2, r, timeoutMs) == 1 && r[0] == 0 && r[1] == 8001;
@@ -871,13 +873,37 @@ static bool holeSma(const char *ip, float &w, uint8_t &adr, int timeoutMs) {   /
   if (ok) adr = u;
   c.stop(); return ok;
 }
+// Huawei über den SDongle: verträgt nur eine Verbindung und braucht danach einen Moment, darum alles auf einer. adr 0: noch unbekannt, dann Modell
+// und Akku prüfen; sonst Geräteadresse + 1, denn am eigenen WLAN des Wechselrichters gilt die 0.
+static bool holeHuawei(const char *ip, float &w, uint8_t &adr, int timeoutMs) {
+  IPAddress a; if (!a.fromString(ip)) return false;
+  for (int u = adr ? adr - 1 : 1; u >= 0; u--) {
+    WiFiClient c; if (!c.connect(a, ANKER_PORT, 2000)) return false;
+    delay(HUA_PAUSE);
+    uint16_t r[HUA_NAME_ANZ];
+    const bool passt = adr || (modbusFrage(c, u, 3, HUA_MODELL, HUA_NAME_ANZ, r, timeoutMs) == 1 && huaweiDa(r));
+    const bool ok = passt && (adr || (modbusFrage(c, u, 3, HUA_AKKU, 1, r, timeoutMs) == 1 && r[0] == 0)) && modbusFrage(c, u, 3, HUA_WATT, 2, r, timeoutMs) == 1 && huaweiWatt(r, w);
+    c.stop();
+    if (ok) { adr = u + 1; return true; }
+    if (adr || passt) return false;
+    delay(400);
+  }
+  return false;
+}
+static int modbusQuelle(const char *ip, float &w, uint8_t *adr, int timeoutMs) {   // SMA oder Huawei, adr = gemerkte Geräteadresse
+  if (!adr) return -1;
+  *adr = 0; modbusOffen = false; if (holeSma(ip, w, *adr, timeoutMs)) return SH_SMA;
+  if (modbusOffen) delay(400);                                    // der Dongle muss die alte Verbindung erst loslassen
+  *adr = 0; if (holeHuawei(ip, w, *adr, 2500)) return SH_HUA;
+  *adr = 0; return -1;
+}
 static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs, String *zst = nullptr, uint8_t *adr = nullptr) {   // welche Bauart? -1 = keine Messung; zst = Zählerstände (3EM)
   for (int i = 0; i < SH_PFADE; i++) {
     String b; int code = holeAntwort(ip, SH_PFAD[i], i >= SH_FRO ? 3000 : timeoutMs, b);
     if (code <= 0) {                                       // kein Webserver: vielleicht ein Smart Plug oder SMA
       speist = false; if (i) return -1;
       if (holePlug(ip, w, timeoutMs, true)) return SH_PLUG;
-      if (adr) *adr = 0; return adr && holeSma(ip, w, *adr, timeoutMs) ? SH_SMA : -1;
+      return modbusQuelle(ip, w, adr, timeoutMs);
     }
     if (code == 200 && i == SH_EM) {                       // ohne Zählerstände wäre die Richtung geraten: später noch einmal
       String z; if (holeAntwort(ip, SH_EM_ZAEHLER, timeoutMs, z) != 200) return -1;
@@ -885,23 +911,25 @@ static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs, Str
     }
     if (code == 200 && leseShelly(b.c_str(), w, speist)) return i;
   }
-  speist = false; if (adr) *adr = 0; return adr && holeSma(ip, w, *adr, timeoutMs) ? SH_SMA : -1;   // SMA mit Weboberfläche
+  speist = false; return modbusQuelle(ip, w, adr, timeoutMs);   // SMA mit Weboberfläche
 }
 // Gewählten Shelly abfragen. Schweigt er, nur alle 15 s wieder fragen, damit der Speicher nicht warten muss.
-static float shellyW[SH_MAX] = {NAN, NAN, NAN, NAN}; static uint32_t shellyZeit[SH_MAX] = {}; static bool shellyRuhig[SH_MAX] = {};   // ruhig = AhoyDTU und SMA, seltener gefragt
-static void holeShelly(int nr, const char *ip) {
+static float shellyW[SH_MAX] = {NAN, NAN, NAN, NAN}; static uint32_t shellyZeit[SH_MAX] = {}; static bool shellyRuhig[SH_MAX] = {};   // ruhig = AhoyDTU, SMA und Huawei, seltener gefragt
+static void holeShelly(int nr, const char *ip, const char *name) {
   static String zst[SH_MAX]; static uint8_t adr[SH_MAX] = {};
   static char fuer[SH_MAX][16] = {}; static int pfad[SH_MAX], fehler[SH_MAX] = {}; static uint32_t wann[SH_MAX] = {};
-  if (strcmp(fuer[nr], ip)) { snprintf(fuer[nr], sizeof fuer[nr], "%s", ip); pfad[nr] = -1; fehler[nr] = 0; shellyZeit[nr] = 0; }
+  if (strcmp(fuer[nr], ip)) { snprintf(fuer[nr], sizeof fuer[nr], "%s", ip); pfad[nr] = -1; fehler[nr] = 0; shellyZeit[nr] = 0; adr[nr] = 0; }
+  if (pfad[nr] < 0 && !strcmp(name, HUA_NAME)) { pfad[nr] = SH_HUA; adr[nr] = 0; }   // steht schon fest: nicht erst alle anderen Arten probieren, der Dongle verträgt das schlecht
   if (fehler[nr] >= 2 && millis() - wann[nr] < 15000) return;
-  if ((pfad[nr] == SH_AHOY || pfad[nr] == SH_SMA) && !fehler[nr] && millis() - wann[nr] < (pfad[nr] == SH_SMA ? SMA_TAKT : AHOY_TAKT)) return;
+  if ((pfad[nr] == SH_AHOY || pfad[nr] >= SH_SMA) && !fehler[nr] && millis() - wann[nr] < (pfad[nr] == SH_SMA ? SMA_TAKT : pfad[nr] == SH_HUA ? HUA_TAKT : AHOY_TAKT)) return;
   wann[nr] = millis();
   float w = 0; bool speist; String b; bool ok;
   if (pfad[nr] < 0) ok = (pfad[nr] = shellyPfad(ip, w, speist, 1500, &zst[nr], &adr[nr])) >= 0;
   else if (pfad[nr] == SH_PLUG) ok = holePlug(ip, w, 1500, false);
   else if (pfad[nr] == SH_SMA) ok = holeSma(ip, w, adr[nr], 2000);
+  else if (pfad[nr] == SH_HUA) ok = holeHuawei(ip, w, adr[nr], 2500);
   else { ok = holeAntwort(ip, SH_PFAD[pfad[nr]], pfad[nr] >= SH_FRO ? 3000 : 1500, b) == 200; if (ok && pfad[nr] == SH_EM) b += zst[nr]; ok = ok && leseShelly(b.c_str(), w, speist); }
-  shellyRuhig[nr] = pfad[nr] == SH_AHOY || pfad[nr] == SH_SMA;
+  shellyRuhig[nr] = pfad[nr] == SH_AHOY || pfad[nr] >= SH_SMA;
   if (ok) { shellyW[nr] = w; shellyZeit[nr] = millis(); fehler[nr] = 0; }
   else if (++fehler[nr] % 10 == 0) pfad[nr] = -1;
 }
@@ -1017,7 +1045,8 @@ static void sucheSpeicher() {
     }
     bool neu = sanz < 12; for (int k = 0; k < sanz; k++) neu = neu && strcmp(sf[k].ip, ip); for (int k = 0; k < zuAnz; k++) neu = neu && strcmp(zu[k].ip, ip);
     if (!was && neu) {                             // SMA hat je nach Modell eine Weboberfläche oder nicht
-      ShFund f; uint8_t adr = 0; if (holeSma(ip, f.w, adr, code > 0 ? 800 : 2000)) { snprintf(f.ip, sizeof f.ip, "%s", ip); snprintf(f.modell, sizeof f.modell, "%s", SMA_NAME); sf[sanz++] = f; Serial.println("Suche: SMA gefunden"); return; }
+      ShFund f; uint8_t adr = 0; const int q = modbusQuelle(ip, f.w, &adr, code > 0 ? 800 : 2000);
+      if (q >= 0) { const char *nm = q == SH_SMA ? SMA_NAME : HUA_NAME; snprintf(f.ip, sizeof f.ip, "%s", ip); snprintf(f.modell, sizeof f.modell, "%s", nm); sf[sanz++] = f; Serial.printf("Suche: %s gefunden\n", nm); return; }
     }
     if (was != 1) return;
     antworten++;
@@ -1505,11 +1534,11 @@ static void netzTask(void *) {
         else zaehlerEigen = false;
         bool zOk = (zip[0] || zaehlerEigen) && zaehlerZeit && millis() - zaehlerZeit < frist(15000);
         // Danach die Shellys mit weiteren Solaranlagen
-        char shIp[SH_MAX][16] = {}; int shn; sperren(); shn = ein.shAnz; for (int i = 0; i < shn; i++) snprintf(shIp[i], 16, "%s", ein.sh[i].ip); freigeben();
+        char shIp[SH_MAX][16] = {}, shNm[SH_MAX][24] = {}; int shn; sperren(); shn = ein.shAnz; for (int i = 0; i < shn; i++) { snprintf(shIp[i], 16, "%s", ein.sh[i].ip); snprintf(shNm[i], 24, "%s", ein.sh[i].name); } freigeben();
         // Schweigt ein Shelly länger als 5 min, läuft der Verlauf ohne ihn weiter: besser ohne seinen Ertrag als gar nichts (Prüfung 26.12.)
         static uint32_t shGut[SH_MAX] = {}; float extra = 0; bool shOk = true;
         for (int i = 0; i < shn; i++) {
-          holeShelly(i, shIp[i]);
+          holeShelly(i, shIp[i], shNm[i]);
           if (shellyZeit[i] && millis() - shellyZeit[i] < frist(shellyRuhig[i] ? 50000 : 20000)) { extra += shellyW[i]; shGut[i] = millis(); }
           else if (millis() - shGut[i] < 5UL * 60 * 1000) shOk = false;
         }
@@ -1563,8 +1592,7 @@ static int liesTouch(int &x, int &y) {
       uint8_t xl = Wire.read(), xh = Wire.read(), yl = Wire.read(), yh = Wire.read();
       int px = xl | (xh << 8), py = yl | (yh << 8);
       if (px < 480 && py < 480) {
-        if (lageGerade) { x = px; y = py; }         // Halterung: Board gerade
-        else { x = 479 - py; y = px; }              // 3D-Ständer: Panel -> Bild (Build 7 bestätigt)
+        panelZuBild(bildLage, px, py, x, y);
         erg = 1;
       }
     }
@@ -1612,9 +1640,8 @@ static void lichtStellen() {
 // wurde jedes Mal der ganze Bildspeicher (460 KB) neu beschrieben. Das
 // Schreiben ins PSRAM konkurriert mit dem Panel, das von dort liest; zu viel
 // davon auf einmal und das Panel bekommt kurz keine Daten (schwarzes Blitzen).
-// Bildlage (Eugen 4.12.): Die Leinwand liegt immer für den 3D-Ständer im Speicher
-// (Board 90° gedreht, Zeilen = Bildspalten). Steckt das Board gerade in einer
-// fertigen Halterung, wird beim Kopieren gedreht: fb[y][x] = Bild(x, y).
+// Bildlage (Eugen 4.12. und 31.12.): Die Leinwand liegt immer für den 3D-Ständer im Speicher,
+// gedreht wird beim Kopieren, siehe bildlage.h.
 // Zeitmessung (Copilot-Hinweis 13.12.): Höchstwerte, alle 10 s in die Startmeldungen, dann zurückgesetzt.
 static volatile uint32_t mZeichnen = 0, mSperre = 0, mStriche = 0, mBloecke = 0, mSeiten = 0, mRechnen = 0, mKopieren = 0;
 static void mMax(volatile uint32_t &m, uint32_t v) { if (v > m) m = v; }
@@ -1622,41 +1649,27 @@ static void mMax(volatile uint32_t &m, uint32_t v) { if (v > m) m = v; }
 // als in der alten Grundfläche - der Vergleich allein würde sie überspringen und alte Striche stehen lassen
 // (Copilot 13.12.). Wird vor dem Tausch aus den Teilbildern gesetzt.
 static bool blockAnim[60];
-static int allesZeigenGerade(const uint16_t *alt) {
-  const int Z = 8; int n = 0;
-  for (int c = 0; c < 480; c += Z) {                 // c = Bildspalte (= Zeile der Leinwand)
-    const uint16_t *q = basis.buf + c * 480;
-    if (alt && !blockAnim[c / Z] && memcmp(q, alt + c * 480, Z * 480 * 2) == 0) continue;
-    n++;
-    for (int k = 0; k < Z; k++) {
-      int x = 479 - (c + k); const uint16_t *s = q + k * 480;
-      for (int y = 0; y < 480; y++) fb[y * 480 + x] = s[y];
-    }
-  }
-  Cache_WriteBack_Addr((uint32_t)fb, 480 * 480 * 2);
-  return n;
-}
+// Lage 0 und 2: Eine Bildspalte ist eine Zeile im Bildspeicher, also häppchenweise. Lage 1 und 3: Spalten quer durch den ganzen Speicher.
 static int allesZeigen(const uint16_t *alt) {
-  if (lageGerade) return allesZeigenGerade(alt);
-  const int Z = 8; int n = 0;
-  for (int r = 0; r < 480; r += Z) {
-    uint16_t *q = basis.buf + r * 480, *d = fb + r * 480;
+  const int Z = 8, lg = bildLage; int n = 0;
+  for (int r = 0; r < 480; r += Z) {                 // r = Zeile der Leinwand = 479 - Bildspalte x
+    const uint16_t *q = basis.buf + r * 480;
     if (alt && !blockAnim[r / Z] && memcmp(q, alt + r * 480, Z * 480 * 2) == 0) continue;
-    memcpy(d, q, Z * 480 * 2);
-    Cache_WriteBack_Addr((uint32_t)d, Z * 480 * 2);
-    delayMicroseconds(400);
     n++;
+    for (int k = 0; k < Z; k++) spalteZeigen(fb, lg, q + k * 480, 479 - (r + k), 0, 480);
+    if (lg & 1) continue;
+    int ab, anz; lageZeilen(lg, 480 - r - Z, 0, Z, 480, ab, anz);
+    Cache_WriteBack_Addr((uint32_t)(fb + ab * 480), anz * 480 * 2);
+    delayMicroseconds(400);
   }
+  if (lg & 1) Cache_WriteBack_Addr((uint32_t)fb, 480 * 480 * 2);
   return n;
 }
 static void teilZeigen(Leinwand &q, int x, int y, int w, int h) {
-  if (lageGerade) {
-    for (int xx = x; xx < x + w; xx++) { const uint16_t *s = q.an(xx, y); for (int yy = 0; yy < h; yy++) fb[(y + yy) * 480 + xx] = s[yy]; }
-    Cache_WriteBack_Addr((uint32_t)(fb + y * 480), h * 480 * 2);
-    return;
-  }
-  for (int xx = x; xx < x + w; xx++) memcpy(fb + (479 - xx) * 480 + y, q.an(xx, y), h * 2);
-  Cache_WriteBack_Addr((uint32_t)(fb + (479 - (x + w - 1)) * 480), w * 480 * 2);
+  const int lg = bildLage; int ab, anz;
+  for (int xx = x; xx < x + w; xx++) spalteZeigen(fb, lg, q.an(xx, y), xx, y, h);
+  lageZeilen(lg, x, y, w, h, ab, anz);
+  Cache_WriteBack_Addr((uint32_t)(fb + ab * 480), anz * 480 * 2);
 }
 
 // Striche: erst alle Drähte fertig in den Teilspeicher rechnen, dann in einem
@@ -1891,7 +1904,7 @@ void setup() {
   // Intro: ein paar Sekunden der PV-Monitor mit Name und Firmware, waehrend
   // im Hintergrund Touch, Dateien und Einstellungen geladen werden.
   uint32_t introAb = millis();
-  { Preferences p; p.begin("pvm", true); lageGerade = p.getInt("lage", 0) != 0; preisAn = p.isKey("preis") && p.getBool("preis", false); p.end(); }   // Bildlage schon fürs Intro
+  { Preferences p; p.begin("pvm", true); bildLage = lageGueltig(p.getInt("lage", 0)); preisAn = p.isKey("preis") && p.getBool("preis", false); p.end(); }   // Bildlage schon fürs Intro
   if (basisBuf && fb) { intro(basis, FW_BUILD); allesZeigen(nullptr); ledcWrite(0, 4095); }
 
   Wire.begin(PIN_SDA, PIN_SCL, 400000);
@@ -1905,7 +1918,7 @@ void setup() {
   einstLaden();
   wlanStarten();
   konfigEmpfangen(4000);   // App schickt nach dem Flashen ihre Einstellungen mit
-  lageGerade = ein.lage;
+  bildLage = ein.lage;
   fsOk = LittleFS.begin(true, "/lfs", 10, "spiffs");   // beim allerersten Start wird formatiert
   Serial.printf("Dateibereich: %s\n", fsOk ? "ok" : "FEHLER");
   aufraeumen();
@@ -2014,7 +2027,7 @@ void loop() {
       preisAn = !preisAn; preisGleich = preisAn; preisSeit = millis();
       Preferences pr; pr.begin("pvm", false); pr.putBool("preis", preisAn); pr.end();
     }
-    if (w & W_LAGE) { lageGerade = ein.lage; ersterAufbau = true; }   // nächstes Bild ganz neu
+    if (w & W_LAGE) { bildLage = ein.lage; ersterAufbau = true; }   // nächstes Bild ganz neu
     if (w & W_UPD_PRUEFEN) anfrage(A_UPD_PRUEFEN);
     if (w & W_UPD_LADEN) anfrage(A_UPD_LADEN);
     if (w & W_RESET_VERLAUF) {

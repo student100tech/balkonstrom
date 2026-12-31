@@ -328,13 +328,14 @@ public class DiscoveryPlugin extends Plugin {
                 o.put("meter", false);
                 return o;
             }
+            JSObject hua = null;
             int unit = modbusUnit(ip);
             if (unit < 0) {                                  // Huaweis SDongle antwortet erst eine Weile nach dem Verbinden
-                JSObject h = offen(ip, 502, 500) ? huaweiLesen(ip, true) : null;
-                if (h == null) return null;
-                unit = h.optInt("unit", 1);
+                hua = offen(ip, 502, 500) ? huaweiLesen(ip, true) : null;
+                if (hua == null) return null;
+                unit = hua.optInt("unit", 1);
             }
-            JSObject stecker = plugLesen(ip, unit, 1200, 2500);          // Anker Smart Plug: kann eine Solaranlage messen, wie ein Shelly
+            JSObject stecker = hua != null ? null : plugLesen(ip, unit, 1200, 2500);   // Anker Smart Plug: kann eine Solaranlage messen, wie ein Shelly
             JSObject o = new JSObject();
             o.put("ip", ip);
             o.put("sn", "");
@@ -347,9 +348,15 @@ public class DiscoveryPlugin extends Plugin {
                 o.put("roh", stecker.toString());
                 return o;
             }
-            JSObject sma = smaLesen(ip);                                 // SMA-Wechselrichter ohne Akku als Solarquelle (Manfred, 30.12.)
+            JSObject sma = hua != null ? null : smaLesen(ip);            // SMA-Wechselrichter ohne Akku als Solarquelle (Manfred, 30.12.)
             if (sma != null && sma.optLong("r30051") == 8001 && sma.has("r30775")) {
                 o.put("art", "shellypv"); o.put("modell", "SMA Modbus"); o.put("unit", unit); o.put("roh", sma.toString());
+                return o;
+            }
+            // Huawei ohne Akku als Solarquelle (DerRenz, 31.12.); mit Akku mischte der Ausgang Solar- und Akkustrom
+            if (hua == null) hua = huaweiLesen(ip, true);
+            if (hua != null && hua.has("r32080") && hua.optLong("r37000", -1) == 0) {
+                o.put("art", "shellypv"); o.put("modell", "Huawei Modbus"); o.put("unit", hua.optInt("unit", 1)); o.put("roh", hua.toString());
                 return o;
             }
             o.put("modbus", true);
@@ -808,6 +815,28 @@ public class DiscoveryPlugin extends Plugin {
             JSObject o = new JSObject(); o.put("unit", unit); o.put("r30775", ((long) r[0] << 16) | r[1]); call.resolve(o);
         }).start();
     }
+    /** Huawei fuer die laufende Anzeige: nur die AC-Leistung (32080). Ohne unit (-1) werden erst Modell und Akku geprueft. */
+    @PluginMethod
+    public void huawei(PluginCall call) {
+        final String ip = call.getString("ip", "");
+        final int unit = call.getInt("unit", -1);
+        new Thread(() -> {
+            JSObject o = null;
+            if (unit < 0) {
+                o = huaweiLesen(ip, true);
+                if (o != null && (!o.has("r32080") || o.optLong("r37000", -1) != 0)) o = null;
+            } else synchronized (HUAWEI_SPERRE) {
+                try (Socket so = new Socket()) {
+                    so.connect(new InetSocketAddress(ip, 502), 2000);
+                    so.setSoTimeout(2500);
+                    Thread.sleep(1500);
+                    int[] r = frage(so.getOutputStream(), new DataInputStream(so.getInputStream()), unit, 3, 32080, 2);
+                    if (r.length == 2) { o = new JSObject(); o.put("unit", unit); o.put("r32080", ((long) r[0] << 16) | r[1]); }
+                } catch (Exception ignored) { }
+            }
+            if (o == null) call.reject("Huawei antwortet nicht"); else call.resolve(o);
+        }).start();
+    }
     private int smaAdresse(String ip) {
         int[] k = modbusRead(ip, 1, 42109, 4, 1200, 2500);          // Seriennummer (2), SusyID, Geraeteadresse
         return k != null && k.length == 4 && k[3] >= 3 && k[3] <= 123 ? k[3] : 3;
@@ -870,13 +899,19 @@ public class DiscoveryPlugin extends Plugin {
     }
 
     /**
-     * Huawei SUN2000 ueber den SDongle (DerRenz, Forum 29.12.2026), nur lesen, vorerst nur fuer den Bericht. Der Dongle vertraegt
+     * Huawei SUN2000 ueber den SDongle (DerRenz, Forum 29.12.2026), nur lesen. Der Dongle vertraegt
      * eine einzige Verbindung und braucht nach dem Verbinden 1 bis 2 s (openHAB- und Home-Assistant-Forum), deshalb alles
      * nacheinander auf einer Verbindung. Geraeteadresse meist 1, am eigenen WLAN des Wechselrichters 0.
      * Erkannt am Modellnamen (30000, Text "SUN2000-..."). Die Seriennummer (30015) wird nicht gelesen. Rueckgabe null: kein Huawei.
      */
+    private static final Object HUAWEI_SPERRE = new Object();       // Suche, Anzeige und Bericht nie gleichzeitig am Dongle
     private static JSObject huaweiLesen(String ip, boolean nurErkennen) {
+        synchronized (HUAWEI_SPERRE) { return huaweiFragen(ip, nurErkennen); }
+    }
+    private static final int[][] HUAWEI_KURZ = { { 37000, 1 }, { 32080, 2 } };
+    private static JSObject huaweiFragen(String ip, boolean nurErkennen) {
         for (int unit : new int[] { 1, 0 }) try (Socket so = new Socket()) {
+            Thread.sleep(400);                                       // der Dongle muss die Verbindung davor erst loslassen
             so.connect(new InetSocketAddress(ip, 502), 1500);
             so.setSoTimeout(nurErkennen ? 2500 : 5000);
             Thread.sleep(1500);
@@ -888,9 +923,8 @@ public class DiscoveryPlugin extends Plugin {
             JSObject o = new JSObject();
             o.put("unit", unit);
             o.put("modell", name.toString());
-            if (nurErkennen) return o;
-            for (int[] b : HUAWEI_REG) {
-                Thread.sleep(300);
+            for (int[] b : nurErkennen ? HUAWEI_KURZ : HUAWEI_REG) {
+                Thread.sleep(nurErkennen ? 100 : 300);
                 int[] r;
                 try { r = frage(out, in, unit, 3, b[0], b[1]); } catch (Exception e) { o.put("abbruch", b[0]); break; }   // danach passt keine Antwort mehr zur Frage
                 if (r.length == b[1]) o.put("r" + b[0], b[1] == 2 ? ((long) r[0] << 16) | r[1] : (long) r[0]);

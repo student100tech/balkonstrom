@@ -63,7 +63,8 @@ auch mit vier Stück, mit zwei PM Mini Gen3 und mit dem **Anker Smart Plug Gen 2
 **AhoyDTU** bis Version 0.8.x (alle erreichbaren Wechselrichter aus `/api/index`) und ein **Fronius-Wechselrichter** ohne Smart Meter und ohne Akku
 (`P_PV` aus `/solar_api/v1/GetPowerFlowRealtimeData.fcgi`). Noch ungetestet: Shelly Pro 3EM als Solarquelle.
 **SMA-Wechselrichter** ohne Akku gehen ebenfalls (AC-Leistung über Modbus TCP, muss am Wechselrichter eingeschaltet
-sein), bestätigt mit dem Sunny Boy 3600TL-21.
+sein), bestätigt mit dem Sunny Boy 3600TL-21. Noch ungetestet: **Huawei SUN2000** ohne Huawei-Akku über den SDongle (AC-Leistung über Modbus TCP,
+muss eingeschaltet sein; der Dongle verträgt nur eine Verbindung zugleich, also am besten nichts anderes daran mitlesen lassen).
 
 ## Woher die Daten kommen
 

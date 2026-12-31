@@ -176,7 +176,7 @@ struct Einst {
   int nachtHell = 20;                    // Prozent
   int zone = 0;
   int sprache = 0;
-  int lage = 0;                          // 0 = 3D-Ständer (Board 90° gedreht), 1 = Halterung (Board gerade)
+  int lage = 0;                          // 0 = 3D-Ständer (Board 90° gedreht), 1 = Halterung (Board gerade), 2 und 3 = jeweils andersherum, siehe bildlage.h
 };
 
 struct Lage {
@@ -601,9 +601,9 @@ struct Oberflaeche {
     return n;
   }
   int shAnz(const Lage &g) const { return e->shAnz; }
-  // Fronius und SMA schlafen nachts und antworten dann oft gar nicht: im Dunkeln gilt Schweigen als 0 W, sonst bliebe das Haus die ganze Nacht „–“
+  // Fronius, SMA und Huawei schlafen nachts und antworten dann oft gar nicht: im Dunkeln gilt Schweigen als 0 W, sonst bliebe das Haus die ganze Nacht „–“
   float shWert(const Lage &g, int i) const {
-    if (!isnan(g.shW[i]) || (strcmp(e->sh[i].name, FRO_NAME) && strcmp(e->sh[i].name, SMA_NAME)) || !g.uhr) return g.shW[i];
+    if (!isnan(g.shW[i]) || (strcmp(e->sh[i].name, FRO_NAME) && strcmp(e->sh[i].name, SMA_NAME) && strcmp(e->sh[i].name, HUA_NAME)) || !g.uhr) return g.shW[i];
     const bool dunkel = g.sonneF < 0 ? g.hh < 9 || g.hh >= 16 : g.sonneF < 0.08f || g.sonneF > 0.92f;
     return dunkel ? 0 : NAN;
   }
@@ -662,14 +662,15 @@ struct Oberflaeche {
   // Sprechblase über dem Börsenpreis: was die Zahl ist und woher sie kommt (CC BY 4.0 verlangt die Quelle). yu = Spitze
   // breit: ohne Solarkreis rückt alles nach oben, dafür ist rechts Platz
   void preisBlase(Leinwand &L, float x, float yu, bool breit) {
-    static const uint16_t DUNKEL = rgb(0x12161D), GRAU = rgb(0x4A5160);
+    static const uint16_t GRUND = rgb(0x2A313C), RAND = rgb(0x5A6474);      // dunkelgrau mit Rand: Weiß war am Display zu grell (Eugen 31.12.)
     const float b = breit ? 340 : 188, x0 = 8, klein = R120.asc + R120.desc + 3;
-    const float h1 = umbruch(L, 0, 0, b - 22, T(T_PREIS_WAS), R135, DUNKEL, false) + R135.asc + R135.desc + 4, h = h1 + klein * (breit ? 1 : 2) + 13, y0 = yu - 8 - h;
-    L.rund(x0, y0, b, h, 11, C_TEXT);
-    for (int i = 0; i < 9; i++) L.flaeche((int)x - 8 + i, (int)(y0 + h) - 1 + i, 17 - 2 * i, 1, C_TEXT);
-    umbruch(L, x0 + 11, y0 + 8 + R135.asc, b - 22, T(T_PREIS_WAS), R135, DUNKEL);
-    L.text(x0 + 11, y0 + 9 + h1 + R120.asc, breit ? "Energy-Charts, SMARD.de · CC BY 4.0" : "Energy-Charts, SMARD.de", R120, GRAU);
-    if (!breit) L.text(x0 + 11, y0 + 9 + h1 + klein + R120.asc, "CC BY 4.0", R120, GRAU);
+    const float h1 = umbruch(L, 0, 0, b - 22, T(T_PREIS_WAS), R135, C_TEXT, false) + R135.asc + R135.desc + 4, h = h1 + klein * (breit ? 1 : 2) + 13, y0 = yu - 8 - h;
+    L.karte(x0, y0, b, h, 11, GRUND, RAND);
+    for (int i = 0; i < 9; i++) { const int px = (int)x - 8 + i, py = (int)(y0 + h) - 1 + i, pb = 17 - 2 * i;
+      L.flaeche(px, py, pb, 1, GRUND); if (i) { L.flaeche(px, py, 1, 1, RAND); L.flaeche(px + pb - 1, py, 1, 1, RAND); } }
+    umbruch(L, x0 + 11, y0 + 8 + R135.asc, b - 22, T(T_PREIS_WAS), R135, C_TEXT);
+    L.text(x0 + 11, y0 + 9 + h1 + R120.asc, breit ? "Energy-Charts, SMARD.de · CC BY 4.0" : "Energy-Charts, SMARD.de", R120, C_MUTED2);
+    if (!breit) L.text(x0 + 11, y0 + 9 + h1 + klein + R120.asc, "CC BY 4.0", R120, C_MUTED2);
   }
   void fluss(Leinwand &L, const Lage &g) {
     const Werte &w = g.w;
@@ -2277,7 +2278,7 @@ struct Oberflaeche {
   bool ohneWahl = false;                 // „Ich habe keinen Speicher“ getippt: gilt erst mit „Weiter“ auf der nächsten Seite
   void nachSpeicher(const Lage &g, bool ohne) {
     shBlatt = 0; ohneWahl = ohne;
-    // Bei der ersten Einrichtung: OpenDTU, AhoyDTU, Fronius und SMA messen nichts als Solarstrom, also vorbelegen
+    // Bei der ersten Einrichtung: OpenDTU, AhoyDTU, Fronius, SMA und Huawei messen nichts als Solarstrom, also vorbelegen
     if (einrichtung && !dtuVor) { dtuVor = true; for (int i = 0; i < messListe(g); i++) { const Mess m = mess[i];
       if (!m.netz && rolle(m.ip) == R_REST && istWr(m.modell)) setzeRolle(m, R_SOLAR); } }
     gehe(ohne || messListe(g) ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS);
@@ -2589,7 +2590,7 @@ struct Oberflaeche {
           gehe(einrichtung ? S_ANLAGE : S_FLUSS); break;
         case K_SHELLY: if (k.arg / 4 < messListe(g) && !mess[k.arg / 4].zu) { const Mess m = mess[k.arg / 4]; setzeRolle(m, (Rolle)(k.arg % 4)); } neu = true; break;
         case K_SOLAR: e->ges(k.arg) ^= SOLAR_AUS; wuensche |= W_SICHERN; neu = true; break;
-        case K_DREHEN: e->lage = !e->lage; wuensche |= W_SICHERN | W_LAGE; neu = true; break;
+        case K_DREHEN: e->lage = (e->lage + 1) & 3; wuensche |= W_SICHERN | W_LAGE; neu = true; break;
         case K_LAND: {      // blättern: arg 0 = zurück, 1 = vor
           int neuL = (e->zone + (k.arg ? 1 : ZONEN_ANZ - 1)) % ZONEN_ANZ;
           // passt die PLZ nicht zum neuen Land (5 bzw. 4 Stellen), wird sie geleert
