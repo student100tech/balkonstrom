@@ -254,7 +254,7 @@ EXPORT void mon_tabs_aus() { if (o.tabs) { o.tabs = false; basisNeu = true; } }
 // Rückgabe: Wünsche an die „Hardware“ (W_…), die die App ausführt oder übergeht.
 EXPORT int mon_tippe(int x, int y) {
   bool direkt = !(o.hauptseite() && !o.tabs) || o.treffer(x, y) >= 0;
-  if (!direkt) { o.tabs = true; basisNeu = true; return 0; }
+  if (!direkt) { if (o.tippNr >= 0) o.tippNr = -1; else o.tabs = true; basisNeu = true; return 0; }   // Erklärung offen: nur schließen
   o.wuensche = 0; o.tippe(x, y, g.demo ? sicht(o) : g);
   if (g.demo) { demoNachTipp(o, eDemo, e, demoGesucht); if (o.wuensche & W_LOGO) demoSzene = (demoSzene + 1) % DEMO_SZENEN; }
   basisNeu = true;
@@ -268,7 +268,7 @@ EXPORT int mon_tippe2(int x, int y) {          // wie links: ins Leere blendet d
   const Seite vorher = o2.seite;
   bool direkt = !(o2.hauptseite() && !o2.tabs) || o2.treffer(x, y) >= 0;
   basisNeu.h[1] = true;
-  if (!direkt) { o2.tabs = true; return 0; }
+  if (!direkt) { if (o2.tippNr >= 0) o2.tippNr = -1; else o2.tabs = true; return 0; }
   o2.wuensche = 0; o2.tippe(x, y, g.demo ? sicht(o2) : g); const int w = (int)o2.wuensche & W_PREIS; o2.wuensche = 0;   // rechts nur den Preis umschalten, sonst nichts
   if (!seite2Erlaubt(o2.seite)) o2.gehe(vorher);
   return w;
@@ -295,6 +295,9 @@ EXPORT int mon_px() { return PX; }
 static uint32_t *haelfte(int h2, Oberflaeche &ob, Leinwand &Lw, uint16_t *bi, uint16_t *ba, uint32_t *ziel, uint32_t ms) {
   demoMs = ms;
   if (g.demo && ms / 3000 != demoTakt) { demoTakt = ms / 3000; basisNeu = true; }   // neue Werte alle 3 s, wie am Board
+  static int tippAlt[2] = {-1, -1}; static uint32_t tippSeit[2];      // Erklärung zu einem Wort: nach 7 s zu, wie in pvmonitor.ino
+  if (ob.tippNr != tippAlt[h2]) { tippAlt[h2] = ob.tippNr; tippSeit[h2] = ms; }
+  else if (ob.tippNr >= 0 && ms - tippSeit[h2] > 7000) { ob.tippNr = tippAlt[h2] = -1; ob.neu = true; }
   const bool ganz = basisNeu.h[h2] || ob.neu;
   if (ganz) {
     ob.zeichne(Lw, sicht(ob)); memcpy(ba, bi, sizeof bild); basisNeu.h[h2] = false; ob.neu = false;

@@ -1998,7 +1998,8 @@ void loop() {
       int dx = txl - tx0, dy = tyl - ty0;
       if (!schlucken && abs(dx) < 30 && abs(dy) < 30) {
         bool direkt = !(ui.hauptseite() && !ui.tabs) || ui.treffer(tx0, ty0) >= 0;
-        if (!direkt) { ui.tabs = true; ui.neu = true; tabsBis = jetzt + 3000; }
+        if (!direkt && ui.tippNr >= 0) { ui.tippNr = -1; ui.neu = true; }   // Erklärung offen: nur schließen
+        else if (!direkt) { ui.tabs = true; ui.neu = true; tabsBis = jetzt + 3000; }
         else {
           // Aufhellung mindestens 120 ms stehen lassen, sonst sieht man sie nicht
           if (gedrueckt && millis() - t0 < 120) delay(120 - (millis() - t0));
@@ -2107,6 +2108,9 @@ void loop() {
   }
 
   if (ui.preisInfo && millis() - preisSeit > 5000) { ui.preisInfo = false; ui.neu = true; }
+  static int tippAlt = -1; static uint32_t tippSeit = 0;               // Erklärung zu einem Wort: nach 7 s zu
+  if (ui.tippNr != tippAlt) { tippAlt = ui.tippNr; tippSeit = millis(); }
+  else if (ui.tippNr >= 0 && millis() - tippSeit > 7000) { ui.tippNr = tippAlt = -1; ui.neu = true; }
 
   // ---- Zeichnen ----
   time_t tj = time(nullptr); struct tm tt; localtime_r(&tj, &tt);

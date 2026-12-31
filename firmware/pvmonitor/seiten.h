@@ -222,7 +222,7 @@ struct Lage {
 enum KnopfId {
   K_NETZ = 1, K_WEITERE, K_NAME, K_TASTE, K_ZEIGEN, K_VERBINDEN, K_ZURUECK,
   K_GERAET, K_NEU_SUCHEN, K_IP, K_SP_AENDERN, K_WLAN_AENDERN, K_FELD, K_SPRACHE, K_SERIENNR,
-  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_PREIS, K_OHNE_SP, K_KURVE
+  K_REGLER, K_ZAHL, K_OK, K_NOCHMAL, K_NEU_NETZE, K_UPDATE, K_UPD_PRUEFEN, K_UPD_INSTALL, K_TAB, K_LOGO, K_VERL_TAG, K_RESET_SEITE, K_RESET, K_SPAETER, K_LAND, K_DANKE_ZU, K_DREHEN, K_WEITER_START, K_FERTIG, K_NEU_AUF, K_NEU_BL, K_NEU_ZU, K_HAUS, K_SP_FERTIG, K_ZUST_SP, K_MODUL, K_SOLAR, K_MODULE, K_SHELLY, K_SH_BL, K_SH_WEITER, K_PREIS, K_OHNE_SP, K_KURVE, K_TIPP
 };
 // PV-Monitor auf seinem Ständer – Linie für Linie aus der Vorlage (wie App-
 // und Reiter-Icon, assets/pvmonitor-icon.svg). Kachel 24 x 24.
@@ -343,7 +343,7 @@ struct Oberflaeche {
   void knopf(float x, float y, float w, float h, uint8_t id, int arg = 0) {
     if (knAnz < 96) kn[knAnz++] = {(int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h, id, (int16_t)arg};
   }
-  void gehe(Seite s) { snVoll = false; if (seite != S_ZUSTAND || s != S_ZUSTAND) zustModul = -1; if (s == S_VERLAUF && seite != S_VERLAUF) verlTag = 0; seite = s; neu = true; }
+  void gehe(Seite s) { snVoll = false; tippNr = -1; if (seite != S_ZUSTAND || s != S_ZUSTAND) zustModul = -1; if (s == S_VERLAUF && seite != S_VERLAUF) verlTag = 0; seite = s; neu = true; }
 
   // ===================== gemeinsame Teile =====================
   bool tabs = false;                  // Reiterleiste eingeblendet (setzt die Hardware)
@@ -659,15 +659,38 @@ struct Oberflaeche {
     if (fremdRoh <= 0 || fremdSeit < 0 || g.hh * 3600 + g.mm * 60 + g.ss - fremdSeit < 10) return NAN;
     return fremdVor > 0 ? fminf(fremdRoh, fremdVor) : fremdRoh;
   }
+  // Kasten der Sprechblasen, dunkelgrau mit Rand: Weiß war am Display zu grell (Eugen 31.12.). x = Spitze, unten oder oben am Kasten
+  static void blasenKasten(Leinwand &L, float x0, float y0, float b, float h, float x, bool spitzeUnten) {
+    static const uint16_t GRUND = rgb(0x2A313C), RAND = rgb(0x5A6474);
+    L.karte(x0, y0, b, h, 11, GRUND, RAND);
+    for (int i = 0; i < 9; i++) { const int px = (int)x - 8 + i, py = spitzeUnten ? (int)(y0 + h) - 1 + i : (int)y0 - i, pb = 17 - 2 * i;
+      L.flaeche(px, py, pb, 1, GRUND); if (i) { L.flaeche(px, py, 1, 1, RAND); L.flaeche(px + pb - 1, py, 1, 1, RAND); } }
+  }
+  // Erklärung zu einem Wort (Eugen 31.12.): Punkte darunter heißen „antippen erklärt es“, ein Pfeil dagegen „hier geht es weiter“.
+  // x0/x1 = Wort, y = Grundlinie, dazu die Tippfläche. Gezeichnet wird die Blase am Ende von zeichne(), nur wenn das Wort noch dasteht.
+  int tippNr = -1; float tippX = 0, tippY = 0; bool tippDa = false;      // tippNr = 0 … T_WAS_EIGEN - T_WAS_SOLAR, -1 = keine
+  void erklaert(Leinwand &L, float x0, float x1, float y, int nr, float kx, float ky, float kw, float kh) {
+    for (float x = x0; x + 2 <= x1; x += 4.5f) L.flaeche((int)x, (int)y + 5, 2, 1, C_DIM);
+    knopf(kx, ky, kw, kh, K_TIPP, nr);
+    if (nr == tippNr && !tippDa) { tippDa = true; tippX = (x0 + x1) / 2; tippY = y; }
+  }
+  static int tippFuer(const char *wort) {
+    return wort == T(T_NUTZBAR) ? 1 : wort == T(T_VERLUST) || wort == T(T_VERLUST_GES) ? 2 : wort == T(T_MAX_ABGABE) ? 3 : wort == T(T_AUSGANGSLIMIT) ? 4
+         : wort == T(T_WIRKUNG) ? 5 : wort == T(T_EIGENVERBRAUCH) ? 6 : -1;
+  }
+  void tippBlase(Leinwand &L) {
+    const char *t = T(T_WAS_SOLAR + tippNr); const float b = fminf(290, Leinwand::breite(t, R140) + 26);
+    const float h = umbruch(L, 0, 0, b - 24, t, R140, C_TEXT, false) + R140.asc + R140.desc + 18, x0 = fmaxf(8, fminf(472 - b, tippX - b / 2));
+    const bool drueber = tippY - 26 - h >= 8; const float y0 = drueber ? tippY - 26 - h : tippY + 17;
+    blasenKasten(L, x0, y0, b, h, fmaxf(x0 + 20, fminf(x0 + b - 20, tippX)), drueber);
+    umbruch(L, x0 + 12, y0 + 10 + R140.asc, b - 24, t, R140, C_TEXT);
+  }
   // Sprechblase über dem Börsenpreis: was die Zahl ist und woher sie kommt (CC BY 4.0 verlangt die Quelle). yu = Spitze
   // breit: ohne Solarkreis rückt alles nach oben, dafür ist rechts Platz
   void preisBlase(Leinwand &L, float x, float yu, bool breit) {
-    static const uint16_t GRUND = rgb(0x2A313C), RAND = rgb(0x5A6474);      // dunkelgrau mit Rand: Weiß war am Display zu grell (Eugen 31.12.)
     const float b = breit ? 340 : 188, x0 = 8, klein = R120.asc + R120.desc + 3;
     const float h1 = umbruch(L, 0, 0, b - 22, T(T_PREIS_WAS), R135, C_TEXT, false) + R135.asc + R135.desc + 4, h = h1 + klein * (breit ? 1 : 2) + 13, y0 = yu - 8 - h;
-    L.karte(x0, y0, b, h, 11, GRUND, RAND);
-    for (int i = 0; i < 9; i++) { const int px = (int)x - 8 + i, py = (int)(y0 + h) - 1 + i, pb = 17 - 2 * i;
-      L.flaeche(px, py, pb, 1, GRUND); if (i) { L.flaeche(px, py, 1, 1, RAND); L.flaeche(px + pb - 1, py, 1, 1, RAND); } }
+    blasenKasten(L, x0, y0, b, h, x, true);
     umbruch(L, x0 + 11, y0 + 8 + R135.asc, b - 22, T(T_PREIS_WAS), R135, C_TEXT);
     L.text(x0 + 11, y0 + 9 + h1 + R120.asc, breit ? "Energy-Charts, SMARD.de · CC BY 4.0" : "Energy-Charts, SMARD.de", R120, C_MUTED2);
     if (!breit) L.text(x0 + 11, y0 + 9 + h1 + klein + R120.asc, "CC BY 4.0", R120, C_MUTED2);
@@ -1196,7 +1219,8 @@ struct Oberflaeche {
       const float x0 = i % 2 ? 252 : 24, x1 = i % 2 ? 456 : 228, zy = y + 8 + i / 2 * 32;
       if (i > 1) L.flaeche((int)x0, (int)zy, (int)(x1 - x0), 1, C_LINE);
       const float platz = x1 - x0 - 8 - L.breite(z[i].v, S160, true);
-      L.text(x0, zy + 21, z[i].l, L.breite(z[i].l, R140) <= platz ? R140 : R135, C_MUTED);
+      const float wb = L.text(x0, zy + 21, z[i].l, L.breite(z[i].l, R140) <= platz ? R140 : R135, C_MUTED); const int nr = tippFuer(z[i].l);
+      if (nr >= 0) erklaert(L, x0, x0 + wb, zy + 21, nr, x0 - 8, zy, x1 - x0 + 16, 32);
       L.text(x1, zy + 21, z[i].v, S160, z[i].c, 2, true);
     }
   }
@@ -1362,7 +1386,8 @@ struct Oberflaeche {
         L.text(24, 117, T(T_GES_SEIT), S150, C_MUTED2);
         for (int i = 0; i < k; i++) {
           const float ry = 128 + i * 56; L.flaeche(24, (int)ry, 432, 1, C_LINE);
-          L.text(24, ry + 35, q[i].l, R160, C_MUTED); L.text(456, ry + 36, q[i].v, S200, q[i].c, 2, true);
+          const float wb = L.text(24, ry + 35, q[i].l, R160, C_MUTED); const int nr = tippFuer(q[i].l); if (nr >= 0) erklaert(L, 24, 24 + wb, ry + 35, nr, 12, ry, 456, 56);
+          L.text(456, ry + 36, q[i].v, S200, q[i].c, 2, true);
         }
         reiter(L); return;
       }
@@ -1556,7 +1581,8 @@ struct Oberflaeche {
     for (int i = ohneSol; i < 4; i++) {
       float x = 20 + (i - ohneSol) * (kb + 8);
       L.karte(x, 396, kb, 58, 10, C_CARD, C_LINE2);
-      L.text(x + klemm((kb - Leinwand::breite(T(bil[i].t), R135)) / 2, 4, 10), 417, T(bil[i].t), R135, C_MUTED);   // lange Wörter rücken nach links
+      const float wx = x + klemm((kb - Leinwand::breite(T(bil[i].t), R135)) / 2, 4, 10);   // lange Wörter rücken nach links
+      const float wb = L.text(wx, 417, T(bil[i].t), R135, C_MUTED); const int nr = tippFuer(T(bil[i].t)); if (nr >= 0) erklaert(L, wx, wx + wb, 417, nr, x, 396, kb, 58);
       char t[24], z[16];
       if (bil[i].wh < 0) snprintf(t, sizeof t, "–");
       else { fmtKomma(z, sizeof z, bil[i].wh / 1000, bil[i].wh < 10000 ? 2 : 1); snprintf(t, sizeof t, "%s %s", z, T(T_KWH)); }   // unter 10 kWh zwei Stellen
@@ -1785,7 +1811,8 @@ struct Oberflaeche {
     L.text(sx - 8, my + 5, T(T_SOLAR), R135, aus ? C_MUTED : C_MUTED2, 2);
     L.karte(sx, my - 10, 36, 20, 10, aus ? C_CARD2 : mische(C_BAT, C_CARD, 45), aus ? C_LINE3 : mische(C_BAT, C_CARD, 105));   // Rand wie bei den Feldern
     L.scheibe(aus ? sx + 10 : sx + 26, my, 6, aus ? C_DIM : mische(C_BAT, C_CARD, 200));
-    knopf(px - 10, y - 8, pw + 20, 42, K_SOLAR, s);
+    erklaert(L, px, sx - 8, my + 5, 0, px - 10, y - 8, sx - px + 4, 42);   // das Wort erklärt, der Schieber schaltet
+    knopf(sx - 6, y - 8, 52, 42, K_SOLAR, s);
     return pw;
   }
   // „Akku gesamt [Wh]“ (André, Eugen 23.12.: gemeint ist die ganze Anlage, nicht ein Modul). Breiter als das Feld: rechtsbündig,
@@ -2517,7 +2544,7 @@ struct Oberflaeche {
   // ===================== Zeichnen und Tippen =====================
   bool updDa = false;                    // neues Build gefunden: Punkt am Reiter Einstellungen
   void zeichne(Leinwand &L, const Lage &g) {
-    suchAnim = false;
+    suchAnim = false; tippDa = false;
     knAnz = 0;
     updDa = g.updBuild > g.build;
     L.fuellen(C_BG);
@@ -2541,6 +2568,7 @@ struct Oberflaeche {
       case S_DANKE: danke(L); break;
     }
     if (seite != S_FLUSS) drahtAnz = 0;
+    if (tippDa) tippBlase(L); else tippNr = -1;
     neu = false;
   }
   // Seiten mit Reiterleiste: Fluss, Zustand, Verlauf, Einstellungen
@@ -2564,6 +2592,7 @@ struct Oberflaeche {
   }
   void tippe(int x, int y, const Lage &g) {
     if (preisInfo) { preisInfo = false; neu = true; }               // jede Berührung schließt die Sprechblase
+    const int tippVor = tippNr; if (tippNr >= 0) { tippNr = -1; neu = true; }
     for (int i = knAnz - 1; i >= 0; i--) {
       const Knopf &k = kn[i];
       if (x < k.x || y < k.y || x >= k.x + k.w || y >= k.y + k.h) continue;
@@ -2578,6 +2607,7 @@ struct Oberflaeche {
         case K_SPAETER: if (seite == S_START) { netzSeite = 0; gehe(S_NETZE); break; } einrichtung = false; gehe(S_FLUSS); break;
         case K_DANKE_ZU: gehe(S_FLUSS); break;
         case K_MODULE: if (seite == S_MODULE) modAendern = true; else { modVonFluss = seite == S_FLUSS; modAendern = false; } gehe(S_MODULE); break;
+        case K_TIPP: if (tippVor != k.arg) tippNr = k.arg; neu = true; break;
         case K_PREIS: preisInfo = !g.preisAn; wuensche |= W_PREIS; neu = true; break;
         case K_SH_BL: shBlatt++; neu = true; break;
         case K_OHNE_SP: nachSpeicher(g, true); break;
