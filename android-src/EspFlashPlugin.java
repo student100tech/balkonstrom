@@ -227,11 +227,12 @@ public class EspFlashPlugin extends Plugin {
                 // Erst schnell; scheitert es, alles noch einmal mit 115200.
                 int baud = SCHNELL;
                 String hinweis = "";
+                boolean geprueft;
                 try {
                     verbinden(port, true);
                     schreiben(port, abbild);
                     melde("check", 97);
-                    pruefen(port, abbild);
+                    geprueft = pruefen(port, abbild);
                 } catch (Exception schnellFehler) {
                     baud = BAUD;
                     hinweis = "[Schnell fehlgeschlagen (" + schnellFehler.getMessage()
@@ -239,8 +240,9 @@ public class EspFlashPlugin extends Plugin {
                     verbinden(port, false);
                     schreiben(port, abbild);
                     melde("check", 97);
-                    pruefen(port, abbild);
+                    geprueft = pruefen(port, abbild);
                 }
+                if (!geprueft) hinweis += "[Pruefsumme nicht lesbar, Inhalt nicht geprueft]\n";
 
                 // FLASH_END ist nur ein Abschluss, die Daten stehen und sind geprueft.
                 // Der ROM des ESP32-S3 lehnt ihn am Board mit Fehler 6 ab; esptool
@@ -481,8 +483,9 @@ public class EspFlashPlugin extends Plugin {
      * ungefuellte Laenge. Statt uns auf eine festzulegen, fragen wir beide ab -
      * passt eine, ist gut. Passt keine, nennt die Meldung die Zahlen, damit
      * sich der naechste Versuch nicht wieder im Raten erschoepft.
+     * Rueckgabe false: Der Chip nannte auch beim zweiten Mal keine lesbare Summe, der Inhalt ist also nicht geprueft.
      */
-    private void pruefen(UsbSerialPort port, byte[] abbild) throws Exception {
+    private boolean pruefen(UsbSerialPort port, byte[] abbild) throws Exception {
         int bloecke = (abbild.length + BLOCK - 1) / BLOCK;
         int laenge = bloecke * BLOCK;
         byte[] voll = new byte[laenge];
@@ -491,9 +494,10 @@ public class EspFlashPlugin extends Plugin {
 
         int[] al = new int[]{-1};
         String roh = flashMd5(port, 0, abbild.length, al);
-        if (roh == null) return;                                  // nichts Lesbares: nicht pruefen
-        if (roh.equalsIgnoreCase(md5(abbild))) return;
-        if (flashMd5(port, 0, laenge).equalsIgnoreCase(md5(voll))) return;
+        if (roh == null) roh = flashMd5(port, 0, abbild.length, al);
+        if (roh == null) return false;
+        if (roh.equalsIgnoreCase(md5(abbild))) return true;
+        if (md5(voll).equalsIgnoreCase(flashMd5(port, 0, laenge))) return true;   // auch null: dann gilt die Meldung unten
 
         // Passt keins von beiden, grenzen wir ein, wo der Inhalt abweicht: kleine
         // Bereiche am Anfang, dazu die Stelle der ersten App-Partition. Die

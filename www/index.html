@@ -2005,7 +2005,7 @@
   // ---------- Diagnose (vorübergehend, nur lesen) ----------
   const cut = v => { const t = String(v ?? ''); return t.length > 4 ? '…' + t.slice(-4) : t; };
   // Felder, die niemand sehen muss: Nummern, Namen, Schlüssel – werden auf die letzten 4 Zeichen gekürzt
-  const GEHEIM = /sn$|serial|mac|ssid|wifi|key$|token|secret|passw|mail|account|deviceid|^ip$/i;
+  const GEHEIM = /sn$|serial|unique_?id|mac|ssid|wifi|key$|token|secret|passw|mail|account|deviceid|^ip$/i;
   const sicher = (k, v) => GEHEIM.test(k) ? cut(v) : v;
   const flach = o => Object.entries(o || {})
     .filter(([, v]) => v === null || typeof v !== 'object')
@@ -2025,8 +2025,8 @@
       return o;
     }
     if (schluessel && GEHEIM.test(schluessel)) return cut(v);
-    // zusätzlich nach Wertformat: IPv4 nur letzte Zahl, MAC nur letzte 4 Zeichen
-    if (typeof v === 'string') return v.replace(/\b(\d{1,3}\.){3}(\d{1,3})\b/g, '…$2').replace(/\b([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/g, m => '…' + m.slice(-4));
+    // zusätzlich nach Wertformat: IPv4 nur letzte Zahl, MAC mit und ohne Trennzeichen nur letzte 4 Zeichen („shellyem3-A8032ABCDEF1“)
+    if (typeof v === 'string') return kurzText(v);
     return v;
   }
 
@@ -2300,9 +2300,9 @@
   // einzeln steht nirgends eine vollstaendige Adresse.
   const letztes = ip => '…' + String(ip).split('.').pop();
   const kurzText = s => String(s)
-    .replace(/\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/g,
+    .replace(/(?<![0-9A-Za-z])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Za-z])/g,
              m => '…' + m.replace(/[:-]/g, '').slice(-4))                               // MAC mit Trennzeichen
-    .replace(/\b[0-9A-Fa-f]{12}\b/g, m => '…' + m.slice(-4))                            // MAC ohne
+    .replace(/(?<![0-9A-Za-z])[0-9A-Fa-f]{12}(?![0-9A-Za-z])/g, m => '…' + m.slice(-4))                            // MAC ohne
     .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, m => letztes(m));
 
   async function runNetz(){

@@ -10,7 +10,7 @@
 //           Uhrzeit, Verlauf mitschreiben
 //   Kern 1  loop(): Touch, Zeichnen, laufende Striche
 // Das Zeichnen selbst steckt in seiten.h und leinwand.h und hat keine
-// Arduino-Abhängigkeit; tools/vorschau.cpp rendert damit dieselben Seiten am PC.
+// Arduino-Abhängigkeit; wasm/monitor.cpp zeichnet damit dieselben Seiten in der App.
 //
 // Einbaulage: Der Halter dreht das Board um 90 Grad im Uhrzeigersinn, die
 // USB-Buchse zeigt nach unten. Die Leinwand liegt deshalb im Speicher schon in
@@ -352,13 +352,14 @@ static void konfigEmpfangen(uint32_t ms) {
   }
   Serial.printf("PVMCFG: keine Einstellungen (%u Byte empfangen)\n", (unsigned)bytes);
 }
+static volatile bool wlanProbe = false;        // neues WLAN wird gerade ausprobiert: noch nicht sichern, sonst bliebe ein falsches Passwort stehen
 static void einstSichern() {
   // Unter der Sperre: sonst schreibt der eine Kern halb geänderte Einstellungen des anderen (Prüfung 21.12.).
   // Aufrufer halten die Sperre nie selbst.
   sperren();
   Preferences prefs;   // je Aufruf eigenes Objekt - beide Kerne sichern
   prefs.begin("pvm", false);
-  prefs.putString("ssid", ein.ssid); prefs.putString("pass", ein.pass);
+  if (!wlanProbe) { prefs.putString("ssid", ein.ssid); prefs.putString("pass", ein.pass); }
   prefs.putString("ip", ein.ip); prefs.putString("host", ein.host); prefs.putString("prod", ein.produkt); prefs.putString("plz", ein.plz); prefs.putString("zip", ein.zaehler);
   if (ein.mehrAnz) prefs.putBytes("mehr", ein.mehr, ein.mehrAnz * sizeof(Fund)); else if (prefs.isKey("mehr")) prefs.remove("mehr");
   prefs.putBytes("peaks", ein.peaks, sizeof ein.peaks);
@@ -487,7 +488,7 @@ static void verlaufSchreiben(const Verlauf &v) {
   if (!ok) return;
   // LittleFS ersetzt beim Umbenennen eine vorhandene Datei in einem Schritt -
   // nicht vorher löschen, sonst gäbe es einen Moment ganz ohne den Tag
-  LittleFS.rename("/neu.tmp", p);
+  if (!LittleFS.rename("/neu.tmp", p)) { Serial.println("Verlauf: Sichern fehlgeschlagen"); return; }   // dann auch nichts Altes löschen
   // Ältere als die TAGE neuesten löschen
   uint32_t t[TAGE_PUF]; int n = tageListe(t, TAGE_PUF);
   for (int i = TAGE; i < n; i++) { tagPfad(p, sizeof p, t[i]); LittleFS.remove(p); }
@@ -1395,12 +1396,12 @@ static void netzTask(void *) {
       Serial.println("WLAN: verbinde mit neuem Netz");
       if (verbinden(ssid, pass, 20000)) {
         Serial.println("WLAN: verbunden");
-        einstSichern(); verbindErgebnis = 2;
+        wlanProbe = false; einstSichern(); verbindErgebnis = 2;
       } else {
         Serial.println("WLAN: Verbindung fehlgeschlagen");
         // Altes Netz wiederherstellen, damit der Monitor nicht ohne WLAN dasteht
         char s0[33], p0[65]; wlanAusSpeicher(s0, p0);
-        sperren(); snprintf(ein.ssid, sizeof ein.ssid, "%s", s0); snprintf(ein.pass, sizeof ein.pass, "%s", p0); freigeben();
+        sperren(); snprintf(ein.ssid, sizeof ein.ssid, "%s", s0); snprintf(ein.pass, sizeof ein.pass, "%s", p0); wlanProbe = false; freigeben();
         if (s0[0]) WiFi.begin(s0, p0);
         verbindErgebnis = 3;
       }
@@ -2015,6 +2016,7 @@ void loop() {
   uint32_t w = ui.wuensche; ui.wuensche = 0;
   if (w) {
     sprache = ein.sprache;
+    if (w & W_VERBINDEN) wlanProbe = true;
     if (w & W_SICHERN) einstSichern();
     if (w & W_SCAN) { sperren(); lage.scanLaeuft = true; freigeben(); anfrage(A_SCAN); }
     if (w & W_VERBINDEN) anfrage(A_VERBINDEN);

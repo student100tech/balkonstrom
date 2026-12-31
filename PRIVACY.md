@@ -32,8 +32,10 @@ change any settings on the storage.
 ## 4. Settings stored on the device
 
 The app stores only locally on your phone: the address of the storage and
-the smart meter on your Wi-Fi, panel power, battery capacity, language,
-country and postcode. The postcode is only used to calculate sunrise and
+the smart meter on your Wi-Fi, further solar sources you selected (name and
+address), device names you assigned, panel power, battery capacity, language,
+country and postcode, plus the history of the readings of the last 31 days, the
+most recently loaded exchange prices and the list of parts links. The postcode is only used to calculate sunrise and
 sunset; it is not sent to the internet. If you choose, it goes to the desk
 display via the USB cable when flashing (see section 6). Uninstalling the app deletes
 these data.
@@ -73,13 +75,17 @@ them on, directly from these two services.
 To flash the firmware, the app accesses a board connected via USB – only
 after you agree in the Android dialog and only for this process. If “Flash
 with the settings from this app” is ticked, the app writes the settings
-listed in section 4 (without Wi-Fi credentials) to the board over the USB
+listed in section 4 (without Wi-Fi credentials and history) to the board over the USB
 cable. They do not go to the internet.
 
 ## 7. Sharing reports
 
-Diagnostic and raw reports only leave the phone if you tap “Share” or “Copy”
-yourself. Device numbers and addresses are shortened in them.
+Diagnostic and raw reports only leave the phone if you tap “Share”, “Copy” or
+“Email to the developer” yourself. The email button only opens your mail app
+with the finished text; it is you who sends it. If you write to us, we receive
+the report, your email address and whatever you add, and use it only to answer
+you and to improve the app. We delete it on request. Device numbers and
+addresses are shortened in the reports.
 
 ## 8. External links
 
@@ -106,9 +112,9 @@ download firmware updates. “Reset everything” deletes all stored data.
 
 ## 10. Your rights
 
-As we do not receive or store any personal data from you, there is usually
-nothing for us to disclose or delete. You nevertheless have the rights under
-the GDPR (access, rectification, erasure, restriction, objection, data
+As long as you do not write to us, we do not receive or store any personal data
+from you, so there is usually nothing for us to disclose or delete. You
+nevertheless have the rights under the GDPR (access, rectification, erasure, restriction, objection, data
 portability) and the right to lodge a complaint with a data protection
 supervisory authority. Questions are welcome by email to the address above.
 

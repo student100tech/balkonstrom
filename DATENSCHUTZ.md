@@ -32,8 +32,10 @@ verändert keine Einstellungen am Speicher.
 ## 4. Auf dem Gerät gespeicherte Einstellungen
 
 Die App speichert ausschließlich lokal auf Ihrem Handy: die Adresse des
-Speichers und des Smart Meters im WLAN, Modulleistung, Akkukapazität,
-Sprache, Land und Postleitzahl. Die Postleitzahl dient nur dazu, Sonnenauf-
+Speichers und des Smart Meters im WLAN, gewählte weitere Solarquellen (Name
+und Adresse), selbst vergebene Gerätenamen, Modulleistung, Akkukapazität,
+Sprache, Land und Postleitzahl, dazu den Verlauf der Messwerte der letzten
+31 Tage, die zuletzt geladenen Börsenpreise und die Liste der Bauteil-Links. Die Postleitzahl dient nur dazu, Sonnenauf-
 und -untergang zu berechnen; sie wird nicht ins Internet übertragen. Auf
 Wunsch geht sie beim Flashen per USB-Kabel mit auf das Tischdisplay (siehe
 Abschnitt 6). Beim
@@ -75,14 +77,18 @@ direkt bei diesen beiden Stellen ab.
 Zum Aufspielen der Firmware greift die App auf ein per USB angeschlossenes
 Board zu – nur nach Ihrer Zustimmung im Android-Dialog und nur für diesen
 Vorgang. Ist „Einstellungen aus dieser App mitflashen“ angehakt, schreibt die
-App dabei die in Abschnitt 4 genannten Einstellungen (ohne WLAN-Zugang) über
+App dabei die in Abschnitt 4 genannten Einstellungen (ohne WLAN-Zugang und Verlauf) über
 das USB-Kabel auf das Board. Sie gehen nicht ins Internet.
 
 ## 7. Teilen von Berichten
 
 Diagnose- und Rohberichte verlassen das Handy nur, wenn Sie selbst auf
-„Teilen“ oder „Kopieren“ tippen. Geräte-Nummern und Adressen sind darin
-gekürzt.
+„Teilen“, „Kopieren“ oder „Per E-Mail an den Entwickler“ tippen. Der Knopf für
+die E-Mail öffnet nur Ihr Mailprogramm mit dem fertigen Text; abgeschickt wird
+er erst durch Sie. Schreiben Sie uns, erhalten wir den Bericht, Ihre
+E-Mail-Adresse und alles, was Sie dazuschreiben, und nutzen es nur, um Ihnen zu
+antworten und die App zu verbessern. Auf Wunsch löschen wir es. Geräte-Nummern
+und Adressen sind in den Berichten gekürzt.
 
 ## 8. Externe Links
 
@@ -110,9 +116,9 @@ zurücksetzen“ werden alle gespeicherten Daten gelöscht.
 
 ## 10. Ihre Rechte
 
-Da wir keine personenbezogenen Daten von Ihnen erhalten oder speichern, gibt
-es bei uns in der Regel nichts zu beauskunften oder zu löschen. Sie haben
-dennoch die Rechte nach der DSGVO (Auskunft, Berichtigung, Löschung,
+Solange Sie uns nicht schreiben, erhalten und speichern wir keine
+personenbezogenen Daten von Ihnen; dann gibt es bei uns in der Regel nichts zu
+beauskunften oder zu löschen. Sie haben dennoch die Rechte nach der DSGVO (Auskunft, Berichtigung, Löschung,
 Einschränkung, Widerspruch, Datenübertragbarkeit) und das Recht, sich bei
 einer Datenschutz-Aufsichtsbehörde zu beschweren. Fragen gern per E-Mail an
 die oben genannte Adresse.
