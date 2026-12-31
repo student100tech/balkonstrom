@@ -796,8 +796,13 @@ struct Oberflaeche {
                   : w.n(F_HEAT) ? T_DEV_HEAT : (!isnan(tpk) && tpk < 0) ? T_DEV_COLD
                   : w.n(F_DERATE) ? T_DEV_DERATE : -1;
       L.text(nx, AY(139), name, S150, C_TEXT, 1);
-      if (fehlt) L.text(nx, AY(154), mz, R140, C_WARN, 1);
-      else if (hinweis >= 0) L.text(nx, AY(154), T(hinweis), R140, C_TEXT, 1);
+      // Zu lang für die Lage neben dem WLAN-Pegel („Мощность снижена“): mitten in den Kasten, notfalls kleiner (Eugens Foto 31.12.)
+      auto zeile2 = [&](const char *t, uint16_t farbe) {
+        const bool lang = L.breite(t, R140) > 2 * (nx - AX(125) - 6);
+        L.text(lang ? AX(175) : nx, AY(154), t, L.breite(t, R140) > 100 * K - 10 ? R135 : R140, farbe, 1);
+      };
+      if (fehlt) zeile2(mz, C_WARN);
+      else if (hinweis >= 0) zeile2(T(hinweis), C_TEXT);
       else if (rest) L.text(nx, AY(154), rest, R140, C_MUTED, 1);
       if (!ohneWlan) wlanBalken(L, AX(204), AY(141.1f), rssiStufe((int)w.n(F_RSSI)), 0.8f, false);
     }
