@@ -1543,7 +1543,13 @@ static uint8_t sucheTouch() {
 }
 // -1 nichts Neues, 0 losgelassen, 1 berührt (x/y im Bild)
 static int liesTouch(int &x, int &y) {
-  if (!touchAdr) return -1;
+  if (!touchAdr) {                                    // beim Einschalten stumm geblieben (j.r, 31.12.): alle 2 s noch einmal suchen
+    static uint32_t wann = 0;
+    if (millis() - wann < 2000) return -1;
+    wann = millis(); touchAdr = sucheTouch();
+    if (touchAdr) Serial.println("Touch: doch noch gefunden");
+    return -1;
+  }
   Wire.beginTransmission(touchAdr);
   Wire.write(0x81); Wire.write(0x4E);
   if (Wire.endTransmission() != 0 || Wire.requestFrom((int)touchAdr, 1) != 1) return -1;
@@ -1891,6 +1897,10 @@ void setup() {
   Wire.begin(PIN_SDA, PIN_SCL, 400000);
   touchAdr = sucheTouch();
   Serial.println(touchAdr ? "Touch: gefunden" : "Touch: nicht gefunden");
+  if (!touchAdr) {                                    // meldet sich ein anderer Touch-Chip? Hilft, fremde Boards zu erkennen
+    static const uint8_t ANDERE[] = {0x15, 0x24, 0x38, 0x48, 0x55, 0x5A};
+    for (uint8_t a : ANDERE) { Wire.beginTransmission(a); if (Wire.endTransmission() == 0) Serial.printf("I2C: antwortet an 0x%02X\n", a); }
+  }
 
   einstLaden();
   wlanStarten();
