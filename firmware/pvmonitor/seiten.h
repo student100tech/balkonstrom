@@ -1583,13 +1583,13 @@ struct Oberflaeche {
 
   // ===================== Einstellungen =====================
   // Alles, was antippen ein Fenster öffnet, sieht gleich aus (Eugen 14.12.), 30 px hoch und seit 31.12. im Stil der Auswahlknöpfe:
-  // dunkler Grund, Rand und Schrift in der Farbe des Status statt getönter Pille.
+  // dunkler Grund, Rand und Schrift in der Farbe des Status statt getönter Pille. Grüner Rand gedämpft, damit Gelb und Rot auffallen.
   // farbe = 0: neutraler Wert (weiß, ohne Rand); sonst grün = eingetragen, gelb = fehlt noch, rot = antwortet nicht.
   static const int PH = 30, KR = 9;      // Höhe und Rundung
   float wertPille(Leinwand &L, float bx, float py, float bw, const char *t, uint16_t farbe, bool grau,
                   int knopfArt, int arg = 0) {
     if (bw <= 0) bw = Leinwand::breite(t, R140) + 28;
-    L.karte(bx, py, bw, PH, KR, C_CARD2, !farbe ? C_CARD2 : farbe == C_BAT ? C_WAHL : mische(farbe, C_CARD, 220));
+    L.karte(bx, py, bw, PH, KR, C_CARD2, !farbe ? C_CARD2 : mische(farbe, C_CARD, farbe == C_BAT ? 105 : 220));
     L.text(bx + bw / 2, py + 20, t, R140, grau ? C_MUTED2 : farbe ? farbe : C_TEXT, 1, true);
     knopf(bx - 6, py - 8, bw + 12, PH + 16, (uint8_t)knopfArt, arg);
     return bw;
