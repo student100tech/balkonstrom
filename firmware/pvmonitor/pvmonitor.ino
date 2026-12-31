@@ -19,6 +19,7 @@
 #include <Arduino_GFX_Library.h>
 #include <Wire.h>
 #include <WiFi.h>
+#include <WiFiUdp.h>
 #include <HTTPClient.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
@@ -743,43 +744,87 @@ static bool holeFox(const char *ip, Werte &w, int timeoutMs) {
   c.stop();
   return foxWerte(p->x, p->name, w);
 }
-// Speicher ohne Webserver: welcher es ist, wird gemerkt, damit später nur noch die passende Frage kommt
-static bool holeModbusSp(const char *ip, Werte &w, int timeoutMs) {
-  static char fuer[SP_MAX + 2][16]; static bool fox[SP_MAX + 2]; static int frei = 0;
-  for (int i = 0; i < SP_MAX + 2; i++) if (!strcmp(fuer[i], ip)) return fox[i] ? holeFox(ip, w, timeoutMs) : holeAnker(ip, w, timeoutMs);
-  modbusOffen = false; bool f = false;
-  if (!holeAnker(ip, w, timeoutMs)) {
-    if (!modbusOffen) return false;
-    delay(400);                                                     // die alte Verbindung erst loslassen
-    if (!holeFox(ip, w, timeoutMs)) return false;
-    f = true;
+// Marstek Venus A, D, E 3.0: nur die bekannten Register, mit kleiner Pause dazwischen (Regeln in daten.h)
+static bool holeVenus(const char *ip, Werte &w, int timeoutMs) {
+  struct Platz { char ip[16]; const char *name; VenusRoh x; uint32_t ab; }; static Platz pl[SP_MAX]; static int frei = 0;
+  Platz *p = nullptr; for (auto &q : pl) if (q.name && !strcmp(q.ip, ip)) p = &q;
+  WiFiClient c; IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
+  modbusOffen = true;
+  if (!p) {
+    uint16_t m[MK_MODELL_ANZ]; char t[MK_MODELL_ANZ * 2 + 1] = "";
+    if (modbusFrage(c, 1, 3, MK_MODELL, MK_MODELL_ANZ, m, timeoutMs) == 1) for (int i = 0, k = 0; i < MK_MODELL_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? m[i] & 255 : m[i] >> 8; if (z > 32 && z < 127) { t[k++] = z; t[k] = 0; } }
+    const char *n = venusName(t); if (!n) { c.stop(); return false; }
+    p = &pl[frei]; frei = (frei + 1) % SP_MAX; snprintf(p->ip, sizeof p->ip, "%s", ip); p->name = n; p->ab = 0; p->x.lda = 0;
+    Serial.printf("Modbus: %s antwortet\n", n); delay(60);
   }
-  snprintf(fuer[frei], 16, "%s", ip); fox[frei] = f; frei = (frei + 1) % (SP_MAX + 2);
-  return true;
+  int e = 0; p->x.da = 0;                                           // e < 0: gar keine Antwort mehr, dann nicht weiter fragen
+  for (int i = 0; i < (venusMitPv(p->name) ? MK_BLOECKE : MK_PV) && e >= 0; i++) {
+    const uint16_t reg = i == MK_SOC && !venusMitPv(p->name) ? MK_SOC_E3 : MK_BLOCK[i][0];
+    if ((e = modbusFrage(c, 1, 3, reg, MK_BLOCK[i][1], p->x.r[i], timeoutMs)) == 1) p->x.da |= 1 << i;
+    delay(60);
+  }
+  if (e >= 0 && (!p->ab || (int32_t)(millis() - p->ab) >= 0)) {
+    for (int i = 0; i < ML_BLOECKE && e >= 0; i++) { if ((e = modbusFrage(c, 1, 3, MK_LANGSAM[i][0], 1, &p->x.l[i], timeoutMs)) == 1) p->x.lda |= 1 << i; delay(60); }
+    p->ab = (millis() + 60000UL) | 1;
+  }
+  c.stop();
+  return venusWerte(p->x, p->name, w);
+}
+// Speicher ohne Webserver: 0 Anker, 1 Solakon/FoxESS, 2 Marstek. Wer schon bekannt ist (eingetragen, gemerkt oder am Rundruf erkannt), bekommt
+// nur noch die passende Frage; -1 = unbekannt
+static char mbIp[SP_MAX + 4][16]; static int8_t mbArt[SP_MAX + 4]; static int mbFrei = 0;
+static int modbusArt(const char *ip) {
+  for (int i = 0; i < SP_MAX + 4; i++) if (!strcmp(mbIp[i], ip)) return mbArt[i];
+  int art = -1; sperren();
+  for (int i = 0; ein.ip[0] && i <= ein.mehrAnz && i < SP_MAX; i++) {
+    const char *x = i ? ein.mehr[i - 1].ip : ein.ip, *pr = i ? ein.mehr[i - 1].produkt : ein.produkt;
+    if (!strcmp(x, ip)) art = istMarstek(pr) ? 2 : istFox(pr) ? 1 : istAnker(pr) ? 0 : -1;
+  }
+  freigeben(); return art;
+}
+static void modbusMerken(const char *ip, int art) {
+  for (int i = 0; i < SP_MAX + 4; i++) if (!strcmp(mbIp[i], ip)) { mbArt[i] = art; return; }
+  snprintf(mbIp[mbFrei], 16, "%s", ip); mbArt[mbFrei] = art; mbFrei = (mbFrei + 1) % (SP_MAX + 4);
+}
+static bool holeModbusSp(const char *ip, Werte &w, int timeoutMs) {
+  typedef bool (*Leser)(const char *, Werte &, int); static const Leser L[3] = { holeAnker, holeFox, holeVenus }; static const uint8_t FOLGE[3] = { 0, 2, 1 };
+  const int art = modbusArt(ip); if (art >= 0) return L[art](ip, w, timeoutMs);
+  modbusOffen = false;
+  for (int i = 0; i < 3; i++) {
+    if (i) { if (!modbusOffen) return false; delay(500); }          // die alte Verbindung erst loslassen
+    if (L[FOLGE[i]](ip, w, timeoutMs)) { modbusMerken(ip, FOLGE[i]); return true; }
+  }
+  return false;
+}
+// Marstek ruft sich jede Sekunde aus: zuhören statt fragen. Liefert die Adressen, die sich gemeldet haben
+static int venusHorchen(char (*ips)[16], int max, uint32_t ms) {
+  WiFiUDP u; int n = 0; if (!u.begin(MK_RUF)) return 0;
+  for (uint32_t t0 = millis(); millis() - t0 < ms; delay(10)) {
+    if (u.parsePacket() <= 0) continue;
+    uint8_t p[96]; const int k = u.read(p, sizeof p); char ip[16]; snprintf(ip, sizeof ip, "%s", u.remoteIP().toString().c_str());
+    if (k <= 0 || !venusRuf(p, k)) continue;
+    bool da = false; for (int i = 0; i < n; i++) da |= !strcmp(ips[i], ip);
+    if (!da && n < max) { snprintf(ips[n++], 16, "%s", ip); modbusMerken(ip, 2); }
+  }
+  u.stop(); return n;
 }
 
 // Ein Bericht vom Speicher. Gibt true zurück, wenn es einer war. Zendure über HTTP; antwortet dort niemand,
 // vielleicht eine Anker Solarbank oder ein Solakon ONE über Modbus TCP. Bekannte solche Adressen gehen gleich zu Modbus.
 static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
-  static char anker[SP_MAX + 2][16]; static int ankerFrei = 0;
-  bool bekannt = false; for (auto &x : anker) if (!strcmp(x, ip)) bekannt = true;
-  if (!bekannt) {
-    String b; int code = holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b);
-    if (code == 200 && leseBericht(b.c_str(), w)) { acOhneSolar(w); return true; }
-    if (code > 0) return false;                                       // ein Webserver, aber kein Zendure
-    // Als Zendure eingetragen und nur gerade stumm: nicht auch noch auf Modbus warten
-    bool zendure = false;
-    sperren();
-    for (int i = 0; i <= ein.mehrAnz && i < SP_MAX; i++) {
-      const char *x = i ? ein.mehr[i - 1].ip : ein.ip, *pr = i ? ein.mehr[i - 1].produkt : ein.produkt;
-      if (!strcmp(x, ip) && pr[0] && !istModbusSp(pr)) zendure = true;
-    }
-    freigeben();
-    if (zendure) return false;
+  if (modbusArt(ip) >= 0) return holeModbusSp(ip, w, timeoutMs);
+  String b; int code = holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b);
+  if (code == 200 && leseBericht(b.c_str(), w)) { acOhneSolar(w); return true; }
+  if (code > 0) return false;                                       // ein Webserver, aber kein Zendure
+  // Als Zendure eingetragen und nur gerade stumm: nicht auch noch auf Modbus warten
+  bool zendure = false;
+  sperren();
+  for (int i = 0; i <= ein.mehrAnz && i < SP_MAX; i++) {
+    const char *x = i ? ein.mehr[i - 1].ip : ein.ip, *pr = i ? ein.mehr[i - 1].produkt : ein.produkt;
+    if (!strcmp(x, ip) && pr[0] && !istModbusSp(pr)) zendure = true;
   }
-  if (!holeModbusSp(ip, w, timeoutMs)) return false;
-  if (!bekannt) { snprintf(anker[ankerFrei], 16, "%s", ip); ankerFrei = (ankerFrei + 1) % (SP_MAX + 2); }
-  return true;
+  freigeben();
+  return !zendure && holeModbusSp(ip, w, timeoutMs);
 }
 // Welcher Zähler spricht dort? ab = erste Art, die probiert wird.
 static int zaehlerArt(const char *ip, int ab, float &tp, int timeoutMs) {
@@ -847,7 +892,8 @@ static void zaehlerNeueAdresse() {
 // code: Antwort auf den Zendure-Pfad; 404 heißt sicher „kein Zendure-Gerät“.
 static int frage(const char *ip, Werte &w, int timeoutMs, int &art, int &code) {
   String b; float tp;
-  code = holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b); art = Z_KEINE;
+  art = Z_KEINE; if (modbusArt(ip) == 2) { code = holeVenus(ip, w, 2500) ? 200 : 0; return code ? 1 : 0; }   // am Rundruf erkannt: nichts anderes fragen
+  code = holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b);
   if (code == 200 && leseBericht(b.c_str(), w)) return 1;
   if (code <= 0 && holeModbusSp(ip, w, 2500)) { code = 200; return 1; }   // Port 80 zu, aber Modbus: Anker Solarbank oder Solakon ONE
   if (code == 200 && leseZaehler(Z_ZENDURE, b.c_str(), tp)) { art = Z_ZENDURE; return 2; }
@@ -1126,6 +1172,9 @@ static void sucheSpeicher() {
   {
     int na = mdnsLaeuft ? MDNS.queryService("anker_power", "udp") : 0;
     for (int i = 0; i < na; i++) aufnehmen(MDNS.hostname(i).c_str(), MDNS.IP(i).toString().c_str());
+    char mk[4][16]; const int nm = venusHorchen(mk, 4, 2500);
+    if (nm) Serial.printf("Suche: Marstek ruft sich aus (%d)\n", nm);
+    for (int i = 0; i < nm; i++) aufnehmen("", mk[i]);
     uint8_t mb[24]; int km = klopfeNetz(mb, 24, ANKER_PORT, nullptr, anz ? lebt : nullptr);
     Serial.printf("Suche: Anker mDNS %d, Port 502 offen bei %d\n", na, km);
     IPAddress ich = WiFi.localIP();

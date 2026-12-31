@@ -350,7 +350,60 @@ static const char *foxName(const uint16_t *r) {
   return nullptr;
 }
 static bool istFox(const char *produkt) { return produkt && (!strncmp(produkt, "Solakon", 7) || !strncmp(produkt, "FoxESS", 6)); }
-static bool istModbusSp(const char *produkt) { return istAnker(produkt) || istFox(produkt); }   // Speicher ohne Zendures Webserver
+static bool istMarstek(const char *produkt) { return produkt && !strncmp(produkt, "Marstek", 7); }
+static bool istModbusSp(const char *produkt) { return istAnker(produkt) || istFox(produkt) || istMarstek(produkt); }   // Speicher ohne Zendures Webserver
+
+// ---------- Marstek Venus A, D und E 3.0 (Modbus TCP am LAN-Anschluss, Eugen 31.12.) ----------
+// Port 502, Geräteadresse 1, Halteregister (Funktion 3), nur gelesen. Quellen: sphings79/marstek-modbus-suite (Registerliste gegen die Marstek-
+// Firmware geprüft, an Venus A und D gemessen), ViperRNMC/marstek_venus_modbus, evcc. An KEINEM Gerät mit PV-Monitor geprüft. Regeln:
+// - Nur diese Register, einzeln bzw. als dieser Block: Lücken und fremde Register können das Modbus des Speichers anhalten. 32302 nie als 32 Bit.
+// - Der Speicher nimmt nur EINE Verbindung an. Hängt Home Assistant dauerhaft daran, bekommen wir keine Werte.
+// - Alle fünf Minuten schweigt er für rund vier Sekunden (Firmware 150, Meldung an die Cloud); das ist kein Ausfall.
+// - Er ruft sich jede Sekunde per UDP an Port 12345 aus: 0x01 0x02 "50|VNSD-0|…". So wird er erkannt, ohne ihn zu fragen.
+// Lade- und Entladegrenze nennt er nicht, auch keinen Wert vom Zähler. Gleich in DiscoveryPlugin.java (venusLesen) und index.html (venusRechnen).
+static const uint16_t MK_RUF = 12345, MK_MODELL = 31000, MK_MODELL_ANZ = 10;
+enum { MK_DC, MK_AC, MK_SOC, MK_DOSE, MK_PV, MK_BLOECKE };               // MK_PV zuletzt, nur Venus A und D
+static const uint16_t MK_BLOCK[MK_BLOECKE][2] = { {30001, 1}, {30006, 1}, {32104, 1}, {32302, 1}, {30037, 4} };
+static const uint16_t MK_SOC_E3 = 34002;                                // Venus E 3.0: Zehntel-Prozent; bei A und D wäre das nur der erste Akku
+enum { ML_GROESSE, ML_TEMP, ML_RSSI, ML_DOSE_V, ML_BLOECKE };           // ändert sich selten, höchstens einmal je Minute
+static const uint16_t MK_LANGSAM[ML_BLOECKE][2] = { {32105, 1}, {35000, 1}, {30303, 1}, {32300, 1} };
+struct VenusRoh { uint16_t r[MK_BLOECKE][4], l[ML_BLOECKE]; uint8_t da = 0, lda = 0; };
+// Modellkennung aus 31000 oder dem Rundruf („VNSE3-0“); nullptr = nicht (sicher) lesbar, z. B. Venus C und E 2.0 am RS485-Adapter
+static const char *venusName(const char *t) {
+  return !strncmp(t, "VNSE3", 5) ? "Marstek Venus E 3.0" : !strncmp(t, "VNSA", 4) ? "Marstek Venus A" : !strncmp(t, "VNSD", 4) ? "Marstek Venus D" : nullptr;
+}
+static bool venusMitPv(const char *name) { return !strcmp(name, "Marstek Venus A") || !strcmp(name, "Marstek Venus D"); }
+static const char *venusRuf(const uint8_t *p, int n) {                  // Rundruf auswerten
+  if (n < 8 || p[0] != 1 || p[1] != 2) return nullptr;
+  int i = 2; while (i < n && p[i] != '|') i++;
+  char t[12]; int k = 0; for (i++; i < n && p[i] != '|' && k < 11; i++) t[k++] = p[i];
+  t[k] = 0; return i < n && p[i] == '|' ? venusName(t) : nullptr;
+}
+static bool venusWerte(const VenusRoh &x, const char *name, Werte &w) {
+  w.leeren();
+  const bool pvDa = venusMitPv(name); const int muss = 1 << MK_DC | 1 << MK_AC | 1 << MK_SOC | (pvDa ? 1 << MK_PV : 0);
+  if ((x.da & muss) != muss) return false;
+  const float soc = strcmp(name, "Marstek Venus E 3.0") ? x.r[MK_SOC][0] : roundf(x.r[MK_SOC][0] / 10.0f); if (soc > 100) return false;
+  const int ac = (int16_t)x.r[MK_AC][0]; float solar = 0;               // 30006: + gibt ab, − lädt aus dem Netz
+  if (ac < -8000 || ac > 8000) return false;
+  snprintf(w.produkt, sizeof w.produkt, "%s", name);
+  if (pvDa) {
+    for (int i = 0; i < 4; i++) { const uint16_t v = x.r[MK_PV][i]; const float p = v <= 20000 ? roundf(v / 10.0f) : 0; w.f[F_PV1 + i] = p; solar += p; }
+    w.f[F_SOLAR] = solar;
+  }
+  // 30001 misst auf der Gleichstromseite Akku und Module zusammen, − fließt zum Wechselrichter. Der Akku allein: + lädt, − entlädt
+  const float akku = (int16_t)x.r[MK_DC][0] + solar;
+  w.f[F_SOC] = soc; w.f[F_LADEN] = akku > 0 ? akku : 0; w.f[F_ENTLADEN] = akku < 0 ? -akku : 0;
+  w.f[F_HOME] = ac > 0 ? ac : 0; w.f[F_GRID] = ac < 0 ? -ac : 0;
+  if (x.da >> MK_DOSE & 1) {                                            // Notstromausgang; ohne Spannung ist er aus
+    const int d = (int16_t)x.r[MK_DOSE][0]; if (d > -8000 && d < 8000) { w.f[F_OFFPOWER] = d; w.f[F_OFFMODE] = (x.lda >> ML_DOSE_V & 1) && x.l[ML_DOSE_V] < 500 && !d ? 2 : 0; }
+  }
+  if ((x.lda >> ML_GROESSE & 1) && x.l[ML_GROESSE] >= 500) w.wh = x.l[ML_GROESSE];
+  if (x.lda >> ML_TEMP & 1) { const int16_t t = (int16_t)x.l[ML_TEMP]; if (t > -400 && t < 1200) w.f[F_TEMP] = t + 2731; }
+  if ((x.lda >> ML_RSSI & 1) && x.l[ML_RSSI] > 0 && x.l[ML_RSSI] < 110) w.f[F_RSSI] = -(float)x.l[ML_RSSI];
+  w.da = true;
+  return true;
+}
 static bool foxWerte(const FoxRoh &x, const char *name, Werte &w) {
   w.leeren();
   const int muss = 1 << FX_PV | 1 << FX_AKKU | 1 << FX_SOC; if ((x.da & muss) != muss) return false;

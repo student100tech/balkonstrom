@@ -115,7 +115,9 @@ public class DiscoveryPlugin extends Plugin {
                 if (nurVpn) net = new int[]{ weitere.remove(0), 24 };       // mobil unterwegs, nur per VPN verbunden
                 if (net == null) { call.reject("Das Handy ist nicht mit einem WLAN verbunden."); return; }
                 Map<String, JSObject> found = new LinkedHashMap<>();
+                Thread ruf = new Thread(() -> venusHorchen(3000)); ruf.start();   // Marstek ruft sich jede Sekunde selbst aus
                 try { mdns(mdnsMs, found); } catch (Exception ignored) { }
+                ruf.join(3500);
                 int perMdns = found.size();
                 // Immer absuchen, damit stille Geraete nicht fehlen. Mehrere Durchlaeufe,
                 // weil ein beschaeftigtes Geraet eine einzelne Anfrage verschlucken kann.
@@ -238,7 +240,7 @@ public class DiscoveryPlugin extends Plugin {
 
     // ---------- Netz absuchen ----------
     private static boolean speicherDa(Map<String, JSObject> found) {
-        for (JSObject o : found.values()) if (o.optString("product", "").toLowerCase(java.util.Locale.ROOT).matches("(solarflow|anker|solakon|foxess).*")) return true;
+        for (JSObject o : found.values()) if (o.optString("product", "").toLowerCase(java.util.Locale.ROOT).matches("(solarflow|anker|solakon|foxess|marstek).*")) return true;
         return false;
     }
     /** von..bis: Adressen einschliesslich; bei grossen Netzen nacheinander in mehreren Teilen aufgerufen. */
@@ -318,6 +320,13 @@ public class DiscoveryPlugin extends Plugin {
             // Vielleicht spricht dort aber Modbus TCP – so meldet
             // sich z. B. ein GoodWe-Speicher am LAN-Dongle. Port 502 ist eindeutig
             // genug, im Heimnetz lauscht dort sonst praktisch nichts.
+            // Marstek nimmt nur eine Verbindung an: wer am Rundruf erkannt ist, wird hier gar nicht erst gefragt (Eugen, 31.12.)
+            String venus = VENUS_NAME.get(ip);
+            if (venus != null) {
+                JSObject o = new JSObject();
+                o.put("ip", ip); o.put("sn", ""); o.put("product", venus); o.put("meter", false);
+                return o;
+            }
             // Zuerst Anker: Die Solarbank weist kurz nach einer Verbindung die naechste vielleicht ab.
             JSObject anker = ankerLesen(ip, Math.min(verbindenMs, 800), 1500);
             if (anker != null && ankerDa(anker)) {
@@ -326,6 +335,13 @@ public class DiscoveryPlugin extends Plugin {
                 o.put("sn", "");
                 o.put("product", anker.has("name") ? anker.optString("name") : "Anker Solarbank");
                 o.put("meter", false);
+                return o;
+            }
+            if (!offen(ip, 502, Math.min(verbindenMs, 800))) return null;    // Port zu: die folgenden Fragen mit ihren Pausen sparen
+            JSObject ven = venusLesen(ip, Math.min(verbindenMs, 800), 1500, true);
+            if (ven != null) {
+                JSObject o = new JSObject();
+                o.put("ip", ip); o.put("sn", ""); o.put("product", ven.optString("name")); o.put("meter", false);
                 return o;
             }
             JSObject fox = foxLesen(ip, Math.min(verbindenMs, 800), 1500, true);   // Solakon ONE und baugleiche (Eugen, 31.12.)
@@ -743,7 +759,7 @@ public class DiscoveryPlugin extends Plugin {
         final String ip = call.getString("ip", "");
         new Thread(() -> {
             JSObject ret = new JSObject();
-            try { JSObject o = ip.isEmpty() ? null : probe(ip, 2500); if (o != null) ret.put("geraet", o); } catch (Exception ignored) { }
+            try { venusHorchen(1300); JSObject o = ip.isEmpty() ? null : probe(ip, 2500); if (o != null) ret.put("geraet", o); } catch (Exception ignored) { }
             call.resolve(ret);
         }).start();
     }
@@ -856,6 +872,99 @@ public class DiscoveryPlugin extends Plugin {
         new Thread(() -> {
             JSObject o = ip.isEmpty() ? null : foxLesen(ip, 2500, 2500, false);
             if (o == null) call.reject("Port 502 antwortet nicht oder anderes Geraet");
+            else call.resolve(o);
+        }).start();
+    }
+
+    // ---------- Marstek Venus A, D und E 3.0 (Modbus TCP am LAN-Anschluss, Eugen 31.12.2026) ----------
+    // Nur lesen: Halteregister (Funktion 3), Geraeteadresse 1, dieselben Bloecke wie MK_BLOCK/MK_LANGSAM in daten.h; dort stehen Quellen
+    // und Regeln (nur eine Verbindung, keine fremden Register, kleine Pausen). Ausgewertet wird in index.html (venusRechnen). An keinem Geraet geprueft.
+    private static final int[][] MK_REG = { { 30001, 1 }, { 30006, 1 }, { 32104, 1 }, { 32302, 1 }, { 30037, 4 } };
+    private static final int[] MK_LANGSAM = { 32105, 35000, 30303, 32300 };
+    private static final java.util.Map<String, String> VENUS_NAME = new java.util.concurrent.ConcurrentHashMap<>();   // ip -> Modell
+    private static final java.util.Map<String, Object[]> MK_MERK = new java.util.concurrent.ConcurrentHashMap<>();    // ip -> { naechstes Mal, langsame Werte }
+
+    /** Modellkennung aus 31000 oder dem Rundruf; wie venusName() in daten.h. null: andere Bauart. */
+    static String venusName(String t) {
+        return t.startsWith("VNSE3") ? "Marstek Venus E 3.0" : t.startsWith("VNSA") ? "Marstek Venus A" : t.startsWith("VNSD") ? "Marstek Venus D" : null;
+    }
+    /** Rundruf des Speichers: 0x01 0x02 "50|VNSD-0|...". Wie venusRuf() in daten.h. */
+    static String venusRuf(byte[] p, int n) {
+        if (n < 8 || p[0] != 1 || p[1] != 2) return null;
+        String[] t = new String(p, 2, n - 2, java.nio.charset.StandardCharsets.ISO_8859_1).split("\\|", 3);
+        return t.length < 3 ? null : venusName(t[1]);
+    }
+    /** Hoert eine Weile an Port 12345 zu und merkt sich die Speicher. Fragt nichts. */
+    private void venusHorchen(int ms) {
+        WifiManager.MulticastLock lock = null;
+        try (java.net.DatagramSocket so = new java.net.DatagramSocket(null)) {
+            WifiManager wm = (WifiManager) getContext().getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wm != null) { lock = wm.createMulticastLock("venus"); lock.setReferenceCounted(false); lock.acquire(); }
+            so.setReuseAddress(true); so.setBroadcast(true);
+            so.bind(new InetSocketAddress(12345));
+            byte[] b = new byte[256];
+            for (long ende = System.currentTimeMillis() + ms, rest; (rest = ende - System.currentTimeMillis()) > 0; ) {
+                so.setSoTimeout((int) rest);
+                java.net.DatagramPacket p = new java.net.DatagramPacket(b, b.length);
+                so.receive(p);
+                String name = venusRuf(b, p.getLength());
+                if (name != null) VENUS_NAME.put(p.getAddress().getHostAddress(), name);
+            }
+        } catch (Exception ignored) {                        // Zeit um oder Port belegt
+        } finally { if (lock != null && lock.isHeld()) lock.release(); }
+    }
+
+    /** name und r (Register -> Werte). null: Port 502 zu oder belegt, keine Antwort oder eine andere Bauart. */
+    private static JSObject venusLesen(String ip, int connectMs, int readMs, boolean nurErkennen) {
+        try (Socket so = new Socket()) {
+            if (nurErkennen) Thread.sleep(400);              // die Verbindung davor erst loslassen
+            so.connect(new InetSocketAddress(ip, 502), connectMs);
+            so.setSoTimeout(readMs);
+            OutputStream out = so.getOutputStream();
+            DataInputStream in = new DataInputStream(so.getInputStream());
+            String name = VENUS_NAME.get(ip);
+            if (name == null) {
+                StringBuilder t = new StringBuilder();
+                for (int v : frage(out, in, 1, 3, 31000, 10)) for (int z : new int[] { v >> 8, v & 255 }) if (z > 32 && z < 127) t.append((char) z);
+                name = venusName(t.toString());
+                if (name == null) return null;
+                VENUS_NAME.put(ip, name);
+                Thread.sleep(60);
+            }
+            JSObject o = new JSObject();
+            o.put("name", name);
+            if (nurErkennen) return o;
+            JSObject r = new JSObject();
+            boolean e3 = name.equals("Marstek Venus E 3.0");
+            for (int[] b : MK_REG) {
+                if (e3 && b[0] == 30037) continue;           // kein Solareingang
+                int reg = e3 && b[0] == 32104 ? 34002 : b[0];
+                int[] w = frage(out, in, 1, 3, reg, b[1]);
+                if (w.length == b[1]) r.put("" + reg, liste(w));
+                Thread.sleep(60);
+            }
+            long jetzt = android.os.SystemClock.elapsedRealtime();
+            Object[] alt = MK_MERK.get(ip);
+            JSObject l = alt == null ? new JSObject() : (JSObject) alt[1];
+            if (alt == null || jetzt >= (Long) alt[0]) {     // aendert sich selten: hoechstens einmal je Minute
+                try { for (int b : MK_LANGSAM) { int[] w = frage(out, in, 1, 3, b, 1); if (w.length == 1) l.put("" + b, liste(w)); Thread.sleep(60); } } catch (java.io.IOException ignored) { }
+                MK_MERK.put(ip, new Object[] { jetzt + 60000, l });
+            }
+            for (int b : MK_LANGSAM) if (l.has("" + b)) r.put("" + b, l.opt("" + b));
+            o.put("r", r);
+            return o;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Rohwerte eines Marstek Venus fuer die laufende Anzeige. */
+    @PluginMethod
+    public void venus(PluginCall call) {
+        final String ip = call.getString("ip", "");
+        new Thread(() -> {
+            JSObject o = ip.isEmpty() ? null : venusLesen(ip, 2500, 2500, false);
+            if (o == null) call.reject("Port 502 antwortet nicht, ist belegt oder anderes Geraet");
             else call.resolve(o);
         }).start();
     }
