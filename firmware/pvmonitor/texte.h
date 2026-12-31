@@ -73,7 +73,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Auswählen geht gleich, die Suche läuft noch",
     "Gesamt seit Inbetriebnahme", "Aus dem Netz", "Wirkungsgrad", "Verlust gesamt", "Mit Passwort geschützt, nicht auswählbar", "Passwortschutz in der Shelly-App abschalten", "Zwei Geräte am selben Wechselrichter? Nur eines wählen",
     /* PREIS_WAS */ "Aktueller Preis an der Strombörse, ohne Steuern und Netzentgelte",
-    /* WAS_… */ "Aus, wenn keine Module dranhängen", "Energie bis zur Entladegrenze", "Eigenverbrauch und Wärme im Gerät", "Obergrenze des Geräts", "Gerade eingestellte Grenze", "So viel Energie kommt wieder heraus", "Selbst genutzt statt eingespeist",
+    /* WAS_… */ "Blendet Solar in Fluss und Verlauf ein oder aus.", "Energie bis zur Entladegrenze", "Eigenverbrauch und Wärme im Gerät", "Obergrenze des Geräts", "Gerade eingestellte Grenze", "So viel Energie kommt wieder heraus", "Selbst genutzt statt eingespeist",
   },
   { // Русский
     "Солнце", "Сеть", "Сеть → АКБ", "В дом", "Аккумулятор", "АКБ в покое", "АКБ заряжается", "АКБ разряжается",
@@ -115,7 +115,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Выбрать можно, когда поиск закончится",
     "Всего с начала работы", "Из сети", "КПД", "Потери всего", "Защищено паролем, выбрать нельзя", "Отключите пароль в приложении Shelly", "Два прибора на одном инверторе? Выберите один",
     /* PREIS_WAS */ "Текущая цена на бирже, без налогов и сетевых сборов",
-    /* WAS_… */ "Выключите, если панелей нет", "Энергия до предела разряда", "Собственное потребление и тепло", "Предел самого устройства", "Текущее ограничение", "Столько энергии возвращается", "Использовано дома, не ушло в сеть",
+    /* WAS_… */ "Показывает или скрывает солнечную энергию в потоке и журнале.", "Энергия до предела разряда", "Собственное потребление и тепло", "Предел самого устройства", "Текущее ограничение", "Столько энергии возвращается", "Использовано дома, не ушло в сеть",
   },
   { // English
     "Solar", "Grid", "Grid → battery", "To home", "Battery", "Battery idle", "Battery charging",
@@ -156,7 +156,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "You can choose once the search is done",
     "Total since first use", "From the grid", "Efficiency", "Total loss", "Password protected, can't be selected", "Turn off the password in the Shelly app", "Two devices on the same inverter? Select only one",
     /* PREIS_WAS */ "Current price on the power exchange, without taxes and grid fees",
-    /* WAS_… */ "Turn off if no panels are connected", "Energy left until the discharge limit", "The device’s own use and heat", "The device’s upper limit", "The limit currently set", "How much energy comes back out", "Used at home, not exported",
+    /* WAS_… */ "Shows or hides solar in Flow and History.", "Energy left until the discharge limit", "The device’s own use and heat", "The device’s upper limit", "The limit currently set", "How much energy comes back out", "Used at home, not exported",
   },
   { // Français
     "Solaire", "Réseau", "Réseau → batterie", "Vers la maison", "Batterie", "Batterie au repos",
@@ -202,7 +202,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Choix possible dès la fin de la recherche",
     "Total depuis la mise en service", "Du réseau", "Rendement", "Pertes totales", "Protégé par mot de passe, non sélectionnable", "Désactivez-le dans l'application Shelly", "Deux appareils sur le même onduleur ? N'en choisir qu'un",
     /* PREIS_WAS */ "Prix actuel à la bourse, hors taxes et frais de réseau",
-    /* WAS_… */ "À couper si aucun panneau n’est relié", "Énergie jusqu’à la limite de décharge", "Consommation propre et chaleur", "Limite maximale de l’appareil", "Limite réglée actuellement", "Part de l’énergie qui ressort", "Utilisé chez vous, pas injecté",
+    /* WAS_… */ "Affiche ou masque le solaire dans Flux et Historique.", "Énergie jusqu’à la limite de décharge", "Consommation propre et chaleur", "Limite maximale de l’appareil", "Limite réglée actuellement", "Part de l’énergie qui ressort", "Utilisé chez vous, pas injecté",
   },
   { // Español (13.12.)
     "Solar", "Red", "Red → batería", "A la casa", "Batería", "Batería en reposo", "Batería cargando",
@@ -246,7 +246,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     "Podrás elegir cuando termine la búsqueda",
     "Total desde la puesta en marcha", "De la red", "Rendimiento", "Pérdidas totales", "Protegido con contraseña, no se puede elegir", "Desactívala en la app de Shelly", "¿Dos aparatos en el mismo inversor? Elige solo uno",
     /* PREIS_WAS */ "Precio actual en la bolsa, sin impuestos ni peajes",
-    /* WAS_… */ "Apágalo si no hay paneles en la batería", "Energía hasta el límite de descarga", "Consumo propio y calor del equipo", "Límite máximo del equipo", "Límite ajustado ahora", "Parte de la energía que vuelve a salir", "Usado en casa, no inyectado",
+    /* WAS_… */ "Muestra u oculta la solar en Flujo e Historial.", "Energía hasta el límite de descarga", "Consumo propio y calor del equipo", "Límite máximo del equipo", "Límite ajustado ahora", "Parte de la energía que vuelve a salir", "Usado en casa, no inyectado",
   }
 };
 
