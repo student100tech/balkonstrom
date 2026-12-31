@@ -2108,9 +2108,9 @@ void loop() {
   }
 
   if (ui.preisInfo && millis() - preisSeit > 5000) { ui.preisInfo = false; ui.neu = true; }
-  static int tippAlt = -1; static uint32_t tippSeit = 0;               // Erklärung zu einem Wort: nach 7 s zu
+  static int tippAlt = -1; static uint32_t tippSeit = 0;               // Erklärung zu einem Wort: nach 3 s zu
   if (ui.tippNr != tippAlt) { tippAlt = ui.tippNr; tippSeit = millis(); }
-  else if (ui.tippNr >= 0 && millis() - tippSeit > 7000) { ui.tippNr = tippAlt = -1; ui.neu = true; }
+  else if (ui.tippNr >= 0 && millis() - tippSeit > Oberflaeche::TIPP_MS) { ui.tippNr = tippAlt = -1; ui.neu = true; }
 
   // ---- Zeichnen ----
   time_t tj = time(nullptr); struct tm tt; localtime_r(&tj, &tt);

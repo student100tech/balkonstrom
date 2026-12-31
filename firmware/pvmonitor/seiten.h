@@ -668,8 +668,14 @@ struct Oberflaeche {
   }
   // Erklärung zu einem Wort (Eugen 31.12.): Punkte darunter heißen „antippen erklärt es“, ein Pfeil dagegen „hier geht es weiter“.
   // x0/x1 = Wort, y = Grundlinie, dazu die Tippfläche. Gezeichnet wird die Blase am Ende von zeichne(), nur wenn das Wort noch dasteht.
+  // TIPP_FREI: nur von Eugen freigegebene Texte erscheinen (31.12.), Bit = Nummer; ohne Freigabe weder Punkte noch Tippfläche
+#ifndef TIPP_FREI
+#define TIPP_FREI 0
+#endif
+  static const uint32_t TIPP_MS = 3000;
   int tippNr = -1; float tippX = 0, tippY = 0; bool tippDa = false;      // tippNr = 0 … T_WAS_EIGEN - T_WAS_SOLAR, -1 = keine
   void erklaert(Leinwand &L, float x0, float x1, float y, int nr, float kx, float ky, float kw, float kh) {
+    if (!((TIPP_FREI) >> nr & 1)) return;
     for (float x = x0; x + 2 <= x1; x += 4.5f) L.flaeche((int)x, (int)y + 5, 2, 1, C_DIM);
     knopf(kx, ky, kw, kh, K_TIPP, nr);
     if (nr == tippNr && !tippDa) { tippDa = true; tippX = (x0 + x1) / 2; tippY = y; }

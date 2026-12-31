@@ -295,9 +295,9 @@ EXPORT int mon_px() { return PX; }
 static uint32_t *haelfte(int h2, Oberflaeche &ob, Leinwand &Lw, uint16_t *bi, uint16_t *ba, uint32_t *ziel, uint32_t ms) {
   demoMs = ms;
   if (g.demo && ms / 3000 != demoTakt) { demoTakt = ms / 3000; basisNeu = true; }   // neue Werte alle 3 s, wie am Board
-  static int tippAlt[2] = {-1, -1}; static uint32_t tippSeit[2];      // Erklärung zu einem Wort: nach 7 s zu, wie in pvmonitor.ino
+  static int tippAlt[2] = {-1, -1}; static uint32_t tippSeit[2];      // Erklärung zu einem Wort: nach 3 s zu, wie in pvmonitor.ino
   if (ob.tippNr != tippAlt[h2]) { tippAlt[h2] = ob.tippNr; tippSeit[h2] = ms; }
-  else if (ob.tippNr >= 0 && ms - tippSeit[h2] > 7000) { ob.tippNr = tippAlt[h2] = -1; ob.neu = true; }
+  else if (ob.tippNr >= 0 && ms - tippSeit[h2] > Oberflaeche::TIPP_MS) { ob.tippNr = tippAlt[h2] = -1; ob.neu = true; }
   const bool ganz = basisNeu.h[h2] || ob.neu;
   if (ganz) {
     ob.zeichne(Lw, sicht(ob)); memcpy(ba, bi, sizeof bild); basisNeu.h[h2] = false; ob.neu = false;
