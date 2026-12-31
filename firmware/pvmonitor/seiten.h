@@ -670,7 +670,7 @@ struct Oberflaeche {
   // x0/x1 = Wort, y = Grundlinie, dazu die Tippfläche. Gezeichnet wird die Blase am Ende von zeichne(), nur wenn das Wort noch dasteht.
   // TIPP_FREI: nur von Eugen freigegebene Texte erscheinen (31.12.), Bit = Nummer; ohne Freigabe weder Punkte noch Tippfläche
 #ifndef TIPP_FREI
-#define TIPP_FREI 0
+#define TIPP_FREI 1   // frei: 0 Solar (31.12., 21:56)
 #endif
   static const uint32_t TIPP_MS = 3000;
   int tippNr = -1; float tippX = 0, tippY = 0; bool tippDa = false;      // tippNr = 0 … T_WAS_EIGEN - T_WAS_SOLAR, -1 = keine
