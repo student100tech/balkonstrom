@@ -685,8 +685,10 @@ struct Oberflaeche {
          : wort == T(T_WIRKUNG) ? 5 : wort == T(T_EIGENVERBRAUCH) ? 6 : -1;
   }
   void tippBlase(Leinwand &L) {
-    const char *t = T(T_WAS_SOLAR + tippNr); const float b = fminf(290, Leinwand::breite(t, R140) + 26);
-    const float h = umbruch(L, 0, 0, b - 24, t, R140, C_TEXT, false) + R140.asc + R140.desc + 18, x0 = fmaxf(8, fminf(472 - b, tippX - b / 2));
+    const char *t = T(T_WAS_SOLAR + tippNr); float b = fminf(290, Leinwand::breite(t, R140) + 26);
+    const float hz = umbruch(L, 0, 0, b - 24, t, R140, C_TEXT, false);
+    while (b > 90 && umbruch(L, 0, 0, b - 28, t, R140, C_TEXT, false) <= hz) b -= 4;   // so schmal wie bei gleicher Zeilenzahl möglich: Zeilen etwa gleich lang (Eugen 31.12.)
+    const float h = hz + R140.asc + R140.desc + 18, x0 = fmaxf(8, fminf(472 - b, tippX - b / 2));
     const bool drueber = tippY - 26 - h >= 8; const float y0 = drueber ? tippY - 26 - h : tippY + 17;
     blasenKasten(L, x0, y0, b, h, fmaxf(x0 + 20, fminf(x0 + b - 20, tippX)), drueber);
     umbruch(L, x0 + 12, y0 + 10 + R140.asc, b - 24, t, R140, C_TEXT);
