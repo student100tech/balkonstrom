@@ -273,7 +273,8 @@ static const char *ankerName(const uint16_t *r) {
   sn[n] = 0;
   static const char *const MOD[][2] = { { "DMWH", "Solarbank Max AC" }, { "DMXU", "Solarbank Max AC" }, { "E25H", "Solarbank Max AC" },
     { "DN7M", "Solarbank 4 Pro" }, { "DPM4", "Solarbank 4 Pro" }, { "DMY6", "Solarbank Max" }, { "DN9U", "Solarbank Max" }, { "DPTK", "Solarbank Max" },
-    { "DNMT", "XE" }, { "DPP5", "XE" }, { "DNN4", "XE" }, { "DNMS", "XE AC" }, { "DPP4", "XE AC" }, { "DNN3", "XE AC" } };
+    { "DNMT", "XE" }, { "DPP5", "XE" }, { "DNN4", "XE" }, { "DNMS", "XE AC" }, { "DPP4", "XE AC" }, { "DNN3", "XE AC" },
+    { "DRE4", "XE" }, { "E3DS", "XE" }, { "DLSF", "Power Dock" }, { "DKL5", "Power Dock" }, { "DM4F", "Power Dock" } };   // Power Dock: dieselben Register, meldet die ganze Anlage (Eugen 31.12.)
   static char name[32];
   if (n == 17) for (auto &m : MOD) if (!strncmp(sn + 3, m[0], 4)) { snprintf(name, sizeof name, "Anker %s", m[1]); return name; }
   return "Anker Solarbank";
@@ -323,6 +324,64 @@ static void ankerGrenzen(uint16_t koennen, const uint16_t *r, Werte &w) {
   if ((koennen & 1) && r[0] >= 50 && r[0] <= 100) w.f[F_SOCSET] = r[0] * 10.0f;
 }
 static bool istAnker(const char *produkt) { return produkt && !strncmp(produkt, "Anker", 5); }
+// Das Power Dock fasst alle Anker-Speicher zusammen. Daneben noch einen davon zu wählen, zählte ihn doppelt.
+static bool istDock(const char *produkt) { return produkt && !strcmp(produkt, "Anker Power Dock"); }
+
+// ---------- Solakon ONE, FoxESS MQ2200 und Avocado 22 Pro (Modbus TCP, Eugen 31.12.) ----------
+// Baugleiche Balkonspeicher. Port 502, Geräteadresse 1, Halteregister (Funktion 3), nur gelesen. Register und Vorzeichen nach
+// openHAB (Binding modbus.foxinverter, an einem Solakon ONE geprüft), evcc, openWB und Solakons eigener Home-Assistant-Anbindung.
+// An KEINEM Gerät mit PV-Monitor geprüft. Manche Register dazwischen lassen sich nicht lesen, darum kleine Blöcke.
+// Gleich in DiscoveryPlugin.java (foxLesen) und index.html (foxRechnen).
+static const uint16_t FOX_MODELL = 30000, FOX_MODELL_ANZ = 16;
+enum { FX_PV, FX_AC, FX_NETZ, FX_DOSE, FX_AKKU, FX_TEIL, FX_SOC, FX_BLOECKE };
+static const uint16_t FOX_BLOCK[FX_BLOECKE][2] = { {39118, 2}, {39134, 8}, {39168, 2}, {39216, 2}, {39237, 2}, {39279, 8}, {39424, 1} };
+enum { FL_ZAEHLER, FL_GRENZEN, FL_GROESSE, FL_BLOECKE };                // ändert sich selten, höchstens einmal je Minute
+static const uint16_t FOX_LANGSAM[FL_BLOECKE][2] = { {38801, 1}, {46609, 5}, {37635, 1} };
+struct FoxRoh { uint16_t r[FX_BLOECKE][8], l[FL_BLOECKE][8]; uint8_t da = 0, lda = 0; };   // Bit = Block gelesen
+// Name aus dem Modelltext (30000); nullptr = nicht diese Bauart, z. B. ein großer FoxESS-Hybridwechselrichter
+static const char *foxName(const uint16_t *r) {
+  char t[FOX_MODELL_ANZ * 2 + 1]; int n = 0;
+  for (int i = 0; i < FOX_MODELL_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? r[i] & 255 : r[i] >> 8; if (z >= 'a' && z <= 'z') z -= 32; if (z > 32 && z < 127 && z != '-') t[n++] = z; }
+  t[n] = 0;
+  if (strstr(t, "WF3000") || strstr(t, "SOLAKONONEPRO")) return "Solakon ONE Pro";
+  if (strstr(t, "SOLAKON")) return "Solakon ONE";
+  if (strstr(t, "AVOCADO")) return "FoxESS Avocado 22 Pro";
+  if (strstr(t, "MQ2200")) return "FoxESS MQ2200";
+  return nullptr;
+}
+static bool istFox(const char *produkt) { return produkt && (!strncmp(produkt, "Solakon", 7) || !strncmp(produkt, "FoxESS", 6)); }
+static bool istModbusSp(const char *produkt) { return istAnker(produkt) || istFox(produkt); }   // Speicher ohne Zendures Webserver
+static bool foxWerte(const FoxRoh &x, const char *name, Werte &w) {
+  w.leeren();
+  const int muss = 1 << FX_PV | 1 << FX_AKKU | 1 << FX_SOC; if ((x.da & muss) != muss) return false;
+  auto ok = [](int32_t v) { return v > -20000 && v < 20000; };         // beim Start meldet das Gerät für die AC-Leistung −30000
+  const int32_t pv = ankerI32(x.r[FX_PV]), akku = ankerI32(x.r[FX_AKKU]); const int soc = x.r[FX_SOC][0];
+  if (!ok(pv) || !ok(akku) || soc > 100) return false;
+  snprintf(w.produkt, sizeof w.produkt, "%s", name);
+  const float solar = pv > 0 ? pv : 0, laden = akku > 0 ? akku : 0, entladen = akku < 0 ? -akku : 0;   // 39237: + lädt, − entlädt
+  w.f[F_SOLAR] = solar; w.f[F_SOC] = soc; w.f[F_LADEN] = laden; w.f[F_ENTLADEN] = entladen;
+  if (x.da >> FX_TEIL & 1) for (int i = 0; i < 4; i++) { const int32_t t = ankerI32(x.r[FX_TEIL] + 2 * i); w.f[F_PV1 + i] = ok(t) && t > 0 ? t : 0; }
+  float dose = 0;                                                      // Notstromdose: + gibt ab, − nimmt auf, wie bei Zendure
+  if (x.da >> FX_DOSE & 1 && ok(ankerI32(x.r[FX_DOSE]))) { dose = ankerI32(x.r[FX_DOSE]); w.f[F_OFFPOWER] = dose; w.f[F_OFFMODE] = (x.lda >> FL_GRENZEN & 1) && !x.l[FL_GRENZEN][4] && !dose ? 2 : 0; }
+  // Die AC-Leistung kommt ohne Vorzeichen (openHAB), die Richtung ergibt sich aus der Bilanz wie bei Anker
+  const float bilanz = solar + entladen - laden - dose; float ac = bilanz;
+  if (x.da >> FX_AC & 1 && ok(ankerI32(x.r[FX_AC]))) { ac = fabsf((float)ankerI32(x.r[FX_AC])); if (bilanz < 0) ac = -ac; }
+  w.f[F_HOME] = ac > 0 ? ac : 0; w.f[F_GRID] = ac < 0 ? -ac : 0;
+  if (x.da >> FX_AC & 1) { const int16_t t = (int16_t)x.r[FX_AC][7]; if (t > -400 && t < 1200) w.f[F_TEMP] = t + 2731; }   // 39141, Zehntel °C
+  if (x.lda >> FL_GRENZEN & 1) {
+    const uint16_t *g = x.l[FL_GRENZEN]; const int unten = g[2] <= 100 && g[2] > g[0] ? g[2] : g[0];   // am Netz gilt die höhere der beiden Grenzen
+    if (unten <= 100) w.f[F_MINSOC] = unten * 10.0f;
+    if (g[1] >= 50 && g[1] <= 100) w.f[F_SOCSET] = g[1] * 10.0f;
+  }
+  if (x.lda >> FL_GROESSE & 1) {                                       // Zehner-Wh; der ONE Pro zählt jedes Modul mit 2,11 statt 2,64 kWh
+    int wh = x.l[FL_GROESSE][0] * 10; if (!strcmp(name, "Solakon ONE Pro") && wh % 2110 == 0) wh = wh / 2110 * 2640;
+    if (wh >= 500 && wh <= 60000) w.wh = wh;
+  }
+  // Eigener Zähler: + speist ein, − bezieht, bei uns andersherum. Ohne Zähler steht dort 0
+  if (x.da >> FX_NETZ & 1 && ok(ankerI32(x.r[FX_NETZ]))) { const int32_t n = ankerI32(x.r[FX_NETZ]); if (n || ((x.lda >> FL_ZAEHLER & 1) && x.l[FL_ZAEHLER][0])) w.netzEigen = -(float)n; }
+  w.da = true;
+  return true;
+}
 
 // ---------- Smart Meter ----------
 // Alle liefern die Netzleistung in W: + Bezug, − Einspeisung. Nur lesen.
@@ -365,6 +424,7 @@ static bool leseZaehler(int art, const char *text, float &tp) {
 // "solarFlow800Pro2" -> "SolarFlow 800 Pro 2", wie prodName() in der App
 static void produktName(const char *p, char *aus, int max) {
   if (!p || !*p) { snprintf(aus, max, "SolarFlow"); return; }
+  if (istModbusSp(p)) { snprintf(aus, max, "%s", p); return; }          // fertiger Name („FoxESS MQ2200“ bliebe sonst nicht ganz)
   int n = 0, i = 0;
   if (!strncmp(p, "solarFlow", 9) || !strncmp(p, "SolarFlow", 9)) {      // "SolarFlow" bleibt ein Wort
     memcpy(aus, "SolarFlow", 9); n = 9; i = 9;

@@ -238,7 +238,7 @@ public class DiscoveryPlugin extends Plugin {
 
     // ---------- Netz absuchen ----------
     private static boolean speicherDa(Map<String, JSObject> found) {
-        for (JSObject o : found.values()) if (o.optString("product", "").toLowerCase(java.util.Locale.ROOT).matches("(solarflow|anker).*")) return true;
+        for (JSObject o : found.values()) if (o.optString("product", "").toLowerCase(java.util.Locale.ROOT).matches("(solarflow|anker|solakon|foxess).*")) return true;
         return false;
     }
     /** von..bis: Adressen einschliesslich; bei grossen Netzen nacheinander in mehreren Teilen aufgerufen. */
@@ -325,6 +325,15 @@ public class DiscoveryPlugin extends Plugin {
                 o.put("ip", ip);
                 o.put("sn", "");
                 o.put("product", anker.has("name") ? anker.optString("name") : "Anker Solarbank");
+                o.put("meter", false);
+                return o;
+            }
+            JSObject fox = foxLesen(ip, Math.min(verbindenMs, 800), 1500, true);   // Solakon ONE und baugleiche (Eugen, 31.12.)
+            if (fox != null) {
+                JSObject o = new JSObject();
+                o.put("ip", ip);
+                o.put("sn", "");
+                o.put("product", fox.optString("name"));
                 o.put("meter", false);
                 return o;
             }
@@ -668,7 +677,8 @@ public class DiscoveryPlugin extends Plugin {
             case "DMWH": case "DMXU": case "E25H": return "Anker Solarbank Max AC";
             case "DN7M": case "DPM4": return "Anker Solarbank 4 Pro";
             case "DMY6": case "DN9U": case "DPTK": return "Anker Solarbank Max";
-            case "DNMT": case "DPP5": case "DNN4": return "Anker XE";
+            case "DNMT": case "DPP5": case "DNN4": case "DRE4": case "E3DS": return "Anker XE";
+            case "DLSF": case "DKL5": case "DM4F": return "Anker Power Dock";   // dieselben Register, meldet die ganze Anlage
             case "DNMS": case "DPP4": case "DNN3": return "Anker XE AC";
             default: return "Anker Solarbank";
         }
@@ -785,6 +795,68 @@ public class DiscoveryPlugin extends Plugin {
             JSObject o = ip.isEmpty() ? null : ankerLesen(ip, 2500, 2500);
             if (o == null) call.reject("Port 502 antwortet nicht");
             else { o.put("da", ankerDa(o)); call.resolve(o); }
+        }).start();
+    }
+
+    // ---------- Solakon ONE, FoxESS MQ2200 und Avocado 22 Pro (Modbus TCP, Eugen 31.12.2026) ----------
+    // Nur lesen: Halteregister (Funktion 3), Geraeteadresse 1, dieselben Bloecke wie FOX_BLOCK/FOX_LANGSAM in daten.h.
+    // Ausgewertet wird in index.html (foxRechnen). An keinem Geraet geprueft.
+    private static final int[][] FOX_REG = { { 39118, 2 }, { 39134, 8 }, { 39168, 2 }, { 39216, 2 }, { 39237, 2 }, { 39279, 8 }, { 39424, 1 } };
+    private static final int[][] FOX_LANGSAM = { { 38801, 1 }, { 46609, 5 }, { 37635, 1 } };
+    private static final java.util.Map<String, Object[]> FOX_MERK = new java.util.concurrent.ConcurrentHashMap<>();   // ip -> { naechstes Mal, langsame Werte }
+
+    /** Modelltext (30000) in Grossbuchstaben ohne Leer- und Trennzeichen; wie foxName() in daten.h. null: andere Bauart. */
+    static String foxName(int[] r) {
+        StringBuilder b = new StringBuilder();
+        for (int v : r) for (int z : new int[] { v >> 8, v & 255 }) if (z > 32 && z < 127 && z != '-') b.append(Character.toUpperCase((char) z));
+        String t = b.toString();
+        if (t.contains("WF3000") || t.contains("SOLAKONONEPRO")) return "Solakon ONE Pro";
+        if (t.contains("SOLAKON")) return "Solakon ONE";
+        if (t.contains("AVOCADO")) return "FoxESS Avocado 22 Pro";
+        if (t.contains("MQ2200")) return "FoxESS MQ2200";
+        return null;
+    }
+
+    /** name und r (Register -> Werte). null: Port 502 zu, keine Antwort oder eine andere Bauart. */
+    private static JSObject foxLesen(String ip, int connectMs, int readMs, boolean nurErkennen) {
+        try (Socket so = new Socket()) {
+            if (nurErkennen) Thread.sleep(300);              // die Verbindung davor erst loslassen
+            so.connect(new InetSocketAddress(ip, 502), connectMs);
+            so.setSoTimeout(readMs);
+            OutputStream out = so.getOutputStream();
+            DataInputStream in = new DataInputStream(so.getInputStream());
+            String name = foxName(frage(out, in, 1, 3, 30000, 16));
+            if (name == null) return null;
+            JSObject o = new JSObject();
+            o.put("name", name);
+            if (nurErkennen) return o;
+            JSObject r = new JSObject();
+            for (int[] b : FOX_REG) { int[] w = frage(out, in, 1, 3, b[0], b[1]); if (w.length == b[1]) r.put("" + b[0], liste(w)); }
+            long jetzt = android.os.SystemClock.elapsedRealtime();
+            Object[] alt = FOX_MERK.get(ip);
+            JSObject l = alt == null ? new JSObject() : (JSObject) alt[1];
+            if (alt == null || jetzt >= (Long) alt[0]) {     // aendert sich selten: hoechstens einmal je Minute
+                long pause = 60000;
+                try { for (int[] b : FOX_LANGSAM) { int[] w = frage(out, in, 1, 3, b[0], b[1]); if (w.length == b[1]) l.put("" + b[0], liste(w)); } }
+                catch (Exception e) { pause = 600000; }
+                FOX_MERK.put(ip, new Object[] { jetzt + pause, l });
+            }
+            for (int[] b : FOX_LANGSAM) if (l.has("" + b[0])) r.put("" + b[0], l.opt("" + b[0]));
+            o.put("r", r);
+            return o;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Rohwerte eines Solakon ONE oder baugleichen Speichers fuer die laufende Anzeige. */
+    @PluginMethod
+    public void fox(PluginCall call) {
+        final String ip = call.getString("ip", "");
+        new Thread(() -> {
+            JSObject o = ip.isEmpty() ? null : foxLesen(ip, 2500, 2500, false);
+            if (o == null) call.reject("Port 502 antwortet nicht oder anderes Geraet");
+            else call.resolve(o);
         }).start();
     }
 

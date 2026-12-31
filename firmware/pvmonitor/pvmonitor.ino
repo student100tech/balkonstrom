@@ -676,12 +676,14 @@ static bool ankerOhneFremd(const char *ip) {
   for (int i = 0; ein.shAnz && ein.ip[0] && i <= ein.mehrAnz && i < SP_MAX; i++) if (!strcmp(i ? ein.mehr[i - 1].ip : ein.ip, ip) && (ein.ges(i) & SOLAR_AUS)) weg = true;
   freigeben(); return weg;
 }
+static bool modbusOffen = false;                                  // hat die letzte Frage eine Verbindung an Port 502 bekommen?
 // Bericht einer Anker Solarbank. Die Geräteadresse wird beim ersten Mal gesucht (1, sonst 2 oder 247) und gemerkt.
 static bool holeAnker(const char *ip, Werte &w, int timeoutMs) {
   static char fuer[SP_MAX + 2][16]; static uint8_t einheit[SP_MAX + 2]; static char namen[SP_MAX + 2][32]; static uint8_t versuche[SP_MAX + 2]; static int frei = 0;
   int platz = -1; for (int i = 0; i < SP_MAX + 2; i++) if (!strcmp(fuer[i], ip)) platz = i;
   WiFiClient c;                                                     // Wartezeiten regelt modbusFrage selbst
   IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
+  modbusOffen = true;
   uint16_t ra[ANKER_A_ANZ], rb[ANKER_B_ANZ]; bool ok = false; uint8_t u = platz >= 0 ? einheit[platz] : 1;
   static const uint8_t VERSUCH[] = { 1, 2, 247 };
   for (int v = 0; v < (platz >= 0 ? 1 : 3) && !ok; v++) {
@@ -721,8 +723,43 @@ static bool holeAnker(const char *ip, Werte &w, int timeoutMs) {
   return true;
 }
 
+// Bericht eines Solakon ONE oder baugleichen FoxESS, alles auf einer Verbindung. Der Name wird beim ersten Mal gelesen und gemerkt.
+static bool holeFox(const char *ip, Werte &w, int timeoutMs) {
+  struct Platz { char ip[16]; const char *name; FoxRoh x; uint32_t ab; }; static Platz pl[SP_MAX]; static int frei = 0;
+  Platz *p = nullptr; for (auto &q : pl) if (q.name && !strcmp(q.ip, ip)) p = &q;
+  WiFiClient c; IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
+  if (!p) {
+    uint16_t m[FOX_MODELL_ANZ]; const char *n = modbusFrage(c, 1, 3, FOX_MODELL, FOX_MODELL_ANZ, m, timeoutMs) == 1 ? foxName(m) : nullptr;
+    if (!n) { c.stop(); return false; }
+    p = &pl[frei]; frei = (frei + 1) % SP_MAX; snprintf(p->ip, sizeof p->ip, "%s", ip); p->name = n; p->ab = 0; p->x.lda = 0;
+    Serial.printf("Modbus: %s antwortet\n", n);
+  }
+  int e = 0; p->x.da = 0;                                           // e < 0: gar keine Antwort mehr, dann nicht weiter fragen
+  for (int i = 0; i < FX_BLOECKE && e >= 0; i++) if ((e = modbusFrage(c, 1, 3, FOX_BLOCK[i][0], FOX_BLOCK[i][1], p->x.r[i], timeoutMs)) == 1) p->x.da |= 1 << i;
+  if (e >= 0 && (!p->ab || (int32_t)(millis() - p->ab) >= 0)) {
+    for (int i = 0; i < FL_BLOECKE && e >= 0; i++) if ((e = modbusFrage(c, 1, 3, FOX_LANGSAM[i][0], FOX_LANGSAM[i][1], p->x.l[i], timeoutMs)) == 1) p->x.lda |= 1 << i;
+    p->ab = (millis() + (e >= 0 ? 60000UL : 600000UL)) | 1;
+  }
+  c.stop();
+  return foxWerte(p->x, p->name, w);
+}
+// Speicher ohne Webserver: welcher es ist, wird gemerkt, damit später nur noch die passende Frage kommt
+static bool holeModbusSp(const char *ip, Werte &w, int timeoutMs) {
+  static char fuer[SP_MAX + 2][16]; static bool fox[SP_MAX + 2]; static int frei = 0;
+  for (int i = 0; i < SP_MAX + 2; i++) if (!strcmp(fuer[i], ip)) return fox[i] ? holeFox(ip, w, timeoutMs) : holeAnker(ip, w, timeoutMs);
+  modbusOffen = false; bool f = false;
+  if (!holeAnker(ip, w, timeoutMs)) {
+    if (!modbusOffen) return false;
+    delay(400);                                                     // die alte Verbindung erst loslassen
+    if (!holeFox(ip, w, timeoutMs)) return false;
+    f = true;
+  }
+  snprintf(fuer[frei], 16, "%s", ip); fox[frei] = f; frei = (frei + 1) % (SP_MAX + 2);
+  return true;
+}
+
 // Ein Bericht vom Speicher. Gibt true zurück, wenn es einer war. Zendure über HTTP; antwortet dort niemand,
-// vielleicht eine Anker Solarbank über Modbus TCP. Bekannte Anker-Adressen gehen gleich zu Modbus.
+// vielleicht eine Anker Solarbank oder ein Solakon ONE über Modbus TCP. Bekannte solche Adressen gehen gleich zu Modbus.
 static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
   static char anker[SP_MAX + 2][16]; static int ankerFrei = 0;
   bool bekannt = false; for (auto &x : anker) if (!strcmp(x, ip)) bekannt = true;
@@ -735,12 +772,12 @@ static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
     sperren();
     for (int i = 0; i <= ein.mehrAnz && i < SP_MAX; i++) {
       const char *x = i ? ein.mehr[i - 1].ip : ein.ip, *pr = i ? ein.mehr[i - 1].produkt : ein.produkt;
-      if (!strcmp(x, ip) && pr[0] && !istAnker(pr)) zendure = true;
+      if (!strcmp(x, ip) && pr[0] && !istModbusSp(pr)) zendure = true;
     }
     freigeben();
     if (zendure) return false;
   }
-  if (!holeAnker(ip, w, timeoutMs)) return false;
+  if (!holeModbusSp(ip, w, timeoutMs)) return false;
   if (!bekannt) { snprintf(anker[ankerFrei], 16, "%s", ip); ankerFrei = (ankerFrei + 1) % (SP_MAX + 2); }
   return true;
 }
@@ -812,7 +849,7 @@ static int frage(const char *ip, Werte &w, int timeoutMs, int &art, int &code) {
   String b; float tp;
   code = holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b); art = Z_KEINE;
   if (code == 200 && leseBericht(b.c_str(), w)) return 1;
-  if (code <= 0 && holeAnker(ip, w, 2500)) { code = 200; return 1; }   // Port 80 zu, aber Modbus: Anker Solarbank
+  if (code <= 0 && holeModbusSp(ip, w, 2500)) { code = 200; return 1; }   // Port 80 zu, aber Modbus: Anker Solarbank oder Solakon ONE
   if (code == 200 && leseZaehler(Z_ZENDURE, b.c_str(), tp)) { art = Z_ZENDURE; return 2; }
   return 0;
 }
@@ -862,7 +899,6 @@ static bool holePlug(const char *ip, float &w, int timeoutMs, bool pruefen) {   
   bool ok = (!pruefen || (modbusFrage(c, 1, 4, PLUG_SN, PLUG_SN_ANZ, sn, timeoutMs) == 1 && plugSn(sn))) && modbusFrage(c, 1, 4, PLUG_WERTE, PLUG_ANZ, r, timeoutMs) == 1 && plugWatt(r, w);
   c.stop(); return ok;
 }
-static bool modbusOffen = false;                                  // hat die letzte SMA-Frage eine Verbindung bekommen?
 static bool holeSma(const char *ip, float &w, uint8_t &adr, int timeoutMs) {   // adr 0: noch unbekannt, dann auch die Geräteklasse prüfen
   WiFiClient c; IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
   modbusOffen = true; uint16_t r[4]; uint8_t u = adr; bool ok = true;
@@ -1473,7 +1509,7 @@ static void netzTask(void *) {
         if (holeBericht(sip[i], neuW, 2500)) {
           if (ersteAntwort || sfehler[i] >= 5) Serial.printf("Speicher %d: Antwort ok nach %lu ms\n", i + 1, (unsigned long)millis());
           // Anker: Den Modellnamen gab es bei der Suche vielleicht noch nicht, dann hier nachtragen
-          if (istAnker(neuW.produkt) && strcmp(neuW.produkt, "Anker Solarbank")) {
+          if (istModbusSp(neuW.produkt) && strcmp(neuW.produkt, "Anker Solarbank")) {
             bool nach = false; sperren();
             char *zi = i ? (i <= ein.mehrAnz ? ein.mehr[i - 1].ip : nullptr) : ein.ip, *zp = i ? (i <= ein.mehrAnz ? ein.mehr[i - 1].produkt : nullptr) : ein.produkt;
             if (zi && !strcmp(zi, sip[i]) && strcmp(zp, neuW.produkt)) { snprintf(zp, sizeof ein.produkt, "%s", neuW.produkt); nach = true; }
@@ -1503,7 +1539,7 @@ static void netzTask(void *) {
         static char gip[SP_MAX][16] = {}; static uint32_t gzeit[SP_MAX] = {}, gwarte[SP_MAX] = {}; bool gefragt = false;
         for (int i = 0; i < SP_MAX; i++) {
           if (strcmp(gip[i], i < soll ? sip[i] : "")) { snprintf(gip[i], 16, "%s", i < soll ? sip[i] : ""); gwarte[i] = 0; sperren(); lage.ges[i] = Gesamt(); freigeben(); }
-          if (gefragt || i >= soll || sfehler[i] || !sw[i].da || istAnker(sw[i].produkt) || (gwarte[i] && millis() - gzeit[i] < gwarte[i])) continue;
+          if (gefragt || i >= soll || sfehler[i] || !sw[i].da || istModbusSp(sw[i].produkt) || (gwarte[i] && millis() - gzeit[i] < gwarte[i])) continue;
           gefragt = true; gzeit[i] = millis(); String b; Gesamt z;
           const int code = holeAntwort(sip[i], "/rpc", 2500, b, GES_FRAGE);
           if (code == 200 && leseGesamt(b.c_str(), z)) { sperren(); lage.ges[i] = z; freigeben(); datenNeu = true; }

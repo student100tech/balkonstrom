@@ -816,7 +816,7 @@ struct Oberflaeche {
       L.karte(AX(125), AY(122), 100 * K, 40 * K, 9 * K, C_CARD2, C_LINE3);
       char name[40]; produktName(w.produkt[0] ? w.produkt : e->produkt, name, sizeof name);
       if (!strncmp(name, "Anker Solarbank ", 16)) memmove(name, name + 6, strlen(name + 6) + 1);   // „Solarbank“ über „Max AC“, sonst zu breit
-      const bool ohneWlan = istAnker(w.produkt) && !w.hat(F_RSSI) && !e->mehrAnz;                   // Anker nennt keinen WLAN-Pegel
+      const bool ohneWlan = istModbusSp(w.produkt) && !w.hat(F_RSSI) && !e->mehrAnz;                   // Anker nennt keinen WLAN-Pegel
       const float nx = AX(ohneWlan ? 175 : 167);
       char *rest = strchr(name, ' ');
       if (rest) *rest++ = 0;
@@ -912,7 +912,7 @@ struct Oberflaeche {
         float wi = (-90 + proz * 3.6f) * (float)M_PI / 180;
         L.linie(AX(175 + 24 * cosf(wi)), AY(248 + 24 * sinf(wi)), AX(175 + 32 * cosf(wi)), AY(248 + 32 * sinf(wi)), 2.5f * K, c);
       };
-      if (!istAnker(w.produkt) || w.hat(F_MINSOC)) { marke(f.minSoc, C_LIMLO); marke(f.maxSoc, C_LIMHI); }   // Anker nennt keine Grenzen
+      if (!istModbusSp(w.produkt) || w.hat(F_MINSOC)) { marke(f.minSoc, C_LIMLO); marke(f.maxSoc, C_LIMHI); }   // Anker nennt keine Grenzen
       // Heizung an: drei Wellen links oben am Akkukreis
       if (w.n(F_HEAT)) ikone(L, IK_HEIZ, AX(136), AY(209), 0.7f * K, 1.8f * K, C_HEAT);
       // Nur „Akku“: Ob er lädt oder entlädt, zeigen die laufenden Striche; als Text steht es unter „Zustand“ (Eugen 26.12.)
@@ -1447,7 +1447,7 @@ struct Oberflaeche {
     v[m].l = T(T_VERLUST); fmtW(v[m].v, 24, f.verlust); v[m++].c = C_TEXT;
     v[m].l = T(T_MAX_ABGABE); fmtW(v[m].v, 24, w.f[F_INVMAX]); v[m++].c = C_TEXT;     // der Ladebereich steht als Marken an den Balken (Eugen 29.12.)
     v[m].l = T(T_AUSGANGSLIMIT); fmtW(v[m].v, 24, w.f[F_OUTLIMIT]); v[m++].c = C_TEXT;
-    const int vn = istAnker(w.produkt) ? 1 : !kurz && y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
+    const int vn = istModbusSp(w.produkt) ? 1 : !kurz && y + 80 <= 470 ? 4 : 2;                                 // bei sechs Modulen bleibt nur Platz für eine Reihe
     werteKarte(L, y, v, vn);
     y += 16 + (vn + 1) / 2 * 32 + 12;
     const bool zeigeGes = gezaehlt && y + hGes + (vollNoetig ? hVoll : 0) <= 472, zeigeVoll = vollDa && (!zeigeGes || y + hGes + hVoll <= 472);
@@ -2182,7 +2182,10 @@ struct Oberflaeche {
     if (wahlDa) return;
     wahlDa = true; wahlAnz = 0;
     if (e->ip[0]) { wahlDazu(e->ip); for (int i = 0; i < e->mehrAnz; i++) wahlDazu(e->mehr[i].ip); }
-    else if (!e->ohneSp()) for (int i = 0; i < g.fundAnz; i++) wahlDazu(g.funde[i].ip);
+    else if (!e->ohneSp()) {
+      bool dock = false; for (int i = 0; i < g.fundAnz; i++) dock |= istDock(g.funde[i].produkt);
+      for (int i = 0; i < g.fundAnz; i++) if (!dock || !istAnker(g.funde[i].produkt) || istDock(g.funde[i].produkt)) wahlDazu(g.funde[i].ip);   // das Dock enthält sie schon
+    }
   }
   // Zeilen der Liste: gefundene Speicher, danach eingetragene, die gerade nicht antworten
   int spZeilen(const Lage &g, Fund *z, bool *stumm) const {
