@@ -59,6 +59,7 @@ static inline const char *packModell(const char *sn, float typ, const char *prod
     case 'C': return v == 'A' ? "AB2000L" : v == 'E' ? "AB2000X" : v == 'F' ? "AB2000S" : "AB2000";   // CO4H = AB2000 (André, Zendure-App 21.12.)
     case 'F': return "AB3000";
     case 'G': return "AB3000L";
+    case 'J': return "AB2400Pro";                                                      // eingebaut in 2400 AC+ und 2400 Pro; so nennt ihn der Speicher selbst (Manfred, Device.GetVer 30.12.)
   }
   return "";
 }

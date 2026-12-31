@@ -313,7 +313,7 @@ struct Oberflaeche {
   bool snVoll = false;                   // Akku-Einzelseite: ganze Seriennummer nach Tippen (Energy4Me, Forum 29.12.), beim Verlassen wieder kurz
   bool modAendern = false;               // von dort weiter zum Ändern: zurück geht es erst wieder zur Anzeige
   bool modVonFluss = false;              // Seite Modulleistung über den Solarkreis geöffnet: zurück geht es dorthin
-  int zustModul = -1;                    // angetipptes Akkumodul, -1 = Übersicht
+  int zustModul = -1;                    // angetipptes Akkumodul, -1 = Übersicht, -2 = Gesamt seit Inbetriebnahme
   bool ohneKopf = false, ohneEinst = false;                 // Kopfzeile samt Sonne weglassen (App, Vollbild rechts)
   uint8_t verlAus = 0, verlDa = 15;      // Verlauf: ausgeblendete und vorhandene Kurven, Bit 0 Solar, 1 Haus, 2 Netz, 3 Akku (Matthias/Eugen 28.12.); bis zum Neustart
   int verlTag = 0;                       // Verlauf: 0 = heute, 1 = gestern … TAGE_MAX − 1
@@ -1252,7 +1252,7 @@ struct Oberflaeche {
       knopf(12, 44, 456, 42, K_MODUL, -1);
       zustandModul(L, g, w, zustModul, 88); reiter(L); return;
     }
-    if (anzSp > 1 && g.w.da) {
+    if (anzSp > 1 && g.w.da && zustModul != -2) {
       const bool weg = sp < 0 ? g.spDa < anzSp : !w.da;
       if (sp < 0) { snprintf(nm, sizeof nm, T(weg ? T_N_VON_M : T_N_SPEICHER), weg ? g.spDa : anzSp, anzSp); snprintf(t, sizeof t, "%s · %s", T(T_GESAMT), nm); }
       else if (weg) { geraet(sp, nm, sizeof nm); snprintf(t, sizeof t, "%s", nm); }       // sonst steht der Name schon in der Karte
@@ -1337,6 +1337,32 @@ struct Oberflaeche {
       plus(ges.solar, x.solar); plus(ges.haus, x.haus); plus(ges.netz, x.netz); ges.rein += x.rein; ges.raus += x.raus;
     }
     const bool vollDa = bekannt && alt; const float hGes = 22 + 80, hVoll = vollDa ? 60 : 0;
+    auto gesZeilen = [&](Zeile *q) {
+      auto kwh = [&](float v, char *t) { char z[16]; fmtKomma(z, sizeof z, v, v < 100 ? 2 : v < 1000 ? 1 : 0); snprintf(t, 24, "%s %s", z, T(T_KWH)); };
+      int k = 0;
+      if (!isnan(ges.solar)) { q[k].l = T(T_SOLAR); kwh(ges.solar, q[k].v); q[k++].c = C_SOLAR; }
+      q[k].l = T(T_INS_HAUS); kwh(ges.haus, q[k].v); q[k++].c = C_TEXT;
+      if (!isnan(ges.netz)) { q[k].l = T(T_GES_NETZ); kwh(ges.netz, q[k].v); q[k++].c = C_GRID; }
+      q[k].l = T(T_WIRKUNG);                                              // unter 5 kWh sagt er noch nichts: Der Inhalt des Akkus zählt zu stark
+      if (ges.rein >= 5) snprintf(q[k].v, 24, "%d %%", (int)lroundf(fminf(1, ges.raus / ges.rein) * 100)); else snprintf(q[k].v, 24, "–");
+      q[k++].c = C_BAT; return k;
+    };
+    // Eigene Seite, wenn die Karte neben vielen Akkus keinen Platz hat: Tipp auf den Gerätenamen (Energy4Me mit sechs Akkus, Eugen 31.12.)
+    if (zustModul == -2) {
+      if (!gezaehlt) zustModul = -1;
+      else {
+        geraet(sp, nm, sizeof nm); L.text(240, 70, nm, S150, C_TEXT, 1); pfeil(false); knopf(12, 44, 456, 42, K_MODUL, -1);
+        Zeile q[5]; int k = gesZeilen(q);
+        if (vollDa) { q[k].l = T(T_ZULETZT_VOLL); tagText(q[k].v, 24, alt, g.datum); q[k++].c = C_TEXT; }
+        L.karte(12, 88, 456, 44 + k * 56, 12, C_CARD, C_LINE2);
+        L.text(24, 117, T(T_GES_SEIT), S150, C_MUTED2);
+        for (int i = 0; i < k; i++) {
+          const float ry = 128 + i * 56; L.flaeche(24, (int)ry, 432, 1, C_LINE);
+          L.text(24, ry + 35, q[i].l, R160, C_MUTED); L.text(456, ry + 36, q[i].v, S200, q[i].c, 2, true);
+        }
+        reiter(L); return;
+      }
+    }
     // Reicht der Platz nicht für beides, geht der Zähler vor; „Zuletzt voll“ steht auch beim einzelnen Akku. Eine fällige Kalibrierung geht immer vor
     const bool vollNoetig = vollDa && tagNr(g.datum) - tagNr(alt) >= 25;
     // Platz schaffen: erst die Zeilen enger, dann ohne Max. Abgabe und Abgabegrenze (Eugen 29.12.). Für den Zähler oder, wenn der nicht
@@ -1350,7 +1376,7 @@ struct Oberflaeche {
       return false;
     };
     if (!(gezaehlt && platz(hGes + (vollNoetig ? hVoll : 0), true)) && vollDa) platz(50, vollNoetig);
-    const float h = kopfH + n * rh + 4;
+    const float h = kopfH + n * rh + 4, yKarte = y;
     L.karte(12, y, 456, h, 12, C_CARD, C_LINE2);
     if (sp >= 0) {
       geraet(sp, nm, sizeof nm); L.text(24, y + 29, nm, S200, C_TEXT);
@@ -1388,16 +1414,13 @@ struct Oberflaeche {
     werteKarte(L, y, v, vn);
     y += 16 + (vn + 1) / 2 * 32 + 12;
     const bool zeigeGes = gezaehlt && y + hGes + (vollNoetig ? hVoll : 0) <= 472, zeigeVoll = vollDa && (!zeigeGes || y + hGes + hVoll <= 472);
+    if (gezaehlt && !zeigeGes && sp >= 0) {                               // kleiner Pfeil hinter dem Namen: Antippen zeigt sie auf eigener Seite
+      geraet(sp, nm, sizeof nm); const float px = 24 + L.breite(nm, S200) + 12; float p[6] = {px, yKarte + 17, px + 6, yKarte + 23, px, yKarte + 29};
+      L.polylinie(p, 3, 2.5f, C_MUTED2, false); knopf(12, (int)yKarte, 456, 62, K_MODUL, -2);
+    }
     if (zeigeGes) {
       const float yg = zeigeVoll ? y + 60 : y;
-      auto kwh = [&](float v, char *t) { char z[16]; fmtKomma(z, sizeof z, v, v < 100 ? 2 : v < 1000 ? 1 : 0); snprintf(t, 24, "%s %s", z, T(T_KWH)); };
-      Zeile q[4]; int k = 0;
-      if (!isnan(ges.solar)) { q[k].l = T(T_SOLAR); kwh(ges.solar, q[k].v); q[k++].c = C_SOLAR; }
-      q[k].l = T(T_INS_HAUS); kwh(ges.haus, q[k].v); q[k++].c = C_TEXT;
-      if (!isnan(ges.netz)) { q[k].l = T(T_GES_NETZ); kwh(ges.netz, q[k].v); q[k++].c = C_GRID; }
-      q[k].l = T(T_WIRKUNG);                                              // unter 5 kWh sagt er noch nichts: Der Inhalt des Akkus zählt zu stark
-      if (ges.rein >= 5) snprintf(q[k].v, 24, "%d %%", (int)lroundf(fminf(1, ges.raus / ges.rein) * 100)); else snprintf(q[k].v, 24, "–");
-      q[k++].c = C_BAT;
+      Zeile q[4]; const int k = gesZeilen(q);
       L.text(24, yg + 12, T(T_GES_SEIT), R140, C_MUTED2);
       werteKarte(L, yg + 20, q, k);
     }
