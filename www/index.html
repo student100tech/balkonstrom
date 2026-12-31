@@ -220,7 +220,10 @@
   .ipform{width:100%} .ipzeile{display:flex;gap:8px;align-items:stretch} .setup .ipzeile input{flex:1 1 0;width:auto;min-width:0} .setup .ipzeile .btn{flex:0 0 auto;width:auto;padding:0 18px;margin:0} .ipform .hint{margin-top:8px}
   .wzsh{margin-top:10px} .wzsh>span{flex:1;min-width:0} .wzsh small{display:block}
   .wzspk b{font-size:15px;font-weight:600} .wzspk small{font-size:12px;color:var(--muted);flex:1} .wzspk b:empty{flex:1}
-  .wzsol{margin-left:auto;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px;white-space:nowrap}
+  /* Schalter „Solar“, gleich solarPille() in seiten.h (Eugen 31.12.) */
+  .wzsol{margin-left:auto;min-height:44px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;white-space:nowrap;display:flex;align-items:center;gap:10px}
+  .wzsol i{width:46px;height:26px;border-radius:13px;border:1px solid var(--line);background:var(--card);position:relative;flex:none}
+  .wzsol i::after{content:'';position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:left .15s}
   /* je Gerät ein Kasten, wie am Display und wie die Speicher im Schritt davor (Eugen 30.12.) */
   #msListe{gap:10px} #msListe .wzsp{padding:12px 14px;border-radius:16px;border:1px solid var(--kastenRand);background:var(--kasten)} #msListe .msw button{background:var(--card);border-color:var(--kastenRand)}
   #msListe .zu b{display:block;color:var(--achtung);font-size:13px;font-weight:600} #msListe .zu{margin:0;font-size:13px;color:var(--muted);text-align:left}
@@ -228,7 +231,7 @@
   .msw{display:flex;gap:6px;width:100%} .msw button{flex:1;min-height:44px;padding:4px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px}
   #msListe .msw button.an{color:var(--wahlText);border-color:var(--gewaehlt);box-shadow:inset 0 0 0 .5px var(--gewaehlt);font-weight:600}   /* gewählt oder an: überall dezent grün umrandet (Eugen 30.12.), Schrift grün (31.12.), gleich C_WAHL in seiten.h */
   #ipOrt2,#ipOrt3{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px} #ipOrt3:empty{display:none}
-  .wzsol.an{color:var(--wahlText);border-color:var(--gewaehlt);box-shadow:inset 0 0 0 .5px var(--gewaehlt)}
+  .wzsol.an{color:var(--text)} .wzsol.an i{border-color:var(--gewaehlt);background:rgba(94,211,165,.32)} .wzsol.an i::after{left:24px;background:var(--bat)}
   .wzpv{display:flex;flex-direction:column;gap:4px;text-align:left}
   .wzpv span{font-size:13px;color:var(--muted)}
   .wzpv input{height:52px;font-size:20px !important;text-align:center}
@@ -3024,7 +3027,7 @@
     $('wzPv').innerHTML = l.map(q => {
       const p = modulVon(q.nr).p, aus = wizSolarAus[q.nr];
       const name = mehrere ? `<b>${q.nr + 1} · ${esc(q.d ? prodName(q.d.product, q.d) : 'SolarFlow')}</b><small>${esc(q.ip)}</small>` : '<b></b>';
-      const pille = q.n ? `<button type="button" class="wzsol${aus ? '' : ' an'}" data-nr="${q.nr}" aria-pressed="${!aus}">${t('solar')}: ${t(aus ? 'z_off' : 'z_on')}</button>` : '';
+      const pille = q.n ? `<button type="button" class="wzsol${aus ? '' : ' an'}" data-nr="${q.nr}" role="switch" aria-checked="${!aus}">${t('solar')}<i></i></button>` : '';
       const felder = q.n && !aus ? Array.from({length: q.n}, (_, i) =>
         `<label class="wzpv"><span>PV${i + 1} [${eWp()}]</span><input id="wzPv${q.nr}_${i}" inputmode="numeric" value="${Number.isFinite(Number(p[i])) ? Number(p[i]) : ''}" autocomplete="off"></label>`).join('') : '';
       return `<div class="wzsp"><div class="wzspk">${name}${pille}</div>${felder ? `<div class="wzgrid w2">${felder}</div>` : mehrere && !q.n ? `<p>${t('wz_kein_pv')}</p>` : ''}</div>`;

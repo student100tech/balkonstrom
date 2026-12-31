@@ -1779,13 +1779,12 @@ struct Oberflaeche {
   // und die Akkugröße kommen, sobald der Speicher antwortet, aus seinem Bericht.
   // Karte Modulleistung je Eingang + Akku (Wh) – in den Einstellungen und in Schritt 5 der Einrichtung
   // x0/w: Einstellungen wie der Zustand (12/456), Einrichtung wie ihre übrigen Elemente (20/440)
-  // Pille „Solar: an/aus“, rechte Kante rx, 26 px hoch; gibt ihre Breite zurück
+  // Schalter „Solar“ (Eugen 31.12.: Felder öffnen eine Eingabe, der Schieber schaltet um), rechte Kante rx, 26 px hoch; gibt die Breite zurück
   float solarPille(Leinwand &L, float rx, float y, int s) {
-    char b[32]; bool aus = solarWeg(s);
-    snprintf(b, sizeof b, "%s: %s", T(T_SOLAR), T(aus ? T_AUS : T_AN));
-    float pw = Leinwand::breite(b, R135) + 24, px = rx - pw;
-    L.karte(px, y, pw, 26, KR, C_CARD2, aus ? C_CARD2 : C_WAHL);
-    L.text(px + pw / 2, y + 17.5f, b, R135, aus ? C_MUTED2 : C_BAT, 1);
+    const bool aus = solarWeg(s); const float my = y + 13, sx = rx - 36, pw = 36 + 8 + Leinwand::breite(T(T_SOLAR), R135), px = rx - pw;
+    L.text(sx - 8, my + 5, T(T_SOLAR), R135, aus ? C_MUTED : C_TEXT, 2);
+    L.karte(sx, my - 10, 36, 20, 10, aus ? C_CARD2 : mische(C_BAT, C_CARD, 90), aus ? C_LINE3 : C_WAHL);
+    L.scheibe(aus ? sx + 10 : sx + 26, my, 6.5f, aus ? C_MUTED : C_BAT);
     knopf(px - 10, y - 8, pw + 20, 42, K_SOLAR, s);
     return pw;
   }
