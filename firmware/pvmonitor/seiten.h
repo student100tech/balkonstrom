@@ -517,7 +517,7 @@ struct Oberflaeche {
   // Knopf „Bild drehen“ (Pfeil + 90°) – 3D-Ständer / fertige Halterung. x, y = links oben
   void drehKnopf(Leinwand &L, float x, float y) {
     const float bw = 80, bh = 30;
-    L.rund(x, y, bw, bh, 15, C_CARD2);
+    L.rund(x, y, bw, bh, KR, C_CARD2);
     const float cx = x + 21, cy = y + bh / 2, r = 7, a1 = 330 * (float)M_PI / 180;
     L.bogen(cx, cy, r, 2, 50, 330, C_MUTED2);
     float ex = cx + r * sinf(a1), ey = cy - r * cosf(a1), tx = cosf(a1), ty = sinf(a1), nx = -ty, ny = tx;
@@ -547,7 +547,7 @@ struct Oberflaeche {
     // Speicher noch nicht da). Fehlendes zeigen die Einstellungen grün an.
     if (einrichtung) {
       float bw = Leinwand::breite(T(T_SPAETER), R150) + 32;
-      L.rund(460 - bw, 22, bw, 30, 15, C_CARD2);
+      L.rund(460 - bw, 22, bw, 30, KR, C_CARD2);
       L.text(460 - bw / 2, 43, T(T_SPAETER), R150, C_TEXT, 1);
       knopf(450 - bw, 0, bw + 30, 64, K_SPAETER);
     }
@@ -1582,14 +1582,14 @@ struct Oberflaeche {
   }
 
   // ===================== Einstellungen =====================
-  // Alles, was antippen ein Fenster öffnet, sieht gleich aus (Eugen 14.12.): Pille 30 px hoch.
-  // farbe = 0: neutraler Wert (weiß); sonst Status als Schrift + Hauch: grün = eingetragen, gelb = fehlt noch, rot = antwortet nicht.
-  static const int PH = 30;
+  // Alles, was antippen ein Fenster öffnet, sieht gleich aus (Eugen 14.12.), 30 px hoch und seit 31.12. im Stil der Auswahlknöpfe:
+  // dunkler Grund, Rand und Schrift in der Farbe des Status statt getönter Pille.
+  // farbe = 0: neutraler Wert (weiß, ohne Rand); sonst grün = eingetragen, gelb = fehlt noch, rot = antwortet nicht.
+  static const int PH = 30, KR = 9;      // Höhe und Rundung
   float wertPille(Leinwand &L, float bx, float py, float bw, const char *t, uint16_t farbe, bool grau,
                   int knopfArt, int arg = 0) {
     if (bw <= 0) bw = Leinwand::breite(t, R140) + 28;
-    L.rund(bx, py, bw, PH, PH / 2, C_CARD2);
-    if (farbe) L.hauch(bx, py, bw, PH, PH / 2, farbe, 40);
+    L.karte(bx, py, bw, PH, KR, C_CARD2, !farbe ? C_CARD2 : farbe == C_BAT ? C_WAHL : mische(farbe, C_CARD, 220));
     L.text(bx + bw / 2, py + 20, t, R140, grau ? C_MUTED2 : farbe ? farbe : C_TEXT, 1, true);
     knopf(bx - 6, py - 8, bw + 12, PH + 16, (uint8_t)knopfArt, arg);
     return bw;
@@ -1618,14 +1618,14 @@ struct Oberflaeche {
     else snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–");
     L.text(24, y + 20, b, R140, C_MUTED);
     // Antippen sucht Speicher und Zähler zugleich
-    pille(18, y + 27, name, T(e->ohneSp() ? T_OHNE_SP : T_KEIN_SPEICHER), e->ip[0], alleDa && g.alterS >= 0 && g.alterS <= g.altAb, K_SP_AENDERN, !e->ohneSp());
+    pille(24, y + 27, name, T(e->ohneSp() ? T_OHNE_SP : T_KEIN_SPEICHER), e->ip[0], alleDa && g.alterS >= 0 && g.alterS <= g.altAb, K_SP_AENDERN, !e->ohneSp());
     // Zähler rechts daneben, ebenfalls als Knopf: startet dieselbe Suche
     // (z. B. wenn später ein Zähler nachgerüstet wird)
     L.text(270, y + 20, T(T_ZAEHLER), R140, C_MUTED);
-    pille(264, y + 27, T(T_ZAEHLER_NAME), T(T_ZAEHLER_SUCHEN), e->zaehler[0], !isnan(g.zaehler), K_SP_AENDERN, false);
+    pille(270, y + 27, T(T_ZAEHLER_NAME), T(T_ZAEHLER_SUCHEN), e->zaehler[0], !isnan(g.zaehler), K_SP_AENDERN, false);
     L.flaeche(24, (int)y + 63, 432, 1, C_LINE);   // 6 px unter der Pille, oben wie unten gleich
     L.text(24, y + 83, T(T_WLAN), R140, C_MUTED);
-    pille(18, y + 90, e->ssid, T(T_KEIN_WLAN), e->ssid[0], g.wlanOk, K_WLAN_AENDERN);
+    pille(24, y + 90, e->ssid, T(T_KEIN_WLAN), e->ssid[0], g.wlanOk, K_WLAN_AENDERN);
     // Rechts daneben die Firmware als Knopf: grün = aktuell, gelb = neues Build da
     // Während der Prüfung (beim Öffnen der Einstellungen) sieht man es hier (Eugen 6.12.)
     if (g.updStatus == 1) { snprintf(b, sizeof b, "%s · %s", T(T_FIRMWARE), T(T_PRUEFE)); if (L.breite(b, R140) > 186) snprintf(b, sizeof b, "%s", T(T_PRUEFE)); L.text(270, y + 83, b, R140, C_MUTED); }
@@ -1634,7 +1634,7 @@ struct Oberflaeche {
       bool neu = g.updBuild > g.build;
       char fw[20]; fwName(fw, sizeof fw, neu ? g.updBuild : g.build);
       if (neu) snprintf(b, sizeof b, T(T_UPD_PILLE), fw); else snprintf(b, sizeof b, "%s", fw);
-      wertPille(L, 264, y + 90, 0, b, neu ? C_SOLAR : C_BAT, false, K_UPDATE);
+      wertPille(L, 270, y + 90, 0, b, neu ? C_SOLAR : C_BAT, false, K_UPDATE);
     }
     // Modulleistung und Kapazität
     y = 190;
@@ -1784,7 +1784,7 @@ struct Oberflaeche {
     char b[32]; bool aus = solarWeg(s);
     snprintf(b, sizeof b, "%s: %s", T(T_SOLAR), T(aus ? T_AUS : T_AN));
     float pw = Leinwand::breite(b, R135) + 24, px = rx - pw;
-    L.karte(px, y, pw, 26, 13, C_CARD2, aus ? C_CARD2 : C_WAHL);
+    L.karte(px, y, pw, 26, KR, C_CARD2, aus ? C_CARD2 : C_WAHL);
     L.text(px + pw / 2, y + 17.5f, b, R135, aus ? C_MUTED2 : C_BAT, 1);
     knopf(px - 10, y - 8, pw + 20, 42, K_SOLAR, s);
     return pw;
@@ -2335,7 +2335,7 @@ struct Oberflaeche {
     taste(L, 20, 418, 440, 52, T(T_WEITER), S200, geht ? C_BAT : C_CARD, geht ? C_ONBAT : C_DIM, geht ? K_SH_WEITER : 0, 0);
   }
   void pilleBl(Leinwand &L, float rx, float y, const char *t) {
-    float w = Leinwand::breite(t, R140) + 44; L.rund(rx - w, y, w, 28, 14, C_CARD2); L.text(rx - w + 14, y + 19, t, R140, C_TEXT);
+    float w = Leinwand::breite(t, R140) + 44; L.rund(rx - w, y, w, 28, KR, C_CARD2); L.text(rx - w + 14, y + 19, t, R140, C_TEXT);
     { float p[6] = {rx - 20, y + 9, rx - 15, y + 14, rx - 20, y + 19}; L.polylinie(p, 3, 2, C_TEXT, false); }
     knopf((int)(rx - w - 12), (int)y - 10, (int)w + 20, 44, K_SH_BL);
   }
