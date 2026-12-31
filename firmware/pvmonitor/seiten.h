@@ -74,9 +74,9 @@ static const uint16_t C_BG = rgb(0x0B0D12), C_CARD = rgb(0x14171E), C_CARD2 = rg
   C_LINE = rgb(0x20242D), C_LINE2 = rgb(0x1A1E26), C_LINE3 = rgb(0x2A2F3A),
   C_TEXT = rgb(0xF2F4F8), C_MUTED = rgb(0xA3AAB7), C_MUTED2 = rgb(0xBFC5D0), C_DIM = rgb(0x646B7A),
   C_SOLAR = rgb(FARBE_DUNKEL_SOLAR), C_HOME = rgb(FARBE_DUNKEL_HOME), C_BAT = rgb(FARBE_DUNKEL_BAT),
-  C_GRID = rgb(FARBE_DUNKEL_GRID), C_OK = rgb(0x4ADE80), C_WARN = rgb(0xF87171), C_HEAT = rgb(0xF0954F),
+  C_GRID = rgb(FARBE_DUNKEL_GRID), C_OK = C_BAT, C_WARN = rgb(0xF87171), C_HEAT = rgb(0xF0954F),
   C_WAHL = rgb(0x54B892),                                        // Rahmen um alles Ausgewählte und Eingeschaltete, dezent (Eugen 30.12.), die Schrift dazu in C_BAT (31.12.); gleich --gewaehlt in index.html
-  C_LIMLO = rgb(0xFF6B81), C_LIMHI = rgb(0x6FA8FF),
+  C_LIMLO = C_WARN, C_LIMHI = rgb(0x6FA8FF),
   C_SOLARBG = rgb(0x22200F), C_SOLARLN = rgb(0x412E1B), C_GRIDBG = rgb(0x181B21), C_GRIDLN = rgb(0x2C3343),
   C_HOMEBG = rgb(0x1E2025), C_HOMELN = rgb(0x3A3C42), C_BATBG = rgb(0x111B1C), C_BATLN = rgb(0x1E4136),
   C_ONBAT = rgb(0x06261B), C_NACHT = rgb(0x12151C), C_TASTE = rgb(0x1A1E26), C_SONDER = rgb(0x20242D),
@@ -1782,9 +1782,9 @@ struct Oberflaeche {
   // Schalter „Solar“ (Eugen 31.12.: Felder öffnen eine Eingabe, der Schieber schaltet um), rechte Kante rx, 26 px hoch; gibt die Breite zurück
   float solarPille(Leinwand &L, float rx, float y, int s) {
     const bool aus = solarWeg(s); const float my = y + 13, sx = rx - 36, pw = 36 + 8 + Leinwand::breite(T(T_SOLAR), R135), px = rx - pw;
-    L.text(sx - 8, my + 5, T(T_SOLAR), R135, aus ? C_MUTED : C_TEXT, 2);
-    L.karte(sx, my - 10, 36, 20, 10, aus ? C_CARD2 : mische(C_BAT, C_CARD, 90), aus ? C_LINE3 : C_WAHL);
-    L.scheibe(aus ? sx + 10 : sx + 26, my, 6.5f, aus ? C_MUTED : C_BAT);
+    L.text(sx - 8, my + 5, T(T_SOLAR), R135, aus ? C_MUTED : C_MUTED2, 2);
+    L.karte(sx, my - 10, 36, 20, 10, aus ? C_CARD2 : mische(C_BAT, C_CARD, 45), aus ? C_LINE3 : mische(C_BAT, C_CARD, 105));   // Rand wie bei den Feldern
+    L.scheibe(aus ? sx + 10 : sx + 26, my, 6, aus ? C_DIM : mische(C_BAT, C_CARD, 200));
     knopf(px - 10, y - 8, pw + 20, 42, K_SOLAR, s);
     return pw;
   }
