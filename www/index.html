@@ -1869,31 +1869,31 @@
   const GL_HINWEIS = { mb: ['g_k_mb', 'g_w_mb'], mw: ['g_k_mb', 'g_w_mw'], sol: ['g_k_sol', 'g_w_sol'], sol3: ['g_k_sol3', 'g_w_sol3'] };   // kurz in der Liste, lang in der Suche
   const GERAETE = [
     { t: 'g_sp', m: {
-      'Anker Solix': { ok: ['Solarbank Max AC|mb'], vm: ['Power Dock|mb', 'Solarbank 4 E5000 Pro|mb', 'Solarbank Max|mb', 'XE|mb', 'XE AC|mb'], no: ['Solarbank 2 E1600 AC|dk', 'Solarbank 2 E1600 Plus|dk', 'Solarbank 2 E1600 Pro|dk', 'Solarbank 3 E2700 Pro|dk', 'Solarbank E1600|dk'] },
-      FoxESS: { vm: ['Avocado 22 Pro|mb', 'H3 Smart|oa', 'H3-Pro|oa', 'MQ2200|mb'] },
+      'Anker SOLIX': { ok: ['Solarbank Max AC|mb'], vm: ['Power Dock|mb', 'Solarbank 4 E5000 Pro|mb', 'Solarbank Max|mb', 'XE|mb', 'XE AC|mb'], no: ['Solarbank 2 E1600 AC|dk', 'Solarbank 2 E1600 Plus|dk', 'Solarbank 2 E1600 Pro|dk', 'Solarbank 3 E2700 Pro|dk', 'Solarbank E1600|dk'] },
+      FoxESS: { vm: ['Avocado 22 Pro|mb', 'H3 Smart|oa', 'H3 Pro|oa', 'MQ2200|mb'] },
       Growatt: { no: ['NEXA 2000|wl', 'NOAH 2000|wl'] },
       Hoymiles: { no: ['MS-A2|wl'] },
       Jackery: { no: ['SolarVault 3 Pro|wl', 'SolarVault 3 Pro Max|wl'] },
-      Marstek: { vm: ['Venus A|lan', 'Venus D|lan', 'Venus E 3.0|lan'], no: ['B2500-D|wl', 'Jupiter C Plus|wl', 'Venus C|wl', 'Venus E 2.0|wl'] },
+      Marstek: { vm: ['Venus A|lan', 'Venus D|lan', 'Venus E Gen 3.0|lan'], no: ['Saturn B2500-D|wl', 'Jupiter C Plus|wl', 'Venus C|wl', 'Venus E Gen 2.0|wl'] },
       Solakon: { vm: ['ONE|mb', 'ONE Pro|mb'] },
-      Zendure: { ok: ['Hub 2000|ha', 'SolarFlow 800', 'SolarFlow 800 Plus', 'SolarFlow 800 Pro', 'SolarFlow 800 Pro 2', 'SolarFlow 1600 AC+', 'SolarFlow 2400 AC', 'SolarFlow 2400 AC+', 'SolarFlow 2400 Pro', 'SolarFlow 4000 Mix Pro'], vm: ['Ace 1500|ha', 'AIO 2400|ha', 'Hub 1200|ha', 'Hyper 2000|ha', 'SolarFlow 3000 Mix AC+', 'SolarFlow 4000 Mix AC+'] } } },
+      Zendure: { ok: ['SolarFlow Hub 2000|ha', 'SolarFlow 800', 'SolarFlow 800 Plus', 'SolarFlow 800 Pro', 'SolarFlow 800 Pro 2', 'SolarFlow 1600 AC+', 'SolarFlow 2400 AC', 'SolarFlow 2400 AC+', 'SolarFlow 2400 Pro', 'SolarFlow 4000 Mix Pro'], vm: ['Ace 1500|ha', 'AIO 2400|ha', 'SolarFlow Hub 1200|ha', 'SolarFlow Hyper 2000|ha', 'SolarFlow 3000 Mix AC+', 'SolarFlow 4000 Mix AC+'] } } },
     { t: 'g_wr', m: {
       AhoyDTU: { ok: ['0.8'] }, OpenDTU: { ok: [''] },
       Fronius: { ok: ['Symo 6.0-3-M'], vm: ['Primo', 'Primo GEN24', 'Symo GEN24'] },
       Huawei: { ok: ['SUN2000-8KTL-M1|mw'] },
-      SMA: { ok: ['Sunny Boy 3600TL-21|mw'], vm: ['Sunny Tripower 10|mw'] } } },
+      SMA: { ok: ['Sunny Boy 3600TL-21|mw'], vm: ['Sunny Tripower 10.0|mw'] } } },
     { t: 'g_zl', m: {
-      'Anker Solix': { vm: ['P1 Meter|mb', 'Smart Meter Gen 2|mb'] },
-      everHome: { ok: ['EcoTracker'] }, Fronius: { vm: ['Smart Meter'] }, HomeWizard: { vm: ['P1 Meter'] }, IOmeter: { ok: [''] },
-      Shelly: { ok: ['3EM (Gen1)', 'Pro 3EM (120 A)|sol'], vm: ['3EM-63 Gen3|sol3', 'Pro 3EM-3CT63', 'Pro 3EM-400', 'Pro EM-50'] },
+      'Anker SOLIX': { vm: ['P1 Meter|mb', 'Smart Meter Gen 2|mb'] },
+      everHome: { ok: ['EcoTracker IR'] }, Fronius: { vm: ['Smart Meter'] }, HomeWizard: { vm: ['P1 Meter'] }, IOmeter: { ok: [''] },
+      Shelly: { ok: ['3EM (Gen1)', 'Pro 3EM (120A)|sol'], vm: ['3EM-63 Gen3|sol3', 'Pro 3EM-3CT63', 'Pro 3EM-400', 'Pro EM-50'] },
       Tasmota: { vm: ['Lesekopf (SML)'] },
       Zendure: { ok: ['Smart Meter 3CT', 'Smart Meter 3CT-S', 'Smart Meter D0'] } } },
-    { t: 'g_zs', m: { 'Anker Solix': { ok: ['Smart Plug Gen 2'] }, Shelly: { ok: ['Outdoor Plug S Gen3', 'Plug S Gen3', 'Plus Plug S'], vm: ['Plug S (Gen1)'] } } },
+    { t: 'g_zs', m: { 'Anker SOLIX': { ok: ['Smart Plug Gen 2'] }, Shelly: { ok: ['Outdoor Plug S Gen3', 'Plug S Gen3', 'Plus Plug S'], vm: ['Plug S (Gen1)'] } } },
     { t: 'g_zz', m: { Shelly: { ok: ['1PM Mini Gen3', 'PM Mini Gen3'], vm: ['1PM (Gen1)', '1PM Gen3', '1PM Gen4', 'Plus 1PM', 'Plus PM Mini'] } } }
   ].map(g => ({ t: g.t, l: Object.entries(g.m).flatMap(([marke, arten]) => Object.entries(arten).flatMap(([a, l]) => l.map(x => {
       const [modell, h] = x.split('|'); return { marke, modell, a, n: modell ? marke + ' – ' + modell : marke, k: h && (GL_HINWEIS[h]?.[0] || 'g_w_' + h), w: h && (GL_HINWEIS[h]?.[1] || 'g_w_' + h) };
     }))).sort((a, b) => a.marke.localeCompare(b.marke, 'de', { sensitivity: 'base' }) || a.modell.localeCompare(b.modell, 'de', { numeric: true, sensitivity: 'base' })) }));
-  const gleichN = n => String(n).toLowerCase().replace(/^(anker|marstek) /, '').replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '');
+  const gleichN = n => String(n).toLowerCase().replace(/^(anker|marstek) /, '').replace(/\bgen (?=\d)/, '').replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '');
   function ungeprueft(d){
     const liste = art => GERAETE[0].l.filter(x => x.a === art).flatMap(x => [gleichN(x.modell), gleichN(x.marke + ' ' + x.modell)]);
     if (!d?.product || d.product === 'Anker Solarbank') return '';       // Modell noch nicht bekannt
