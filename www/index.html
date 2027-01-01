@@ -1418,20 +1418,21 @@
     spEinzel = ips.map((ip, i) => da[i] ? spStand[ip].d : null);   // für „Zustand“: jeder Speicher für sich
     return fasseZusammen(ips.map(ip => spStand[ip]?.d || null), da, capHand() ? cfg.cap : 0);
   }
+  const akkuLos = d => { const p = d?.properties; return !!p && p.packNum != null && Number(p.packNum) === 0 && !d.packData?.length && !(Number(p.electricLevel) > 0); };   // SolarFlow 800 ohne Akku, gleich daten.h
   // Aus mehreren Berichten einen machen – gleiche Rechnung wie fasseZusammen() in daten.h, dort steht auch, warum.
   function fasseZusammen(b, da, capWh){
     const zahl = v => v === true ? 1 : v === false ? 0 : v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
     const P = b.map(x => x?.properties || {}), w = (i, k) => zahl(P[i][k]);
     const an = b.map((_, i) => i).filter(i => da[i]);
     if (!an.length) return null;
-    const pk = i => berichtWh(b[i]) || 1920;
+    const pk = i => akkuLos(b[i]) ? 0 : berichtWh(b[i]) || 1920;
     const summe = an.reduce((a, i) => a + pk(i), 0), p = {};
     const setz = (namen, f) => namen.forEach(k => {
-      const l = an.filter(i => w(i, k) != null); if (l.length) { const v = f(l.map(i => w(i, k)), l); if (v != null) p[k] = v; }
+      const l = an.filter(i => w(i, k) != null && !(k === 'faultLevel' && akkuLos(b[i]))); if (l.length) { const v = f(l.map(i => w(i, k)), l); if (v != null) p[k] = v; }
     });
     setz(['solarInputPower', 'outputHomePower', 'gridInputPower', 'outputPackPower', 'packInputPower', 'inputLimit', 'outputLimit',
       'inverseMaxPower', 'chargeMaxLimit', 'packNum', 'gridOffPower'], v => v.reduce((a, x) => a + x, 0));
-    setz(['electricLevel', 'socSet', 'minSoc'], (v, l) => Math.floor(v.reduce((a, x, n) => a + x * pk(l[n]), 0) / l.reduce((a, i) => a + pk(i), 0) + 0.5));
+    setz(['electricLevel', 'socSet', 'minSoc'], (v, l) => Math.floor(v.reduce((a, x, n) => a + x * pk(l[n]), 0) / (l.reduce((a, i) => a + pk(i), 0) || 1) + 0.5));
     setz(['hyperTmp', 'faultLevel', 'is_error', 'heatState', 'derateFlag', 'Fanmode', 'Fanspeed', 'socStatus'], v => Math.max(...v));
     setz(['rssi', 'gridOffMode'], v => Math.min(...v));   // Off-Grid gilt erst als aus (2), wenn alle Dosen aus sind
     setz(['acMode'], v => v.every(x => x === v[0]) ? v[0] : null);
@@ -1445,7 +1446,7 @@
     });
     if (pv.length <= 6) pv.forEach((v, i) => { if (v != null) p['solarPower' + (i + 1)] = v; });
     if (p.packInputPower > 0) {
-      const mal = capWh > 0 && an.length === b.length ? capWh / summe : 1;
+      const mal = capWh > 0 && an.length === b.length && summe > 0 ? capWh / summe : 1;
       const wh = an.reduce((a, i) => a + Math.max(0, (w(i, 'electricLevel') ?? 0) - (w(i, 'minSoc') ?? 0) / 10) / 100 * mal * pk(i), 0);
       p.remainOutTime = Math.floor(wh / p.packInputPower * 60);
     }

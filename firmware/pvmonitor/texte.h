@@ -28,6 +28,7 @@ enum Txt {
   T_SP_STUMM, T_MS_DA, T_MS_T, T_MS_FRAGE, T_MS_NETZ, T_MS_SOLAR, T_MS_REST, T_MS_KEIN, T_MS_OHNE, T_MS_MUSS, T_SUMME, T_SERIENNR, T_WAHL_GLEICH, T_GES_SEIT, T_GES_NETZ, T_WIRKUNG, T_MS_SPERRE, T_MS_SPERRE2, T_MS_DOPPELT, T_PREIS_WAS,
   T_WAS_SOLAR, T_WAS_NUTZBAR, T_WAS_VERLUST, T_WAS_MAX, T_WAS_LIMIT, T_WAS_WIRKUNG, T_WAS_EIGEN,   // Erklärungen beim Antippen, Reihenfolge fest (tippFuer in seiten.h)
   T_HA_UEBER, T_HA_DAZU, T_HA_APP,       // Home Assistant als Quelle
+  T_OHNE_AKKU,                           // SolarFlow 800 ohne angeschlossenen Akku
   T_ANZ
 };
 
@@ -76,6 +77,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     /* PREIS_WAS */ "Aktueller Preis an der Strombörse, ohne Steuern und Netzentgelte",
     /* WAS_… */ "Blendet Solar in Fluss und Verlauf ein oder aus.", "Verfügbare Strommenge bis zur Entladegrenze.", "Leistung, die im Wechselrichter als Wärme verloren geht.", "Obergrenze des Geräts", "Gerade eingestellte Grenze", "So viel Energie kommt wieder heraus", "Selbst genutzt statt eingespeist",
     /* HA_… */ "über dein WLAN", "Öffne Home Assistant: Einstellungen, Geräte & Dienste. Dort erscheint PV-Monitor, tippe auf Hinzufügen.", "Mit Home Assistant verbunden. Öffne jetzt auf dem Handy die App PV-Monitor, sie überträgt die Auswahl.",
+    "ohne Akku"
   },
   { // Русский
     "Солнце", "Сеть", "Сеть → АКБ", "В дом", "Аккумулятор", "АКБ в покое", "АКБ заряжается", "АКБ разряжается",
@@ -119,6 +121,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     /* PREIS_WAS */ "Текущая цена на бирже, без налогов и сетевых сборов",
     /* WAS_… */ "Показывает или скрывает солнечную энергию в потоке и журнале.", "Доступная энергия до предела разряда.", "Мощность, которая теряется в инверторе в виде тепла.", "Предел самого устройства", "Текущее ограничение", "Столько энергии возвращается", "Использовано дома, не ушло в сеть",
     /* HA_… */ "через вашу сеть Wi-Fi", "Откройте Home Assistant: Настройки, Устройства и службы. Там появится PV-Monitor, нажмите Добавить.", "Связь с Home Assistant есть. Теперь откройте на телефоне приложение PV-Monitor, оно передаст настройки.",
+    "без аккумулятора"
   },
   { // English
     "Solar", "Grid", "Grid → battery", "To home", "Battery", "Battery idle", "Battery charging",
@@ -161,6 +164,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     /* PREIS_WAS */ "Current price on the power exchange, without taxes and grid fees",
     /* WAS_… */ "Shows or hides solar in Flow and History.", "Energy available down to the discharge limit.", "Power lost as heat in the inverter.", "The device’s upper limit", "The limit currently set", "How much energy comes back out", "Used at home, not exported",
     /* HA_… */ "over your Wi-Fi", "Open Home Assistant: Settings, Devices & services. PV-Monitor appears there, tap Add.", "Connected to Home Assistant. Now open the PV-Monitor app on your phone, it sends the selection.",
+    "no battery"
   },
   { // Français
     "Solaire", "Réseau", "Réseau → batterie", "Vers la maison", "Batterie", "Batterie au repos",
@@ -208,6 +212,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     /* PREIS_WAS */ "Prix actuel à la bourse, hors taxes et frais de réseau",
     /* WAS_… */ "Affiche ou masque le solaire dans Flux et Historique.", "Énergie disponible jusqu’à la limite de décharge.", "Puissance perdue en chaleur dans l’onduleur.", "Limite maximale de l’appareil", "Limite réglée actuellement", "Part de l’énergie qui ressort", "Utilisé chez vous, pas injecté",
     /* HA_… */ "par votre Wi-Fi", "Ouvrez Home Assistant : Paramètres, Appareils et services. PV-Monitor y apparaît, touchez Ajouter.", "Connecté à Home Assistant. Ouvrez maintenant l’application PV-Monitor sur le téléphone, elle transmet la sélection.",
+    "sans batterie"
   },
   { // Español (13.12.)
     "Solar", "Red", "Red → batería", "A la casa", "Batería", "Batería en reposo", "Batería cargando",
@@ -253,6 +258,7 @@ static const char *const TEXTE[5][T_ANZ] = {
     /* PREIS_WAS */ "Precio actual en la bolsa, sin impuestos ni peajes",
     /* WAS_… */ "Muestra u oculta la solar en Flujo e Historial.", "Energía disponible hasta el límite de descarga.", "Potencia que se pierde como calor en el inversor.", "Límite máximo del equipo", "Límite ajustado ahora", "Parte de la energía que vuelve a salir", "Usado en casa, no inyectado",
     /* HA_… */ "por tu Wi-Fi", "Abre Home Assistant: Ajustes, Dispositivos y servicios. Ahí aparece PV-Monitor, pulsa Añadir.", "Conectado a Home Assistant. Abre ahora la app PV-Monitor en el móvil, ella envía la selección.",
+    "sin batería"
   }
 };
 

@@ -202,16 +202,19 @@ static void acOhneSolar(Werte &w) {
 // da[i] = false: antwortet gerade nicht. Seine PV-Eingänge behalten ihren Platz (Strich statt Zahl),
 // sonst würde PV3 plötzlich zu PV1. capWh = eingetragene Gesamtkapazität, 0 = aus den Packs.
 static const int SP_MAX = 4;                              // JoJo hat vier 800 Plus (Forum 20.12.); gleich in www/index.html
+// Ein SolarFlow 800 läuft auch ganz ohne Akku (Michael, 1.1.2027): packNum 0, Ladestand 0, dazu meist eine Störung, weil der Akku fehlt.
+// Gleich akkuLos() in www/index.html
+static bool akkuLos(const Werte &w) { return w.hat(F_PACKNUM) && w.f[F_PACKNUM] == 0 && !w.packs && !(w.n(F_SOC) > 0); }
 static int fasseZusammen(const Werte *w, const bool *da, int n, float capWh, Werte &aus) {
   aus.leeren();
   int anz = 0; float summe = 0;
-  auto groesse = [&](int i) { return (float)(w[i].wh > 0 ? w[i].wh : 1920); };
+  auto groesse = [&](int i) { return (float)(akkuLos(w[i]) ? 0 : w[i].wh > 0 ? w[i].wh : 1920); };   // ohne Akku zählt sein Ladestand 0 % nicht mit
   for (int i = 0; i < n; i++) if (da[i]) { if (!anz++) { memcpy(aus.produkt, w[i].produkt, sizeof aus.produkt); memcpy(aus.sn, w[i].sn, sizeof aus.sn); } summe += groesse(i); aus.wh += w[i].wh; }
   if (!anz) return 0;
   aus.da = true;
   auto rechne = [&](int feld, char art) {
     float e = NAN, gew = 0;
-    for (int i = 0; i < n; i++) if (da[i] && w[i].hat(feld)) {
+    for (int i = 0; i < n; i++) if (da[i] && w[i].hat(feld) && !(feld == F_FAULT && akkuLos(w[i]))) {
       float v = w[i].f[feld], p = groesse(i);
       if (art == 'g') { e = (isnan(e) ? 0 : e) + v * p; gew += p; }
       else if (isnan(e)) e = v;
@@ -220,7 +223,7 @@ static int fasseZusammen(const Werte *w, const bool *da, int n, float capWh, Wer
       else if (art == '<') e = fminf(e, v);
       else if (e != v) e = -1;                        // '=': uneinig
     }
-    aus.f[feld] = art == 'g' ? floorf(e / gew + 0.5f) : art == '=' && e == -1 ? NAN : e;
+    aus.f[feld] = art == 'g' ? (gew > 0 ? floorf(e / gew + 0.5f) : isnan(e) ? NAN : 0) : art == '=' && e == -1 ? NAN : e;
   };
   static const uint8_t SUMME[] = {F_SOLAR, F_HOME, F_GRID, F_LADEN, F_ENTLADEN, F_INLIMIT, F_OUTLIMIT, F_INVMAX, F_CHGMAX, F_PACKNUM, F_OFFPOWER}; for (int f : SUMME) rechne(f, '+');
   static const uint8_t MITTEL[] = {F_SOC, F_SOCSET, F_MINSOC}; for (int f : MITTEL) rechne(f, 'g');
@@ -240,7 +243,7 @@ static int fasseZusammen(const Werte *w, const bool *da, int n, float capWh, Wer
   if (platz > 6) for (int k = 0; k < 6; k++) aus.f[F_PV1 + k] = NAN;
   // Restzeit selbst rechnen: Inhalt über der Entladegrenze durch die gesamte Entladeleistung
   if (aus.n(F_ENTLADEN) > 0) {
-    float wh = 0, mal = capWh > 0 && anz == n ? capWh / summe : 1;
+    float wh = 0, mal = capWh > 0 && anz == n && summe > 0 ? capWh / summe : 1;
     for (int i = 0; i < n; i++) if (da[i]) wh += fmaxf(0, w[i].n(F_SOC) - w[i].n(F_MINSOC) / 10) / 100 * mal * groesse(i);
     aus.f[F_REST] = floorf(wh / aus.f[F_ENTLADEN] * 60);
   }

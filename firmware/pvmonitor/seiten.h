@@ -827,7 +827,7 @@ struct Oberflaeche {
       char mz[32]; int soll = 1 + e->mehrAnz; bool fehlt = soll > 1 && g.spDa < soll;
       if (soll > 1) { if (fehlt) snprintf(mz, sizeof mz, T(T_N_VON_M), g.spDa, soll); else snprintf(mz, sizeof mz, T(T_N_SPEICHER), soll); rest = mz; }
       float tpk = tempC(w.pk[P_MAXTEMP]);
-      int hinweis = (w.n(F_ISERR) || w.n(F_FAULT) >= SCHWELLE_FAULTLEVELSTOERUNGAB) ? T_DEV_ERR
+      int hinweis = (w.n(F_ISERR) || (w.n(F_FAULT) >= SCHWELLE_FAULTLEVELSTOERUNGAB && !akkuLos(w))) ? T_DEV_ERR
                   : w.n(F_HEAT) ? T_DEV_HEAT : (!isnan(tpk) && tpk < 0) ? T_DEV_COLD
                   : w.n(F_DERATE) ? T_DEV_DERATE : -1;
       L.text(nx, AY(139), name, S150, C_TEXT, 1);
@@ -905,7 +905,11 @@ struct Oberflaeche {
         else L.text(AX(70), AY(266), T(f.offBereit ? T_BEREIT : T_AUS), R165, C_MUTED);
       }
     }
-    if (!ohneSp) {
+    if (!ohneSp && akkuLos(w)) {                                       // SolarFlow 800 ohne Akku: kein Ladestand, keine Restzeit
+      knoten(175, 248, 28, C_BATBG, C_BATLN, C_BAT, 0);
+      L.text(AX(175), AY(254), "–", B219, C_MUTED, 1, true);
+      L.text(AX(216), AY(252), T(T_OHNE_AKKU), R165, C_MUTED);
+    } else if (!ohneSp) {
       // Akku
       knoten(175, 248, 28, C_BATBG, C_BATLN, C_BAT, f.soc / 100);
       snprintf(b, sizeof b, "%d%%", (int)f.soc);
@@ -1019,6 +1023,7 @@ struct Oberflaeche {
   bool capOk(const Lage &g) const { return capFest(g) || g.w.wh > 0; }
   int capWert(const Lage &g) { return capFest(g) ? e->cap : kapazitaet(g.w, g); }
   int kapazitaet(const Werte &w, const Lage &g) {
+    if (akkuLos(w)) return 0;
     if (e->cap <= 0 || (e->cap == 1920 && w.wh > 0)) return w.wh;
     float alle = 0;
     if (e->mehrAnz) for (int i = 0; i <= e->mehrAnz; i++) alle += g.einzel[i].wh;
@@ -1306,7 +1311,7 @@ struct Oberflaeche {
     ZListe z[PACK_MAX]; int n = 0; float kopfH;
     // Störung: Stufe 1 ist bei vielen Geräten der Normalzustand, Stufe 2 ohne is_error nur ein Hinweis (gelb)
     auto stoerung = [&](const Werte &x, char *ziel, int max, uint16_t &c) {
-      const int stufe = (int)x.n(F_FAULT); c = C_WARN;
+      const int stufe = akkuLos(x) ? 0 : (int)x.n(F_FAULT); c = C_WARN;   // ohne Akku meldet er dessen Fehlen als Störung
       // Stufe 2 melden die Speicher, wenn sie voll sind (socLimit 1): keine Störung (3 Speicher, 9. und 19.12.)
       if (stufe == 2 && !(x.n(F_ISERR) > 0)) {
         char v[24]; snprintf(v, sizeof v, T(T_STUFE), stufe); const bool voll = x.n(F_SOCLIMIT) == 1;
@@ -1331,11 +1336,12 @@ struct Oberflaeche {
       for (int i = 0; i < anzSp; i++) {
         const Werte &x = g.einzel[i]; ZListe &r = z[n++]; grenzen(r, x);
         geraet(i, nm, sizeof nm); snprintf(r.name, sizeof r.name, "%s", !strncmp(nm, "SolarFlow ", 10) ? nm + 10 : nm);
-        r.arg = 100 + i; r.klein[0] = 0; r.soc = x.da ? x.f[F_SOC] : NAN;
+        r.arg = 100 + i; r.klein[0] = 0; r.soc = x.da && !akkuLos(x) ? x.f[F_SOC] : NAN;
         if (x.wh) { const float gr = kapazitaet(x, g); kwhText(gr, r.gr, sizeof r.gr); inhalt(r, gr); }
         if (x.packs > 1) snprintf(r.temp, sizeof r.temp, T(T_N_MODULE), x.packs);
         if (!x.da) { r.c = C_WARN; snprintf(r.status, sizeof r.status, "%s", T(T_KEINE_DATEN)); }
         else if (!stoerung(x, r.status, sizeof r.status, r.c)) {
+          if (akkuLos(x)) { r.c = C_MUTED; snprintf(r.status, sizeof r.status, "%s", T(T_OHNE_AKKU)); continue; }
           const Fluss q = rechneFluss(x); r.c = C_MUTED; fmtW(wert, sizeof wert, q.batW);
           if (q.batZustand) snprintf(r.status, sizeof r.status, T(q.batZustand == 1 ? T_LAEDT_W : T_ENTLAEDT_W), wert);
           else snprintf(r.status, sizeof r.status, "%s", T(T_RUHT));
@@ -1346,6 +1352,7 @@ struct Oberflaeche {
       const float wh = kapazitaet(w, g);
       for (int i = 0; i < (w.packs ? w.packs : 1); i++) {
         ZListe &r = z[n++]; grenzen(r, w); modulName(w, i, r.name, sizeof r.name); r.status[0] = r.klein[0] = 0; r.c = C_TEXT;
+        if (akkuLos(w)) { r.soc = NAN; r.arg = -1; r.c = C_MUTED; snprintf(r.status, sizeof r.status, "%s", T(T_OHNE_AKKU)); continue; }
         if (!w.packs) { r.soc = w.f[F_SOC]; r.arg = -1; if (wh > 0) { kwhText(wh, r.gr, sizeof r.gr); inhalt(r, wh); } continue; }
         const Pack &p = w.pack[i]; r.arg = (int8_t)i; r.soc = isnan(p.v[P_SOC]) && w.packs == 1 ? w.f[F_SOC] : p.v[P_SOC];
         const float gr = w.wh > 0 ? wh * p.wh / w.wh : p.wh, tp = tempC(p.v[P_MAXTEMP]);
@@ -1421,7 +1428,7 @@ struct Oberflaeche {
     if (sp >= 0) {
       geraet(sp, nm, sizeof nm); L.text(24, y + 29, nm, S200, C_TEXT);
       const float te = tempC(w.f[F_TEMP]); uint16_t c; char st[48];
-      const char *zust = T(f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT);
+      const char *zust = T(akkuLos(w) ? T_OHNE_AKKU : f.batZustand == 1 ? T_AKKU_LAEDT : f.batZustand == 2 ? T_AKKU_ENTLAEDT : T_AKKU_RUHT);
       snprintf(t, sizeof t, "%s · %s", T(T_WECHSELRICHTER), zust);
       if (!stoerung(w, st, sizeof st, c)) { st[0] = 0; c = C_OK; if (w.hat(F_FAULT) || w.hat(F_ISERR)) snprintf(st, sizeof st, "%s", T(T_KEINE_STOERUNG)); }
       if (Leinwand::breite(t, R150) + Leinwand::breite(st, R150) > 416) snprintf(t, sizeof t, "%s", zust);   // langer Hinweis rechts: nur der Zustand
