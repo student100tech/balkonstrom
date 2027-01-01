@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(UpdaterPlugin.class);
         registerPlugin(DiscoveryPlugin.class);
         registerPlugin(EspFlashPlugin.class);
+        registerPlugin(HomeAssistantPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Die Android-Systemschriftgroesse vergroessert sonst auch die Weboberflaeche.

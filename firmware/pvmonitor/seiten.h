@@ -567,7 +567,7 @@ struct Oberflaeche {
   // Eingänge, die ein Speicher meldet: 0 = technisch keine (AC-Speicher), 4 = noch kein Bericht da
   static bool stummNeu(const Werte &w) { return !w.hat(F_SOC) && !w.hat(F_SOLAR); }
   static int pvZahl(const Werte &w) {
-    if (istAnker(w.produkt)) return w.hat(F_SOLAR) ? 1 : 0;   // Anker meldet nur die Summe: ein Eingang
+    if (istAnker(w.produkt) || istHa(w.produkt)) return w.hat(F_SOLAR) ? 1 : 0;   // Anker und Home Assistant melden nur die Summe: ein Eingang
     if (stummNeu(w)) return 4;
     int n = 0; for (int i = 0; i < 6; i++) if (w.hat(F_PV1 + i)) n = i + 1;
     return !n && !w.hat(F_SOLAR) ? 0 : n < 2 ? 2 : n;

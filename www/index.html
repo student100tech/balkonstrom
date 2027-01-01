@@ -226,9 +226,10 @@
   .wzsol i{width:46px;height:26px;border-radius:13px;border:1px solid var(--line);background:var(--card);position:relative;flex:none}
   .wzsol i::after{content:'';position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:left .15s}
   /* je Gerät ein Kasten, wie am Display und wie die Speicher im Schritt davor (Eugen 30.12.) */
-  #msListe{gap:10px} #msListe .wzsp{padding:12px 14px;border-radius:16px;border:1px solid var(--kastenRand);background:var(--kasten)} #msListe .msw button{background:var(--card);border-color:var(--kastenRand)}
+  #msListe,#haListe{gap:10px} #msListe .wzsp,#haListe .wzsp{padding:12px 14px;border-radius:16px;border:1px solid var(--kastenRand);background:var(--kasten)} #msListe .msw button{background:var(--card);border-color:var(--kastenRand)}
   #msListe .zu b{display:block;color:var(--achtung);font-size:13px;font-weight:600} #msListe .zu{margin:0;font-size:13px;color:var(--muted);text-align:left}
   .nmneu{padding:0 0 0 8px;flex:0 0 auto;align-self:flex-start} .nmform{margin:0 0 10px;text-align:left} .nmform .hint{margin-top:6px}
+  #haListe .wzspk{margin:0;align-items:flex-start} #haListe .wzspk>span{flex:1;min-width:0} #haListe .haw{display:block;font-size:16px;margin-top:2px} #haListe small{display:block;text-align:left;color:var(--muted);font-size:12px;line-height:1.35;overflow-wrap:anywhere;margin-top:4px} #haListe .linkbtn{padding:0 0 0 10px;flex:none} #haListe .hadreh{display:flex;align-items:center;gap:6px} #haListe .hadreh small{flex:1;min-width:0;margin:0} #haListe .devbtn small{overflow-wrap:anywhere} #haListe .devbtn .haz{margin-left:auto;font-size:14px;white-space:nowrap;color:var(--text)} #haListe .devbtn .ok{margin-left:0;width:18px;text-align:right}
   .msw{display:flex;gap:6px;width:100%} .msw button{flex:1;min-height:44px;padding:4px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px}
   #msListe .msw button.an{color:var(--batText);border-color:var(--gewaehlt);box-shadow:inset 0 0 0 .5px var(--gewaehlt);font-weight:600}   /* gewählt oder an: überall dezent grün umrandet (Eugen 30.12.), Schrift grün (31.12.), gleich C_WAHL in seiten.h */
   #ipOrt2,#ipOrt3{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px} #ipOrt3:empty{display:none}
@@ -297,8 +298,20 @@
           <div class="hint warn" id="ipFehler" hidden></div>
         </form>
         </div>
+        <button class="linkbtn" id="btnHa" data-i18n="ha_link" hidden>Speicher über Home Assistant anzeigen</button>
         <button class="linkbtn" id="wz2Skip" data-i18n="wz_skip" hidden>Überspringen</button>
         <button class="linkbtn" id="wz2Zurueck" data-i18n="wz_zurueck">Zurück</button>
+      </div>
+      <!-- Home Assistant als Quelle (Eugen 1.1.2027), Inhalt kommt aus haSeite() -->
+      <div class="wzstep" id="wzHa" hidden>
+        <div class="wzkopf"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg></div>
+        <h3 id="haH">Home Assistant</h3></div>
+        <p id="haP"></p>
+        <div class="wzsps" id="haListe" aria-live="polite"></div>
+        <form class="ipform" id="haForm" hidden novalidate><div class="ipzeile"><input id="haAdr" placeholder="192.168.178.20" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" aria-label="Home Assistant"><button class="btn primary" type="submit"><span data-i18n="find_btn">Suchen</span></button></div></form>
+        <div class="hint" id="haHint" hidden></div>
+        <button class="btn primary" id="haJa"><span></span></button>
+        <button class="linkbtn" id="haZurueck" data-i18n="wz_zurueck">Zurück</button>
       </div>
       <!-- Was misst welches Gerät? Netzanschluss (nur eins), Solaranlage oder etwas anderes (Eugen 28.12.) -->
       <div class="wzstep" id="wzM" hidden>
@@ -433,9 +446,9 @@
   <details class="card setgrp geraete">
     <summary><span data-i18n="g_sq">Solarquellen</span><span class="ganz"><span class="gdot"></span></span></summary>
     <div class="gstat ok"><span class="gdot"></span><span data-i18n="g_ok">Bestätigt</span></div>
-    <div class="gsp"><span>AhoyDTU 0.8</span><span>Anker Smart Plug Gen 2</span><span>Fronius Symo 6.0-3-M</span><span>OpenDTU</span><span>Shelly 1PM Mini Gen3</span><span>Shelly 3EM-63 Gen3</span><span>Shelly Outdoor Plug S Gen3</span><span>Shelly Plug S Gen3</span><span>Shelly Plus Plug S</span><span>Shelly PM Mini Gen3</span><span>SMA Sunny Boy 3600TL-21</span></div>
+    <div class="gsp"><span>AhoyDTU 0.8</span><span>Anker Smart Plug Gen 2</span><span>Fronius Symo 6.0-3-M</span><span>Huawei SUN2000-8KTL-M1</span><span>OpenDTU</span><span>Shelly 1PM Mini Gen3</span><span>Shelly 3EM-63 Gen3</span><span>Shelly Outdoor Plug S Gen3</span><span>Shelly Plug S Gen3</span><span>Shelly Plus Plug S</span><span>Shelly PM Mini Gen3</span><span>SMA Sunny Boy 3600TL-21</span></div>
     <div class="gstat vm"><span class="gdot"></span><span data-i18n="g_vm">Sollte laufen (ungetestet)</span></div>
-    <div class="gsp"><span>Fronius Primo</span><span>Fronius Primo GEN24</span><span>Fronius Symo GEN24</span><span>Huawei SUN2000-8KTL-M1</span><span>Shelly 1PM (Gen1)</span><span>Shelly 1PM Gen3</span><span>Shelly 1PM Gen4</span><span>Shelly Plug S (Gen1)</span><span>Shelly Plus 1PM</span><span>Shelly Plus PM Mini</span><span>Shelly Pro 3EM (120 A)</span><span>SMA Sunny Tripower 10</span></div>
+    <div class="gsp"><span>Fronius Primo</span><span>Fronius Primo GEN24</span><span>Fronius Symo GEN24</span><span>Shelly 1PM (Gen1)</span><span>Shelly 1PM Gen3</span><span>Shelly 1PM Gen4</span><span>Shelly Plug S (Gen1)</span><span>Shelly Plus 1PM</span><span>Shelly Plus PM Mini</span><span>Shelly Pro 3EM (120 A)</span><span>SMA Sunny Tripower 10</span></div>
   </details>
   <div class="hint" style="padding:0 6px" data-i18n="g_hint">Läuft dein Gerät, obwohl es hier fehlt? Schreib uns – dann kommt es auf die Liste.</div>
 
@@ -719,6 +732,7 @@
       u_w:'W',
       setup_h:'Speicher suchen',
       setup_p:'Zuerst sucht die App deinen Speicher. Dein Handy muss dafür im selben WLAN sein.',
+      ha_link:'Speicher über Home Assistant anzeigen', ha_da:'Dein Home Assistant ist im WLAN. Läuft dein Speicher darin? Dann tippe ihn an:', ha_such:'Home Assistant wird gesucht …', ha_kein:'Home Assistant nicht gefunden. Ist er eingeschaltet und das Handy im selben WLAN? Sonst trage hier seine Adresse ein:', ha_an1:'Melde dich einmal bei deinem Home Assistant an. Seine Anmeldeseite öffnet sich gleich.', ha_an2:'Dein Passwort sieht die App nicht. Sie liest nur mit und schaltet nichts.', ha_anb:'Anmelden', ha_wart:'Warte auf deine Anmeldung …', ha_wart2:'Bleibt der Browser stehen? Wechsle einfach zurück in diese App.', ha_lies:'Werte werden gelesen …', ha_ok:'Angemeldet. Du kannst zurück in die App.', ha_stimmt:'Stimmt das gerade?', ha_st2:'Das meldet dein Home Assistant in diesem Moment.', ha_ja:'Ja, stimmt', ha_aend:'Ändern', ha_aus:'Auswählen', ha_dreh:'Umgekehrt', ha_solar:'Solar', ha_akku:'Akku', ha_soc:'Ladestand', ha_netz:'Netz', ha_laedt:w=>`lädt mit ${w}`, ha_entl:w=>`gibt ${w} ab`, ha_ruht:'ruht gerade', ha_bez:w=>`${w} Bezug`, ha_ein:w=>`${w} Einspeisung`, ha_stumm:'meldet gerade nichts', ha_fehlt:'noch nicht gewählt', ha_brauch:'Wähle beim Akku aus, welcher Wert seine Leistung ist.', ha_opt:'Ohne Auswahl bleibt dieser Wert leer.', ha_q_solar:'Welcher Wert ist die Solarleistung?', ha_q_akku:'Welcher Wert ist die Leistung des Akkus?', ha_q_soc:'Welcher Wert ist der Ladestand?', ha_q_netz:'Welcher Wert ist die Leistung am Netzanschluss?', ha_mehr:'Gehören mehrere dazu, tippe alle an. Sie werden zusammengezählt.', ha_mehrsoc:'Hast du mehrere Akkus, tippe alle an.', ha_suchen:'Suchen', ha_fertig:'Übernehmen', ha_leer:'Nichts Passendes gefunden.', ha_f_netz:'Home Assistant antwortet nicht. Ist er eingeschaltet und das Handy im selben WLAN?', ha_f_abbruch:'Die Anmeldung wurde nicht abgeschlossen.', ha_f_zertifikat:'Die App kann deinem Home Assistant nicht vertrauen, weil sein Zertifikat nicht zur Adresse passt. Trage die Adresse ein, die du sonst im Browser benutzt:', ha_f_abgemeldet:'Die Anmeldung gilt nicht mehr. Bitte melde dich neu an.', ha_f_browser:'Auf diesem Gerät fehlt ein Browser für die Anmeldung.', ha_f_fremd:'Home Assistant hat unerwartet geantwortet.', ha_nochmal:'Nochmal versuchen', ha_neu:'Home Assistant: Die Anmeldung gilt nicht mehr.', ha_weg:'Keine Verbindung zu Home Assistant. Ist er eingeschaltet und das Handy im selben WLAN?', ha_stille:'Home Assistant antwortet, aber die gewählten Werte fehlen gerade.', ha_pruef:'Home Assistant prüfen', ha_board:'Home Assistant (bisher nur in der App)',
       find_btn:'Geräte suchen', ip_sp:'Speicher per IP-Adresse hinzufügen', ip_me:'Messgerät per IP-Adresse hinzufügen', ip_spaeter:'Messgerät hinzugefügt – es kommt im nächsten Schritt.', ms_sperre:'Mit Passwort geschützt, nicht auswählbar', ms_sperre2:'Passwortschutz in der Shelly-App abschalten', sp_gleich:'Auswählen geht gleich, die Suche läuft noch.', sp_liste:'Diese Speicher anzeigen? Ausgewählte sind grün umrandet. Antippen wählt ab oder wieder an.', sp_stumm:'antwortet gerade nicht', ms_da:n=>n===1?'Außerdem 1 Messgerät gefunden – das kommt im nächsten Schritt.':`Außerdem ${n} Messgeräte gefunden – die kommen im nächsten Schritt.`, ms_h:'Was messen diese Geräte?', ms_p:'Tippe bei jedem Gerät an, was es misst. Hängt ein Verbraucher oder dein Speicher selbst daran? Dann „Etwas anderes“.', ms_netz:'Netzanschluss', ms_solar:'Solaranlage', ms_rest:'Etwas anderes', nm_neu:'Umbenennen', nm_feld:'Eigener Name', nm_ok:'Speichern', nm_info:'Gilt nur in PV-Monitor, am Gerät ändert sich nichts. Leer lassen für den ursprünglichen Namen.', ms_kein:'Keine Messgeräte gefunden. Es geht auch ohne.', ms_doppelt:'Messen zwei dieser Geräte denselben Wechselrichter? Dann wähle nur eines als Solaranlage, sonst zählt der Strom doppelt.', ms_ohne:'Kein Gerät für den Netzanschluss gewählt. Dann fehlen Netzbezug und Einspeisung.', ip_dazu:'Hinzufügen',
       plz_unknown:'Postleitzahl nicht gefunden – Standort unverändert',
       solar:'Solar',   house:'Haus',
@@ -793,6 +807,7 @@
       u_w:'Вт',
       setup_h:'Поиск накопителя',
       setup_p:'Сначала приложение ищет ваш накопитель. Телефон должен быть в той же сети Wi-Fi.',
+      ha_link:'Показать накопитель через Home Assistant', ha_da:'Ваш Home Assistant в сети Wi-Fi. Накопитель подключён к нему? Тогда нажмите:', ha_such:'Идёт поиск Home Assistant …', ha_kein:'Home Assistant не найден. Он включён, а телефон в той же сети Wi-Fi? Если да, введите его адрес:', ha_an1:'Войдите один раз в свой Home Assistant. Сейчас откроется его страница входа.', ha_an2:'Приложение не видит ваш пароль. Оно только читает данные и ничего не переключает.', ha_anb:'Войти', ha_wart:'Ожидание входа …', ha_wart2:'Браузер завис? Просто вернитесь в это приложение.', ha_lies:'Чтение данных …', ha_ok:'Вход выполнен. Можно вернуться в приложение.', ha_stimmt:'Сейчас всё верно?', ha_st2:'Это данные вашего Home Assistant в данный момент.', ha_ja:'Да, верно', ha_aend:'Изменить', ha_aus:'Выбрать', ha_dreh:'Наоборот', ha_solar:'Солнце', ha_akku:'Аккумулятор', ha_soc:'Заряд', ha_netz:'Сеть', ha_laedt:w=>`заряжается, ${w}`, ha_entl:w=>`отдаёт ${w}`, ha_ruht:'сейчас в покое', ha_bez:w=>`${w} из сети`, ha_ein:w=>`${w} в сеть`, ha_stumm:'сейчас нет данных', ha_fehlt:'ещё не выбрано', ha_brauch:'Выберите, какое значение показывает мощность аккумулятора.', ha_opt:'Если не выбрать, это значение останется пустым.', ha_q_solar:'Какое значение – мощность солнечных панелей?', ha_q_akku:'Какое значение – мощность аккумулятора?', ha_q_soc:'Какое значение – уровень заряда?', ha_q_netz:'Какое значение – мощность на вводе из сети?', ha_mehr:'Если их несколько, отметьте все. Они будут сложены.', ha_mehrsoc:'Если аккумуляторов несколько, отметьте все.', ha_suchen:'Поиск', ha_fertig:'Применить', ha_leer:'Ничего подходящего не найдено.', ha_f_netz:'Home Assistant не отвечает. Он включён, а телефон в той же сети Wi-Fi?', ha_f_abbruch:'Вход не завершён.', ha_f_zertifikat:'Приложение не может доверять вашему Home Assistant: сертификат не подходит к адресу. Введите адрес, который вы открываете в браузере:', ha_f_abgemeldet:'Вход больше не действует. Войдите ещё раз.', ha_f_browser:'На этом устройстве нет браузера для входа.', ha_f_fremd:'Неожиданный ответ от Home Assistant.', ha_nochmal:'Повторить', ha_neu:'Home Assistant: вход больше не действует.', ha_weg:'Нет связи с Home Assistant. Он включён, а телефон в той же сети Wi-Fi?', ha_stille:'Home Assistant отвечает, но выбранных значений сейчас нет.', ha_pruef:'Проверить Home Assistant', ha_board:'Home Assistant (пока только в приложении)',
       find_btn:'Найти устройства', ip_sp:'Добавить накопитель по IP-адресу', ip_me:'Добавить измеритель по IP-адресу', ms_sperre:'Защищено паролем, выбрать нельзя', ms_sperre2:'Отключите пароль в приложении Shelly', ip_spaeter:'Измеритель добавлен – он появится на следующем шаге.', sp_gleich:'Выбрать можно, когда поиск закончится.', sp_liste:'Показывать эти накопители? Выбранные обведены зелёным. Нажмите, чтобы убрать или вернуть.', sp_stumm:'сейчас не отвечает', ms_da:n=>`Найдены измерители: ${n} – они появятся на следующем шаге.`, ms_h:'Что измеряют эти устройства?', ms_p:'Укажите для каждого устройства, что оно измеряет. К нему подключён потребитель или сам накопитель? Тогда «Другое».', ms_netz:'Ввод сети', ms_solar:'Панели', ms_rest:'Другое', nm_neu:'Переименовать', nm_feld:'Своё название', nm_ok:'Сохранить', nm_info:'Только в PV-Monitor, на самом устройстве ничего не меняется. Оставьте пустым, чтобы вернуть исходное название.', ms_kein:'Измерители не найдены. Можно и без них.', ms_doppelt:'Два из этих приборов измеряют один и тот же инвертор? Тогда выберите только один как солнечную установку, иначе энергия считается дважды.', ms_ohne:'Не выбран прибор на вводе сети. Потребление из сети и отдача не будут показаны.', ip_dazu:'Добавить',
       plz_unknown:'Индекс не найден — местоположение не изменено',
       solar:'Солнце',   house:'Дом',
@@ -867,6 +882,7 @@
       u_w:'W',
       setup_h:'Find your battery',
       setup_p:'First the app looks for your battery. Your phone must be on the same Wi-Fi.',
+      ha_link:'Show battery via Home Assistant', ha_da:'Your Home Assistant is on the Wi-Fi. Is your battery set up in it? Then tap it:', ha_such:'Looking for Home Assistant …', ha_kein:'Home Assistant not found. Is it switched on and is your phone on the same Wi-Fi? Otherwise enter its address here:', ha_an1:'Sign in to your Home Assistant once. Its sign-in page opens next.', ha_an2:'The app never sees your password. It only reads and does not switch anything.', ha_anb:'Sign in', ha_wart:'Waiting for you to sign in …', ha_wart2:'Browser stuck? Just switch back to this app.', ha_lies:'Reading values …', ha_ok:'Signed in. You can return to the app.', ha_stimmt:'Is this right just now?', ha_st2:'This is what your Home Assistant reports at this moment.', ha_ja:'Yes, that’s right', ha_aend:'Change', ha_aus:'Choose', ha_dreh:'Other way round', ha_solar:'Solar', ha_akku:'Battery', ha_soc:'Charge level', ha_netz:'Grid', ha_laedt:w=>`charging at ${w}`, ha_entl:w=>`supplying ${w}`, ha_ruht:'idle right now', ha_bez:w=>`${w} from the grid`, ha_ein:w=>`${w} to the grid`, ha_stumm:'no value right now', ha_fehlt:'not chosen yet', ha_brauch:'Choose which value is the power of your battery.', ha_opt:'Without a choice this value stays empty.', ha_q_solar:'Which value is the solar power?', ha_q_akku:'Which value is the battery power?', ha_q_soc:'Which value is the charge level?', ha_q_netz:'Which value is the power at the grid connection?', ha_mehr:'If several belong to it, tap them all. They are added up.', ha_mehrsoc:'If you have several batteries, tap them all.', ha_suchen:'Search', ha_fertig:'Apply', ha_leer:'Nothing suitable found.', ha_f_netz:'Home Assistant is not answering. Is it switched on and is your phone on the same Wi-Fi?', ha_f_abbruch:'The sign-in was not completed.', ha_f_zertifikat:'The app cannot trust your Home Assistant because its certificate does not match the address. Enter the address you normally use in the browser:', ha_f_abgemeldet:'The sign-in is no longer valid. Please sign in again.', ha_f_browser:'This device has no browser for signing in.', ha_f_fremd:'Home Assistant gave an unexpected answer.', ha_nochmal:'Try again', ha_neu:'Home Assistant: the sign-in is no longer valid.', ha_weg:'No connection to Home Assistant. Is it switched on and is your phone on the same Wi-Fi?', ha_stille:'Home Assistant answers, but the chosen values are missing right now.', ha_pruef:'Check Home Assistant', ha_board:'Home Assistant (app only for now)',
       find_btn:'Find devices', ip_sp:'Add a battery by IP address', ip_me:'Add a meter by IP address', ip_spaeter:'Meter added – it appears in the next step.', ms_sperre:'Password protected, can’t be selected', ms_sperre2:'Turn off the password in the Shelly app', sp_gleich:'You can choose once the search is done.', sp_liste:'Show these batteries? Selected ones have a green frame. Tap to remove or add them.', sp_stumm:'not responding right now', ms_da:n=>n===1?'1 meter found as well – it comes in the next step.':`${n} meters found as well – they come in the next step.`, ms_h:'What do these devices measure?', ms_p:'Tap what each device measures. Is an appliance or the battery itself connected to it? Then choose “Other”.', ms_netz:'Grid connection', ms_solar:'Solar system', ms_rest:'Other', nm_neu:'Rename', nm_feld:'Your own name', nm_ok:'Save', nm_info:'Only used in PV-Monitor, nothing changes on the device. Leave empty for the original name.', ms_kein:'No meters found. It works without them, too.', ms_doppelt:'Do two of these devices measure the same inverter? Then select only one as solar, otherwise the power is counted twice.', ms_ohne:'No device selected for the grid connection. Grid import and export will be missing.', ip_dazu:'Add',
       plz_unknown:'Postcode not found – location unchanged',
       solar:'Solar',   house:'Home',
@@ -941,6 +957,7 @@
       u_w:'W',
       setup_h:'Chercher la batterie',
       setup_p:'L’application cherche d’abord votre batterie. Votre téléphone doit être sur le même Wi-Fi.',
+      ha_link:'Afficher la batterie via Home Assistant', ha_da:'Votre Home Assistant est sur le Wi-Fi. Votre batterie y est-elle configurée ? Alors touchez-le :', ha_such:'Recherche de Home Assistant …', ha_kein:'Home Assistant introuvable. Est-il allumé et votre téléphone est-il sur le même Wi-Fi ? Sinon, saisissez son adresse :', ha_an1:'Connectez-vous une fois à votre Home Assistant. Sa page de connexion va s’ouvrir.', ha_an2:'L’application ne voit pas votre mot de passe. Elle lit seulement et ne commande rien.', ha_anb:'Se connecter', ha_wart:'En attente de votre connexion …', ha_wart2:'Le navigateur est bloqué ? Revenez simplement dans cette application.', ha_lies:'Lecture des valeurs …', ha_ok:'Connecté. Vous pouvez revenir à l’application.', ha_stimmt:'Est-ce exact en ce moment ?', ha_st2:'C’est ce que votre Home Assistant indique à cet instant.', ha_ja:'Oui, c’est exact', ha_aend:'Modifier', ha_aus:'Choisir', ha_dreh:'Inverser', ha_solar:'Solaire', ha_akku:'Batterie', ha_soc:'Niveau de charge', ha_netz:'Réseau', ha_laedt:w=>`charge à ${w}`, ha_entl:w=>`fournit ${w}`, ha_ruht:'au repos', ha_bez:w=>`${w} du réseau`, ha_ein:w=>`${w} injectés`, ha_stumm:'aucune valeur en ce moment', ha_fehlt:'pas encore choisi', ha_brauch:'Choisissez la valeur qui correspond à la puissance de votre batterie.', ha_opt:'Sans choix, cette valeur reste vide.', ha_q_solar:'Quelle valeur est la puissance solaire ?', ha_q_akku:'Quelle valeur est la puissance de la batterie ?', ha_q_soc:'Quelle valeur est le niveau de charge ?', ha_q_netz:'Quelle valeur est la puissance au raccordement réseau ?', ha_mehr:'S’il y en a plusieurs, touchez-les toutes. Elles seront additionnées.', ha_mehrsoc:'Si vous avez plusieurs batteries, touchez-les toutes.', ha_suchen:'Rechercher', ha_fertig:'Appliquer', ha_leer:'Rien de correspondant.', ha_f_netz:'Home Assistant ne répond pas. Est-il allumé et votre téléphone est-il sur le même Wi-Fi ?', ha_f_abbruch:'La connexion n’a pas été terminée.', ha_f_zertifikat:'L’application ne peut pas faire confiance à votre Home Assistant : son certificat ne correspond pas à l’adresse. Saisissez l’adresse que vous utilisez dans le navigateur :', ha_f_abgemeldet:'La connexion n’est plus valable. Reconnectez-vous.', ha_f_browser:'Aucun navigateur sur cet appareil pour se connecter.', ha_f_fremd:'Réponse inattendue de Home Assistant.', ha_nochmal:'Réessayer', ha_neu:'Home Assistant : la connexion n’est plus valable.', ha_weg:'Pas de connexion à Home Assistant. Est-il allumé et votre téléphone est-il sur le même Wi-Fi ?', ha_stille:'Home Assistant répond, mais les valeurs choisies manquent en ce moment.', ha_pruef:'Vérifier Home Assistant', ha_board:'Home Assistant (dans l’application seulement)',
       find_btn:'Chercher les appareils', ip_sp:'Ajouter une batterie par adresse IP', ip_me:'Ajouter un compteur par adresse IP', ms_sperre:'Protégé par mot de passe, non sélectionnable', ms_sperre2:'Désactivez-le dans l’application Shelly', ip_spaeter:'Compteur ajouté – il apparaît à l’étape suivante.', sp_gleich:'Choix possible dès la fin de la recherche.', sp_liste:'Afficher ces batteries ? Celles choisies sont encadrées en vert. Touchez pour retirer ou remettre.', sp_stumm:'ne répond pas pour le moment', ms_da:n=>n===1?'1 appareil de mesure trouvé aussi – à l’étape suivante.':`${n} appareils de mesure trouvés aussi – à l’étape suivante.`, ms_h:'Que mesurent ces appareils ?', ms_p:'Indiquez ce que mesure chaque appareil. Un consommateur ou la batterie elle-même y est branché ? Alors « Autre ».', ms_netz:'Réseau', ms_solar:'Solaire', ms_rest:'Autre', nm_neu:'Renommer', nm_feld:'Nom personnalisé', nm_ok:'Enregistrer', nm_info:'Uniquement dans PV-Monitor, rien ne change sur l’appareil. Laissez vide pour reprendre le nom d’origine.', ms_kein:'Aucun appareil de mesure trouvé. Cela fonctionne aussi sans.', ms_doppelt:'Deux de ces appareils mesurent le même onduleur ? N’en choisissez qu’un comme installation solaire, sinon l’énergie est comptée deux fois.', ms_ohne:'Aucun appareil choisi pour le réseau. Le soutirage et l’injection ne seront pas affichés.', ip_dazu:'Ajouter',
       plz_unknown:'Code postal introuvable – lieu inchangé',
       solar:'Solaire',   house:'Maison',
@@ -1015,6 +1032,7 @@
       u_w:'W',
       setup_h:'Buscar la batería',
       setup_p:'Primero la app busca tu batería. El móvil debe estar en el mismo Wi-Fi.',
+      ha_link:'Mostrar la batería con Home Assistant', ha_da:'Tu Home Assistant está en el Wi-Fi. ¿Tienes la batería en él? Entonces tócalo:', ha_such:'Buscando Home Assistant …', ha_kein:'No se encuentra Home Assistant. ¿Está encendido y el móvil en el mismo Wi-Fi? Si no, escribe aquí su dirección:', ha_an1:'Inicia sesión una vez en tu Home Assistant. Ahora se abrirá su página de acceso.', ha_an2:'La app no ve tu contraseña. Solo lee y no cambia nada.', ha_anb:'Iniciar sesión', ha_wart:'Esperando a que inicies sesión …', ha_wart2:'¿Se ha quedado parado el navegador? Vuelve a esta app.', ha_lies:'Leyendo los valores …', ha_ok:'Sesión iniciada. Ya puedes volver a la app.', ha_stimmt:'¿Es correcto ahora mismo?', ha_st2:'Esto es lo que indica tu Home Assistant en este momento.', ha_ja:'Sí, es correcto', ha_aend:'Cambiar', ha_aus:'Elegir', ha_dreh:'Al revés', ha_solar:'Solar', ha_akku:'Batería', ha_soc:'Nivel de carga', ha_netz:'Red', ha_laedt:w=>`carga con ${w}`, ha_entl:w=>`entrega ${w}`, ha_ruht:'en reposo', ha_bez:w=>`${w} de la red`, ha_ein:w=>`${w} a la red`, ha_stumm:'sin valor ahora mismo', ha_fehlt:'sin elegir', ha_brauch:'Elige qué valor es la potencia de tu batería.', ha_opt:'Si no eliges nada, este valor queda vacío.', ha_q_solar:'¿Qué valor es la potencia solar?', ha_q_akku:'¿Qué valor es la potencia de la batería?', ha_q_soc:'¿Qué valor es el nivel de carga?', ha_q_netz:'¿Qué valor es la potencia en la conexión a la red?', ha_mehr:'Si son varios, tócalos todos. Se suman.', ha_mehrsoc:'Si tienes varias baterías, tócalas todas.', ha_suchen:'Buscar', ha_fertig:'Aplicar', ha_leer:'No hay nada adecuado.', ha_f_netz:'Home Assistant no responde. ¿Está encendido y el móvil en el mismo Wi-Fi?', ha_f_abbruch:'No se ha completado el inicio de sesión.', ha_f_zertifikat:'La app no puede confiar en tu Home Assistant porque su certificado no coincide con la dirección. Escribe la dirección que usas en el navegador:', ha_f_abgemeldet:'La sesión ya no es válida. Inicia sesión de nuevo.', ha_f_browser:'Este dispositivo no tiene navegador para iniciar sesión.', ha_f_fremd:'Respuesta inesperada de Home Assistant.', ha_nochmal:'Reintentar', ha_neu:'Home Assistant: la sesión ya no es válida.', ha_weg:'Sin conexión con Home Assistant. ¿Está encendido y el móvil en el mismo Wi-Fi?', ha_stille:'Home Assistant responde, pero ahora faltan los valores elegidos.', ha_pruef:'Revisar Home Assistant', ha_board:'Home Assistant (de momento solo en la app)',
       find_btn:'Buscar dispositivos', ip_sp:'Añadir una batería por IP', ip_me:'Añadir un medidor por IP', ms_sperre:'Protegido con contraseña, no se puede elegir', ms_sperre2:'Desactívala en la app de Shelly', ip_spaeter:'Medidor añadido: aparece en el siguiente paso.', sp_gleich:'Podrás elegir cuando termine la búsqueda.', sp_liste:'¿Mostrar estas baterías? Las elegidas tienen un marco verde. Toca para quitarlas o volver a añadirlas.', sp_stumm:'no responde ahora', ms_da:n=>n===1?'También se encontró 1 medidor: viene en el siguiente paso.':`También se encontraron ${n} medidores: vienen en el siguiente paso.`, ms_h:'¿Qué miden estos dispositivos?', ms_p:'Indica qué mide cada dispositivo. ¿Tiene conectado un consumidor o la propia batería? Entonces «Otra cosa».', ms_netz:'Red eléctrica', ms_solar:'Placas solares', ms_rest:'Otra cosa', nm_neu:'Cambiar nombre', nm_feld:'Nombre propio', nm_ok:'Guardar', nm_info:'Solo en PV-Monitor, en el dispositivo no cambia nada. Déjalo vacío para volver al nombre original.', ms_kein:'No se encontraron medidores. También funciona sin ellos.', ms_doppelt:'¿Dos de estos aparatos miden el mismo inversor? Elige solo uno como instalación solar; si no, la energía se cuenta dos veces.', ms_ohne:'Ningún dispositivo elegido para la red. Faltarán el consumo y el vertido a la red.', ip_dazu:'Añadir',
       plz_unknown:'Código postal no encontrado – ubicación sin cambios',
       solar:'Solar',   house:'Casa',
@@ -1171,7 +1189,7 @@
   const istAnker = d => /^anker/i.test(String(d?.product || ''));
   const istFox = d => /^(solakon|foxess)/i.test(String(d?.product || ''));
   const istMarstek = d => /^marstek/i.test(String(d?.product || ''));
-  const istModbusSp = d => istAnker(d) || istFox(d) || istMarstek(d);  // Speicher ohne Zendures Webserver, gelesen über Modbus TCP
+  const istModbusSp = d => istAnker(d) || istFox(d) || istMarstek(d) || istHa(d);  // Speicher ohne Zendures Webserver, gelesen über Modbus TCP oder Home Assistant
   const istDock = d => d?.product === 'Anker Power Dock';   // enthält schon alle Anker-Speicher
   const spArt = {};                                   // IP -> 'anker', 'fox', 'venus' oder 'zendure', sobald einmal beantwortet
   // Lade- und Entladegrenze in Promille wie bei Zendure – gleiche Regeln wie ankerGrenzen() in daten.h
@@ -1264,8 +1282,59 @@
     spArt[ip] = 'venus'; return d;
   }
   // Bericht eines Speichers. Antwortet dort kein Webserver, vielleicht einer mit Modbus – wie holeBericht() in pvmonitor.ino
+  // ---------- Home Assistant als Quelle (Eugen 1.1.2027) ----------
+  // Für Speicher, die die App nicht selbst lesen kann. Anmelden und Lesen übernimmt HomeAssistantPlugin.java, hier wird gerechnet.
+  // haZ: { ip, url, uuid, z: { solar, akku, soc, netz }, wh } – je Wert eine Liste { id, n(ame), f: ±1 }.
+  // Vorzeichen wie im Energie-Dashboard: Akku + = gibt ab, Netz + = Bezug; f = -1 dreht um. Mehrere werden zusammengezählt.
+  const HA_NAME = 'Home Assistant', HA_W = { W: 1, kW: 1000, MW: 1e6 };
+  const istHa = d => d?.product === HA_NAME;
+  const haPlug = () => isApp ? window.Capacitor?.Plugins?.HomeAssistant : null;
+  let haZ = {}; try { haZ = JSON.parse(store.get('ha', '{}')) || {}; } catch {}
+  const istHaIp = ip => !!ip && haZ.ip === ip;
+  const haSetz = x => { haZ = x; store.set('ha', JSON.stringify(x)); };
+  const haIds = z => [...new Set(['solar', 'akku', 'soc', 'netz'].flatMap(k => z[k].map(x => x.id)))].concat('sun.sun');
+  function haWert(x, e){                                 // in W bzw. %, null = gerade kein Wert
+    const v = x?.s == null || String(x.s).trim() === '' ? NaN : Number(x.s);
+    return Number.isFinite(v) ? v * (HA_W[x.u] || 1) * (e?.f || 1) : null;
+  }
+  function haSumme(z, k, werte){                         // undefined = nicht gewählt, null = mindestens einer fehlt gerade
+    if (!z[k].length) return undefined;
+    // Kleine Wechselrichter sind nachts aus und melden dann nichts: Das sind 0 W. Am Tag bleibt es eine Lücke.
+    const nacht = k === 'solar' && (!werte['sun.sun'] || werte['sun.sun'].s === 'below_horizon');
+    const l = z[k].map(e => haWert(werte[e.id], e) ?? (nacht ? 0 : null));
+    if (k === 'soc') { const da = z.soc.map((e, i) => [l[i], e.g || 1]).filter(x => x[0] != null); return da.length ? da.reduce((a, x) => a + x[0] * x[1], 0) / da.reduce((a, x) => a + x[1], 0) : null; }
+    return l.includes(null) ? null : l.reduce((a, v) => a + v, 0);
+  }
+  function haRechnen(z, werte){
+    const sol = haSumme(z, 'solar', werte), akku = haSumme(z, 'akku', werte), soc = haSumme(z, 'soc', werte), netz = haSumme(z, 'netz', werte), p = {};
+    const r = v => Math.round(v), s = sol == null ? sol : Math.max(0, sol);
+    if (s != null) p.solarInputPower = r(s);
+    if (soc != null) p.electricLevel = Math.max(0, Math.min(100, r(soc)));
+    if (akku != null) { p.outputPackPower = r(Math.max(0, -akku)); p.packInputPower = r(Math.max(0, akku)); }
+    if (akku != null && s !== null) { const ab = r(s ?? 0) + p.packInputPower - p.outputPackPower; p.outputHomePower = Math.max(0, ab); p.gridInputPower = Math.max(0, -ab); }
+    return { product: HA_NAME, properties: p, ...(haZ.wh > 0 ? { wh: haZ.wh } : {}), ...(netz != null ? { netzEigen: r(netz) } : {}) };
+  }
+  async function haBericht(ip){
+    const plug = haPlug(); if (!plug) throw Object.assign(new Error('kein HomeAssistant-Plugin'), { ha: 'fremd' });
+    let r; try { r = await plug.werte({ ids: haIds(haZ.z) }); } catch (e) { throw Object.assign(new Error(e?.message || String(e)), { ha: e?.code || 'netz' }); }
+    const d = haRechnen(haZ.z, r.werte || {});
+    if (d.properties.electricLevel == null && d.properties.outputPackPower == null) throw Object.assign(new Error('Werte fehlen'), { ha: 'leer' });
+    spArt[ip] = 'ha'; return d;
+  }
+  function haVergessen(){ if (!haZ.ip) return; delete spArt[haZ.ip]; haSetz({}); haPlug()?.abmelden?.().catch?.(() => {}); }
+  async function haFinden(ip = ''){ try { return (await haPlug().finde({ ip, ms: 4000 }))?.geraete || []; } catch { return []; } }
+  // Anderswo im Netz wiedergefunden (neue Adresse vom Router)? Erkannt an der Kennung, die jede Installation nennt
+  async function haVerloren(){
+    const l = await haFinden(), n = haZ.uuid ? l.find(x => x.uuid === haZ.uuid) : null, alt = haZ.ip;
+    if (!n || n.url === haZ.url || wizOffen || demo || !istHaIp(cfg.ip)) return;
+    await haPlug().umziehen({ url: n.url });
+    if (n.ip !== alt) { modulMerken(n.ip, modulVon(0)); delete spArt[alt]; }
+    haSetz({ ...haZ, ip: n.ip, url: n.url }); setzeSpeicher([n.ip]); monEinst(); fails = 0; showMsg(''); start();
+  }
+
   async function speicherBericht(ip){
     if (demo) return fetchReport(ip);
+    if (istHaIp(ip)) return haBericht(ip);
     const fund = gefunden?.find(d => d.ip === ip);   // beim Start noch nicht geladen
     if (isApp && (spArt[ip] === 'anker' || (!spArt[ip] && istAnker(fund)))) return ankerBericht(ip);
     if (isApp && (spArt[ip] === 'fox' || (!spArt[ip] && istFox(fund)))) return foxBericht(ip);
@@ -1285,6 +1354,7 @@
   const ohneSp = () => !cfg.ip && !!cfg.meterIp && cfg.sh.length > 0;
   function ohneSpeicher(){                              // den bisherigen Speicher vergessen
     if (cfg.ip) modulMerken(cfg.ip, modulVon(0));
+    haVergessen();
     const war = spIps().length; cfg.ip = ''; cfg.mehr = []; store.set('ip', ''); store.set('mehr', ''); spDa = 1;
     if (war) leereAnzeige();
   }
@@ -1317,6 +1387,7 @@
       if (modulTab[neu[0]]) modulErster({ p: modulTab[neu[0]].p.slice(), g: modulTab[neu[0]].g });
       else if (neu.length > 1 && vorher.length) modulErster({ p: [200, 200, 200, 200], g: 0 });
     }
+    if (haZ.ip && !neu.includes(haZ.ip)) haVergessen();    // wieder direkt gelesen: den Zugang nicht liegen lassen
     cfg.ip = neu[0]; cfg.mehr = neu.slice(1);
     if (vorher.join() !== neu.join()) leereAnzeige();
     store.set('ip', cfg.ip); store.set('mehr', cfg.mehr.join(','));
@@ -1656,7 +1727,7 @@
     gesLaeuft = true;
     try {
       for (const ip of spIps()) {
-        const x = gesStand[ip] ||= { text:'', bis:0 }; if (Date.now() < x.bis || istModbusSp(spStand[ip]?.d)) continue;
+        const x = gesStand[ip] ||= { text:'', bis:0 }; if (Date.now() < x.bis || istHaIp(ip) || istModbusSp(spStand[ip]?.d)) continue;
         let warte = 6e5;
         try {
           const r = await Promise.race([http(`http://${ip}/rpc`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ id:1, method:'Energy.GetLedger', params:{} }) }, 8000),
@@ -1689,6 +1760,10 @@
       fails++;
       if (ohneSp() && !demo && fails >= 3) { lastMeter = null; zArt.nr = -1; zaehlerSuche(fails); }   // wie in holeMeter(): Art neu bestimmen
       if (fails === 2 && !ohneSp()) autoSuche('verloren');
+      if (fails >= 2 && istHaIp(cfg.ip) && !$('msgFind')) {
+        showMsg(t({ abgemeldet:'ha_neu', leer:'ha_stille' }[e.ha] || 'ha_weg') + `<br><button class="btn" id="msgFind">${t(e.ha === 'abgemeldet' ? 'ha_anb' : 'ha_pruef')}</button>`);
+        $('msgFind').onclick = () => { showMsg(''); wizOffen = true; wizWieder = true; $('wz2Skip').hidden = false; haSeite({ ip: haZ.ip, url: haZ.url, uuid: haZ.uuid }); };
+      }
       if (fails >= 2 && !$('msgFind')) {
         showMsg(ohneSp() ? t('no_conn_z', cfg.meterIp.replace(/[<>&"']/g, '')) : t('no_conn_html', spIps().join(', ').replace(/[<>&"']/g, '')));
         $('msgFind').onclick = () => { showMsg(''); wizSuchen(); };
@@ -1703,6 +1778,7 @@
     sucheLaeuft = true; letzteSuche = Date.now();
     try {
       if (grund === 'setup') { $('setup').style.display = 'flex'; await runFind(); return; }
+      if (istHaIp(cfg.ip)) { await haVerloren(); return; }
       // Speicher verloren: Gibt es genau einen und nur einen eingetragenen, hat er wohl eine neue Adresse bekommen. Sonst wählt der Nutzer.
       const devs = await discover(), sp = devs.filter(istSpeicher);
       if (devs.length) merkeListe(devs);
@@ -2258,8 +2334,21 @@
       l.forEach(g => marstekZeilen(g).forEach(x => log(x)));
     } catch (e) { log('\n== Marstek: Abfrage nicht möglich (' + (e.message || e) + ') =='); }
   }
+  // Home Assistant: nur die gewählten Werte und was im Energie-Dashboard eingetragen ist, keine Adresse, kein Zugang, keine anderen Geräte
+  async function haZeilen(log){
+    try {
+      const a = await haPlug().auswahl(), w = id => { const x = a.werte.find(y => y.id === id); return x ? `${x.s} ${x.u}` : 'fehlt'; };
+      log(' Version ' + a.version);
+      for (const k of ['solar', 'akku', 'soc', 'netz']) log(` ${k}: ` + (haZ.z[k].map(x => `${x.id} = ${w(x.id)}${x.f === -1 ? ' (umgedreht)' : ''}${x.g ? ` (${x.g} kWh)` : ''}`).join(', ') || 'nicht gewählt'));
+      const q = a.prefs?.energy_sources;
+      log(' Energie-Dashboard: ' + (q ? q.length + ' Quellen' : 'nicht eingerichtet'));
+      (q || []).forEach(x => log('  ' + x.type + ': ' + (Object.entries({ ...x, ...(x.power_config || {}) }).filter(([k, v]) => /^(stat_|capacity|entity_capacity|power$)/.test(k) && v != null && !/cost|compens/.test(k)).map(([k, v]) => `${k} ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(', ') || 'ohne Werte')));
+      const r = await haPlug().werte({ ids: haIds(haZ.z) }); log(' gerechnet: ' + JSON.stringify((({ properties, netzEigen, wh }) => ({ ...properties, netzEigen, wh }))(haRechnen(haZ.z, r.werte))));
+    } catch (e) { log(' Home Assistant: ' + (e?.code || '') + ' ' + (e?.message || e)); }
+  }
   async function berichte(log, titel, ip, pfad = '/properties/report', port = 0){
     log(`\n== ${titel} (…${String(ip).split('.').slice(-1)[0]}) ==`);
+    if (istHaIp(ip)) { await haZeilen(log); return; }
     if (spArt[ip] === 'anker' || istAnker(gefunden.find(d => d.ip === ip))) {
       try { ankerZeilen(await ankerRoh(ip), ankerOhneFremd(ip)).forEach(z => log(z)); } catch (e) { log(' Anker, Modbus TCP: ' + (e.message || e)); }
       return;
@@ -2684,7 +2773,8 @@
   function boardKonfig(){
     const k = [], z = [];
     const add = (key, v) => { if (v !== '' && v != null) k.push(key + '=' + encodeURIComponent(String(v))); };
-    if (cfg.ip) { add('ip', cfg.ip); if (cfg.mehr.length) add('m', cfg.mehr.join(',')); const pr = last?.product ? prodName(last.product, last) : ''; add('pr', pr); z.push(t('cfg_sp') + ': ' + (cfg.mehr.length ? '' : pr ? pr + ' · ' : '') + spIps().join(', ')); }
+    if (istHaIp(cfg.ip)) z.push(t('cfg_sp') + ': ' + t('ha_board'));
+    else if (cfg.ip) { add('ip', cfg.ip); if (cfg.mehr.length) add('m', cfg.mehr.join(',')); const pr = last?.product ? prodName(last.product, last) : ''; add('pr', pr); z.push(t('cfg_sp') + ': ' + (cfg.mehr.length ? '' : pr ? pr + ' · ' : '') + spIps().join(', ')); }
     if (ohneSp()) { add('os', 1); z.push(t('cfg_sp') + ': ' + t('ohne_sp')); }
     if (cfg.meterIp) { add('z', cfg.meterIp); z.push(t('cfg_zl') + ': ' + cfg.meterIp); }
     add('zo', cfg.land); if (cfg.plz) add('plz', cfg.plz);
@@ -2939,17 +3029,19 @@
   function zeigeWahl(devs){
     const out = $('findResult'), da = devs.filter(istSpeicher);
     // Beim Wiederholen: eingetragene zuerst, auch wenn sie gerade nicht antworten; neu gefundene sind dann nicht vorgewählt
-    const alt = spIps().map(ip => da.find(d => d.ip === ip) || { ip, product: gefunden.find(d => d.ip === ip)?.product || spStand[ip]?.d?.product || 'solarFlow', stumm: true });
+    const alt = spIps().map(ip => da.find(d => d.ip === ip) || { ip, product: istHaIp(ip) ? HA_NAME : gefunden.find(d => d.ip === ip)?.product || spStand[ip]?.d?.product || 'solarFlow', stumm: !istHaIp(ip) });
     const speicher = [...alt, ...da.filter(d => !spIps().includes(d.ip))];
     const dock = speicher.some(istDock);            // das Power Dock enthält die anderen Anker-Speicher schon, wie vorwahl() in seiten.h
     const vor = d => fundSchon.has(d.ip) ? fundWahl.includes(d.ip) : dock && istAnker(d) && !istDock(d) && !spIps().includes(d.ip) ? false : !(wizWieder && alt.length) || spIps().includes(d.ip) || handGeraete.some(h => h.ip === d.ip);
     let gew = speicher.filter(vor).map(d => d.ip).slice(0, SP_MAX);
     speicher.forEach(d => fundSchon.add(d.ip));
     out.innerHTML = (speicher.length ? `<div class="hint">${t('sp_liste')}</div>` + speicher.map((d, i) => geraetZeile(d, i)).join('')
+        : haDa.length ? `<div class="hint">${t('ha_da')}</div>` + haDa.map((d, i) => `<button class="devbtn" data-ha="${i}"><span class="di">${DEV_ICON}</span><span><b>${esc(d.name && d.name !== 'Home' ? 'Home Assistant · ' + d.name : 'Home Assistant')}</b><small>${esc(d.ip)}</small></span><span class="ok" style="font-size:22px;font-weight:400">›</span></button>`).join('')
         : `<div class="devbtn fest fehlt"><span class="di" style="color:var(--warn)">${DEV_ICON}</span><span><b style="color:var(--warn)">${t('find_kein_s')}</b></span></div><div class="hint">${t('find_none')}</div><ul class="hint fhilfe"><li>${t('fh_1')}</li><li>${t('fh_2')}</li><li>${t('fh_3')}</li></ul>`)
       + mehrDa(devs) + `<button class="btn primary" id="findWeiter" style="margin-top:8px"><span>${t('wz_weiter')}</span></button><button class="btn" id="findOhne" style="margin-top:8px"><span>${t('ohne_weiter')}</span></button>`;
     const knopf = $('findWeiter');
     $('btnFind').classList.toggle('primary', !speicher.length);          // nur ein grüner Knopf: der zum Bestätigen
+    out.querySelectorAll('.devbtn[data-ha]').forEach(b => b.onclick = () => haSeite(haDa[Number(b.dataset.ha)]));
     const zeig = () => {
       fundWahl = gew;
       out.querySelectorAll('.devbtn[data-i]').forEach(x => { const an = gew.includes(speicher[Number(x.dataset.i)].ip); x.classList.toggle('an', an); x.setAttribute('aria-pressed', an); x.querySelector('.ok').textContent = an ? '✓' : ''; });
@@ -2959,14 +3051,16 @@
     out.querySelectorAll('.devbtn[data-i]').forEach(b => b.onclick = () => {
       const ip = speicher[Number(b.dataset.i)].ip;
       if (gew.includes(ip)) gew = gew.filter(x => x !== ip);
+      else if (istHaIp(ip) || gew.some(istHaIp)) gew = [ip];                                // entweder Home Assistant oder direkt gelesen
       else if (!gew.some(x => speicher.some(d => d.ip === x && !d.stumm))) gew = [ip];      // der bisherige antwortet nicht: wohl neue Adresse, der neue ersetzt ihn (wie spTippe in seiten.h)
       else if (gew.length < SP_MAX) gew = speicher.map(d => d.ip).filter(x => x === ip || gew.includes(x));
       else toast(t('sp_max', SP_MAX), 3000);
       zeig();
     });
-    knopf.onclick = () => { wizOhne = false; setzeSpeicher(gew); demo = false; fails = 0; showMsg(''); monEinst(); wizGehe(3); start(); };
+    knopf.onclick = () => { wizOhne = false; if (istHaIp(gew[0])) { haSeite({ ip: haZ.ip, url: haZ.url, uuid: haZ.uuid }); return; } setzeSpeicher(gew); demo = false; fails = 0; showMsg(''); monEinst(); wizGehe(3); start(); };
     $('findOhne').onclick = () => { wizOhne = true; fails = 0; showMsg(''); wizGehe(3); };
   }
+  var haDa = [];                                          // gefundene Home Assistant, nur wenn kein Speicher direkt da ist
   async function runFind(){
     const btn = $('btnFind'), out = $('findResult'), label = btn.querySelector('span'), ico = btn.querySelector('svg');
     if (btn.disabled) return;
@@ -2989,6 +3083,8 @@
     try {
       const alle = mitHand(await discover());
       if (alle.length) merkeListe(alle);
+      // Kein Speicher, den die App selbst lesen kann: Gibt es einen Home Assistant? Nur dann wird er angeboten (Eugen 1.1.2027)
+      haDa = haPlug() && !alle.some(istSpeicher) && !spIps().length ? await haFinden() : [];
       zeigeWahl(fundListe = alle);         // auswählen und bestätigen, nichts geht von selbst weiter (Eugen 28.12.)
     } catch (e) {
       out.innerHTML = `<div class="hint warn">${esc(e?.message || e)}</div>`;
@@ -2998,7 +3094,7 @@
       sp.remove(); ico.style.display = ''; label.textContent = t('find_btn'); btn.disabled = false;
     }
   }
-  const istSpeicher = d => /^(solarflow|anker|solakon|foxess|marstek)/i.test(String(d && d.product || ''));
+  const istSpeicher = d => /^(solarflow|anker|solakon|foxess|marstek|home assistant)/i.test(String(d && d.product || ''));
   // Das Smart Meter nennt sich nicht selbst; die Suche markiert es anhand von total_power
   const istMeter = d => !!(d && (d.meter || /meter/i.test(String(d.product || ''))));
   // Ein Geraet, das nur Modbus spricht, ist kein Zendure-Geraet. Es darf vor allem
@@ -3058,7 +3154,8 @@
   const WZ_SEITEN = ['wz1', 'wz2', 'wzM', 'wz3'];     // Sprache, Speicher, Messgeräte, Meine Anlage
   function wizGehe(n){
     wizStufe = n;
-    WZ_SEITEN.forEach((id, i) => { $(id).hidden = i !== n - 1; });
+    WZ_SEITEN.forEach((id, i) => { $(id).hidden = i !== n - 1; }); $('wzHa').hidden = true; clearInterval(haTakt);
+    $('btnHa').hidden = !haPlug();
     if (n === 2 || n === 3) {                          // das Eingabefeld für die IP wandert mit
       const ort = $('ipOrt' + n);
       ort.append($('btnManual'), $('ipForm')); $('ipForm').hidden = true;
@@ -3087,7 +3184,7 @@
     return (mehrere ? spIps() : [cfg.ip]).map((ip, nr) => {
       const d = mehrere ? spStand[ip]?.d : last, p = d?.properties;
       let n = 0; for (let i = 1; i <= 6; i++) if (p?.['solarPower' + i] != null) n = i;
-      return { nr, ip, d, n: !p ? 4 : istAnker(d) ? 1 : !n && p.solarInputPower == null ? 0 : Math.min(4, Math.max(2, n)) };
+      return { nr, ip, d, n: istHaIp(ip) ? (haZ.z.solar.length ? 1 : 0) : !p ? 4 : istAnker(d) ? 1 : !n && p.solarInputPower == null ? 0 : Math.min(4, Math.max(2, n)) };
     });
   }
   // Messende Shellys: gefundene und schon gewählte. An = daran hängt eine Solaranlage.
@@ -3102,8 +3199,10 @@
   // Schritt 3: je Gerät 'netz', 'solar' oder '' (etwas anderes). Angeboten wird nur, was das Gerät messen kann.
   let wizRolle = {};
   const wizRest = () => Object.keys(wizRolle).filter(ip => wizRolle[ip] === 'solar');
+  const haHat = k => !wizOhne && istHaIp(cfg.ip) && !!haZ.z?.[k]?.length;      // kommt schon aus Home Assistant
+  const wizNachSp = () => haHat('netz') && haHat('solar') ? 4 : 3;              // dann gibt es bei den Messgeräten nichts zu wählen
   function wizGeraete(){
-    const l = gefunden.filter(kannMessen).map(d => ({ d, ip: d.ip, netz: istMeter(d), solar: d.w != null }));
+    const l = gefunden.filter(kannMessen).map(d => ({ d, ip: d.ip, netz: istMeter(d), solar: d.w != null && !haHat('solar') }));
     if (cfg.meterIp && !l.some(x => x.ip === cfg.meterIp)) l.unshift({ d: { ip: cfg.meterIp, meter: true }, ip: cfg.meterIp, netz: true });
     cfg.sh.forEach(s => { const x = l.find(x => x.ip === s.ip); if (x) x.solar = true; else l.push({ d: { ip: s.ip, art: 'shellypv', eigen: eigenNamen[s.ip] ? '' : s.name }, ip: s.ip, solar: true }); });
     return l.sort((a, b) => istGesperrt(a.d) - istGesperrt(b.d) || !!b.netz - !!a.netz);
@@ -3142,7 +3241,7 @@
       wizRolle[ip] = rolle; wizMess();
     });
     const netz = l.some(x => wizRolle[x.ip] === 'netz'), sperre = wizOhne && !(netz && l.some(x => wizRolle[x.ip] === 'solar'));
-    const text = sperre ? 'ohne_info' : !l.length ? 'ms_kein' : !netz ? 'ms_ohne' : '';
+    const text = sperre ? 'ohne_info' : !l.length ? 'ms_kein' : !netz && !haHat('netz') ? 'ms_ohne' : '';
     $('msHinweis').textContent = text ? t(text) : ''; $('msHinweis').hidden = !text; $('msHinweis').classList.toggle('warn', !!text && text !== 'ms_kein');
     // Wechselrichter bzw. DTU und dazu ein Messgerät: Messen beide denselben, zählt der Strom doppelt (berniewet, Forum 30.12.); gleich zweiQuellen() in seiten.h
     const wr = x => WR_NAME.test(x.d.modell || x.d.eigen || ''), solar = l.filter(x => wizRolle[x.ip] === 'solar');
@@ -3222,9 +3321,9 @@
     wizOffen = false; wizWieder = false; wizOhne = false; handGeraete = []; fundListe = []; fundSchon.clear(); delete $('wzCap').dataset.hand;
     $('setup').style.display = 'none';
   }
-  $('wz2Skip').onclick = () => wizGehe(3);
+  $('wz2Skip').onclick = () => wizGehe(wizNachSp());
   $('wz2Zurueck').onclick = () => wizGehe(1);
-  $('wz3Zurueck').onclick = () => wizGehe(3);
+  $('wz3Zurueck').onclick = () => { if (wizNachSp() === 4) haSeite({ ip: haZ.ip, url: haZ.url, uuid: haZ.uuid }); else wizGehe(3); };
   $('wzFertig').onclick = () => {
     wizQuellen().forEach(q => {
       const m = modulVon(q.nr);
@@ -3277,6 +3376,166 @@
     } catch { fehler(t('ip_stumm', ip)); }
     finally { $('ipOk').disabled = false; }
   };
+  // ---------- Einrichtung über Home Assistant: suchen, anmelden, „Stimmt das gerade?“, notfalls auswählen ----------
+  var haTakt = 0;
+  let haNr = 0, haFund = null, haAlle = null, haJetzt = null, haWh = 0;      // haNr: nur die jüngste Seite darf noch zeichnen
+  function haBau({ h = HA_NAME, p = '', liste = '', hint = '', warn = false, ja = '', adr = false, tun = null, zurueck = null }){
+    clearInterval(haTakt);
+    $('haH').textContent = h; $('haP').textContent = p; $('haP').hidden = !p; $('haListe').innerHTML = liste; $('haForm').hidden = !adr;
+    $('haHint').textContent = hint; $('haHint').hidden = !hint; $('haHint').classList.toggle('warn', warn);
+    $('haJa').style.display = ja ? '' : 'none'; $('haJa').disabled = false; $('haJa').style.opacity = ''; $('haJa').querySelector('span').textContent = ja; $('haJa').onclick = tun;
+    $('haZurueck').onclick = zurueck || haRaus;
+  }
+  const haLauf = text => `<div class="hint" style="display:flex;gap:10px;align-items:center;justify-content:center;font-size:15px"><i class="spin"></i>${esc(text)}</div>`;
+  function haRaus(){                                     // zurück zur Suche
+    haNr++; haPlug()?.abbrechen?.().catch?.(() => {});
+    wizGehe(2); if (fundListe.length || haDa.length) zeigeWahl(fundListe); else if (!$('btnFind').disabled) { letzteSuche = 0; autoSuche('setup'); }
+  }
+  function haAuf(){ wizStufe = 'ha'; WZ_SEITEN.forEach(id => { $(id).hidden = true; }); $('wzHa').hidden = false; $('wzNr').textContent = t('wz_nr', 2); $('setup').style.display = 'flex'; window.scrollTo(0, 0); }
+  async function haSuche(adresse = ''){                  // von Hand gewählt: suchen, sonst Adresse eintragen lassen
+    haAuf(); const nr = ++haNr;
+    haBau({ liste: haLauf(t('ha_such')) });
+    const l = await haFinden(adresse);
+    if (nr !== haNr) return;
+    if (l.length === 1) { haSeite(l[0]); return; }
+    if (l.length) { haBau({ liste: l.map((d, i) => `<button class="devbtn" data-ha="${i}"><span class="di">${DEV_ICON}</span><span><b>${esc(d.name || HA_NAME)}</b><small>${esc(d.ip)}</small></span></button>`).join('') }); $('haListe').querySelectorAll('.devbtn').forEach(b => b.onclick = () => haSeite(l[Number(b.dataset.ha)])); return; }
+    haBau({ p: t('ha_kein'), adr: true });
+  }
+  $('btnHa').onclick = () => haSuche();
+  $('haForm').onsubmit = ev => { ev.preventDefault(); const a = $('haAdr').value.trim(); if (a) haSuche(a); };
+  async function haSeite(f){
+    haFund = f; haAuf(); const nr = ++haNr;
+    let st = {}; try { st = await haPlug().stand(); } catch {}
+    if (nr !== haNr) return;
+    if (st.angemeldet && st.url === f.url) { haLesen(); return; }
+    haAnmelden(false);
+  }
+  function haAnmelden(neu){
+    haBau({ p: t('ha_an1'), hint: neu ? t('ha_f_abgemeldet') : t('ha_an2'), warn: neu, ja: t('ha_anb'), tun: async () => {
+      const nr = ++haNr;
+      haBau({ liste: haLauf(t('ha_wart')), hint: t('ha_wart2') });
+      try { await haPlug().anmelden({ url: haFund.url, titel: 'PV-Monitor', text: t('ha_ok') }); if (nr === haNr) haLesen(); }
+      catch (e) { if (nr === haNr) haFehler(e, () => haAnmelden(false)); }
+    } });
+  }
+  function haFehler(e, nochmal){
+    const k = { zeit: 'abbruch' }[e?.code] || e?.code || 'netz';
+    if (k === 'abgemeldet') { haAnmelden(true); return; }
+    haBau({ p: t(['netz', 'abbruch', 'zertifikat', 'browser', 'fremd'].includes(k) ? 'ha_f_' + k : 'ha_f_fremd'), hint: k === 'fremd' ? e?.message || '' : '', adr: k === 'zertifikat', ja: t('ha_nochmal'), tun: nochmal });
+  }
+  // Was im Energie-Dashboard steht. Leistungswerte gibt es dort seit 2025.12, den Ladestand seit 2026.6, die Größe seit 2026.9
+  function haAusEnergie(a){
+    const z = { solar: [], akku: [], soc: [], netz: [] }, da = id => typeof id === 'string' && a.werte.find(w => w.id === id);
+    const nimm = (k, id, x = {}) => { const w = da(id); if (!w || (k === 'soc' ? w.u !== '%' : !HA_W[w.u]) || z[k].some(y => y.id === id)) return false; z[k].push({ id, n: w.n, ...x }); return true; };
+    const paar = (k, q) => {                             // stat_rate ist schon fertig gerechnet, sonst die Angaben, aus denen er entsteht
+      if (nimm(k, q.stat_rate)) return;
+      const c = q.power_config || {};
+      if (nimm(k, c.stat_rate) || nimm(k, c.stat_rate_inverted, { f: -1 })) return;
+      const plus = ['stat_rate_from', 'stat_rate_to_home', 'stat_rate_to_grid'], minus = ['stat_rate_to', 'stat_rate_from_grid', 'stat_rate_from_solar'];
+      plus.forEach(x => nimm(k, c[x])); minus.forEach(x => nimm(k, c[x], { f: -1 }));
+    };
+    let wh = 0, alle = true;
+    for (const q of a.prefs?.energy_sources || []) {
+      if (q.type === 'solar') nimm('solar', q.stat_rate);
+      if (q.type === 'grid') { paar('netz', q); (q.power || []).forEach(x => paar('netz', x)); }
+      if (q.type === 'battery') {
+        paar('akku', q);
+        const c = da(q.entity_capacity), g = Number(q.capacity) || (c && /^k?Wh$/.test(c.u) ? Number(c.s) * (c.u === 'Wh' ? .001 : 1) : 0);
+        if (g > 0) wh += g * 1000; else alle = false;
+        nimm('soc', q.stat_soc, g > 0 ? { g } : {});
+      }
+    }
+    if (z.soc.some(x => !x.g)) z.soc.forEach(x => delete x.g);      // nur gewichten, wenn alle Größen bekannt sind
+    return { z, wh: alle && wh >= 200 && wh <= 200000 ? Math.round(wh) : 0 };
+  }
+  async function haLesen(){
+    const nr = ++haNr;
+    haBau({ liste: haLauf(t('ha_lies')) });
+    try { haAlle = await haPlug().auswahl(); } catch (e) { if (nr === haNr) haFehler(e, haLesen); return; }
+    if (nr !== haNr) return;
+    const e = haAusEnergie(haAlle), alt = haZ.url === haFund.url || haZ.uuid && haZ.uuid === haFund.uuid ? haZ.z : null;
+    haWh = e.wh; haJetzt = alt && alt.akku.some(x => haAlle.werte.some(w => w.id === x.id)) ? JSON.parse(JSON.stringify(alt)) : e.z;
+    haStimmt();
+  }
+  const haStand = () => Object.fromEntries(haAlle.werte.map(w => [w.id, w]));
+  function haSatz(k, v){
+    if (v === undefined) return t('ha_fehlt'); if (v === null) return t('ha_stumm');
+    const w = fmtW(Math.abs(v));
+    if (k === 'soc') return Math.round(v) + ' %'; if (k === 'solar') return fmtW(Math.max(0, v));
+    return Math.abs(v) < 1 ? (k === 'akku' ? t('ha_ruht') : fmtW(0)) : k === 'akku' ? t(v > 0 ? 'ha_entl' : 'ha_laedt', w) : t(v > 0 ? 'ha_bez' : 'ha_ein', w);
+  }
+  function haStimmt(){
+    const nr = ++haNr, K = ['solar', 'akku', 'soc', 'netz'];
+    let werte = haStand();
+    haBau({ h: t('ha_stimmt'), p: t('ha_st2'), ja: t('ha_ja'), tun: haFertig });
+    $('haListe').innerHTML = K.map(k => `<div class="wzsp" data-k="${k}"></div>`).join('');
+    const zeig = () => {
+      for (const k of K) {
+        const l = haJetzt[k], v = haSumme(haJetzt, k, werte), kasten = $('haListe').querySelector(`[data-k="${k}"]`), dreh = k === 'akku' || k === 'netz';
+        const html = `<div class="wzspk"><span><b>${t('ha_' + k)}</b><span class="haw"${v == null ? ` style="color:var(--${k === 'akku' ? 'warn' : 'muted'})"` : ''}>${esc(haSatz(k, v))}</span></span><button type="button" class="linkbtn" data-wahl>${t(l.length ? 'ha_aend' : 'ha_aus')}</button></div>`
+          + l.map((e, i) => `<div class="hadreh"><small>${esc(e.n || e.id)}${l.length > 1 ? ' · ' + esc(haSatz(k, haWert(werte[e.id], e))) : ''}</small>${dreh ? `<button type="button" class="linkbtn" data-dreh="${i}">${t('ha_dreh')}</button>` : ''}</div>`).join('')
+          + (!l.length && k !== 'akku' ? `<small>${t('ha_opt')}</small>` : '');
+        if (kasten.dataset.html === html) continue;      // sonst verschwände der Knopf unter dem Finger
+        kasten.dataset.html = html; kasten.innerHTML = html;
+        kasten.querySelector('[data-wahl]').onclick = () => haWahl(k);
+        kasten.querySelectorAll('[data-dreh]').forEach(b => b.onclick = () => { const e = l[Number(b.dataset.dreh)]; e.f = e.f === -1 ? 1 : -1; zeig(); });
+      }
+      const fehlt = !haJetzt.akku.length;
+      $('haHint').textContent = fehlt ? t('ha_brauch') : ''; $('haHint').hidden = !fehlt; $('haHint').classList.toggle('warn', fehlt);
+      $('haJa').disabled = fehlt; $('haJa').style.opacity = fehlt ? .4 : '';
+    };
+    zeig();
+    let laeuft = false;
+    const hol = async () => {
+      if (laeuft || document.hidden) return; laeuft = true;
+      try { const r = await haPlug().werte({ ids: haIds(haJetzt) }); if (nr === haNr) { werte = { ...r.werte }; zeig(); } } catch {} finally { laeuft = false; }
+    };
+    hol(); haTakt = setInterval(hol, 3000);
+  }
+  // Reihenfolge der Auswahl: gewählte, dann was nach Name, Art und Verwandtschaft mit dem Energie-Dashboard am besten passt
+  const HA_WORT = { solar: /solar|\bpv|photovolt|солн|panel|modul/i, akku: /batter|akku|accu|speicher|storage|pack|hub|lade|charg|laden|carga|аккум|батар|заряд|разряд/i, soc: /\bsoc\b|_soc\b|state.of.charge|ladestand|akku|electric.?level|batter|заряд/i, netz: /grid|netz|meter|zähler|zaehler|bezug|einspeis|import|export|réseau|\bred\b|сеть|shelly|hausanschluss/i };
+  const HA_FREMD = /phone|handy|tablet|iphone|ipad|pixel|galaxy|watch|uhr|remote|fernbed|motion|bewegung|door|tür|tuer|fenster|window|thermo|rauch|smoke|schloss|lock|saug|vacuum|robot|auto\b|car\b|phase|l[123]\b/i;
+  function haRang(k){
+    const q = (haAlle.prefs?.energy_sources || []).filter(x => x.type === { solar: 'solar', netz: 'grid' }[k] || (k === 'akku' || k === 'soc') && x.type === 'battery');
+    const silben = x => String(x).toLowerCase().replace(/^\w+\./, '').split(/[^a-z0-9äöü]+/).filter(y => y.length > 2), bekannt = new Set(silben(JSON.stringify(q).match(/sensor\.[a-z0-9_]+/g)?.join('_').replace(/sensor\./g, '') || ''));
+    ['akku', 'soc'].includes(k) && haJetzt.akku.concat(haJetzt.soc).forEach(x => silben(x.id).forEach(y => bekannt.add(y)));
+    return haAlle.werte.filter(w => k === 'soc' ? w.u === '%' : HA_W[w.u]).map(w => {
+      const text = w.id + ' ' + w.n, gew = haJetzt[k].some(x => x.id === w.id);
+      return { ...w, r: (gew ? 100 : 0) + (HA_WORT[k].test(text) ? 6 : 0) + (w.k === (k === 'soc' ? 'battery' : 'power') ? 3 : 0) + Math.min(4, silben(w.id).filter(y => bekannt.has(y)).length) - (HA_FREMD.test(text) ? 6 : 0) - (/^(unavailable|unknown)$/.test(w.s) ? 2 : 0) };
+    }).sort((a, b) => b.r - a.r || a.n.localeCompare(b.n));
+  }
+  // Richtung aus dem Namen raten; ob es stimmt, sieht man danach an „lädt mit …“ bzw. „… Bezug“ und dreht es mit einem Tipp um
+  function haRichtung(k, w){
+    const text = w.id + ' ' + w.n;
+    if (k === 'akku') return !/discharg|entlad|décharg|descarg|разряд/i.test(text) && /charg|lade|laden|carga|заряд/i.test(text) ? -1 : 1;
+    if (k === 'netz') return /export|einspeis|feed.?in|inject|inye|отдач|return/i.test(text) ? -1 : 1;
+    return 1;
+  }
+  function haWahl(k){
+    ++haNr; window.scrollTo(0, 0);
+    const alle = haRang(k), gew = new Map(haJetzt[k].map(x => [x.id, x]));
+    let filter = '';
+    haBau({ h: t('ha_q_' + k), p: t(k === 'soc' ? 'ha_mehrsoc' : 'ha_mehr'), ja: t('ha_fertig'), zurueck: haStimmt, tun: () => { haJetzt[k] = [...gew.values()]; haStimmt(); } });
+    $('haListe').innerHTML = (alle.length > 8 ? `<input id="haFilter" class="wzin" style="font-size:16px !important" placeholder="${t('ha_suchen')}" autocomplete="off">` : '') + '<div class="wzsps" style="gap:8px"></div>';
+    const ort = $('haListe').lastElementChild;
+    const zeig = () => {
+      const l = alle.filter(w => filter.split(/\s+/).every(f => (w.n + ' ' + w.id).toLowerCase().includes(f))).slice(0, filter ? 40 : Math.max(8, gew.size + 4));
+      ort.innerHTML = l.map(w => `<button type="button" class="devbtn${gew.has(w.id) ? ' an' : ''}" aria-pressed="${gew.has(w.id)}" data-id="${esc(w.id)}"><span style="min-width:0"><b>${esc(w.n || w.id)}</b><small>${esc(w.id)}</small></span><span class="haz">${/^(unavailable|unknown)$/.test(w.s) ? '–' : esc(k === 'soc' ? Math.round(Number(w.s)) + ' %' : fmtW(haWert(w)))}</span><span class="ok">${gew.has(w.id) ? '✓' : ''}</span></button>`).join('') || `<div class="hint">${t('ha_leer')}</div>`;
+      ort.querySelectorAll('.devbtn').forEach(b => b.onclick = () => { const w = alle.find(x => x.id === b.dataset.id); if (gew.has(w.id)) gew.delete(w.id); else if (gew.size < 8) gew.set(w.id, { id: w.id, n: w.n, f: haRichtung(k, w) }); zeig(); });
+    };
+    if ($('haFilter')) $('haFilter').oninput = () => { filter = $('haFilter').value.trim().toLowerCase(); zeig(); };
+    zeig();
+  }
+  function haFertig(){
+    haNr++; clearInterval(haTakt);
+    const ip = haFund.ip;
+    if (haZ.ip && haZ.ip !== ip) delete spArt[haZ.ip];
+    haSetz({ ip, url: haFund.url, uuid: haFund.uuid || '', z: haJetzt, wh: haWh });
+    demo = false; wizOhne = false; fails = 0; showMsg(''); setzeSpeicher([ip]); leereAnzeige();
+    if (haHat('netz')) { cfg.meterIp = ''; store.set('meterIp', ''); lastMeter = null; }           // kommt aus Home Assistant
+    if (haHat('solar')) { cfg.sh = []; shMerken(); wizSh = {}; }
+    wizRolle = {}; monEinst(); wizGehe(wizNachSp()); start();
+  }
   // ---------- Auf- und Untergang für die Sonne im PV-Monitor ----------
   function sunTimes(date){
     const rad = Math.PI/180, start = new Date(date.getFullYear(), 0, 0);
