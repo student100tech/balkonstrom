@@ -3460,12 +3460,25 @@
     if (z.soc.some(x => !x.g)) z.soc.forEach(x => delete x.g);      // nur gewichten, wenn alle Größen bekannt sind
     return { z, wh: alle && wh >= 200 && wh <= 200000 ? Math.round(wh) : 0 };
   }
+  // Zendures eigene Anbindung (Hub, Hyper, AIO, Ace …) nennt ihre Werte immer gleich. Fehlt der Akku im Energie-Dashboard, damit vorbelegen
+  function haAusZendure(a, e){
+    const g = {};
+    for (const w of a.werte) { const m = /^sensor\.(.+)_(solar_input_power|output_pack_power|pack_input_power|electric_level|total_kwh)$/.exec(w.id); if (m) (g[m[1]] ||= {})[m[2]] = w; }
+    const l = Object.values(g).filter(x => HA_W[x.output_pack_power?.u] && HA_W[x.pack_input_power?.u]);
+    if (e.z.akku.length || !l.length || l.length > 4) return;
+    const x = (w, mehr = {}) => ({ id: w.id, n: w.n, ...mehr }), gr = l.map(d => d.total_kwh?.u === 'kWh' ? Number(d.total_kwh.s) || 0 : 0), alle = gr.every(v => v >= .2 && v <= 100);
+    e.z.akku = l.flatMap(d => [x(d.pack_input_power), x(d.output_pack_power, { f: -1 })]);      // wie im Gerät: pack_input entlädt, output_pack lädt
+    if (!e.z.soc.length && l.every(d => d.electric_level?.u === '%')) e.z.soc = l.map((d, i) => x(d.electric_level, alle ? { g: gr[i] } : {}));
+    if (!e.z.solar.length) e.z.solar = l.filter(d => HA_W[d.solar_input_power?.u]).map(d => x(d.solar_input_power));
+    if (alle) e.wh = Math.round(gr.reduce((p, v) => p + v, 0) * 1000);
+  }
   async function haLesen(){
     const nr = ++haNr;
     haBau({ liste: haLauf(t('ha_lies')) });
     try { haAlle = await haPlug().auswahl(); } catch (e) { if (nr === haNr) haFehler(e, haLesen); return; }
     if (nr !== haNr) return;
-    const e = haAusEnergie(haAlle), alt = haZ.url === haFund.url || haZ.uuid && haZ.uuid === haFund.uuid ? haZ.z : null;
+    const e = haAusEnergie(haAlle); haAusZendure(haAlle, e);
+    const alt = haZ.url === haFund.url || haZ.uuid && haZ.uuid === haFund.uuid ? haZ.z : null;
     haWh = e.wh; haJetzt = alt && alt.akku.some(x => haAlle.werte.some(w => w.id === x.id)) ? JSON.parse(JSON.stringify(alt)) : e.z;
     haStimmt();
   }
@@ -3519,6 +3532,7 @@
   // Richtung aus dem Namen raten; ob es stimmt, sieht man danach an „lädt mit …“ bzw. „… Bezug“ und dreht es mit einem Tipp um
   function haRichtung(k, w){
     const text = w.id + ' ' + w.n;
+    if (k === 'akku' && /_output_pack_power$/.test(w.id)) return -1;   // Zendure, unabhängig von der Sprache
     if (k === 'akku') return !/discharg|entlad|décharg|descarg|разряд/i.test(text) && /charg|lade|laden|carga|заряд/i.test(text) ? -1 : 1;
     if (k === 'netz') return /export|einspeis|feed.?in|inject|inye|отдач|return/i.test(text) ? -1 : 1;
     return 1;
