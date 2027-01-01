@@ -2465,6 +2465,7 @@
           log(` gefunden: ${devs.length} Gerät(e)`);
           devs.forEach(d => log('  ·', letztes(d.ip), d.product || '(ohne Namen)',
             d.meter ? '· Smart Meter' : d.modbus ? `· spricht Modbus TCP (Geräteadresse ${d.unit})` : istGesperrt(d) ? '· ' + zModell(d) + ', mit Passwort geschützt, nicht lesbar' : istShellyPv(d) ? '· ' + zModell(d) + (cfg.sh.some(s => s.ip === d.ip) ? ', als Solar gewählt' : '') : ''));
+          port502Zeilen().forEach(z => log(z));
           const m = cfg.meterIp || store.get('wzFertig', '') ? null : merkeZweites(devs);   // nach der Einrichtung gilt die Wahl des Nutzers
           if (m) log(' als Smart Meter übernommen:', letztes(m.ip));
         } catch (e) { log(' Suche fehlgeschlagen: ' + (e.message || e)); }
@@ -2582,7 +2583,7 @@
       const cap = window.Capacitor, plug = cap.Plugins?.Discovery;
       const o = {mdnsMs: 4000, passes: 2, udpMs: 2000, nahe: bekannteIps()};
       const r = plug?.search ? await plug.search(o) : await cap.nativePromise('Discovery', 'search', o);
-      const devs = r?.devices || [], udp = r?.udp || [];
+      const devs = r?.devices || [], udp = r?.udp || []; port502 = r?.port502 || {};
 
       log('');
       log('Handy im Netz ' + (r?.netz ?? '?') + '/' + (r?.prefix ?? '?'));
@@ -2601,6 +2602,7 @@
         : istModbusSp(d) ? d.product + ' (Modbus TCP)' : 'Zendure ' + (d.product || '(ohne Namen)'))));
 
       log('');
+      if (port502Zeilen().length) { port502Zeilen().forEach(z => log(z)); log(''); }
       log('GoodWe-Rundruf (UDP 48899): ' + udp.length + ' Antwort(en)');
       udp.forEach(u => {
         log(' · ' + letztes(u.ip) + '  ' + kurzText(u.antwort));
@@ -3054,13 +3056,15 @@
   const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // Unterwegs per VPN: In der Nähe schon eingetragener Geräte liegt das Heimnetz
   const bekannteIps = () => [...spIps(), cfg.meterIp, ...cfg.sh.map(s => s.ip)].filter(Boolean);
+  var port502 = {};                                      // Port 502 offen, aber nicht erkannt: IP -> Grund, für den Bericht
+  const port502Zeilen = () => Object.entries(port502).map(([ip, g]) => ` ${letztes(ip)}: Modbus TCP (Port 502) offen, ${g}`);
   async function discover(){
     const cap = window.Capacitor;
     if (!isApp) throw new Error(t('find_app_only'));
     const opts = {mdnsMs: 5000, passes: 2, nahe: bekannteIps()};
     const plug = cap.Plugins?.Discovery;
     const r = plug?.search ? await plug.search(opts) : await cap.nativePromise('Discovery', 'search', opts);
-    const devs = r?.devices || [];
+    const devs = r?.devices || []; port502 = r?.port502 || {};
     // Ein 3EM kann auch vor einem Wechselrichter sitzen (Henry, Forum 21.12.): Messwert für die Auswahl „Solar über Shelly“ dazuholen
     await Promise.all(devs.filter(d => d.art === 'shelly').map(async d => { try { d.roh = JSON.stringify(await shRoh(d.ip, 3)); } catch {} }));
     return devs;

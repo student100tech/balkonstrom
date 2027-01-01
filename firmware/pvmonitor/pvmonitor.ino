@@ -1040,12 +1040,14 @@ static bool holeFoxWr(const char *ip, float &w, uint8_t &adr, int timeoutMs) {  
   uint16_t r[FXW_NAME_ANZ]; bool ok = true;
   if (!adr) {
     ok = modbusFrage(c, FXW_ADR, 3, FXW_MODELL, FXW_NAME_ANZ, r, timeoutMs) == 1 && foxWrDa(r);
-    if (ok) {
-      uint16_t z = 0, s = 0; const int zd = modbusFrage(c, FXW_ADR, 3, FXW_AKKU, 1, &z, timeoutMs), sd = zd < 0 ? -1 : modbusFrage(c, FXW_ADR, 3, FXW_SOC, 1, &s, timeoutMs);
-      ok = zd >= 0 && sd >= 0 && !foxWrAkku(zd == 1, z, sd == 1, s);
-    }
   }
   ok = ok && modbusFrage(c, FXW_ADR, 3, FXW_WATT, 2, r, timeoutMs) == 1 && foxWrWatt(r, w);
+  if (ok && !adr) {                                               // ohne Akku schweigt er hier vielleicht, das ist kein Fehler; danach neu verbinden, sonst passt die Antwort nicht mehr
+    uint16_t z = 0, s = 0; int zd = modbusFrage(c, FXW_ADR, 3, FXW_AKKU, 1, &z, timeoutMs), sd = -1;
+    if (zd < 0) { c.stop(); delay(400); if (!c.connect(a, ANKER_PORT, timeoutMs)) return false; }
+    if (zd != 1) sd = modbusFrage(c, FXW_ADR, 3, FXW_SOC, 1, &s, timeoutMs);
+    ok = !foxWrAkku(zd == 1, z, sd == 1, s);
+  }
   if (ok) adr = FXW_ADR;
   c.stop(); return ok;
 }

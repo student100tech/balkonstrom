@@ -19,3 +19,6 @@ pg.evaluate("Capacitor.Plugins.Discovery.modbus=async o=>{window.MO=o;return {ip
 for weg in [0,1]:
     if weg: pg.evaluate("DEVS=DEVS.slice(0,1)")
     pg.ev('runDiagnose()'); pg.wait_for_timeout(9000); d=pg.input_value('#diagOut'); i=d.find('== Fox Modbus'); print('Bericht',pg.evaluate('MO'),d[i:i+700])
+# Port 502 offen, aber nicht erkannt: steht im Bericht
+pg.evaluate("""const D=Capacitor.Plugins.Discovery, alt=D.search; D.search=async o=>({...await alt(o),port502:{'192.168.1.80':'legt sofort wieder auf'}});1""")
+pg.ev('runDiagnose()'); pg.wait_for_timeout(9000); print([z for z in pg.input_value('#diagOut').split('\n') if '502' in z],pg.err)

@@ -115,6 +115,7 @@ public class DiscoveryPlugin extends Plugin {
                 if (nurVpn) net = new int[]{ weitere.remove(0), 24 };       // mobil unterwegs, nur per VPN verbunden
                 if (net == null) { call.reject("Das Handy ist nicht mit einem WLAN verbunden."); return; }
                 Map<String, JSObject> found = new LinkedHashMap<>();
+                PORT502.clear();
                 Thread ruf = new Thread(() -> venusHorchen(3000)); ruf.start();   // Marstek ruft sich jede Sekunde selbst aus
                 try { mdns(mdnsMs, found); } catch (Exception ignored) { }
                 ruf.join(3500);
@@ -144,6 +145,9 @@ public class DiscoveryPlugin extends Plugin {
                 JSObject ret = new JSObject();
                 ret.put("devices", arr);
                 ret.put("via", via);
+                JSObject stumm = new JSObject();             // Port 502 offen, aber nichts davon erkannt
+                for (Map.Entry<String, String> e : PORT502.entrySet()) if (!found.containsKey(e.getKey())) stumm.put(e.getKey(), e.getValue());
+                ret.put("port502", stumm);
                 ret.put("ownIp", ipStr(net[0]));
                 // Fuer den Netzbericht: welches Netz wurde abgesucht und wie breit.
                 int prefix = breit ? Math.max(net[1], 22) : Math.max(net[1], 24);
@@ -357,7 +361,11 @@ public class DiscoveryPlugin extends Plugin {
             int unit = modbusUnit(ip);
             if (unit < 0) {                                  // Huaweis SDongle antwortet erst eine Weile nach dem Verbinden
                 hua = offen(ip, 502, 500) ? huaweiLesen(ip, true) : null;
-                if (hua == null) return null;
+                if (hua == null) {                           // schweigt auf alles Unbekannte: so auch der Fox (Michael, 1.1.2027)
+                    JSObject f = offen(ip, 502, 500) ? foxWrLesen(ip, true) : null;
+                    if (f != null && !foxWrGeht(f)) PORT502.put(ip, "Fox mit Akku, als Solarquelle nicht geeignet " + f);
+                    return foxWrGeht(f) ? foxWrFund(ip, f) : null;
+                }
                 unit = hua.optInt("unit", 1);
             }
             // FoxESS H3 Smart und H3-Pro ohne Akku als Solarquelle (HLP2, 1.1.2027). Unter 247 gleich fragen, sonst erst nach allen anderen
@@ -1079,7 +1087,7 @@ public class DiscoveryPlugin extends Plugin {
     // ---------- FoxESS H3 Smart und H3-Pro als Solarquelle (HLP2, 1.1.2027) ----------
     // Nur lesen: Halteregister (Funktion 3), Geraeteadresse 247, alles auf einer Verbindung. Register, Quellen und Regeln stehen in daten.h (FXW_...).
     // Fuer den Bericht dazu: Leistung je Modulstrang (39279, W), Akku: Zustand 1 und 2, Ladestand, Leistung
-    private static final int[][] FOXWR_REG = { { 37002, 1 }, { 37612, 1 }, { 39134, 2 }, { 37700, 1 }, { 39237, 2 }, { 39279, 2 }, { 39281, 2 }, { 39283, 2 }, { 39285, 2 } };
+    private static final int[][] FOXWR_REG = { { 39134, 2 }, { 37002, 1 }, { 37612, 1 }, { 37700, 1 }, { 39237, 2 }, { 39279, 2 }, { 39281, 2 }, { 39283, 2 }, { 39285, 2 } };
     private static final int FOXWR_KURZ = 3;                         // so viele davon bei Suche und Anzeige
 
     /** Modelltext (30000) ohne Leerzeichen, wenn es ein H3 Smart (auch "-M") oder H3-Pro ist; wie foxWrDa() in daten.h. */
@@ -1089,26 +1097,47 @@ public class DiscoveryPlugin extends Plugin {
         String t = s.toString().toUpperCase(java.util.Locale.ROOT);
         return t.matches("H3-[0-9.]+-(SMART|M).*|[HP]3-PRO-[0-9].*") ? t : null;
     }
+    // Warum ein Geraet mit offenem Port 502 unerkannt blieb, fuer den Bericht (Michael, 1.1.2027). ip -> Grund
+    private static final Map<String, String> PORT502 = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Auf Fragen, die er nicht kennt, schweigt der Fox, statt einen Fehler zu melden (foxess_modbus, Issue 1201). Darum kommt die Leistung zuerst,
+     * und nach jedem Schweigen gibt es eine neue Verbindung, sonst passte die naechste Antwort nicht mehr zur Frage.
+     */
     private static JSObject foxWrLesen(String ip, boolean kurz) {
-        try (Socket so = new Socket()) {
+        Socket so = null;
+        try {
             if (kurz) Thread.sleep(300);                             // die Verbindung davor erst loslassen
-            so.connect(new InetSocketAddress(ip, 502), 2000);
-            so.setSoTimeout(2500);
-            OutputStream out = so.getOutputStream();
-            DataInputStream in = new DataInputStream(so.getInputStream());
-            String name = foxWrName(frage(out, in, 247, 3, 30000, 15));
-            if (name == null) return null;
+            so = foxWrAuf(ip);
+            String name = foxWrName(frage(so.getOutputStream(), new DataInputStream(so.getInputStream()), 247, 3, 30000, 15));
+            if (name == null) { PORT502.put(ip, "antwortet, anderes Geraet"); return null; }
             JSObject o = new JSObject();
             o.put("modell", name);
             for (int i = 0; i < (kurz ? FOXWR_KURZ : FOXWR_REG.length); i++) {
                 int[] b = FOXWR_REG[i], r;
-                try { r = frage(out, in, 247, 3, b[0], b[1]); } catch (Exception e) { o.put("abbruch", b[0]); break; }
+                try {
+                    if (so == null) { Thread.sleep(300); so = foxWrAuf(ip); }
+                    r = frage(so.getOutputStream(), new DataInputStream(so.getInputStream()), 247, 3, b[0], b[1]);
+                } catch (Exception e) {
+                    if (so != null) try { so.close(); } catch (Exception ignored) { }
+                    so = null;
+                    if (b[0] == 39134) { PORT502.put(ip, "Fox erkannt, Leistung nicht lesbar"); return null; }
+                    continue;
+                }
                 if (r.length == b[1]) o.put("r" + b[0], b[1] == 2 ? ((long) r[0] << 16) | r[1] : (long) r[0]);
             }
+            PORT502.remove(ip);
             return o;
-        } catch (Exception e) {
-            return null;
-        }
+        } catch (java.net.SocketTimeoutException e) { if (so != null && so.isConnected()) PORT502.put(ip, "nimmt die Verbindung an, antwortet nicht");
+        } catch (java.io.EOFException e) { PORT502.put(ip, "legt sofort wieder auf, vermutlich ist schon ein anderes Geraet verbunden");
+        } catch (Exception e) { if (so != null && so.isConnected()) PORT502.put(ip, "bricht die Verbindung ab, vermutlich ist schon ein anderes Geraet verbunden");
+        } finally { if (so != null) try { so.close(); } catch (Exception ignored) { } }
+        return null;
+    }
+    private static Socket foxWrAuf(String ip) throws java.io.IOException {
+        Socket so = new Socket();
+        try { so.connect(new InetSocketAddress(ip, 502), 2000); so.setSoTimeout(2500); return so; }
+        catch (java.io.IOException e) { so.close(); throw e; }
     }
     /** Nur ohne Akku: Sonst mischte der Ausgang Solar- und Akkustrom. Wie foxWrAkku() in daten.h. */
     private static boolean foxWrGeht(JSObject o) {

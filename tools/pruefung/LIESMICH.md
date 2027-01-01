@@ -5,4 +5,5 @@
 - **App-Skript:** größtes `<script>` aus `www/index.html` nach `/tmp/lint/app.js`, dort eslint laufen lassen: 0 Fehler.
 - **Vorher** `bash wasm/bauen.sh`, sonst fehlt `www/monitor.wasm` (nicht eingecheckt).
 - **Home Assistant:** `srv.py` stellt es nach, `B.java` macht `HaVerbindung.java` für den Browser erreichbar. `bash /tmp/ha/lauf.sh a2.py` (Ablauf, Widerruf, Ausfall, Umzug), `a4.py` (Auswahl, Sprachen), `a5.py` (Zendures Anbindung ohne Energie-Dashboard), `a7.py` (Geräteliste), `a8.py` (Fox H3 Smart als Solarquelle), `a9.py` (Anker Smart Meter). `t1.py` prüft nur die Verbindung, `t3.py` das Display gegen Googles Protobuf-Bibliothek, `vgl.py` die Rechnung App gegen Display, `fuzz` Zufallsdaten.
+- **Fox nachgestellt:** `fox_srv.py Port Modell Akkuzustand Ladestand Watt [stumm|belegt]`, `stumm` = schweigt auf unbekannte Register wie das echte Gerät.
 - **Bilder vom Display:** `hilfe.py` schreibt `hilfe.cpp` (Home-Assistant-Seiten), `nn01.cpp` das Neuerungsfenster.
