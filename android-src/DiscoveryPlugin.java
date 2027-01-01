@@ -363,6 +363,13 @@ public class DiscoveryPlugin extends Plugin {
             // FoxESS H3 Smart und H3-Pro ohne Akku als Solarquelle (HLP2, 1.1.2027). Unter 247 gleich fragen, sonst erst nach allen anderen
             JSObject fwr = unit == 247 ? foxWrLesen(ip, true) : null;
             if (foxWrGeht(fwr)) return foxWrFund(ip, fwr);
+            JSObject az = hua != null ? null : ankerZaehlerLesen(ip, 1200, 2500, true);   // Anker Smart Meter Gen 2 und P1 Meter (Eugen, 1.1.2027)
+            if (az != null) {
+                JSObject o = new JSObject();
+                o.put("ip", ip); o.put("sn", ""); o.put("product", ""); o.put("meter", true);
+                o.put("art", "ankerzaehler"); o.put("modell", az.optString("modell"));
+                return o;
+            }
             JSObject stecker = hua != null ? null : plugLesen(ip, unit, 1200, 2500);   // Anker Smart Plug: kann eine Solaranlage messen, wie ein Shelly
             JSObject o = new JSObject();
             o.put("ip", ip);
@@ -683,6 +690,47 @@ public class DiscoveryPlugin extends Plugin {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    // ---------- Anker Smart Meter Gen 2 und P1 Meter (Modbus TCP, Eugen 1.1.2027) ----------
+    // Nur lesen: Eingangsregister (Funktion 4), Geraeteadresse 1, wie AZ_... in daten.h; dort stehen die Quellen. An keinem Geraet geprueft.
+    private static String ankerZaehlerName(String code) {
+        return code.equals("DNSL") || code.equals("DNSM") ? "Anker Smart Meter Gen 2" : code.equals("E33N") || code.equals("DMGU") ? "Anker P1 Meter" : "";
+    }
+    /** r10644 = Netz in W, + Bezug, - Einspeisung. Mit pruefen wird erst das Modell nachgesehen und der Rest fuer den Bericht gelesen. */
+    private static JSObject ankerZaehlerLesen(String ip, int connectMs, int readMs, boolean pruefen) {
+        try (Socket so = new Socket()) {
+            so.connect(new InetSocketAddress(ip, 502), connectMs);
+            so.setSoTimeout(readMs);
+            OutputStream out = so.getOutputStream();
+            DataInputStream in = new DataInputStream(so.getInputStream());
+            JSObject o = new JSObject();
+            if (pruefen) {
+                String name = ankerZaehlerName(ankerCode(frage4(out, in, 1, 10702, 10)));   // nur der Modellcode, die Seriennummer selbst bleibt hier
+                if (name.isEmpty()) return null;
+                o.put("modell", name);
+            }
+            int[] w = frage4(out, in, 1, 10644, 2);
+            if (w.length != 2) return null;
+            o.put("r10644", (w[0] << 16) | w[1]);
+            if (pruefen) try {
+                int[] t = frage4(out, in, 1, 10630, 1); if (t.length == 1) o.put("r10630", t[0]);
+                for (int reg : new int[] { 10638, 10640, 10642, 10656, 10664, 10675 }) { int[] v = frage4(out, in, 1, reg, 2); if (v.length == 2) o.put("r" + reg, (v[0] << 16) | v[1]); }
+            } catch (Exception ignored) { }                   // die Leistung genuegt
+            return o;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+    /** Anker Smart Meter fuer die laufende Anzeige, mit pruefen alles fuer den Bericht. */
+    @PluginMethod
+    public void ankerzaehler(PluginCall call) {
+        final String ip = call.getString("ip", "");
+        final boolean pruefen = Boolean.TRUE.equals(call.getBoolean("pruefen", false));
+        new Thread(() -> {
+            JSObject o = ip.isEmpty() ? null : ankerZaehlerLesen(ip, 2000, 2500, pruefen);
+            if (o == null) call.reject("Port 502 antwortet nicht oder anderes Geraet"); else call.resolve(o);
+        }).start();
     }
 
     /** Modellcode aus der Seriennummer: 17 Zeichen -> Stelle 4-7, 16 Zeichen -> Stelle 4-6 (Ankers ha-anker-solix-official, product_mapping.py). */

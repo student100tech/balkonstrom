@@ -52,7 +52,7 @@ Bestätigt: Zendure **SolarFlow 800**, **800 Plus**, **800 Pro**, **800 Pro 2**,
 **1600 AC+**, **2400 AC**, **2400 AC+**, **2400 Pro**, **4000 Mix Pro**, **Smart Meter 3CT**, **3CT-S** und **D0**, everHome **EcoTracker**, **IOmeter**, **Shelly Pro 3EM** und **Shelly 3EM** (1. Generation).
 Weitere Zendure-Modelle mit lokaler Schnittstelle sollten laufen
 (SolarFlow 3000/4000 Mix AC+),
-ebenso Shelly 3EM-63 Gen3, Pro 3EM (3CT63, 400) und Pro EM, HomeWizard P1, Tasmota-Lesekopf (SML)
+ebenso Shelly 3EM-63 Gen3, Pro 3EM (3CT63, 400) und Pro EM, HomeWizard P1, Anker Smart Meter Gen 2 und P1 Meter (Modbus TCP, ungetestet), Tasmota-Lesekopf (SML)
 und Fronius-Wechselrichter mit Smart Meter. Neu: **Anker Solarbank Max AC** (in der App bestätigt), **4 E5000 Pro**, **Max**, **XE**, **XE AC** und das **Power Dock** (ungetestet; darüber auch Solarbank E1600, 2 und 3) sowie **Solakon ONE**, **ONE Pro**, **FoxESS MQ2200** und **Avocado 22 Pro**, **Marstek Venus A**, **Venus D** und **Venus E 3.0** (ungetestet; Marstek nur per LAN-Kabel und nur für einen Leser zugleich, nicht neben Home Assistant) über Modbus TCP, bei Anker in der Anker-App unter Einstellungen für externe Steuerung einzuschalten. Ohne lokale Schnittstelle und damit
 nicht möglich: Hyper 2000, Hub 1200/2000, AIO 2400, Ace 1500, Anker Solarbank E1600, Solarbank 2 E1600 (AC, Plus, Pro) und Solarbank 3 E2700 Pro (nur über ein Power Dock), Growatt NEXA 2000 und NOAH 2000, Hoymiles MS-A2, Jackery SolarVault 3 Pro und Pro Max, Marstek B2500-D und Jupiter C Plus, Marstek Venus C und E 2.0 (nur mit RS485-Adapter).
 

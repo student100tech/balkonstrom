@@ -445,13 +445,24 @@ static bool foxWerte(const FoxRoh &x, const char *name, Werte &w) {
 //  Shelly 3EM (1. Generation): /status, "total_power" neben "emeters"
 // Weitere Zähler (21.12., Liste aus ZEN ONE von 3IUN): HomeWizard P1, Shelly EM mit EM1 (Pro EM, EM Gen3, Pro 3EM einphasig),
 // Tasmota-Lesekopf (SML, z. B. Hichi) und Fronius-Wechselrichter mit Smart Meter. Alle ungetestet, + Bezug / − Einspeisung.
-enum ZaehlerArt { Z_KEINE = -1, Z_ZENDURE, Z_SHELLY, Z_ECOTRACKER, Z_SHELLY3EM, Z_HOMEWIZARD, Z_SHELLYEM1, Z_TASMOTA, Z_FRONIUS, Z_ARTEN };
+enum ZaehlerArt { Z_KEINE = -1, Z_ZENDURE, Z_SHELLY, Z_ECOTRACKER, Z_SHELLY3EM, Z_HOMEWIZARD, Z_SHELLYEM1, Z_TASMOTA, Z_FRONIUS, Z_ANKER, Z_ARTEN };   // Z_ANKER ohne Webserver, nur Modbus TCP
 static const char *const ZAEHLER_PFAD[Z_ARTEN] = { ZENDURE_PFAD, "/rpc/EM.GetStatus?id=0", "/v1/json", "/status",
-  "/api/v1/data", "/rpc/EM1.GetStatus?id=0", "/cm?cmnd=Status%2010", "/solar_api/v1/GetPowerFlowRealtimeData.fcgi" };
-static const char *const ZAEHLER_ART[Z_ARTEN] = { "Zendure", "Shelly", "EcoTracker", "Shelly 3EM", "HomeWizard P1", "Shelly EM", "Tasmota", "Fronius" };
+  "/api/v1/data", "/rpc/EM1.GetStatus?id=0", "/cm?cmnd=Status%2010", "/solar_api/v1/GetPowerFlowRealtimeData.fcgi", nullptr };
+static const char *const ZAEHLER_ART[Z_ARTEN] = { "Zendure", "Shelly", "EcoTracker", "Shelly 3EM", "HomeWizard P1", "Shelly EM", "Tasmota", "Fronius", "Anker Smart Meter" };
 // Bei mehreren Funden: Zendure und EcoTracker sitzen immer am Hauszähler, ein
 // Shelly kann auch die PV oder eine Wallbox messen.
-static const uint8_t ZAEHLER_RANG[Z_ARTEN] = { 3, 1, 2, 1, 2, 1, 2, 2 };
+static const uint8_t ZAEHLER_RANG[Z_ARTEN] = { 3, 1, 2, 1, 2, 1, 2, 2, 2 };
+// Anker Smart Meter Gen 2 und P1 Meter (Eugen 1.1.2027), Modbus TCP Funktion 4, Geräteadresse 1. Register nach Ankers Anbindung (ha-anker-solix-official,
+// 21.12.2026), an KEINEM Gerät geprüft. 10644 = Netz in W, + Bezug (vermutet: wie an der Solarbank, 10012). Gleich in DiscoveryPlugin.java und index.html
+static const uint16_t AZ_SN = 10702, AZ_SN_ANZ = 10, AZ_WATT = 10644;
+static const char *ankerZaehlerName(const uint16_t *r) {          // Modell aus der Seriennummer wie ankerName(); nullptr = etwas anderes
+  char sn[AZ_SN_ANZ * 2 + 1]; int n = 0;
+  for (int i = 0; i < AZ_SN_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? r[i] & 255 : r[i] >> 8; if (z > 32 && z < 127) sn[n++] = z; }
+  if (n != 17) return nullptr;
+  auto ist = [&](const char *c) { return !strncmp(sn + 3, c, 4); };
+  return ist("DNSL") || ist("DNSM") ? "Anker Smart Meter Gen 2" : ist("E33N") || ist("DMGU") ? "Anker P1 Meter" : nullptr;
+}
+static bool ankerZaehlerWatt(const uint16_t *r, float &tp) { const int32_t w = ankerI32(r); if (w < -100000 || w > 100000) return false; tp = w; return true; }
 
 static bool leseZaehler(int art, const char *text, float &tp) {
   const char *feld = nullptr;

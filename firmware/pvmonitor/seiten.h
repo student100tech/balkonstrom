@@ -2371,7 +2371,8 @@ struct Oberflaeche {
     if (!n) L.text(240, 200, T(T_MS_KEIN), R150, C_MUTED, 1);
     if (bl > 1) { snprintf(b, sizeof b, "%d/%d", shBlatt + 1, bl); pilleBl(L, 460, 382, b); }
     const bool zwei = zweiQuellen();
-    if (!geht || zwei || !e->zaehler[0]) { const char *t = T(!geht ? T_MS_MUSS : zwei ? T_MS_DOPPELT : T_MS_OHNE); L.text(bl > 1 ? 20 : 240, 401, t, L.breite(t, R140) <= (bl > 1 ? 340 : 440) ? R140 : R135, C_SOLAR, bl > 1 ? 0 : 1); }
+    const bool selbst = !ohneWahl && !e->mehrAnz && istAnker(e->produkt[0] ? e->produkt : g.w.produkt);   // die einzelne Solarbank misst das Netz selbst
+    if (!geht || zwei || (!e->zaehler[0] && !selbst)) { const char *t = T(!geht ? T_MS_MUSS : zwei ? T_MS_DOPPELT : T_MS_OHNE); L.text(bl > 1 ? 20 : 240, 401, t, L.breite(t, R140) <= (bl > 1 ? 340 : 440) ? R140 : R135, C_SOLAR, bl > 1 ? 0 : 1); }
     taste(L, 20, 418, 440, 52, T(T_WEITER), S200, geht ? C_BAT : C_CARD, geht ? C_ONBAT : C_DIM, geht ? K_SH_WEITER : 0, 0);
   }
   void pilleBl(Leinwand &L, float rx, float y, const char *t) {

@@ -877,9 +877,17 @@ static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
   if (!gehorcht || millis() - gehorcht > 60000) { char x[4][16]; venusHorchen(x, 4, 1500); gehorcht = millis() | 1; }
   return holeModbusSp(ip, w, timeoutMs);
 }
+static const char *holeAnkerZaehler(const char *ip, float &tp, int timeoutMs, bool pruefen) {   // liefert den Namen; pruefen: erst das Modell nachsehen. nullptr = nichts
+  WiFiClient c; IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return nullptr;
+  uint16_t r[AZ_SN_ANZ]; const char *name = ZAEHLER_ART[Z_ANKER];
+  if (pruefen) name = modbusFrage(c, 1, 4, AZ_SN, AZ_SN_ANZ, r, timeoutMs) == 1 ? ankerZaehlerName(r) : nullptr;
+  if (name && (modbusFrage(c, 1, 4, AZ_WATT, 2, r, timeoutMs) != 1 || !ankerZaehlerWatt(r, tp))) name = nullptr;
+  c.stop(); return name;
+}
 // Welcher Zähler spricht dort? ab = erste Art, die probiert wird.
 static int zaehlerArt(const char *ip, int ab, float &tp, int timeoutMs) {
   for (int art = ab; art < Z_ARTEN; art++) {
+    if (!ZAEHLER_PFAD[art]) continue;                      // Anker: kein Webserver, siehe holeAnkerZaehler()
     String b; int code = holeAntwort(ip, ZAEHLER_PFAD[art], timeoutMs, b);
     if (code <= 0) return Z_KEINE;                         // antwortet gar nicht – nicht weiter warten
     if (code == 200 && leseZaehler(art, b.c_str(), tp)) return art;
@@ -903,15 +911,18 @@ static uint32_t frist(uint32_t ms) { return ruhig || (ruhigZuletzt && millis() -
 static int zaehlerBekannt = Z_KEINE; static uint32_t zaehlerStumm = 0;   // Art des eingetragenen Zählers; schweigt seit (0 = antwortet)
 static bool holeZaehler(const char *ip, float &tp, int timeoutMs) {
   static char fuer[16] = ""; static int art = Z_KEINE, fehler = 0;
-  if (strcmp(fuer, ip)) { snprintf(fuer, sizeof fuer, "%s", ip); art = zaehlerBekannt = Z_KEINE; fehler = 0; zaehlerStumm = 0; }
+  const bool neu = strcmp(fuer, ip);
+  if (neu) { snprintf(fuer, sizeof fuer, "%s", ip); art = zaehlerBekannt = Z_KEINE; fehler = 0; zaehlerStumm = 0; }
   if (!zaehlerStumm) zaehlerStumm = millis() | 1;                 // unten gelöscht, wenn er antwortet
   if (art == Z_KEINE) {
     art = zaehlerArt(ip, Z_ZENDURE, tp, timeoutMs); fehler = 0;
+    static uint32_t azWann = 0;                                   // ohne Webserver vielleicht ein Anker; ist nur der eigentliche Zähler aus, nicht jedes Mal darauf warten
+    if (art == Z_KEINE && (neu || millis() - azWann > 30000)) { azWann = millis(); if (holeAnkerZaehler(ip, tp, timeoutMs, true)) art = Z_ANKER; }
     if (art != Z_KEINE) { zaehlerBekannt = art; zaehlerStumm = 0; Serial.printf("Smart Meter: %s\n", ZAEHLER_ART[art]); }
     return art != Z_KEINE;
   }
   String b;
-  if (holeAntwort(ip, ZAEHLER_PFAD[art], timeoutMs, b) == 200 && leseZaehler(art, b.c_str(), tp)) { fehler = 0; zaehlerStumm = 0; return true; }
+  if (art == Z_ANKER ? holeAnkerZaehler(ip, tp, timeoutMs, false) != nullptr : holeAntwort(ip, ZAEHLER_PFAD[art], timeoutMs, b) == 200 && leseZaehler(art, b.c_str(), tp)) { fehler = 0; zaehlerStumm = 0; return true; }
   if (++fehler >= 10) art = Z_KEINE;
   return false;
 }
@@ -1152,10 +1163,13 @@ static void sucheSpeicher() {
     for (int v = 0; v < 3 && !was && code != 404; v++) { if (v) delay(600); was = frage(ip, probe, 3500, art, code); }
     // Kein Zendure-Gerät, aber ein Webserver: vielleicht Shelly oder EcoTracker
     if (!was && code > 0) { float tp; art = zaehlerArt(ip, Z_ZENDURE + 1, tp, 2000); if (art != Z_KEINE) was = 2; }
+    const char *azName = nullptr;
+    if (!was && code <= 0) { float tp; if ((azName = holeAnkerZaehler(ip, tp, 2000, true))) { art = Z_ANKER; was = 2; } }   // kein Webserver: vielleicht Ankers Smart Meter
     if (was == 2) {
       if (zanz < 4) {
         ZFund &z = zf[zanz]; z.art = art; snprintf(z.ip, sizeof z.ip, "%s", ip);
-        zaehlerName(z, host, art == Z_ZENDURE ? probe.produkt : ""); zanz++;
+        if (azName) snprintf(z.modell, sizeof z.modell, "%s", azName); else zaehlerName(z, host, art == Z_ZENDURE ? probe.produkt : "");
+        zanz++;
         sperren(); for (int i = 0; i < zanz; i++) lage.zfunde[i] = zf[i]; lage.zfundAnz = zanz; freigeben(); listeNeu = true;
         // Ein 3EM kann auch vor einem Wechselrichter sitzen: zusätzlich als mögliche Solarquelle merken
         ShFund f;
@@ -1256,7 +1270,11 @@ static void sucheSpeicher() {
   }
   // Smart Meter übernehmen, bevor die Suche als fertig gilt; ohne eindeutigen Fund bleibt der
   // bisherige Eintrag stehen, bei mehreren tippt der Nutzer den richtigen an
-  sperren(); int zw = waehleZaehler(zf, zanz, ein.zaehler, zaehlerBekannt, [](const char *ip) { return ein.shNr(ip) >= 0; });
+  // Ist eine Anker Solarbank der einzige Speicher, nennt sie den Wert ihres Zählers schon selbst: ihn dann nicht von selbst dazunehmen
+  const bool selbst = anz == 1 && istAnker(tmp[0].produkt) && !ein.zaehler[0];
+  sperren(); int zw = waehleZaehler(zf, zanz, ein.zaehler, zaehlerBekannt, [&](const char *ip) {
+    if (selbst) for (int i = 0; i < zanz; i++) if (zf[i].art == Z_ANKER && !strcmp(zf[i].ip, ip)) return true;
+    return ein.shNr(ip) >= 0; });
   if (zw >= 0) snprintf(ein.zaehler, sizeof ein.zaehler, "%s", zf[zw].ip);
   freigeben();
   if (zw >= 0) einstSichern();

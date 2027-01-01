@@ -1114,9 +1114,17 @@
     { pfad:'/cm?cmnd=Status%2010', wert: j => { for (const v of Object.values(j.StatusSNS || {})) if (v && typeof v === 'object' && (v.Power_curr ?? v.Power_cur) != null) return v.Power_curr ?? v.Power_cur; return null; } },   // Tasmota-Lesekopf
     { pfad:'/solar_api/v1/GetPowerFlowRealtimeData.fcgi', wert: j => j.Body?.Data?.Site?.P_Grid }                      // Fronius mit Smart Meter
   ];
+  // Anker Smart Meter Gen 2 und P1 Meter (Eugen 1.1.2027): kein Webserver, nur Modbus TCP. Gleich ankerZaehlerWatt() in daten.h
+  const AZ = ZAEHLER_ARTEN.length, istAz = d => d?.art === 'ankerzaehler';
+  async function azRoh(ip, pruefen = false){ const cap = window.Capacitor, p = cap?.Plugins?.Discovery, o = { ip, pruefen }; return p?.ankerzaehler ? p.ankerzaehler(o) : cap.nativePromise('Discovery', 'ankerzaehler', o); }
   let zArt = { ip:'', nr:-1 };                        // erkannte Art, nach mehreren Fehlern neu bestimmt
   async function fetchMeter(ip){
     if (zArt.ip !== ip) zArt = { ip, nr:-1 };
+    if (isApp && (zArt.nr === AZ || zArt.nr < 0 && (istAz(gefunden.find(d => d.ip === ip)) || zMerk.ip === ip && istAz(zMerk)))) {
+      const w = (await azRoh(ip)).r10644;
+      if (!Number.isFinite(w) || Math.abs(w) > 100000) throw new Error('kein Messwert');
+      zArt.nr = AZ; return { total_power: w };
+    }
     const nrn = zArt.nr >= 0 ? [zArt.nr] : ZAEHLER_ARTEN.map((_, i) => i);
     let fehler = new Error('kein Smart Meter');
     for (const i of nrn) {
@@ -1529,6 +1537,11 @@
     return [` -- FoxESS erkannt: ${f.modell}, Geräteadresse 247 --`, z('AC-Leistung', 39134, w), ...[1, 2, 3, 4].map(i => z('Module ' + i, 39277 + 2 * i, w)),
       z('Akku 1, Zustand', 37002, roh), z('Akku 2, Zustand', 37700, roh), z('Akku, Ladestand', 37612, roh), z('Akku, Leistung', 39237, w), ...(f.abbruch ? [`  abgebrochen bei Register ${f.abbruch}`] : [])];
   }
+  function azZeilen(a){
+    const z = (name, r, f) => `  ${name} (${r}): ` + (a['r' + r] == null ? 'keine Antwort' : f(a['r' + r])), w = v => v + ' W', kwh = v => ((v >>> 0) / 10).toFixed(1).replace('.', ',') + ' kWh';
+    return [` -- ${a.modell} über Modbus TCP --`, z('Netz, + Bezug, − Einspeisung', 10644, w), z('Phase 1', 10638, w), z('Phase 2', 10640, w), z('Phase 3', 10642, w), z('Bauart, 1 = einphasig, 2 = dreiphasig', 10630, v => v),
+      z('Zählerstand Bezug', 10656, kwh), z('Zählerstand Einspeisung', 10664, kwh), z('zweite Wandler', 10675, w)];
+  }
   // Anker Smart Plug Gen 2 im Bericht, Register roh und ausgewertet
   function plugZeilen(p){
     const r = p.r, text = (p.m || []).map(v => String.fromCharCode(v >> 8, v & 255)).join('').replace(/[^\x20-\x7E]/g, '').trim();
@@ -1858,13 +1871,13 @@
       { marke: 'Zendure', ok: ['SolarFlow 800', 'SolarFlow 800 Plus', 'SolarFlow 800 Pro', 'SolarFlow 800 Pro 2', 'SolarFlow 1600 AC+', 'SolarFlow 2400 AC', 'SolarFlow 2400 AC+', 'SolarFlow 2400 Pro', 'SolarFlow 4000 Mix Pro'], vm: ['SolarFlow 3000 Mix AC+', 'SolarFlow 4000 Mix AC+'], no: ['Ace 1500', 'AIO 2400', 'Hub 1200', 'Hub 2000', 'Hyper 2000'], w_no: 'g_w_lk' },
       { t: 'g_we', vm: ['FoxESS Avocado 22 Pro', 'FoxESS MQ2200', 'Solakon ONE', 'Solakon ONE Pro'], no: ['Growatt NEXA 2000', 'Growatt NOAH 2000', 'Hoymiles MS-A2', 'Jackery SolarVault 3 Pro', 'Jackery SolarVault 3 Pro Max'], w_vm: 'g_w_mb', w_no: 'g_w_wl' }] },
     { t: 'g_nz', r: [
-      { t: 'g_zl', ok: ['everHome EcoTracker', 'IOmeter', 'Shelly 3EM (Gen1)', 'Shelly Pro 3EM (120 A)', 'Zendure 3CT', 'Zendure 3CT-S', 'Zendure D0'], vm: ['Fronius Smart Meter', 'HomeWizard P1 Meter', 'Shelly 3EM-63 Gen3', 'Shelly Pro 3EM-3CT63', 'Shelly Pro 3EM-400', 'Shelly Pro EM-50', 'Tasmota-Lesekopf (SML)'] }] },
+      { t: 'g_zl', ok: ['everHome EcoTracker', 'IOmeter', 'Shelly 3EM (Gen1)', 'Shelly Pro 3EM (120 A)', 'Zendure 3CT', 'Zendure 3CT-S', 'Zendure D0'], vm: ['Anker P1 Meter', 'Anker Smart Meter Gen 2', 'Fronius Smart Meter', 'HomeWizard P1 Meter', 'Shelly 3EM-63 Gen3', 'Shelly Pro 3EM-3CT63', 'Shelly Pro 3EM-400', 'Shelly Pro EM-50', 'Tasmota-Lesekopf (SML)'] }] },
     { t: 'g_so', r: [
       { t: 'g_wr', ok: ['AhoyDTU 0.8', 'Fronius Symo 6.0-3-M', 'Huawei SUN2000-8KTL-M1', 'OpenDTU', 'SMA Sunny Boy 3600TL-21'], vm: ['FoxESS H3 Smart', 'FoxESS H3-Pro', 'Fronius Primo', 'Fronius Primo GEN24', 'Fronius Symo GEN24', 'SMA Sunny Tripower 10'] },
       { t: 'g_zs', ok: ['Anker Smart Plug Gen 2', 'Shelly Outdoor Plug S Gen3', 'Shelly Plug S Gen3', 'Shelly Plus Plug S'], vm: ['Shelly Plug S (Gen1)'] },
       { t: 'g_zz', ok: ['Shelly 1PM Mini Gen3', 'Shelly PM Mini Gen3'], vm: ['Shelly 1PM (Gen1)', 'Shelly 1PM Gen3', 'Shelly 1PM Gen4', 'Shelly Plus 1PM', 'Shelly Plus PM Mini'] }] }
   ];
-  const GL_WARUM = { 'Shelly Pro 3EM (120 A)': 'g_w_sol', 'Shelly 3EM-63 Gen3': 'g_w_sol3', 'FoxESS H3 Smart': 'g_w_mw', 'FoxESS H3-Pro': 'g_w_mw', 'Huawei SUN2000-8KTL-M1': 'g_w_mw', 'SMA Sunny Boy 3600TL-21': 'g_w_mw', 'SMA Sunny Tripower 10': 'g_w_mw' };
+  const GL_WARUM = { 'Anker P1 Meter': 'g_w_mb', 'Anker Smart Meter Gen 2': 'g_w_mb', 'Shelly Pro 3EM (120 A)': 'g_w_sol', 'Shelly 3EM-63 Gen3': 'g_w_sol3', 'FoxESS H3 Smart': 'g_w_mw', 'FoxESS H3-Pro': 'g_w_mw', 'Huawei SUN2000-8KTL-M1': 'g_w_mw', 'SMA Sunny Boy 3600TL-21': 'g_w_mw', 'SMA Sunny Tripower 10': 'g_w_mw' };
   const gleichN = n => String(n).toLowerCase().replace(/^(anker|marstek) /, '').replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '');
   function ungeprueft(d){
     const liste = art => GERAETE[0].r.flatMap(r => r[art] || []).map(gleichN);
@@ -2473,6 +2486,10 @@
         schon.add(ip);
         const d = devs.find(x => x.ip === ip);
         if (d && d.modbus) await modbusBericht(log, d);
+        else if (istAz(d) || !d && zArt.ip === ip && zArt.nr === AZ) {
+          log(`\n== ${d ? zModell(d) : 'Anker Smart Meter'} (${letztes(ip)}) ==`);
+          try { azZeilen(await azRoh(ip, true)).forEach(z => log(z)); } catch (e) { log(' Modbus TCP: ' + (e.message || e)); }
+        }
         else if (istGesperrt(d)) log(`\n== ${zModell(d)} (${letztes(ip)}) ==\n mit Passwort geschützt, gibt keine Messwerte heraus`);
         else if (istModbusSp(d)) await berichte(log, 'Weiterer Speicher', ip);
         else if (istShellyPv(d)) {                       // nur der Messwert, keine Namen und Adressen
@@ -3018,6 +3035,7 @@
   const ZAEHLER_FREMD = { homewizard: 'HomeWizard P1', tasmota: 'Tasmota', fronius: 'Fronius' };
   const zModell = d => d.art === 'ecotracker' ? (d.modell || 'EcoTracker')
     : ZAEHLER_FREMD[d.art] ? ZAEHLER_FREMD[d.art]
+    : istAz(d) ? (d.modell || 'Anker Smart Meter')
     : istPlugName(d.modell) || WR_NAME.test(d.modell) ? d.modell
     : /^shelly/.test(d.art || '') ? (SHELLY_MODELL[d.modell] || ('Shelly ' + (d.modell || '')).trim())
     : d.product ? prodName(d.product) : '';
@@ -3139,7 +3157,7 @@
   // Was über den eingetragenen Smart Meter bekannt ist: seine Art und welche anderen Zähler neben ihm im Netz stehen. Nur damit
   // lässt sich ein Zähler mit neuer Adresse von einem fremden unterscheiden.
   let zMerk = (() => { try { return JSON.parse(store.get('zMerk', '{}')) || {}; } catch { return {}; } })();
-  const Z_NAMEN = ['', 'shelly', 'ecotracker', 'shelly3em', 'homewizard', 'shellyem1', 'tasmota', 'fronius'];   // wie ZAEHLER_ARTEN
+  const Z_NAMEN = ['', 'shelly', 'ecotracker', 'shelly3em', 'homewizard', 'shellyem1', 'tasmota', 'fronius', 'ankerzaehler'];   // wie ZAEHLER_ARTEN, dahinter AZ
   function zMerke(devs){
     const z = cfg.meterIp && devs.find(d => d.ip === cfg.meterIp && istMeter(d));
     if (z) zSetz({ ip: z.ip, art: z.art || '', neben: devs.filter(d => istMeter(d) && d !== z).map(d => d.ip) });
@@ -3160,8 +3178,10 @@
   // Smart Meter aus den Funden waehlen. Vorrang wie ZAEHLER_RANG in daten.h: Zendure und
   // EcoTracker sitzen am Hauszaehler, ein Shelly kann auch PV oder Wallbox messen.
   function besterZaehler(devs){
-    const rang = d => !d.art ? 3 : /^(ecotracker|homewizard|tasmota|fronius)$/.test(d.art) ? 2 : 1;
-    const alle = devs.filter(d => istMeter(d) && !istSpeicher(d) && !istModbus(d) && !istSolarSh(d));
+    const rang = d => !d.art ? 3 : /^(ecotracker|homewizard|tasmota|fronius|ankerzaehler)$/.test(d.art) ? 2 : 1;
+    // Ist eine Anker Solarbank der einzige Speicher, nennt sie den Wert ihres Zählers schon selbst: ihn dann nicht von selbst dazunehmen
+    const sp = devs.filter(istSpeicher), selbst = !cfg.meterIp && sp.length === 1 && istAnker(sp[0]);
+    const alle = devs.filter(d => istMeter(d) && !istSpeicher(d) && !istModbus(d) && !istSolarSh(d) && !(selbst && istAz(d)));
     const da = cfg.meterIp && alle.find(d => d.ip === cfg.meterIp);
     if (da) return da;                                   // der eingetragene bleibt
     // Er antwortet nicht: Ersatz nur, wenn es derselbe mit neuer Adresse sein muss – einziger dieser Art und vorher nicht neben ihm da.
@@ -3272,7 +3292,7 @@
       wizRolle[ip] = rolle; wizMess();
     });
     const netz = l.some(x => wizRolle[x.ip] === 'netz'), sperre = wizOhne && !(netz && l.some(x => wizRolle[x.ip] === 'solar'));
-    const text = sperre ? 'ohne_info' : !l.length ? 'ms_kein' : !netz && !haHat('netz') ? 'ms_ohne' : '';
+    const text = sperre ? 'ohne_info' : !l.length ? 'ms_kein' : !netz && !haHat('netz') && !(!wizOhne && !cfg.mehr.length && istAnker(gefunden.find(d => d.ip === cfg.ip))) ? 'ms_ohne' : '';   // die einzelne Solarbank misst das Netz selbst
     $('msHinweis').textContent = text ? t(text) : ''; $('msHinweis').hidden = !text; $('msHinweis').classList.toggle('warn', !!text && text !== 'ms_kein');
     // Wechselrichter bzw. DTU und dazu ein Messgerät: Messen beide denselben, zählt der Strom doppelt (berniewet, Forum 30.12.); gleich zweiQuellen() in seiten.h
     const wr = x => WR_NAME.test(x.d.modell || x.d.eigen || ''), solar = l.filter(x => wizRolle[x.ip] === 'solar');
