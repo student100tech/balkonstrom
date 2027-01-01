@@ -366,6 +366,12 @@ class HaVerbindung {
             w.frist(20000);
             Object prefs = frage(w, 1, new JSONObject().put("type", "energy/get_prefs"));
             Object alle = frage(w, 2, new JSONObject().put("type", "get_states"));
+            Map<String, String> woher = new HashMap<>();              // Anbindung je Wert, damit alte oder doppelte Geraete auffallen (Hans, 1.1.2027)
+            try {
+                Object reg = frage(w, 3, new JSONObject().put("type", "config/entity_registry/list_for_display"));
+                JSONArray e = reg instanceof JSONObject ? ((JSONObject) reg).optJSONArray("entities") : null;
+                for (int i = 0; e != null && i < e.length(); i++) { JSONObject x = e.optJSONObject(i); if (x != null) woher.put(x.optString("ei"), x.optString("pl")); }
+            } catch (Fehler ignored) { }                              // geht auch ohne
             JSONArray l = new JSONArray();
             for (int i = 0; alle instanceof JSONArray && i < ((JSONArray) alle).length(); i++) {
                 JSONObject s = ((JSONArray) alle).optJSONObject(i), a = s == null ? null : s.optJSONObject("attributes");
@@ -373,7 +379,7 @@ class HaVerbindung {
                 if (a == null || !id.startsWith("sensor.") && !id.startsWith("number.") && !id.startsWith("input_number.")) continue;
                 if (!EINHEIT.contains(a.optString("unit_of_measurement"))) continue;
                 l.put(new JSONObject().put("id", id).put("s", s.optString("state")).put("u", a.optString("unit_of_measurement"))
-                    .put("n", a.optString("friendly_name", id)).put("k", a.optString("device_class")));
+                    .put("n", a.optString("friendly_name", id)).put("k", a.optString("device_class")).put("p", woher.containsKey(id) ? woher.get(id) : ""));
             }
             return new JSONObject().put("version", v[0]).put("prefs", prefs == null ? JSONObject.NULL : prefs).put("werte", l);
         } catch (JSONException e) { throw new Fehler("fremd", "unverstaendliche Antwort"); }

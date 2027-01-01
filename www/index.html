@@ -3505,11 +3505,14 @@
     if (z.soc.some(x => !x.g)) z.soc.forEach(x => delete x.g);      // nur gewichten, wenn alle Größen bekannt sind
     return { z, wh: alle && wh >= 200 && wh <= 200000 ? Math.round(wh) : 0 };
   }
+  const haLebt = w => !!w && Number.isFinite(parseFloat(w.s));
   // Zendures eigene Anbindung (Hub, Hyper, AIO, Ace …) nennt ihre Werte immer gleich. Fehlt der Akku im Energie-Dashboard, damit vorbelegen
   function haAusZendure(a, e){
     const g = {};
     for (const w of a.werte) { const m = /^sensor\.(.+)_(solar_input_power|output_pack_power|pack_input_power|electric_level|total_kwh)$/.exec(w.id); if (m) (g[m[1]] ||= {})[m[2]] = w; }
-    const l = Object.values(g).filter(x => HA_W[x.output_pack_power?.u] && HA_W[x.pack_input_power?.u]);
+    let l = Object.values(g).filter(x => HA_W[x.output_pack_power?.u] && HA_W[x.pack_input_power?.u]);
+    // Derselbe Hub kann über eine zweite oder alte Anbindung noch einmal dastehen (Hans, 1.1.2027): zuerst nur Zendures eigene, dann ohne Geräte, die gar nichts melden
+    for (const gut of [x => x.pack_input_power.p === 'zendure_ha', x => haLebt(x.output_pack_power) || haLebt(x.pack_input_power)]) { const m = l.filter(gut); if (m.length) l = m; }
     if (e.z.akku.length || !l.length || l.length > 4) return;
     const x = (w, mehr = {}) => ({ id: w.id, n: w.n, ...mehr }), gr = l.map(d => d.total_kwh?.u === 'kWh' ? Number(d.total_kwh.s) || 0 : 0), alle = gr.every(v => v >= .2 && v <= 100);
     e.z.akku = l.flatMap(d => [x(d.pack_input_power), x(d.output_pack_power, { f: -1 })]);      // wie im Gerät: pack_input entlädt, output_pack lädt
@@ -3524,7 +3527,10 @@
     if (nr !== haNr) return;
     const e = haAusEnergie(haAlle); haAusZendure(haAlle, e);
     const alt = haZ.url === haFund.url || haZ.uuid && haZ.uuid === haFund.uuid ? haZ.z : null;
-    haWh = e.wh; haJetzt = alt && alt.akku.some(x => haAlle.werte.some(w => w.id === x.id)) ? JSON.parse(JSON.stringify(alt)) : e.z;
+    // Schweigt ein gemerkter Akkuwert und der neue Vorschlag ist derselbe ohne ihn, gilt der Vorschlag
+    const st = haStand(), besser = alt && alt.akku.some(x => !haLebt(st[x.id])) && e.z.akku.length && e.z.akku.every(x => haLebt(st[x.id]) && alt.akku.some(y => y.id === x.id));
+    if (besser) { if (!e.z.netz.length) e.z.netz = alt.netz; if (!e.z.soc.length) e.z.soc = alt.soc; }
+    haWh = e.wh; haJetzt = alt && !besser && alt.akku.some(x => haAlle.werte.some(w => w.id === x.id)) ? JSON.parse(JSON.stringify(alt)) : e.z;
     haStimmt();
   }
   const haStand = () => Object.fromEntries(haAlle.werte.map(w => [w.id, w]));

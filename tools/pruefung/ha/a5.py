@@ -11,3 +11,12 @@ pg.click('#haJa'); pg.wait_for_timeout(1200); print(pg.inner_text('#wzNr')); pg.
 nurgas('0'); pg=seite('[]'); print('ohne Groesse',bis(pg)[2],pg.ev('haWh'),pg.err)
 # Dashboard mit Akku hat Vorrang
 hans(); C(werte=Z('studio_hub','420','240','0','60','3.84')); pg=seite('[]'); print('Vorrang',bis(pg)[1],pg.err)
+# Hans, 1.1.2027, 15:44: ein drittes, stummes Geraet derselben Bauart; einmal mit, einmal ohne Angabe der Anbindung, einmal lebend und doppelt
+def doppelt(tot,pl):
+    nurgas(); d=Z('studio_sf','420','240','0','60','3.84'); d={k:v for k,v in d.items() if 'electric' not in k and 'total' not in k}
+    if tot: d={k:dict(v,s='unavailable') for k,v in d.items()}
+    C(werte=d,text={**({f'sensor.{n}_{x}':'zendure_ha' for n in ['studio_hub','garage'] for x in ['output_pack_power','pack_input_power','solar_input_power']} if pl else {}),**({f'sensor.studio_sf_{x}':'mqtt' for x in ['output_pack_power','pack_input_power']} if pl else {})})
+for tot,pl in [(1,0),(1,1),(0,1)]:
+    doppelt(tot,pl); pg=seite('[]'); r=bis(pg); print('doppelt',tot,pl,r[0][:16],r[1][:28],r[2][:20],'sf' if 'studio_sf' in str(r) else 'ohne sf',pg.ev('haWh'),pg.err)
+# seine gemerkte Auswahl mit dem stummen Geraet wird beim naechsten Mal bereinigt
+doppelt(1,1); pg=seite('[]'); bis(pg); pg.ev("haSetz({ip:haFund.ip,url:haFund.url,uuid:'u1',wh:0,z:{solar:[{id:'sensor.studio_sf_solar_input_power'}],soc:[],netz:[],akku:[...haJetzt.akku,{id:'sensor.studio_sf_pack_input_power'},{id:'sensor.studio_sf_output_pack_power',f:-1}]}})"); pg.ev('haLesen()'); pg.wait_for_timeout(1500); print('bereinigt',[x.replace('\n',' | ')[:30] for x in LISTE(pg)],pg.err)
