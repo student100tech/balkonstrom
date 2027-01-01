@@ -1117,12 +1117,15 @@ public class DiscoveryPlugin extends Plugin {
     private static final int[][] FOXWR_REG = { { 39134, 2 }, { 37002, 1 }, { 37612, 1 }, { 37700, 1 }, { 39237, 2 }, { 39279, 2 }, { 39281, 2 }, { 39283, 2 }, { 39285, 2 } };
     private static final int FOXWR_KURZ = 3;                         // so viele davon bei Suche und Anzeige
 
-    /** Modelltext (30000) ohne Leerzeichen, wenn es ein H3 Smart (auch "-M") oder H3-Pro ist; wie foxWrDa() in daten.h. */
-    static String foxWrName(int[] r) {
+    /** Modelltext (30000) in Grossbuchstaben ohne Leerzeichen. */
+    static String foxWrText(int[] r) {
         StringBuilder s = new StringBuilder();
         for (int v : r) for (int z : new int[] { v >> 8, v & 255 }) if (z > 32 && z < 127) s.append((char) z);
-        String t = s.toString().toUpperCase(java.util.Locale.ROOT);
-        return t.matches("H3-[0-9.]+-(SMART|M).*|[HP]3-PRO-[0-9].*") ? t : null;
+        return s.toString().toUpperCase(java.util.Locale.ROOT);
+    }
+    /** H3 Smart, H3-Pro und baugleiche mit denselben Registern (Liste aus foxess_modbus, inverter_profiles.py); wie foxWrDa() in daten.h. */
+    static boolean foxWrDa(String t) {
+        return t.matches("H3-[0-9.]+-(SMART|M).*|[HP]3-PRO-[0-9].*|P3-[0-9.]+-SH.*|SK-HWR-[0-9.]+SMART.*|AXPLUS.*");
     }
     // Warum ein Geraet mit offenem Port 502 unerkannt blieb, fuer den Bericht (Michael, 1.1.2027). ip -> Grund
     private static final Map<String, String> PORT502 = new java.util.concurrent.ConcurrentHashMap<>();
@@ -1136,8 +1139,21 @@ public class DiscoveryPlugin extends Plugin {
         try {
             if (kurz) Thread.sleep(300);                             // die Verbindung davor erst loslassen
             so = foxWrAuf(ip);
-            String name = foxWrName(frage(so.getOutputStream(), new DataInputStream(so.getInputStream()), 247, 3, 30000, 15));
-            if (name == null) { PORT502.put(ip, "antwortet, anderes Geraet"); return null; }
+            OutputStream out = so.getOutputStream(); DataInputStream in = new DataInputStream(so.getInputStream());
+            int[] roh = frage(out, in, 247, 3, 30000, 15);
+            String name = foxWrText(roh);
+            if (!foxWrDa(name)) {
+                // Unbekannter Name (Michael, 1.1.2027): Hat er AC-Leistung, Modulleistung und Akkuleistung an genau diesen Stellen, ist er baugleich
+                String gekuerzt = name.replaceAll("[A-Z0-9]{11,}", "…"), werte = "";
+                boolean alle = !name.startsWith("SUN");
+                for (int reg : new int[] { 39134, 39279, 39237 }) {
+                    int[] r; try { r = frage(out, in, 247, 3, reg, 2); } catch (Exception e) { werte += " " + reg + ":stumm"; alle = false; break; }
+                    if (r.length != 2) { werte += " " + reg + ":Fehler"; alle = false; } else werte += " " + reg + ":" + ((r[0] << 16) | r[1]);
+                }
+                PORT502.put(ip, "antwortet, Name " + (roh.length == 0 ? "nicht lesbar" : "\"" + gekuerzt + "\"") + "," + werte);
+                if (!alle) return null;
+                name = gekuerzt.isEmpty() ? "ohne Namen" : gekuerzt;
+            }
             JSObject o = new JSObject();
             o.put("modell", name);
             for (int i = 0; i < (kurz ? FOXWR_KURZ : FOXWR_REG.length); i++) {

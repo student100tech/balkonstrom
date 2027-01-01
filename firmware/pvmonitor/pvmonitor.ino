@@ -1039,7 +1039,10 @@ static bool holeFoxWr(const char *ip, float &w, uint8_t &adr, int timeoutMs) {  
   WiFiClient c; IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
   uint16_t r[FXW_NAME_ANZ]; bool ok = true;
   if (!adr) {
-    ok = modbusFrage(c, FXW_ADR, 3, FXW_MODELL, FXW_NAME_ANZ, r, timeoutMs) == 1 && foxWrDa(r);
+    const int e = modbusFrage(c, FXW_ADR, 3, FXW_MODELL, FXW_NAME_ANZ, r, timeoutMs); ok = e == 1 && foxWrDa(r);
+    if (!ok && e >= 0 && !(e == 1 && huaweiDa(r))) {              // anderer Name, aber alle drei Werte an genau diesen Stellen: baugleich (Michael, 1.1.2027)
+      ok = true; for (uint16_t reg : { FXW_WATT, FXW_MODUL, FXW_AKKUW }) ok = ok && modbusFrage(c, FXW_ADR, 3, reg, 2, r, timeoutMs) == 1;
+    }
   }
   ok = ok && modbusFrage(c, FXW_ADR, 3, FXW_WATT, 2, r, timeoutMs) == 1 && foxWrWatt(r, w);
   if (ok && !adr) {                                               // ohne Akku schweigt er hier vielleicht, das ist kein Fehler; danach neu verbinden, sonst passt die Antwort nicht mehr

@@ -579,7 +579,7 @@ static bool huaweiWatt(const uint16_t *r, float &watt) {
 static const int SH_FXW = SH_HUA + 1;
 static const uint32_t FXW_TAKT = 10000;                           // ms, gleich in www/index.html
 static const uint8_t FXW_ADR = 247;
-static const uint16_t FXW_MODELL = 30000, FXW_NAME_ANZ = 15, FXW_WATT = 39134, FXW_AKKU = 37002, FXW_SOC = 37612;
+static const uint16_t FXW_MODELL = 30000, FXW_NAME_ANZ = 15, FXW_WATT = 39134, FXW_MODUL = 39279, FXW_AKKUW = 39237, FXW_AKKU = 37002, FXW_SOC = 37612;
 static const char *const FXW_NAME = "Fox Modbus";
 static bool foxWrDa(const uint16_t *r) {                          // Modelltext, steht manchmal hinter einem Leerzeichen
   char t[FXW_NAME_ANZ * 2 + 1]; int n = 0;
@@ -587,9 +587,10 @@ static bool foxWrDa(const uint16_t *r) {                          // Modelltext,
   t[n] = 0;
   auto ziffer = [](char c) { return c >= '0' && c <= '9'; };
   if ((t[0] == 'H' || t[0] == 'P') && !strncmp(t + 1, "3-PRO-", 6)) return ziffer(t[7]);
-  if (strncmp(t, "H3-", 3)) return false;
+  if (!strncmp(t, "AXPLUS", 6) || (!strncmp(t, "SK-HWR-", 7) && strstr(t, "SMART"))) return true;   // baugleich (A-TroniX, Sonnenkraft)
+  if (strncmp(t, "H3-", 3) && strncmp(t, "P3-", 3)) return false;
   const char *p = t + 3; while (ziffer(*p) || *p == '.') p++;
-  return p > t + 3 && (!strncmp(p, "-SMART", 6) || !strncmp(p, "-M", 2));
+  return p > t + 3 && (t[0] == 'P' ? !strncmp(p, "-SH", 3) : !strncmp(p, "-SMART", 6) || !strncmp(p, "-M", 2));
 }
 static bool foxWrAkku(bool zustandDa, uint16_t zustand, bool socDa, uint16_t soc) { return zustandDa ? zustand == 1 : socDa && soc >= 1 && soc <= 100; }
 static bool foxWrWatt(const uint16_t *r, float &watt) {
@@ -698,7 +699,7 @@ static bool shellyGesperrt(const char *j) {
 static const char *const SHELLY_M[][2] = {
     {"SHEM-3", "Shelly 3EM"}, {"SPEM-003CEBEU", "Shelly Pro 3EM"}, {"SPEM-003CEBEU120", "Shelly Pro 3EM"},
     {"SPEM-003CEBEU400", "Shelly Pro 3EM-400"}, {"SPEM-003CEBEU63", "Shelly Pro 3EM 3CT63"}, {"S3EM-003CXCEU63", "Shelly 3EM-63 Gen3"},
-    {"S3PL-00112EU", "Shelly Plug S Gen3"}, {"S3PL-20112EU", "Shelly Outdoor Plug S Gen3"}, {"SNPL-00112EU", "Shelly Plus Plug S"},
+    {"S3PL-00112EU", "Shelly Plug S Gen3"}, {"S3PL-20112EU", "Shelly Outdoor Plug S Gen3"}, {"S3PL-30110EU", "Shelly Plug M Gen3"}, {"SNPL-00112EU", "Shelly Plus Plug S"},
     {"SHPLG-S", "Shelly Plug S"}, {"SHSW-PM", "Shelly 1PM"}, {"SNSW-001P16EU", "Shelly Plus 1PM"}, {"S3SW-001P16EU", "Shelly 1PM Gen3"}, {"S3SW-001P8EU", "Shelly 1PM Mini Gen3"}, {"S4SW-001P16EU", "Shelly 1PM Gen4"},
     {"SNPM-001PCEU16", "Shelly Plus PM Mini"}, {"S3PM-001PCEU16", "Shelly PM Mini Gen3"}};
 static void shellyModell(const char *code, char *ziel, int max) {
