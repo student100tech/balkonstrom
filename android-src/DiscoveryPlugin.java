@@ -1201,12 +1201,14 @@ public class DiscoveryPlugin extends Plugin {
                 JSObject ret = new JSObject();
                 ret.put("ip", ip);
                 ret.put("unit", unit);
+                JSObject fwr = unit == 247 ? foxWrLesen(ip, false) : null;       // unter 247 antwortet kein Huawei
+                if (fwr != null) { ret.put("foxwr", fwr); ret.put("blocks", new JSArray()); call.resolve(ret); return; }
                 JSObject huawei = huaweiLesen(ip, false);  // zuerst: Der Dongle verwechselt Anfragen, wenn viele Verbindungen kommen
                 if (huawei != null) {
                     ret.put("huawei", huawei); ret.put("blocks", new JSArray()); call.resolve(ret); return;
                 }
                 if (unit < 0) { ret.put("blocks", new JSArray()); call.resolve(ret); return; }
-                JSObject fwr = foxWrLesen(ip, false);
+                if (unit != 247) fwr = foxWrLesen(ip, false);
                 if (fwr != null) { ret.put("foxwr", fwr); ret.put("blocks", new JSArray()); call.resolve(ret); return; }
                 JSObject anker = ankerLesen(ip, 1200, 2500);
                 if (anker != null && anker.has("a")) ret.put("anker", anker);   // nicht erkannt, aber mit Antwort: roh in den Bericht

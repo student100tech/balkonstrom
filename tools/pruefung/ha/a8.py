@@ -14,3 +14,8 @@ for i in range(8):
 pg.wait_for_timeout(13000); print(pg.ev('JSON.stringify([cfg.sh,shStand])'),pg.evaluate('window.FR')); pg.screenshot(path='f2.png')
 print('\n'.join(pg.ev("foxWrZeilen({modell:'H3-10.0-SMART',r39134:2050,r39279:1200,r39281:900,r39283:0,r39285:0,r37002:0,r37612:0,r39237:4294967286})")))
 print(pg.err)
+# Bericht, auch wenn die Suche ihn gerade nicht findet
+pg.evaluate("Capacitor.Plugins.Discovery.modbus=async o=>{window.MO=o;return {ip:o.ip,unit:o.unit,blocks:[],foxwr:{modell:'H3-10.0-SMART',r39134:2050,r39279:1200,r39281:900,r39283:0,r39285:0,r37002:0,r37612:0,r37700:0,r39237:0}}};1")
+for weg in [0,1]:
+    if weg: pg.evaluate("DEVS=DEVS.slice(0,1)")
+    pg.ev('runDiagnose()'); pg.wait_for_timeout(9000); d=pg.input_value('#diagOut'); i=d.find('== Fox Modbus'); print('Bericht',pg.evaluate('MO'),d[i:i+700])

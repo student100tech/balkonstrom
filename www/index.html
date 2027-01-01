@@ -2478,7 +2478,7 @@
         else if (istShellyPv(d)) {                       // nur der Messwert, keine Namen und Adressen
           const x = shLies(d.roh); log(`\n== ${zModell(d)} (${letztes(ip)}) ==`);
           if (istSmaName(d.modell)) try { smaZeilen(JSON.parse(d.roh)).forEach(z => log(z)); } catch {}
-          if (istHuaName(d.modell)) await modbusBericht(log, d);
+          if (istHuaName(d.modell) || istFoxWr(d.modell)) await modbusBericht(log, { ...d, unit: d.unit ?? (istFoxWr(d.modell) ? 247 : undefined) });
           if (istPlugName(d.modell)) try { plugZeilen(JSON.parse(d.roh)).forEach(z => log(z)); } catch {}
           log(` Erzeugung nach unserer Rechnung: ${x ? Math.round(x.w * 10) / 10 + ' W' + (x.speist ? ', speist ein' : '') : '–'}`);
           if (/^(Fronius|AhoyDTU)$/.test(d.modell)) log(' ' + d.roh);
