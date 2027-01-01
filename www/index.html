@@ -106,11 +106,11 @@
   .gdot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block} .ok>.gdot{background:var(--bat)} .vm>.gdot{background:var(--solar)} .no>.gdot{background:var(--warn)}
   .glsuche{width:100%;height:50px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font:inherit;font-size:16px !important;margin-bottom:10px;-webkit-appearance:none;appearance:none} .glsuche::placeholder{color:var(--muted);font-size:15px} .glsuche:focus{outline:none;border-color:var(--gewaehlt)} .glsuche::-webkit-search-cancel-button{-webkit-appearance:none}
   .gleg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 6px 10px;font-size:12px;color:var(--muted2)} .gleg span{display:flex;align-items:center;gap:6px} .gleg b{font-weight:400}
-  #glOrt{display:flex;flex-direction:column;gap:12px} #glOrt .card{margin:0} .glk h4{margin:0;font-size:15px;font-weight:600} .glk .hint{margin:2px 0 8px} .glk h4+details{margin-top:8px}
-  .glk details{border:0;border-top:1px solid var(--line);border-radius:0;padding:0;margin:0} .glk details>summary{min-height:48px;height:auto;padding:8px 0;font-size:14px;font-weight:500;gap:10px} .glk details[open]{padding-bottom:10px}
+  #glOrt{display:flex;flex-direction:column;gap:12px} #glOrt .card{margin:0} .glk{padding-top:4px;padding-bottom:4px}
+  .glk details{border:0;border-radius:0;padding:0;margin:0} .glk details+details{border-top:1px solid var(--line)} .glk details>summary{min-height:48px;height:auto;padding:8px 0;font-size:14px;font-weight:500;gap:10px} .glk details[open]{padding-bottom:10px}
   .glk .glz{margin-left:auto;display:flex;gap:10px;font-size:13px;color:var(--muted2);flex:none} .glk .glz span{display:flex;align-items:center;gap:5px} .glk details.setgrp>summary::after{margin-left:0}
   .glg{display:flex;align-items:center;gap:10px;min-height:28px;font-size:14px;color:var(--muted2)} .glw{margin:1px 0 8px 18px;font-size:12px;color:var(--muted);line-height:1.4}
-  .glk .glg small{margin-left:auto;font-size:12px;color:var(--muted);text-align:right} .gltr{padding:12px 16px} .gltr .glg{color:var(--text);font-weight:600} .gltr .glg small{margin-left:auto;font-weight:400;font-size:12px;color:var(--muted);white-space:nowrap} .gltr .glw{margin-bottom:0;font-size:13px}
+  .glk .glg{flex-wrap:wrap;gap:0 10px;padding:3px 0} .glk .glg span{white-space:nowrap} .glk .glg small{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap} .gltr{padding:12px 16px} .gltr .glg{color:var(--text);font-weight:600} .gltr .glg small{margin-left:auto;font-weight:400;font-size:12px;color:var(--muted);white-space:nowrap} .gltr .glw{margin-bottom:0;font-size:13px}
   .legrow.update{color:var(--solar);font-weight:600} .legrow.update svg{color:var(--solar)}
   .legrow svg{flex:none;color:var(--bat)}
   .akkuhinweis{display:block;width:100%;padding:0 0 10px 32px;margin:-4px 0 0;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;line-height:1.45;text-align:left;cursor:pointer} .akkuhinweis u{color:var(--bat);white-space:nowrap}
@@ -398,7 +398,7 @@
     <div class="hint" data-i18n="d_indep">PV-Monitor ist ein unabhängiges Projekt. Es besteht keine Verbindung zu Zendure oder anderen Herstellern.</div>
   </div>
 
-  <!-- „Geht mein Gerät?“ (Eugen 1.1.2027): Suche, drei Gruppen, je Gerät ein Punkt. Die Geräte stehen in GERAETE. -->
+  <!-- „Geht mein Gerät?“ (Eugen 1.1.2027): Suche, fünf Gerätetypen, je Gerät ein Punkt. Die Geräte stehen in GERAETE. -->
   <div class="devhead" data-i18n="g_geraete">Unterstützte Geräte</div>
   <input id="glSuche" class="glsuche" type="search" data-i18n-ph="g_frage" placeholder="Geht mein Gerät? Name eintippen" autocomplete="off" spellcheck="false" enterkeyhint="search">
   <div class="gleg"><span class="ok"><i class="gdot"></i><b data-i18n="g_ok">Bestätigt</b></span><span class="vm"><i class="gdot"></i><b data-i18n="g_vm">Sollte laufen</b></span><span class="no"><i class="gdot"></i><b data-i18n="g_no">Geht nicht</b></span></div>
@@ -679,7 +679,7 @@
   // ---------- Sprachen / Языки ----------
   const L10N = {
     de: {
-      g_frage:'Geht mein Gerät? Name eintippen', g_ok:'Bestätigt', g_vm:'Sollte laufen', g_no:'Geht nicht', g_sp:'Speicher', g_nz:'Netzanschluss', g_nz2:'Misst das ganze Haus', g_so:'Solaranlage', g_so2:'Misst nur deine Solaranlage', g_we:'Weitere', g_zl:'Smart Meter', g_wr:'Wechselrichter und DTU', g_zs:'Zwischenstecker', g_zz:'Zwischenzähler (Einbau)', g_w_mb:'„Modbus TCP“ in der App des Herstellers einschalten.', g_w_mw:'„Modbus TCP“ am Gerät einschalten.', g_w_lan:'Nur per LAN-Kabel.', g_w_dk:'Nur über ein Power Dock.', g_w_wl:'Im WLAN nicht lesbar.', g_w_ha:'Nur über Home Assistant', g_w_sol:'Kann auch eine Solaranlage messen.', g_w_sol3:'Kann auch eine Solaranlage messen, dafür schon bestätigt.', g_leer:'Steht nicht auf der Liste. Frag uns, vielleicht geht es trotzdem.', g_fehlt:'Dein Gerät ist nicht dabei?', g_nach:'Nachfragen',
+      g_frage:'Geht mein Gerät? Name eintippen', g_ok:'Bestätigt', g_vm:'Sollte laufen', g_no:'Geht nicht', g_sp:'Speicher und Hybridwechselrichter', g_zl:'Smart Meter', g_wr:'Wechselrichter und DTU', g_zs:'Zwischenstecker', g_zz:'Zwischenzähler (Einbau)', g_k_mb:'Mit Modbus TCP', g_k_sol:'Auch als Solarzähler', g_k_sol3:'Als Solarzähler bestätigt', g_w_oa:'Nur ohne Akku', g_w_mb:'„Modbus TCP“ in der App des Herstellers einschalten.', g_w_mw:'„Modbus TCP“ am Gerät einschalten.', g_w_lan:'Nur per LAN-Kabel', g_w_dk:'Nur über Power Dock', g_w_wl:'Nicht im WLAN lesbar', g_w_ha:'Nur über Home Assistant', g_w_sol:'Kann auch eine Solaranlage messen.', g_w_sol3:'Kann auch eine Solaranlage messen, dafür schon bestätigt.', g_leer:'Steht nicht auf der Liste. Frag uns, vielleicht geht es trotzdem.', g_fehlt:'Dein Gerät ist nicht dabei?', g_nach:'Nachfragen',
       ohne_sp:'Ohne Speicher', ohne_weiter:'Ich habe keinen Speicher', ohne_quellen:'Solarquellen', ohne_info:'Ohne Speicher geht es mit einem Smart Meter und einer Solarquelle: Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei, FoxESS oder Anker Smart Plug.', wz3_ohne:'Trage die Modulleistung deiner Solaranlage ein. Ein Speicher, den die App nicht kennt, verfälscht den Hausverbrauch.',
       no_conn_z:ip=>`Keine Verbindung zum Smart Meter unter <b>${ip}</b>.<br>Ist das Handy im selben WLAN? Vielleicht hat er eine neue IP-Adresse bekommen.<br><button class="btn" id="msgFind">Geräte suchen</button>`,
       u_w:'W',
@@ -755,7 +755,7 @@
       peak:w=>`Spitze ${w}`
     },
     ru: {
-      g_frage:'Подходит ли моё устройство? Введите название', g_ok:'Проверено', g_vm:'Должно работать', g_no:'Не работает', g_sp:'Накопители', g_nz:'Подключение к сети', g_nz2:'Измеряет весь дом', g_so:'Солнечная установка', g_so2:'Измеряет только солнечную установку', g_we:'Другие', g_zl:'Счётчики', g_wr:'Инверторы и DTU', g_zs:'Умные розетки', g_zz:'Встраиваемые счётчики', g_w_mb:'Включите «Modbus TCP» в приложении производителя.', g_w_mw:'Включите «Modbus TCP» на устройстве.', g_w_lan:'Только по LAN-кабелю.', g_w_dk:'Только через Power Dock.', g_w_wl:'Не читается по Wi-Fi.', g_w_ha:'Только через Home Assistant', g_w_sol:'Может измерять и солнечную установку.', g_w_sol3:'Может измерять и солнечную установку, это уже проверено.', g_leer:'Нет в списке. Спросите нас, возможно, оно всё равно работает.', g_fehlt:'Вашего устройства нет в списке?', g_nach:'Спросить',
+      g_frage:'Подходит ли моё устройство? Введите название', g_ok:'Проверено', g_vm:'Должно работать', g_no:'Не работает', g_sp:'Накопители и гибридные инверторы', g_zl:'Счётчики', g_wr:'Инверторы и DTU', g_zs:'Умные розетки', g_zz:'Встраиваемые счётчики', g_k_mb:'По Modbus TCP', g_k_sol:'Также для солнца', g_k_sol3:'Для солнца проверено', g_w_oa:'Только без аккумулятора', g_w_mb:'Включите «Modbus TCP» в приложении производителя.', g_w_mw:'Включите «Modbus TCP» на устройстве.', g_w_lan:'Только по LAN-кабелю', g_w_dk:'Только через Power Dock', g_w_wl:'Не читается по Wi-Fi', g_w_ha:'Только через Home Assistant', g_w_sol:'Может измерять и солнечную установку.', g_w_sol3:'Может измерять и солнечную установку, это уже проверено.', g_leer:'Нет в списке. Спросите нас, возможно, оно всё равно работает.', g_fehlt:'Вашего устройства нет в списке?', g_nach:'Спросить',
       ohne_sp:'Без накопителя', ohne_weiter:'У меня нет накопителя', ohne_quellen:'Источники солнца', ohne_info:'Без накопителя нужны Smart Meter и источник солнечной энергии: Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei, FoxESS или Anker Smart Plug.', wz3_ohne:'Укажите мощность панелей. Накопитель, который приложение не знает, искажает расход дома.',
       no_conn_z:ip=>`Нет связи со Smart Meter по адресу <b>${ip}</b>.<br>Телефон в той же сети Wi-Fi? Возможно, он получил новый IP-адрес.<br><button class="btn" id="msgFind">Искать устройства</button>`,
       u_w:'Вт',
@@ -831,7 +831,7 @@
       peak:w=>`Пик ${w}`
     },
     en: {
-      g_frage:'Does my device work? Type its name', g_ok:'Confirmed', g_vm:'Should work', g_no:'Does not work', g_sp:'Batteries', g_nz:'Grid connection', g_nz2:'Measures the whole house', g_so:'Solar system', g_so2:'Measures only your solar system', g_we:'Others', g_zl:'Smart meters', g_wr:'Inverters and DTUs', g_zs:'Smart plugs', g_zz:'Sub-meters (built-in)', g_w_mb:'Switch on “Modbus TCP” in the manufacturer’s app.', g_w_mw:'Switch on “Modbus TCP” on the device.', g_w_lan:'Only with a LAN cable.', g_w_dk:'Only via a Power Dock.', g_w_wl:'Cannot be read over Wi-Fi.', g_w_ha:'Only via Home Assistant', g_w_sol:'Can also measure a solar system.', g_w_sol3:'Can also measure a solar system, already confirmed for that.', g_leer:'Not on the list. Ask us, it may work anyway.', g_fehlt:'Your device is not listed?', g_nach:'Ask us',
+      g_frage:'Does my device work? Type its name', g_ok:'Confirmed', g_vm:'Should work', g_no:'Does not work', g_sp:'Batteries and hybrid inverters', g_zl:'Smart meters', g_wr:'Inverters and DTUs', g_zs:'Smart plugs', g_zz:'Sub-meters (built-in)', g_k_mb:'With Modbus TCP', g_k_sol:'Also as solar meter', g_k_sol3:'Confirmed as solar meter', g_w_oa:'Only without battery', g_w_mb:'Switch on “Modbus TCP” in the manufacturer’s app.', g_w_mw:'Switch on “Modbus TCP” on the device.', g_w_lan:'Only with a LAN cable', g_w_dk:'Only via Power Dock', g_w_wl:'Not readable over Wi-Fi', g_w_ha:'Only via Home Assistant', g_w_sol:'Can also measure a solar system.', g_w_sol3:'Can also measure a solar system, already confirmed for that.', g_leer:'Not on the list. Ask us, it may work anyway.', g_fehlt:'Your device is not listed?', g_nach:'Ask us',
       ohne_sp:'No battery', ohne_weiter:'I have no battery', ohne_quellen:'Solar sources', ohne_info:'Without a battery you need a smart meter and a solar source: Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei, FoxESS or Anker Smart Plug.', wz3_ohne:'Enter the panel power of your solar system. A battery the app does not support distorts the house consumption.',
       no_conn_z:ip=>`No connection to the smart meter at <b>${ip}</b>.<br>Is the phone on the same Wi-Fi? Maybe it got a new IP address.<br><button class="btn" id="msgFind">Search devices</button>`,
       u_w:'W',
@@ -907,7 +907,7 @@
       peak:w=>`Peak ${w}`
     },
     fr: {
-      g_frage:'Mon appareil fonctionne-t-il ? Saisir le nom', g_ok:'Confirmé', g_vm:'Devrait marcher', g_no:'Ne marche pas', g_sp:'Batteries', g_nz:'Raccordement réseau', g_nz2:'Mesure toute la maison', g_so:'Installation solaire', g_so2:'Mesure seulement votre installation solaire', g_we:'Autres', g_zl:'Compteurs', g_wr:'Onduleurs et DTU', g_zs:'Prises connectées', g_zz:'Sous-compteurs (à encastrer)', g_w_mb:'Activez « Modbus TCP » dans l’application du fabricant.', g_w_mw:'Activez « Modbus TCP » sur l’appareil.', g_w_lan:'Uniquement par câble LAN.', g_w_dk:'Uniquement via un Power Dock.', g_w_wl:'Non lisible en Wi-Fi.', g_w_ha:'Via Home Assistant uniquement', g_w_sol:'Peut aussi mesurer une installation solaire.', g_w_sol3:'Peut aussi mesurer une installation solaire, déjà confirmé.', g_leer:'Absent de la liste. Demandez-nous, cela marche peut-être quand même.', g_fehlt:'Votre appareil n’y est pas ?', g_nach:'Nous demander',
+      g_frage:'Mon appareil fonctionne-t-il ? Saisir le nom', g_ok:'Confirmé', g_vm:'Devrait marcher', g_no:'Ne marche pas', g_sp:'Batteries et onduleurs hybrides', g_zl:'Compteurs', g_wr:'Onduleurs et DTU', g_zs:'Prises connectées', g_zz:'Sous-compteurs (à encastrer)', g_k_mb:'Avec Modbus TCP', g_k_sol:'Aussi pour le solaire', g_k_sol3:'Confirmé pour le solaire', g_w_oa:'Sans batterie uniquement', g_w_mb:'Activez « Modbus TCP » dans l’application du fabricant.', g_w_mw:'Activez « Modbus TCP » sur l’appareil.', g_w_lan:'Par câble LAN uniquement', g_w_dk:'Via Power Dock uniquement', g_w_wl:'Non lisible en Wi-Fi', g_w_ha:'Via Home Assistant uniquement', g_w_sol:'Peut aussi mesurer une installation solaire.', g_w_sol3:'Peut aussi mesurer une installation solaire, déjà confirmé.', g_leer:'Absent de la liste. Demandez-nous, cela marche peut-être quand même.', g_fehlt:'Votre appareil n’y est pas ?', g_nach:'Nous demander',
       ohne_sp:'Sans batterie', ohne_weiter:'Je n’ai pas de batterie', ohne_quellen:'Sources solaires', ohne_info:'Sans batterie, il faut un Smart Meter et une source solaire : Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei, FoxESS ou Anker Smart Plug.', wz3_ohne:'Indiquez la puissance de vos panneaux. Une batterie que l’app ne connaît pas fausse la consommation de la maison.',
       no_conn_z:ip=>`Pas de connexion au Smart Meter à <b>${ip}</b>.<br>Le téléphone est-il sur le même Wi-Fi ? Il a peut-être reçu une nouvelle adresse IP.<br><button class="btn" id="msgFind">Rechercher les appareils</button>`,
       u_w:'W',
@@ -983,7 +983,7 @@
       peak:w=>`Pic ${w}`
     },
     es: {
-      g_frage:'¿Funciona mi dispositivo? Escribe el nombre', g_ok:'Confirmado', g_vm:'Debería funcionar', g_no:'No funciona', g_sp:'Baterías', g_nz:'Conexión a la red', g_nz2:'Mide toda la casa', g_so:'Instalación solar', g_so2:'Mide solo tu instalación solar', g_we:'Otras', g_zl:'Smart Meter', g_wr:'Inversores y DTU', g_zs:'Enchufes inteligentes', g_zz:'Subcontadores (empotrados)', g_w_mb:'Activa «Modbus TCP» en la app del fabricante.', g_w_mw:'Activa «Modbus TCP» en el dispositivo.', g_w_lan:'Solo por cable LAN.', g_w_dk:'Solo mediante un Power Dock.', g_w_wl:'No se puede leer por Wi-Fi.', g_w_ha:'Solo con Home Assistant', g_w_sol:'También puede medir una instalación solar.', g_w_sol3:'También puede medir una instalación solar, ya confirmado.', g_leer:'No está en la lista. Pregúntanos, quizá funcione igualmente.', g_fehlt:'¿Tu dispositivo no aparece?', g_nach:'Preguntar',
+      g_frage:'¿Funciona mi dispositivo? Escribe el nombre', g_ok:'Confirmado', g_vm:'Debería funcionar', g_no:'No funciona', g_sp:'Baterías e inversores híbridos', g_zl:'Smart Meter', g_wr:'Inversores y DTU', g_zs:'Enchufes inteligentes', g_zz:'Subcontadores (empotrados)', g_k_mb:'Con Modbus TCP', g_k_sol:'También para solar', g_k_sol3:'Confirmado para solar', g_w_oa:'Solo sin batería', g_w_mb:'Activa «Modbus TCP» en la app del fabricante.', g_w_mw:'Activa «Modbus TCP» en el dispositivo.', g_w_lan:'Solo por cable LAN', g_w_dk:'Solo con Power Dock', g_w_wl:'No legible por Wi-Fi', g_w_ha:'Solo con Home Assistant', g_w_sol:'También puede medir una instalación solar.', g_w_sol3:'También puede medir una instalación solar, ya confirmado.', g_leer:'No está en la lista. Pregúntanos, quizá funcione igualmente.', g_fehlt:'¿Tu dispositivo no aparece?', g_nach:'Preguntar',
       ohne_sp:'Sin batería', ohne_weiter:'No tengo batería', ohne_quellen:'Fuentes solares', ohne_info:'Sin batería hacen falta un Smart Meter y una fuente solar: Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei, FoxESS o Anker Smart Plug.', wz3_ohne:'Indica la potencia de tus paneles. Una batería que la app no conoce altera el consumo de la casa.',
       no_conn_z:ip=>`Sin conexión con el Smart Meter en <b>${ip}</b>.<br>¿Está el móvil en el mismo Wi-Fi? Puede que tenga una nueva dirección IP.<br><button class="btn" id="msgFind">Buscar dispositivos</button>`,
       u_w:'W',
@@ -1863,25 +1863,39 @@
   // Vor dem ersten Vollbild einmal auf den Akku hinweisen, später über „Warum?“ (Eugen 29.12.)
   // Noch niemand hat diesen Speicher mit PV-Monitor geprüft (Eugen 31.12.): um einen Bericht bitten. Maßgeblich ist die Geräteliste
   // im Reiter Info: Speicher ohne Zendures Webserver, die nicht unter „Bestätigt“ stehen, und Zendures aus „Sollte laufen“. Höchstens zweimal je Modell.
-  // Unterstützte Geräte (Info). ok = am echten Gerät bestätigt, vm = Schnittstelle bekannt, aber ungetestet, no = geht nicht.
-  // Je Zeile alphabetisch; w_ok/w_vm/w_no = Hinweis für alle Geräte dieses Stands, GL_WARUM = für ein einzelnes.
+  // Unterstützte Geräte (Info), geordnet nach Gerätetyp, darin alle Hersteller alphabetisch, Name immer „Hersteller – Modell“ (Eugen 1.1.2027).
+  // ok = am echten Gerät bestätigt, vm = Schnittstelle bekannt, aber ungetestet, no = geht nicht. Hinter dem Modell nach „|“: Hinweis aus GL_HINWEIS.
+  // Hybridwechselrichter stehen bei den Speichern; Shelly Pro 3EM und 3EM-63 können auch eine Solaranlage messen und stehen trotzdem nur einmal da.
+  const GL_HINWEIS = { mb: ['g_k_mb', 'g_w_mb'], mw: ['g_k_mb', 'g_w_mw'], sol: ['g_k_sol', 'g_w_sol'], sol3: ['g_k_sol3', 'g_w_sol3'] };   // kurz in der Liste, lang in der Suche
   const GERAETE = [
-    { t: 'g_sp', r: [
-      { marke: 'Anker Solix', ok: ['Solarbank Max AC'], vm: ['Power Dock', 'Solarbank 4 E5000 Pro', 'Solarbank Max', 'XE', 'XE AC'], no: ['Solarbank 2 E1600 AC', 'Solarbank 2 E1600 Plus', 'Solarbank 2 E1600 Pro', 'Solarbank 3 E2700 Pro', 'Solarbank E1600'], w_ok: 'g_w_mb', w_vm: 'g_w_mb', w_no: 'g_w_dk' },
-      { marke: 'Marstek', vm: ['Venus A', 'Venus D', 'Venus E 3.0'], no: ['B2500-D', 'Jupiter C Plus', 'Venus C', 'Venus E 2.0'], w_vm: 'g_w_lan', w_no: 'g_w_wl' },
-      { marke: 'Zendure', ok: ['Hub 2000', 'SolarFlow 800', 'SolarFlow 800 Plus', 'SolarFlow 800 Pro', 'SolarFlow 800 Pro 2', 'SolarFlow 1600 AC+', 'SolarFlow 2400 AC', 'SolarFlow 2400 AC+', 'SolarFlow 2400 Pro', 'SolarFlow 4000 Mix Pro'], vm: ['Ace 1500', 'AIO 2400', 'Hub 1200', 'Hyper 2000', 'SolarFlow 3000 Mix AC+', 'SolarFlow 4000 Mix AC+'] },
-      { t: 'g_we', vm: ['FoxESS Avocado 22 Pro', 'FoxESS MQ2200', 'Solakon ONE', 'Solakon ONE Pro'], no: ['Growatt NEXA 2000', 'Growatt NOAH 2000', 'Hoymiles MS-A2', 'Jackery SolarVault 3 Pro', 'Jackery SolarVault 3 Pro Max'], w_vm: 'g_w_mb', w_no: 'g_w_wl' }] },
-    { t: 'g_nz', r: [
-      { t: 'g_zl', ok: ['everHome EcoTracker', 'IOmeter', 'Shelly 3EM (Gen1)', 'Shelly Pro 3EM (120 A)', 'Zendure 3CT', 'Zendure 3CT-S', 'Zendure D0'], vm: ['Anker P1 Meter', 'Anker Smart Meter Gen 2', 'Fronius Smart Meter', 'HomeWizard P1 Meter', 'Shelly 3EM-63 Gen3', 'Shelly Pro 3EM-3CT63', 'Shelly Pro 3EM-400', 'Shelly Pro EM-50', 'Tasmota-Lesekopf (SML)'] }] },
-    { t: 'g_so', r: [
-      { t: 'g_wr', ok: ['AhoyDTU 0.8', 'Fronius Symo 6.0-3-M', 'Huawei SUN2000-8KTL-M1', 'OpenDTU', 'SMA Sunny Boy 3600TL-21'], vm: ['FoxESS H3 Smart', 'FoxESS H3-Pro', 'Fronius Primo', 'Fronius Primo GEN24', 'Fronius Symo GEN24', 'SMA Sunny Tripower 10'] },
-      { t: 'g_zs', ok: ['Anker Smart Plug Gen 2', 'Shelly Outdoor Plug S Gen3', 'Shelly Plug S Gen3', 'Shelly Plus Plug S'], vm: ['Shelly Plug S (Gen1)'] },
-      { t: 'g_zz', ok: ['Shelly 1PM Mini Gen3', 'Shelly PM Mini Gen3'], vm: ['Shelly 1PM (Gen1)', 'Shelly 1PM Gen3', 'Shelly 1PM Gen4', 'Shelly Plus 1PM', 'Shelly Plus PM Mini'] }] }
-  ];
-  const GL_WARUM = { 'Ace 1500': 'g_w_ha', 'AIO 2400': 'g_w_ha', 'Hub 1200': 'g_w_ha', 'Hub 2000': 'g_w_ha', 'Hyper 2000': 'g_w_ha', 'Anker P1 Meter': 'g_w_mb', 'Anker Smart Meter Gen 2': 'g_w_mb', 'Shelly Pro 3EM (120 A)': 'g_w_sol', 'Shelly 3EM-63 Gen3': 'g_w_sol3', 'FoxESS H3 Smart': 'g_w_mw', 'FoxESS H3-Pro': 'g_w_mw', 'Huawei SUN2000-8KTL-M1': 'g_w_mw', 'SMA Sunny Boy 3600TL-21': 'g_w_mw', 'SMA Sunny Tripower 10': 'g_w_mw' };
+    { t: 'g_sp', m: {
+      'Anker Solix': { ok: ['Solarbank Max AC|mb'], vm: ['Power Dock|mb', 'Solarbank 4 E5000 Pro|mb', 'Solarbank Max|mb', 'XE|mb', 'XE AC|mb'], no: ['Solarbank 2 E1600 AC|dk', 'Solarbank 2 E1600 Plus|dk', 'Solarbank 2 E1600 Pro|dk', 'Solarbank 3 E2700 Pro|dk', 'Solarbank E1600|dk'] },
+      FoxESS: { vm: ['Avocado 22 Pro|mb', 'H3 Smart|oa', 'H3-Pro|oa', 'MQ2200|mb'] },
+      Growatt: { no: ['NEXA 2000|wl', 'NOAH 2000|wl'] },
+      Hoymiles: { no: ['MS-A2|wl'] },
+      Jackery: { no: ['SolarVault 3 Pro|wl', 'SolarVault 3 Pro Max|wl'] },
+      Marstek: { vm: ['Venus A|lan', 'Venus D|lan', 'Venus E 3.0|lan'], no: ['B2500-D|wl', 'Jupiter C Plus|wl', 'Venus C|wl', 'Venus E 2.0|wl'] },
+      Solakon: { vm: ['ONE|mb', 'ONE Pro|mb'] },
+      Zendure: { ok: ['Hub 2000|ha', 'SolarFlow 800', 'SolarFlow 800 Plus', 'SolarFlow 800 Pro', 'SolarFlow 800 Pro 2', 'SolarFlow 1600 AC+', 'SolarFlow 2400 AC', 'SolarFlow 2400 AC+', 'SolarFlow 2400 Pro', 'SolarFlow 4000 Mix Pro'], vm: ['Ace 1500|ha', 'AIO 2400|ha', 'Hub 1200|ha', 'Hyper 2000|ha', 'SolarFlow 3000 Mix AC+', 'SolarFlow 4000 Mix AC+'] } } },
+    { t: 'g_wr', m: {
+      AhoyDTU: { ok: ['0.8'] }, OpenDTU: { ok: [''] },
+      Fronius: { ok: ['Symo 6.0-3-M'], vm: ['Primo', 'Primo GEN24', 'Symo GEN24'] },
+      Huawei: { ok: ['SUN2000-8KTL-M1|mw'] },
+      SMA: { ok: ['Sunny Boy 3600TL-21|mw'], vm: ['Sunny Tripower 10|mw'] } } },
+    { t: 'g_zl', m: {
+      'Anker Solix': { vm: ['P1 Meter|mb', 'Smart Meter Gen 2|mb'] },
+      everHome: { ok: ['EcoTracker'] }, Fronius: { vm: ['Smart Meter'] }, HomeWizard: { vm: ['P1 Meter'] }, IOmeter: { ok: [''] },
+      Shelly: { ok: ['3EM (Gen1)', 'Pro 3EM (120 A)|sol'], vm: ['3EM-63 Gen3|sol3', 'Pro 3EM-3CT63', 'Pro 3EM-400', 'Pro EM-50'] },
+      Tasmota: { vm: ['Lesekopf (SML)'] },
+      Zendure: { ok: ['Smart Meter 3CT', 'Smart Meter 3CT-S', 'Smart Meter D0'] } } },
+    { t: 'g_zs', m: { 'Anker Solix': { ok: ['Smart Plug Gen 2'] }, Shelly: { ok: ['Outdoor Plug S Gen3', 'Plug S Gen3', 'Plus Plug S'], vm: ['Plug S (Gen1)'] } } },
+    { t: 'g_zz', m: { Shelly: { ok: ['1PM Mini Gen3', 'PM Mini Gen3'], vm: ['1PM (Gen1)', '1PM Gen3', '1PM Gen4', 'Plus 1PM', 'Plus PM Mini'] } } }
+  ].map(g => ({ t: g.t, l: Object.entries(g.m).flatMap(([marke, arten]) => Object.entries(arten).flatMap(([a, l]) => l.map(x => {
+      const [modell, h] = x.split('|'); return { marke, modell, a, n: modell ? marke + ' – ' + modell : marke, k: h && (GL_HINWEIS[h]?.[0] || 'g_w_' + h), w: h && (GL_HINWEIS[h]?.[1] || 'g_w_' + h) };
+    }))).sort((a, b) => a.marke.localeCompare(b.marke, 'de', { sensitivity: 'base' }) || a.modell.localeCompare(b.modell, 'de', { numeric: true, sensitivity: 'base' })) }));
   const gleichN = n => String(n).toLowerCase().replace(/^(anker|marstek) /, '').replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '');
   function ungeprueft(d){
-    const liste = art => GERAETE[0].r.flatMap(r => r[art] || []).map(gleichN);
+    const liste = art => GERAETE[0].l.filter(x => x.a === art).flatMap(x => [gleichN(x.modell), gleichN(x.marke + ' ' + x.modell)]);
     if (!d?.product || d.product === 'Anker Solarbank') return '';       // Modell noch nicht bekannt
     const n = prodName(d.product), g = gleichN(n);
     return istModbusSp(d) ? (liste('ok').includes(g) ? '' : n) : liste('vm').includes(g) ? n : '';
@@ -2646,22 +2660,20 @@
   if (PLAY) $('lnkRate').style.display = '';
   // Geräteliste zeichnen; offene Zeilen bleiben offen, wenn die Sprache wechselt
   const glPunkt = (art, inhalt = '') => `<span class="${art}"><i class="gdot"></i>${inhalt}</span>`;
-  const glMarke = (r, n) => r.marke && !new RegExp('^' + r.marke, 'i').test(n) ? r.marke + ' ' + n : n;
   function glZeigen(){
     const ort = $('glOrt'), frage = $('glSuche').value.trim(), nach = `<button type="button" class="legrow" id="glNach" style="padding:0;color:var(--batText)">${t('g_nach')}<span class="chev">›</span></button>`;
     if (!frage) {
       const offen = [...ort.querySelectorAll('details[open]')].map(x => x.dataset.r);
-      ort.innerHTML = GERAETE.map((g, i) => `<div class="card glk"><h4>${t(g.t)}</h4>${g.t === 'g_sp' ? '' : `<div class="hint">${t(g.t + '2')}</div>`}` + g.r.map((r, k) =>
-        `<details class="setgrp" data-r="${i}${k}"${offen.includes(`${i}${k}`) ? ' open' : ''}><summary><span>${r.t ? t(r.t) : r.marke}</span><span class="glz">${['ok', 'vm', 'no'].filter(a => r[a]).map(a => glPunkt(a, r[a].length)).join('')}</span></summary>`
-        + ['ok', 'vm', 'no'].filter(a => r[a]).map(a => r[a].map((n, x) => { const w = GL_WARUM[n] || r['w_' + a], folgt = !GL_WARUM[n] && r[a][x + 1] && r['w_' + a]; const re = w === 'g_w_ha'; return `<div class="glg ${a}"><i class="gdot"></i>${n}${re ? `<small>${t(w)}</small>` : ''}</div>` + (w && !re && w !== folgt ? `<div class="glw">${t(w)}</div>` : ''); }).join('')).join('') + '</details>').join('') + '</div>').join('')
+      ort.innerHTML = '<div class="card glk">' + GERAETE.map((g, i) => `<details class="setgrp" data-r="${i}"${offen.includes(String(i)) ? ' open' : ''}><summary><span>${t(g.t)}</span><span class="glz">${['ok', 'vm', 'no'].map(a => [a, g.l.filter(x => x.a === a).length]).filter(x => x[1]).map(x => glPunkt(...x)).join('')}</span></summary>`
+        + g.l.map(x => `<div class="glg ${x.a}"><i class="gdot"></i><span>${x.n}</span>${x.k ? `<small>${t(x.k)}</small>` : ''}</div>`).join('') + '</details>').join('') + '</div>'
         + `<div class="card gltr"><div class="hint" style="margin:0">${t('g_fehlt')}</div>${nach}</div>`;
     } else {
       // „3 em“ und „3em“ gelten gleich; sonst muss jedes Wort am Anfang eines Namensteils stehen
       const klein = x => x.toLowerCase().replace(/\+/g, 'plus').replace(/[^a-z0-9äöüа-я]/g, ''), worte = frage.split(/\s+/).map(klein).filter(Boolean), ganz = klein(frage);
-      const l = GERAETE.flatMap(g => g.r.flatMap(r => ['ok', 'vm', 'no'].flatMap(a => (r[a] || []).map(n => ({ n: glMarke(r, n), a, w: GL_WARUM[n] || r['w_' + a], r, g })))))
-        .map(x => { const h = klein(x.n + ' ' + (x.r.marke || '')); const teile = (x.n + ' ' + (x.r.marke || '')).split(/[\s()-]+/).map(klein); return { ...x, p: h.includes(ganz) ? 2 : worte.every(w => teile.some(z => z.startsWith(w))) ? 1 : 0 }; })
+      const l = GERAETE.flatMap(g => g.l.map(x => ({ ...x, g })))
+        .map(x => { const teile = x.n.split(/[\s()–-]+/).map(klein); return { ...x, p: klein(x.n).includes(ganz) ? 2 : worte.every(w => teile.some(z => z.startsWith(w))) ? 1 : 0 }; })
         .filter(x => x.p).sort((a, b) => b.p - a.p).slice(0, 20);      // genaue Treffer zuerst
-      ort.innerHTML = l.map(x => `<div class="card gltr"><div class="glg ${x.a}"><i class="gdot"></i><span>${x.n}</span><small>${t('g_' + x.a)}</small></div><div class="glw">${t(x.g.t)}${x.g.t === 'g_sp' ? '' : ': ' + t(x.r.t)}${x.w ? '<br>' + t(x.w) : ''}</div></div>`).join('')
+      ort.innerHTML = l.map(x => `<div class="card gltr"><div class="glg ${x.a}"><i class="gdot"></i><span>${x.n}</span><small>${t('g_' + x.a)}</small></div><div class="glw">${t(x.g.t)}${x.w ? '<br>' + t(x.w) : ''}</div></div>`).join('')
         + `<div class="card gltr"><div class="hint" style="margin:0">${t(l.length ? 'g_fehlt' : 'g_leer')}</div>${nach}</div>`;
     }
     $('glNach').onclick = () => { glFrage = frage; $('lnkMail').click(); glFrage = ''; };
