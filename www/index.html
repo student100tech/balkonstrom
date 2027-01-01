@@ -2603,6 +2603,7 @@
 
       log('');
       if (port502Zeilen().length) { port502Zeilen().forEach(z => log(z)); log(''); }
+      if (haPlug()) { const ha = await haFinden(); log('Home Assistant: ' + (ha.length ? ha.map(d => letztes(d.ip) + (d.version ? ' (Version ' + d.version + ')' : '')).join(', ') : 'meldet sich nicht von selbst') + (haZ.ip ? ', als Speicher gewählt' : '')); log(''); }
       log('GoodWe-Rundruf (UDP 48899): ' + udp.length + ' Antwort(en)');
       udp.forEach(u => {
         log(' · ' + letztes(u.ip) + '  ' + kurzText(u.antwort));
@@ -2616,6 +2617,7 @@
         + 'Einstellungen → Datenschutz und Sicherheit → Modbus TCP.');
       else if (devs.some(d => istAnker(d) || istPlugName(d.modell))) log('FAZIT: Anker-Gerät über Modbus TCP gefunden.');
       else if (devs.some(d => istFox(d) || istMarstek(d))) log('FAZIT: ' + devs.find(d => istFox(d) || istMarstek(d)).product + ' über Modbus TCP gefunden.');
+      else if (port502Zeilen().length) log('FAZIT: Modbus TCP ist an einem Gerät offen, es wurde aber nicht erkannt.');
       else if (devs.length) log('FAZIT: Geräte gefunden, aber keines spricht Modbus TCP.');
       else log('FAZIT: Nichts gefunden. Entweder hängt das Gerät in einem anderen Netz, oder es antwortet nicht.');
       $('netzNote').textContent = t('nz_done');

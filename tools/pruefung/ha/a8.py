@@ -22,3 +22,4 @@ for weg in [0,1]:
 # Port 502 offen, aber nicht erkannt: steht im Bericht
 pg.evaluate("""const D=Capacitor.Plugins.Discovery, alt=D.search; D.search=async o=>({...await alt(o),port502:{'192.168.1.80':'legt sofort wieder auf'}});1""")
 pg.ev('runDiagnose()'); pg.wait_for_timeout(9000); print([z for z in pg.input_value('#diagOut').split('\n') if '502' in z],pg.err)
+pg.ev('runNetz()'); pg.wait_for_timeout(3500); print([z for z in pg.input_value('#netzOut').split('\n') if 'Home Assistant' in z or 'FAZIT' in z or '502' in z],pg.err)
