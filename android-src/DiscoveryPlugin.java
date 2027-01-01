@@ -1125,7 +1125,7 @@ public class DiscoveryPlugin extends Plugin {
     }
     /** H3 Smart, H3-Pro und baugleiche mit denselben Registern (Liste aus foxess_modbus, inverter_profiles.py); wie foxWrDa() in daten.h. */
     static boolean foxWrDa(String t) {
-        return t.matches("H3-[0-9.]+-(SMART|M).*|[HP]3-PRO-[0-9].*|P3-[0-9.]+-SH.*|SK-HWR-[0-9.]+SMART.*|AXPLUS.*");
+        return t.matches("H3-[0-9.]+-(SMART|M).*|[HP]3-PRO-[0-9].*|P3-[0-9.]+-SH.*|SK-HWR-[0-9.]+SMART.*|AXPLUS.*|1K5-HI-[0-9].*");
     }
     // Warum ein Geraet mit offenem Port 502 unerkannt blieb, fuer den Bericht (Michael, 1.1.2027). ip -> Grund
     private static final Map<String, String> PORT502 = new java.util.concurrent.ConcurrentHashMap<>();

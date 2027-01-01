@@ -587,7 +587,7 @@ static bool foxWrDa(const uint16_t *r) {                          // Modelltext,
   t[n] = 0;
   auto ziffer = [](char c) { return c >= '0' && c <= '9'; };
   if ((t[0] == 'H' || t[0] == 'P') && !strncmp(t + 1, "3-PRO-", 6)) return ziffer(t[7]);
-  if (!strncmp(t, "AXPLUS", 6) || (!strncmp(t, "SK-HWR-", 7) && strstr(t, "SMART"))) return true;   // baugleich (A-TroniX, Sonnenkraft)
+  if (!strncmp(t, "AXPLUS", 6) || !strncmp(t, "1K5-HI-", 7) || (!strncmp(t, "SK-HWR-", 7) && strstr(t, "SMART"))) return true;   // baugleich (A-TroniX, 1KOMMA5°, Sonnenkraft)
   if (strncmp(t, "H3-", 3) && strncmp(t, "P3-", 3)) return false;
   const char *p = t + 3; while (ziffer(*p) || *p == '.') p++;
   return p > t + 3 && (t[0] == 'P' ? !strncmp(p, "-SH", 3) : !strncmp(p, "-SMART", 6) || !strncmp(p, "-M", 2));
