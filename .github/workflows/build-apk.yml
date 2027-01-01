@@ -128,6 +128,12 @@ jobs:
           npx @capacitor/assets generate --android --iconBackgroundColor '#0f1420' --iconBackgroundColorDark '#0f1420'
           npx cap sync android
           bash android-src/schlank.sh
+          # Nur Test-App: Startsymbol auf Android TV (Nvidia Shield). Ohne den Eintrag steht sie dort nur unter Einstellungen -> Apps
+          M=android/app/src/main/AndroidManifest.xml
+          mkdir -p android/app/src/main/res/drawable-xhdpi
+          cp assets-test/tv-banner.png android/app/src/main/res/drawable-xhdpi/tv_banner.png
+          sed -i 's#<category android:name="android.intent.category.LAUNCHER" />#<category android:name="android.intent.category.LAUNCHER" />\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />#; s#<application#<application android:banner="@drawable/tv_banner"#; s#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-feature android:name="android.software.leanback" android:required="false" />\n    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />#' $M
+          grep -q LEANBACK_LAUNCHER $M && grep -q 'android:banner' $M && grep -q 'software.leanback' $M
           # Eigene Paketkennung und eigener Name: laeuft neben der Play-App (de.elektroautonews.pvmonitor).
           # Java-Namensraum bleibt de.elektroautonews.balkonstrom, damit die Plugins unveraendert passen.
           sed -i 's/applicationId "de.elektroautonews.balkonstrom"/applicationId "de.elektroautonews.pvmonitor.test"/' android/app/build.gradle

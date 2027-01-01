@@ -2,7 +2,7 @@
 
 *Deutsche Fassung: [DATENSCHUTZ.md](DATENSCHUTZ.md)*
 
-Last updated: 31 December 2026
+Last updated: 1 January 2027
 
 This policy applies to the Android app **PV-Monitor** (Google Play, package
 `de.elektroautonews.pvmonitor`, and the version from the GitHub releases)
@@ -16,7 +16,7 @@ Email: [eauto.massstab@gmail.com](mailto:eauto.massstab@gmail.com)
 ## 2. Principle
 
 PV-Monitor is a free hobby project. The app **does not collect personal
-data** and sends nothing to us. There is no user account, no sign-in, no
+data** and sends nothing to us. There is no user account, no sign-in with us, no
 advertising, no analytics or tracking services and no crash reports to third
 parties.
 
@@ -28,6 +28,13 @@ their local interface (HTTP). To find the devices, the app searches the local
 network (mDNS and querying the addresses in your own network). These values
 stay on your phone and are not sent anywhere. The app only reads; it does not
 change any settings on the storage.
+
+If you choose, the app reads your storage via your own **Home Assistant**. You
+sign in on its own sign-in page; the app does not see your password. The access
+is stored only on your phone and is not backed up to the cloud. The app only
+reads values. The one exception: if your PV-Monitor display is set up there,
+the app enters the display's data sources. If you switch back to a storage that
+is read directly, the app deletes the access.
 
 ## 4. Settings stored on the device
 

@@ -2,7 +2,7 @@
 
 *English version: [PRIVACY.md](PRIVACY.md)*
 
-Stand: 31. Dezember 2026
+Stand: 1. Januar 2027
 
 Diese Erklärung gilt für die Android-App **PV-Monitor** (Google Play, Paket
 `de.elektroautonews.pvmonitor`, sowie die Fassung aus den GitHub-Freigaben)
@@ -17,7 +17,7 @@ E-Mail: [eauto.massstab@gmail.com](mailto:eauto.massstab@gmail.com)
 
 PV-Monitor ist ein kostenloses Hobbyprojekt. Die App **erhebt keine
 personenbezogenen Daten** und übermittelt nichts an uns. Es gibt kein
-Benutzerkonto, keine Anmeldung, keine Werbung, keine Analyse- oder
+Benutzerkonto, keine Anmeldung bei uns, keine Werbung, keine Analyse- oder
 Tracking-Dienste und keine Absturzberichte an Dritte.
 
 ## 3. Verbindung zu Ihrem Speicher im eigenen WLAN
@@ -28,6 +28,13 @@ lokale Schnittstelle (HTTP). Zum Finden der Geräte sucht die App im lokalen
 Netz (mDNS und Abfrage der Adressen im eigenen Netz). Diese Werte bleiben
 auf Ihrem Handy und werden nirgendwohin gesendet. Die App liest nur, sie
 verändert keine Einstellungen am Speicher.
+
+Auf Wunsch liest die App Ihren Speicher über Ihr eigenes **Home Assistant**.
+Sie melden sich dafür auf dessen Anmeldeseite an; Ihr Passwort sieht die App
+nicht. Der Zugang wird nur auf Ihrem Handy gespeichert und nicht in die Cloud
+gesichert. Die App liest nur Werte. Einzige Ausnahme: Ist Ihr
+PV-Monitor-Display dort eingebunden, trägt sie dessen Datenquellen ein. Wählen
+Sie wieder einen direkt gelesenen Speicher, löscht die App den Zugang.
 
 ## 4. Auf dem Gerät gespeicherte Einstellungen
 
