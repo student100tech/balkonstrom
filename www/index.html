@@ -680,7 +680,7 @@
   const L10N = {
     de: {
       g_frage:'Geht mein Gerät? Name eintippen', g_ok:'Bestätigt', g_vm:'Sollte laufen', g_no:'Geht nicht', g_sp:'Speicher', g_sp2:'Speichert deinen Strom', g_nz:'Netzanschluss', g_nz2:'Misst das ganze Haus', g_so:'Solaranlage', g_so2:'Misst nur deine Solaranlage', g_we:'Weitere', g_zl:'Smart Meter', g_wr:'Wechselrichter und DTU', g_zs:'Zwischenstecker', g_zz:'Zwischenzähler (Einbau)', g_w_mb:'„Modbus TCP“ in der App des Herstellers einschalten.', g_w_mw:'„Modbus TCP“ am Gerät einschalten.', g_w_lan:'Nur per LAN-Kabel.', g_w_dk:'Nur über ein Power Dock.', g_w_wl:'Im WLAN nicht lesbar.', g_w_lk:'Keine lokale Schnittstelle.', g_w_sol:'Kann auch eine Solaranlage messen.', g_w_sol3:'Kann auch eine Solaranlage messen, dafür schon bestätigt.', g_leer:'Steht nicht auf der Liste. Frag uns, vielleicht geht es trotzdem.', g_fehlt:'Dein Gerät ist nicht dabei?', g_nach:'Nachfragen',
-      ohne_sp:'Ohne Speicher', ohne_weiter:'Ich habe keinen Speicher', ohne_quellen:'Solarquellen', ohne_info:'Ohne Speicher geht es mit einem Smart Meter und einer Solarquelle: Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei oder Anker Smart Plug.', wz3_ohne:'Trage die Modulleistung deiner Solaranlage ein. Ein Speicher, den die App nicht kennt, verfälscht den Hausverbrauch.',
+      ohne_sp:'Ohne Speicher', ohne_weiter:'Ich habe keinen Speicher', ohne_quellen:'Solarquellen', ohne_info:'Ohne Speicher geht es mit einem Smart Meter und einer Solarquelle: Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei, FoxESS oder Anker Smart Plug.', wz3_ohne:'Trage die Modulleistung deiner Solaranlage ein. Ein Speicher, den die App nicht kennt, verfälscht den Hausverbrauch.',
       no_conn_z:ip=>`Keine Verbindung zum Smart Meter unter <b>${ip}</b>.<br>Ist das Handy im selben WLAN? Vielleicht hat er eine neue IP-Adresse bekommen.<br><button class="btn" id="msgFind">Geräte suchen</button>`,
       u_w:'W',
       setup_h:'Speicher suchen',
@@ -756,7 +756,7 @@
     },
     ru: {
       g_frage:'Подходит ли моё устройство? Введите название', g_ok:'Проверено', g_vm:'Должно работать', g_no:'Не работает', g_sp:'Накопители', g_sp2:'Хранят вашу энергию', g_nz:'Подключение к сети', g_nz2:'Измеряет весь дом', g_so:'Солнечная установка', g_so2:'Измеряет только солнечную установку', g_we:'Другие', g_zl:'Счётчики', g_wr:'Инверторы и DTU', g_zs:'Умные розетки', g_zz:'Встраиваемые счётчики', g_w_mb:'Включите «Modbus TCP» в приложении производителя.', g_w_mw:'Включите «Modbus TCP» на устройстве.', g_w_lan:'Только по LAN-кабелю.', g_w_dk:'Только через Power Dock.', g_w_wl:'Не читается по Wi-Fi.', g_w_lk:'Нет локального интерфейса.', g_w_sol:'Может измерять и солнечную установку.', g_w_sol3:'Может измерять и солнечную установку, это уже проверено.', g_leer:'Нет в списке. Спросите нас, возможно, оно всё равно работает.', g_fehlt:'Вашего устройства нет в списке?', g_nach:'Спросить',
-      ohne_sp:'Без накопителя', ohne_weiter:'У меня нет накопителя', ohne_quellen:'Источники солнца', ohne_info:'Без накопителя нужны Smart Meter и источник солнечной энергии: Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei или Anker Smart Plug.', wz3_ohne:'Укажите мощность панелей. Накопитель, который приложение не знает, искажает расход дома.',
+      ohne_sp:'Без накопителя', ohne_weiter:'У меня нет накопителя', ohne_quellen:'Источники солнца', ohne_info:'Без накопителя нужны Smart Meter и источник солнечной энергии: Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei, FoxESS или Anker Smart Plug.', wz3_ohne:'Укажите мощность панелей. Накопитель, который приложение не знает, искажает расход дома.',
       no_conn_z:ip=>`Нет связи со Smart Meter по адресу <b>${ip}</b>.<br>Телефон в той же сети Wi-Fi? Возможно, он получил новый IP-адрес.<br><button class="btn" id="msgFind">Искать устройства</button>`,
       u_w:'Вт',
       setup_h:'Поиск накопителя',
@@ -832,7 +832,7 @@
     },
     en: {
       g_frage:'Does my device work? Type its name', g_ok:'Confirmed', g_vm:'Should work', g_no:'Does not work', g_sp:'Batteries', g_sp2:'Store your electricity', g_nz:'Grid connection', g_nz2:'Measures the whole house', g_so:'Solar system', g_so2:'Measures only your solar system', g_we:'Others', g_zl:'Smart meters', g_wr:'Inverters and DTUs', g_zs:'Smart plugs', g_zz:'Sub-meters (built-in)', g_w_mb:'Switch on “Modbus TCP” in the manufacturer’s app.', g_w_mw:'Switch on “Modbus TCP” on the device.', g_w_lan:'Only with a LAN cable.', g_w_dk:'Only via a Power Dock.', g_w_wl:'Cannot be read over Wi-Fi.', g_w_lk:'No local interface.', g_w_sol:'Can also measure a solar system.', g_w_sol3:'Can also measure a solar system, already confirmed for that.', g_leer:'Not on the list. Ask us, it may work anyway.', g_fehlt:'Your device is not listed?', g_nach:'Ask us',
-      ohne_sp:'No battery', ohne_weiter:'I have no battery', ohne_quellen:'Solar sources', ohne_info:'Without a battery you need a smart meter and a solar source: Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei or Anker Smart Plug.', wz3_ohne:'Enter the panel power of your solar system. A battery the app does not support distorts the house consumption.',
+      ohne_sp:'No battery', ohne_weiter:'I have no battery', ohne_quellen:'Solar sources', ohne_info:'Without a battery you need a smart meter and a solar source: Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei, FoxESS or Anker Smart Plug.', wz3_ohne:'Enter the panel power of your solar system. A battery the app does not support distorts the house consumption.',
       no_conn_z:ip=>`No connection to the smart meter at <b>${ip}</b>.<br>Is the phone on the same Wi-Fi? Maybe it got a new IP address.<br><button class="btn" id="msgFind">Search devices</button>`,
       u_w:'W',
       setup_h:'Find your battery',
@@ -908,7 +908,7 @@
     },
     fr: {
       g_frage:'Mon appareil fonctionne-t-il ? Saisir le nom', g_ok:'Confirmé', g_vm:'Devrait marcher', g_no:'Ne marche pas', g_sp:'Batteries', g_sp2:'Stockent votre électricité', g_nz:'Raccordement réseau', g_nz2:'Mesure toute la maison', g_so:'Installation solaire', g_so2:'Mesure seulement votre installation solaire', g_we:'Autres', g_zl:'Compteurs', g_wr:'Onduleurs et DTU', g_zs:'Prises connectées', g_zz:'Sous-compteurs (à encastrer)', g_w_mb:'Activez « Modbus TCP » dans l’application du fabricant.', g_w_mw:'Activez « Modbus TCP » sur l’appareil.', g_w_lan:'Uniquement par câble LAN.', g_w_dk:'Uniquement via un Power Dock.', g_w_wl:'Non lisible en Wi-Fi.', g_w_lk:'Pas d’interface locale.', g_w_sol:'Peut aussi mesurer une installation solaire.', g_w_sol3:'Peut aussi mesurer une installation solaire, déjà confirmé.', g_leer:'Absent de la liste. Demandez-nous, cela marche peut-être quand même.', g_fehlt:'Votre appareil n’y est pas ?', g_nach:'Nous demander',
-      ohne_sp:'Sans batterie', ohne_weiter:'Je n’ai pas de batterie', ohne_quellen:'Sources solaires', ohne_info:'Sans batterie, il faut un Smart Meter et une source solaire : Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei ou Anker Smart Plug.', wz3_ohne:'Indiquez la puissance de vos panneaux. Une batterie que l’app ne connaît pas fausse la consommation de la maison.',
+      ohne_sp:'Sans batterie', ohne_weiter:'Je n’ai pas de batterie', ohne_quellen:'Sources solaires', ohne_info:'Sans batterie, il faut un Smart Meter et une source solaire : Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei, FoxESS ou Anker Smart Plug.', wz3_ohne:'Indiquez la puissance de vos panneaux. Une batterie que l’app ne connaît pas fausse la consommation de la maison.',
       no_conn_z:ip=>`Pas de connexion au Smart Meter à <b>${ip}</b>.<br>Le téléphone est-il sur le même Wi-Fi ? Il a peut-être reçu une nouvelle adresse IP.<br><button class="btn" id="msgFind">Rechercher les appareils</button>`,
       u_w:'W',
       setup_h:'Chercher la batterie',
@@ -984,7 +984,7 @@
     },
     es: {
       g_frage:'¿Funciona mi dispositivo? Escribe el nombre', g_ok:'Confirmado', g_vm:'Debería funcionar', g_no:'No funciona', g_sp:'Baterías', g_sp2:'Guardan tu electricidad', g_nz:'Conexión a la red', g_nz2:'Mide toda la casa', g_so:'Instalación solar', g_so2:'Mide solo tu instalación solar', g_we:'Otras', g_zl:'Smart Meter', g_wr:'Inversores y DTU', g_zs:'Enchufes inteligentes', g_zz:'Subcontadores (empotrados)', g_w_mb:'Activa «Modbus TCP» en la app del fabricante.', g_w_mw:'Activa «Modbus TCP» en el dispositivo.', g_w_lan:'Solo por cable LAN.', g_w_dk:'Solo mediante un Power Dock.', g_w_wl:'No se puede leer por Wi-Fi.', g_w_lk:'Sin interfaz local.', g_w_sol:'También puede medir una instalación solar.', g_w_sol3:'También puede medir una instalación solar, ya confirmado.', g_leer:'No está en la lista. Pregúntanos, quizá funcione igualmente.', g_fehlt:'¿Tu dispositivo no aparece?', g_nach:'Preguntar',
-      ohne_sp:'Sin batería', ohne_weiter:'No tengo batería', ohne_quellen:'Fuentes solares', ohne_info:'Sin batería hacen falta un Smart Meter y una fuente solar: Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei o Anker Smart Plug.', wz3_ohne:'Indica la potencia de tus paneles. Una batería que la app no conoce altera el consumo de la casa.',
+      ohne_sp:'Sin batería', ohne_weiter:'No tengo batería', ohne_quellen:'Fuentes solares', ohne_info:'Sin batería hacen falta un Smart Meter y una fuente solar: Shelly, OpenDTU, AhoyDTU, Fronius, SMA, Huawei, FoxESS o Anker Smart Plug.', wz3_ohne:'Indica la potencia de tus paneles. Una batería que la app no conoce altera el consumo de la casa.',
       no_conn_z:ip=>`Sin conexión con el Smart Meter en <b>${ip}</b>.<br>¿Está el móvil en el mismo Wi-Fi? Puede que tenga una nueva dirección IP.<br><button class="btn" id="msgFind">Buscar dispositivos</button>`,
       u_w:'W',
       setup_h:'Buscar la batería',
@@ -1523,6 +1523,12 @@
       z('Gesamtertrag', 32106, kwh), z('Tagesertrag', 32114, kwh), z('Akku, Zustand', 37000, roh), z('Akku, Leistung', 37001, w), z('Zähler, Zustand', 37100, roh), z('Zähler, Leistung', 37113, w),
       ...(h.abbruch ? [`  abgebrochen bei Register ${h.abbruch}`] : [])];
   }
+  // FoxESS H3 Smart und H3-Pro im Bericht (HLP2, 1.1.2027)
+  function foxWrZeilen(f){
+    const z = (name, r, f2) => { const v = f['r' + r]; return `  ${name} (${r}): ` + (v == null ? 'keine Antwort' : f2(v)); }, w = v => (v | 0) + ' W', roh = v => v;
+    return [` -- FoxESS erkannt: ${f.modell}, Geräteadresse 247 --`, z('AC-Leistung', 39134, w), ...[1, 2, 3, 4].map(i => z('Module ' + i, 39277 + 2 * i, w)),
+      z('Akku 1, Zustand', 37002, roh), z('Akku 2, Zustand', 37700, roh), z('Akku, Ladestand', 37612, roh), z('Akku, Leistung', 39237, w), ...(f.abbruch ? [`  abgebrochen bei Register ${f.abbruch}`] : [])];
+  }
   // Anker Smart Plug Gen 2 im Bericht, Register roh und ausgewertet
   function plugZeilen(p){
     const r = p.r, text = (p.m || []).map(v => String.fromCharCode(v >> 8, v & 255)).join('').replace(/[^\x20-\x7E]/g, '').trim();
@@ -1540,6 +1546,7 @@
     } catch (e) { log(' Auslesen fehlgeschlagen: ' + (e.message || e)); return; }
     if (a.anker) ankerZeilen(a.anker, ankerOhneFremd(d.ip)).forEach(z => log(z));
     if (a.huawei) huaweiZeilen(a.huawei).forEach(z => log(z));
+    if (a.foxwr) foxWrZeilen(a.foxwr).forEach(z => log(z));
     if (a.sma) smaZeilen(a.sma).forEach(z => log(z));
     if (a.plug) plugZeilen(a.plug).forEach(z => log(z));
     for (const b of (a.blocks || [])) {
@@ -1581,7 +1588,7 @@
   // Auswertung und Rechnung stecken im Anzeigekern: leseShelly() in daten.h, flussVon() in seiten.h
   const SH_PFADE = ['/rpc/Switch.GetStatus?id=0', '/rpc/PM1.GetStatus?id=0', '/meter/0', '/rpc/EM.GetStatus?id=0', '/api/livedata/status', '/solar_api/v1/GetPowerFlowRealtimeData.fcgi', '/api/index'];   // zuletzt OpenDTU, Fronius und AhoyDTU
   const AHOY = 6, AHOY_TAKT = 15000;                    // holt selbst nur alle 15 s neue Werte, siehe daten.h
-  const SMA = 7, SMA_TAKT = 10000, HUA = 8, HUA_TAKT = 15000, WR_NAME = /^(OpenDTU|AhoyDTU|Fronius|SMA Modbus|Huawei Modbus)$/;   // WR_NAME: misst nichts als Solarstrom, wie istWr() in daten.h
+  const SMA = 7, SMA_TAKT = 10000, HUA = 8, HUA_TAKT = 15000, FXW = 9, FXW_TAKT = 10000, WR_NAME = /^(OpenDTU|AhoyDTU|Fronius|SMA Modbus|Huawei Modbus|Fox Modbus)$/;   // WR_NAME: misst nichts als Solarstrom, wie istWr() in daten.h
   // Dreiphasig (3EM-63 Gen3, Pro 3EM): Zählerstände nur für die Richtung, einmal je Shelly geholt (wie SH_EM_ZAEHLER in daten.h)
   const shEm = {};
   async function shRoh(ip, i){
@@ -1610,9 +1617,13 @@
     catch { if (++x.fehler >= 5) { x.unit = undefined; x.fehler = 0; } }
     x.fertig = Date.now();
   }
+  // FoxESS H3 Smart und H3-Pro: nur die AC-Leistung – wie foxWrWatt() in daten.h
+  const istFoxWr = n => n === 'Fox Modbus';
+  function foxWrLies(v){ if (!Number.isFinite(v)) return null; const w = v | 0; return w < -1000 || w > 100000 ? null : { w: w < 3 ? 0 : w, speist: false }; }
+  async function foxWrRoh(ip, pruefen = true){ const cap = window.Capacitor, p = cap?.Plugins?.Discovery, o = { ip, pruefen }; return p?.foxwr ? p.foxwr(o) : cap.nativePromise('Discovery', 'foxwr', o); }
   function shLies(j){                                   // Antwort eines Shelly oder Smart Plug -> {w, speist} oder null
     if (!j) return null;
-    try { const o = typeof j === 'string' ? JSON.parse(j) : j; if (Array.isArray(o?.r)) return plugLies(o.r); if (o?.r30775 != null) return smaLies(o.r30775); if (o?.r32080 != null) return huaLies(o.r32080); } catch {}
+    try { const o = typeof j === 'string' ? JSON.parse(j) : j; if (Array.isArray(o?.r)) return plugLies(o.r); if (o?.r30775 != null) return smaLies(o.r30775); if (o?.r32080 != null) return huaLies(o.r32080); if (o?.r39134 != null) return foxWrLies(o.r39134); } catch {}
     if (!MON) return null;
     monSchreib(typeof j === 'string' ? j : JSON.stringify(j));
     const w = MON.mon_shlies();
@@ -1623,12 +1634,13 @@
   // lokal nicht heraus. Nur hier gespeichert, am Gerät ändert sich nichts; gewählte Solarquellen nehmen ihn beim Flashen mit.
   let eigenNamen = (() => { try { return JSON.parse(store.get('namen', '{}')) || {}; } catch { return {}; } })();
   const nameVon = d => eigenNamen[d.ip] || d.eigen || '';
-  const NAME_FEST = /^(OpenDTU|AhoyDTU|Fronius|Anker Smart Plug|SMA Modbus|Huawei Modbus)$/;     // an diesen Namen erkennen App und Display die Art der Quelle
+  const NAME_FEST = /^(OpenDTU|AhoyDTU|Fronius|Anker Smart Plug|SMA Modbus|Huawei Modbus|Fox Modbus)$/;     // an diesen Namen erkennen App und Display die Art der Quelle
   function nameSetzen(d, roh){
     let n = String(roh).replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim();
     if (istPlugName(n)) n = n.replace(/Anker Smart Plug/g, 'Anker Plug');
     if (istSmaName(n)) n = 'SMA';
     if (istHuaName(n)) n = 'Huawei';
+    if (istFoxWr(n)) n = 'Fox';
     while (new TextEncoder().encode(n).length > 23) n = [...n].slice(0, -1).join('');      // Platz am Display: Sh::name in seiten.h
     n = n.trim();
     if (n && n !== d.eigen) eigenNamen[d.ip] = n; else delete eigenNamen[d.ip];
@@ -1655,6 +1667,12 @@
           if (x.wann && Date.now() - x.wann < SMA_TAKT - 500) return;
           x.wann = Date.now(); x.pfad = SMA;
           try { const r = isApp ? await smaRoh(s.ip, x.unit) : null, v = r && smaLies(r.r30775); if (v) Object.assign(x, v, { zeit: Date.now(), unit: r.unit, fehler: 0 }); } catch { if (++x.fehler >= 3) x.unit = x.fehler = 0; }
+          return;
+        }
+        if (istFoxWr(s.name)) {
+          if (x.wann && Date.now() - x.wann < FXW_TAKT - 500) return;
+          x.wann = Date.now(); x.pfad = FXW;
+          try { const r = isApp ? await foxWrRoh(s.ip, !x.gut) : null, v = r && foxWrLies(r.r39134); if (v) Object.assign(x, v, { zeit: Date.now(), gut: true, fehler: 0 }); } catch { if (++x.fehler >= 3) { x.gut = false; x.fehler = 0; } }
           return;
         }
         if (istHuaName(s.name)) {                         // nach einem Fehlschlag (Display war gerade dran) schon nach 7 s wieder
@@ -1842,11 +1860,11 @@
     { t: 'g_nz', r: [
       { t: 'g_zl', ok: ['everHome EcoTracker', 'IOmeter', 'Shelly 3EM (Gen1)', 'Shelly Pro 3EM (120 A)', 'Zendure 3CT', 'Zendure 3CT-S', 'Zendure D0'], vm: ['Fronius Smart Meter', 'HomeWizard P1 Meter', 'Shelly 3EM-63 Gen3', 'Shelly Pro 3EM-3CT63', 'Shelly Pro 3EM-400', 'Shelly Pro EM-50', 'Tasmota-Lesekopf (SML)'] }] },
     { t: 'g_so', r: [
-      { t: 'g_wr', ok: ['AhoyDTU 0.8', 'Fronius Symo 6.0-3-M', 'Huawei SUN2000-8KTL-M1', 'OpenDTU', 'SMA Sunny Boy 3600TL-21'], vm: ['Fronius Primo', 'Fronius Primo GEN24', 'Fronius Symo GEN24', 'SMA Sunny Tripower 10'] },
+      { t: 'g_wr', ok: ['AhoyDTU 0.8', 'Fronius Symo 6.0-3-M', 'Huawei SUN2000-8KTL-M1', 'OpenDTU', 'SMA Sunny Boy 3600TL-21'], vm: ['FoxESS H3 Smart', 'FoxESS H3-Pro', 'Fronius Primo', 'Fronius Primo GEN24', 'Fronius Symo GEN24', 'SMA Sunny Tripower 10'] },
       { t: 'g_zs', ok: ['Anker Smart Plug Gen 2', 'Shelly Outdoor Plug S Gen3', 'Shelly Plug S Gen3', 'Shelly Plus Plug S'], vm: ['Shelly Plug S (Gen1)'] },
       { t: 'g_zz', ok: ['Shelly 1PM Mini Gen3', 'Shelly PM Mini Gen3'], vm: ['Shelly 1PM (Gen1)', 'Shelly 1PM Gen3', 'Shelly 1PM Gen4', 'Shelly Plus 1PM', 'Shelly Plus PM Mini'] }] }
   ];
-  const GL_WARUM = { 'Shelly Pro 3EM (120 A)': 'g_w_sol', 'Shelly 3EM-63 Gen3': 'g_w_sol3', 'Huawei SUN2000-8KTL-M1': 'g_w_mw', 'SMA Sunny Boy 3600TL-21': 'g_w_mw', 'SMA Sunny Tripower 10': 'g_w_mw' };
+  const GL_WARUM = { 'Shelly Pro 3EM (120 A)': 'g_w_sol', 'Shelly 3EM-63 Gen3': 'g_w_sol3', 'FoxESS H3 Smart': 'g_w_mw', 'FoxESS H3-Pro': 'g_w_mw', 'Huawei SUN2000-8KTL-M1': 'g_w_mw', 'SMA Sunny Boy 3600TL-21': 'g_w_mw', 'SMA Sunny Tripower 10': 'g_w_mw' };
   const gleichN = n => String(n).toLowerCase().replace(/^(anker|marstek) /, '').replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '');
   function ungeprueft(d){
     const liste = art => GERAETE[0].r.flatMap(r => r[art] || []).map(gleichN);
@@ -2383,6 +2401,7 @@
     try {
       if (istPlugName(s.name)) { const r = await plugRoh(s.ip); return plugLies(r) ? fund('Anker Smart Plug', { r }) : null; }
       if (istSmaName(s.name)) { const r = await smaRoh(s.ip); return smaLies(r.r30775) ? fund('SMA Modbus', r) : null; }
+      if (istFoxWr(s.name)) { const r = await foxWrRoh(s.ip); return foxWrLies(r.r39134) ? fund('Fox Modbus', r) : null; }
       if (istHuaName(s.name)) { const r = await huaRoh(s.ip); return huaLies(r.r32080) ? fund('Huawei Modbus', r) : null; }
       const p = shStand[s.ip]?.pfad;
       for (const i of p >= 0 ? [p] : SH_PFADE.map((_, i) => i)) {

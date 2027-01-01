@@ -1024,11 +1024,26 @@ static bool holeHuawei(const char *ip, float &w, uint8_t &adr, int timeoutMs) {
   }
   return false;
 }
-static int modbusQuelle(const char *ip, float &w, uint8_t *adr, int timeoutMs) {   // SMA oder Huawei, adr = gemerkte Geräteadresse
+static bool holeFoxWr(const char *ip, float &w, uint8_t &adr, int timeoutMs) {   // FoxESS H3 Smart und H3-Pro; adr 0: noch unbekannt, dann Modell und Akku prüfen
+  WiFiClient c; IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
+  uint16_t r[FXW_NAME_ANZ]; bool ok = true;
+  if (!adr) {
+    ok = modbusFrage(c, FXW_ADR, 3, FXW_MODELL, FXW_NAME_ANZ, r, timeoutMs) == 1 && foxWrDa(r);
+    if (ok) {
+      uint16_t z = 0, s = 0; const int zd = modbusFrage(c, FXW_ADR, 3, FXW_AKKU, 1, &z, timeoutMs), sd = zd < 0 ? -1 : modbusFrage(c, FXW_ADR, 3, FXW_SOC, 1, &s, timeoutMs);
+      ok = zd >= 0 && sd >= 0 && !foxWrAkku(zd == 1, z, sd == 1, s);
+    }
+  }
+  ok = ok && modbusFrage(c, FXW_ADR, 3, FXW_WATT, 2, r, timeoutMs) == 1 && foxWrWatt(r, w);
+  if (ok) adr = FXW_ADR;
+  c.stop(); return ok;
+}
+static int modbusQuelle(const char *ip, float &w, uint8_t *adr, int timeoutMs) {   // SMA, Huawei oder Fox, adr = gemerkte Geräteadresse
   if (!adr) return -1;
   *adr = 0; modbusOffen = false; if (holeSma(ip, w, *adr, timeoutMs)) return SH_SMA;
   if (modbusOffen) delay(400);                                    // der Dongle muss die alte Verbindung erst loslassen
   *adr = 0; if (holeHuawei(ip, w, *adr, 2500)) return SH_HUA;
+  *adr = 0; if (modbusOffen) { delay(400); if (holeFoxWr(ip, w, *adr, 2500)) return SH_FXW; }   // zuletzt, damit Huaweis Dongle keine fremde Frage bekommt
   *adr = 0; return -1;
 }
 static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs, String *zst = nullptr, uint8_t *adr = nullptr) {   // welche Bauart? -1 = keine Messung; zst = Zählerstände (3EM)
@@ -1048,20 +1063,22 @@ static int shellyPfad(const char *ip, float &w, bool &speist, int timeoutMs, Str
   speist = false; return modbusQuelle(ip, w, adr, timeoutMs);   // SMA mit Weboberfläche
 }
 // Gewählten Shelly abfragen. Schweigt er, nur alle 15 s wieder fragen, damit der Speicher nicht warten muss.
-static float shellyW[SH_MAX] = {NAN, NAN, NAN, NAN}; static uint32_t shellyZeit[SH_MAX] = {}; static bool shellyRuhig[SH_MAX] = {};   // ruhig = AhoyDTU, SMA und Huawei, seltener gefragt
+static float shellyW[SH_MAX] = {NAN, NAN, NAN, NAN}; static uint32_t shellyZeit[SH_MAX] = {}; static bool shellyRuhig[SH_MAX] = {};   // ruhig = AhoyDTU, SMA, Huawei und Fox, seltener gefragt
 static void holeShelly(int nr, const char *ip, const char *name) {
   static String zst[SH_MAX]; static uint8_t adr[SH_MAX] = {};
   static char fuer[SH_MAX][16] = {}; static int pfad[SH_MAX], fehler[SH_MAX] = {}; static uint32_t wann[SH_MAX] = {};
   if (strcmp(fuer[nr], ip)) { snprintf(fuer[nr], sizeof fuer[nr], "%s", ip); pfad[nr] = -1; fehler[nr] = 0; shellyZeit[nr] = 0; adr[nr] = 0; }
   if (pfad[nr] < 0 && !strcmp(name, HUA_NAME)) { pfad[nr] = SH_HUA; adr[nr] = 0; }   // steht schon fest: nicht erst alle anderen Arten probieren, der Dongle verträgt das schlecht
+  if (pfad[nr] < 0 && !strcmp(name, FXW_NAME)) { pfad[nr] = SH_FXW; adr[nr] = 0; }
   if (fehler[nr] >= 2 && millis() - wann[nr] < 15000) return;
-  if ((pfad[nr] == SH_AHOY || pfad[nr] >= SH_SMA) && !fehler[nr] && millis() - wann[nr] < (pfad[nr] == SH_SMA ? SMA_TAKT : pfad[nr] == SH_HUA ? HUA_TAKT : AHOY_TAKT)) return;
+  if ((pfad[nr] == SH_AHOY || pfad[nr] >= SH_SMA) && !fehler[nr] && millis() - wann[nr] < (pfad[nr] == SH_SMA ? SMA_TAKT : pfad[nr] == SH_FXW ? FXW_TAKT : pfad[nr] == SH_HUA ? HUA_TAKT : AHOY_TAKT)) return;
   wann[nr] = millis();
   float w = 0; bool speist; String b; bool ok;
   if (pfad[nr] < 0) ok = (pfad[nr] = shellyPfad(ip, w, speist, 1500, &zst[nr], &adr[nr])) >= 0;
   else if (pfad[nr] == SH_PLUG) ok = holePlug(ip, w, 1500, false);
   else if (pfad[nr] == SH_SMA) ok = holeSma(ip, w, adr[nr], 2000);
   else if (pfad[nr] == SH_HUA) ok = holeHuawei(ip, w, adr[nr], 2500);
+  else if (pfad[nr] == SH_FXW) ok = holeFoxWr(ip, w, adr[nr], 2500);
   else { ok = holeAntwort(ip, SH_PFAD[pfad[nr]], pfad[nr] >= SH_FRO ? 3000 : 1500, b) == 200; if (ok && pfad[nr] == SH_EM) b += zst[nr]; ok = ok && leseShelly(b.c_str(), w, speist); }
   shellyRuhig[nr] = pfad[nr] == SH_AHOY || pfad[nr] >= SH_SMA;
   if (ok) { shellyW[nr] = w; shellyZeit[nr] = millis(); fehler[nr] = 0; }
@@ -1181,7 +1198,7 @@ static void sucheSpeicher() {
     bool neu = sanz < 12; for (int k = 0; k < sanz; k++) neu = neu && strcmp(sf[k].ip, ip); for (int k = 0; k < zuAnz; k++) neu = neu && strcmp(zu[k].ip, ip);
     if (!was && neu) {                             // SMA hat je nach Modell eine Weboberfläche oder nicht
       ShFund f; uint8_t adr = 0; const int q = modbusQuelle(ip, f.w, &adr, code > 0 ? 800 : 2000);
-      if (q >= 0) { const char *nm = q == SH_SMA ? SMA_NAME : HUA_NAME; snprintf(f.ip, sizeof f.ip, "%s", ip); snprintf(f.modell, sizeof f.modell, "%s", nm); sf[sanz++] = f; Serial.printf("Suche: %s gefunden\n", nm); return; }
+      if (q >= 0) { const char *nm = q == SH_SMA ? SMA_NAME : q == SH_HUA ? HUA_NAME : FXW_NAME; snprintf(f.ip, sizeof f.ip, "%s", ip); snprintf(f.modell, sizeof f.modell, "%s", nm); sf[sanz++] = f; Serial.printf("Suche: %s gefunden\n", nm); return; }
     }
     if (was != 1) return;
     antworten++;

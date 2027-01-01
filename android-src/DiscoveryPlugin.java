@@ -360,6 +360,9 @@ public class DiscoveryPlugin extends Plugin {
                 if (hua == null) return null;
                 unit = hua.optInt("unit", 1);
             }
+            // FoxESS H3 Smart und H3-Pro ohne Akku als Solarquelle (HLP2, 1.1.2027). Unter 247 gleich fragen, sonst erst nach allen anderen
+            JSObject fwr = unit == 247 ? foxWrLesen(ip, true) : null;
+            if (foxWrGeht(fwr)) return foxWrFund(ip, fwr);
             JSObject stecker = hua != null ? null : plugLesen(ip, unit, 1200, 2500);   // Anker Smart Plug: kann eine Solaranlage messen, wie ein Shelly
             JSObject o = new JSObject();
             o.put("ip", ip);
@@ -384,6 +387,7 @@ public class DiscoveryPlugin extends Plugin {
                 o.put("art", "shellypv"); o.put("modell", "Huawei Modbus"); o.put("unit", hua.optInt("unit", 1)); o.put("roh", hua.toString());
                 return o;
             }
+            if (hua == null && fwr == null && foxWrGeht(fwr = foxWrLesen(ip, true))) return foxWrFund(ip, fwr);
             o.put("modbus", true);
             o.put("unit", unit);
             return o;
@@ -1024,6 +1028,67 @@ public class DiscoveryPlugin extends Plugin {
             if (o == null) call.reject("Huawei antwortet nicht"); else call.resolve(o);
         }).start();
     }
+    // ---------- FoxESS H3 Smart und H3-Pro als Solarquelle (HLP2, 1.1.2027) ----------
+    // Nur lesen: Halteregister (Funktion 3), Geraeteadresse 247, alles auf einer Verbindung. Register, Quellen und Regeln stehen in daten.h (FXW_...).
+    // Fuer den Bericht dazu: Leistung je Modulstrang (39279, W), Akku: Zustand 1 und 2, Ladestand, Leistung
+    private static final int[][] FOXWR_REG = { { 37002, 1 }, { 37612, 1 }, { 39134, 2 }, { 37700, 1 }, { 39237, 2 }, { 39279, 2 }, { 39281, 2 }, { 39283, 2 }, { 39285, 2 } };
+    private static final int FOXWR_KURZ = 3;                         // so viele davon bei Suche und Anzeige
+
+    /** Modelltext (30000) ohne Leerzeichen, wenn es ein H3 Smart (auch "-M") oder H3-Pro ist; wie foxWrDa() in daten.h. */
+    static String foxWrName(int[] r) {
+        StringBuilder s = new StringBuilder();
+        for (int v : r) for (int z : new int[] { v >> 8, v & 255 }) if (z > 32 && z < 127) s.append((char) z);
+        String t = s.toString().toUpperCase(java.util.Locale.ROOT);
+        return t.matches("H3-[0-9.]+-(SMART|M).*|[HP]3-PRO-[0-9].*") ? t : null;
+    }
+    private static JSObject foxWrLesen(String ip, boolean kurz) {
+        try (Socket so = new Socket()) {
+            if (kurz) Thread.sleep(300);                             // die Verbindung davor erst loslassen
+            so.connect(new InetSocketAddress(ip, 502), 2000);
+            so.setSoTimeout(2500);
+            OutputStream out = so.getOutputStream();
+            DataInputStream in = new DataInputStream(so.getInputStream());
+            String name = foxWrName(frage(out, in, 247, 3, 30000, 15));
+            if (name == null) return null;
+            JSObject o = new JSObject();
+            o.put("modell", name);
+            for (int i = 0; i < (kurz ? FOXWR_KURZ : FOXWR_REG.length); i++) {
+                int[] b = FOXWR_REG[i], r;
+                try { r = frage(out, in, 247, 3, b[0], b[1]); } catch (Exception e) { o.put("abbruch", b[0]); break; }
+                if (r.length == b[1]) o.put("r" + b[0], b[1] == 2 ? ((long) r[0] << 16) | r[1] : (long) r[0]);
+            }
+            return o;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+    /** Nur ohne Akku: Sonst mischte der Ausgang Solar- und Akkustrom. Wie foxWrAkku() in daten.h. */
+    private static boolean foxWrGeht(JSObject o) {
+        if (o == null || !o.has("r39134")) return false;
+        long soc = o.optLong("r37612", 0);
+        return o.has("r37002") ? o.optLong("r37002") != 1 : soc < 1 || soc > 100;
+    }
+    private static JSObject foxWrFund(String ip, JSObject f) {
+        JSObject o = new JSObject();
+        o.put("ip", ip); o.put("sn", ""); o.put("product", ""); o.put("meter", false);
+        o.put("art", "shellypv"); o.put("modell", "Fox Modbus"); o.put("unit", 247); o.put("roh", f.toString());
+        return o;
+    }
+    /** Fox fuer die laufende Anzeige: nur die AC-Leistung (39134). Mit pruefen werden erst Modell und Akku nachgesehen. */
+    @PluginMethod
+    public void foxwr(PluginCall call) {
+        final String ip = call.getString("ip", "");
+        final boolean pruefen = Boolean.TRUE.equals(call.getBoolean("pruefen", true));
+        new Thread(() -> {
+            JSObject o = null;
+            if (pruefen) { o = foxWrLesen(ip, true); if (!foxWrGeht(o)) o = null; }
+            else {
+                int[] r = modbusRead(ip, 247, 39134, 2, 2000, 2500);
+                if (r != null && r.length == 2) { o = new JSObject(); o.put("r39134", ((long) r[0] << 16) | r[1]); }
+            }
+            if (o == null) call.reject("Fox antwortet nicht"); else call.resolve(o);
+        }).start();
+    }
     private int smaAdresse(String ip) {
         int[] k = modbusRead(ip, 1, 42109, 4, 1200, 2500);          // Seriennummer (2), SusyID, Geraeteadresse
         return k != null && k.length == 4 && k[3] >= 3 && k[3] <= 123 ? k[3] : 3;
@@ -1141,6 +1206,8 @@ public class DiscoveryPlugin extends Plugin {
                     ret.put("huawei", huawei); ret.put("blocks", new JSArray()); call.resolve(ret); return;
                 }
                 if (unit < 0) { ret.put("blocks", new JSArray()); call.resolve(ret); return; }
+                JSObject fwr = foxWrLesen(ip, false);
+                if (fwr != null) { ret.put("foxwr", fwr); ret.put("blocks", new JSArray()); call.resolve(ret); return; }
                 JSObject anker = ankerLesen(ip, 1200, 2500);
                 if (anker != null && anker.has("a")) ret.put("anker", anker);   // nicht erkannt, aber mit Antwort: roh in den Bericht
                 JSObject sma = smaLesen(ip);

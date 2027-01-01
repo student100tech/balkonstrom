@@ -65,6 +65,7 @@ auch mit vier Stück, mit zwei PM Mini Gen3 und mit dem **Anker Smart Plug Gen 2
 **SMA-Wechselrichter** ohne Akku gehen ebenfalls (AC-Leistung über Modbus TCP, muss am Wechselrichter eingeschaltet
 sein), bestätigt mit dem Sunny Boy 3600TL-21, ebenso **Huawei SUN2000** ohne Huawei-Akku über den SDongle, bestätigt in der App mit dem SUN2000-8KTL-M1 (AC-Leistung über Modbus TCP,
 muss eingeschaltet sein; der Dongle verträgt nur eine Verbindung zugleich, also am besten nichts anderes daran mitlesen lassen).
+Noch ungetestet: **FoxESS H3 Smart** und **H3-Pro** ohne Akku am Wechselrichter (AC-Leistung über Modbus TCP).
 
 ## Woher die Daten kommen
 

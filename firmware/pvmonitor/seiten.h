@@ -602,9 +602,9 @@ struct Oberflaeche {
     return n;
   }
   int shAnz(const Lage &g) const { return e->shAnz; }
-  // Fronius, SMA und Huawei schlafen nachts und antworten dann oft gar nicht: im Dunkeln gilt Schweigen als 0 W, sonst bliebe das Haus die ganze Nacht „–“
+  // Fronius, SMA, Huawei und Fox schlafen nachts und antworten dann oft gar nicht: im Dunkeln gilt Schweigen als 0 W, sonst bliebe das Haus die ganze Nacht „–“
   float shWert(const Lage &g, int i) const {
-    if (!isnan(g.shW[i]) || (strcmp(e->sh[i].name, FRO_NAME) && strcmp(e->sh[i].name, SMA_NAME) && strcmp(e->sh[i].name, HUA_NAME)) || !g.uhr) return g.shW[i];
+    if (!isnan(g.shW[i]) || (strcmp(e->sh[i].name, FRO_NAME) && strcmp(e->sh[i].name, SMA_NAME) && strcmp(e->sh[i].name, HUA_NAME) && strcmp(e->sh[i].name, FXW_NAME)) || !g.uhr) return g.shW[i];
     const bool dunkel = g.sonneF < 0 ? g.hh < 9 || g.hh >= 16 : g.sonneF < 0.08f || g.sonneF > 0.92f;
     return dunkel ? 0 : NAN;
   }
@@ -2318,7 +2318,7 @@ struct Oberflaeche {
   bool ohneWahl = false;                 // „Ich habe keinen Speicher“ getippt: gilt erst mit „Weiter“ auf der nächsten Seite
   void nachSpeicher(const Lage &g, bool ohne) {
     shBlatt = 0; ohneWahl = ohne;
-    // Bei der ersten Einrichtung: OpenDTU, AhoyDTU, Fronius, SMA und Huawei messen nichts als Solarstrom, also vorbelegen
+    // Bei der ersten Einrichtung: OpenDTU, AhoyDTU, Fronius, SMA, Huawei und Fox messen nichts als Solarstrom, also vorbelegen
     if (einrichtung && !dtuVor) { dtuVor = true; for (int i = 0; i < messListe(g); i++) { const Mess m = mess[i];
       if (!m.netz && rolle(m.ip) == R_REST && istWr(m.modell)) setzeRolle(m, R_SOLAR); } }
     gehe(ohne || messListe(g) ? S_SHELLY : einrichtung ? S_ANLAGE : S_FLUSS);

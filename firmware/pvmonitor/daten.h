@@ -562,8 +562,31 @@ static bool huaweiWatt(const uint16_t *r, float &watt) {
   const int32_t w = (int32_t)v; if (w < -1000 || w > 200000) return false;
   watt = w < 3 ? 0 : w; return true;
 }
+// FoxESS H3 Smart (auch „-M“) und H3-Pro als Solarquelle, Modbus TCP Funktion 3, Geräteadresse 247 (HLP2, H3 Smart am LAN, 1.1.2027). Register nach
+// evcc und nathanmarlor/foxess_modbus, an KEINEM Gerät mit PV-Monitor geprüft. 39134 = AC-Leistung in W. Nur ohne Akku am Wechselrichter: 37002 = 1
+// heißt Akku verbunden; antwortet das nicht, zählt der Ladestand 37612. Die Balkonspeicher von FoxESS stehen oben bei FOX_MODELL.
+static const int SH_FXW = SH_HUA + 1;
+static const uint32_t FXW_TAKT = 10000;                           // ms, gleich in www/index.html
+static const uint8_t FXW_ADR = 247;
+static const uint16_t FXW_MODELL = 30000, FXW_NAME_ANZ = 15, FXW_WATT = 39134, FXW_AKKU = 37002, FXW_SOC = 37612;
+static const char *const FXW_NAME = "Fox Modbus";
+static bool foxWrDa(const uint16_t *r) {                          // Modelltext, steht manchmal hinter einem Leerzeichen
+  char t[FXW_NAME_ANZ * 2 + 1]; int n = 0;
+  for (int i = 0; i < FXW_NAME_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? r[i] & 255 : r[i] >> 8; if (z >= 'a' && z <= 'z') z -= 32; if (z > 32 && z < 127) t[n++] = z; }
+  t[n] = 0;
+  auto ziffer = [](char c) { return c >= '0' && c <= '9'; };
+  if ((t[0] == 'H' || t[0] == 'P') && !strncmp(t + 1, "3-PRO-", 6)) return ziffer(t[7]);
+  if (strncmp(t, "H3-", 3)) return false;
+  const char *p = t + 3; while (ziffer(*p) || *p == '.') p++;
+  return p > t + 3 && (!strncmp(p, "-SMART", 6) || !strncmp(p, "-M", 2));
+}
+static bool foxWrAkku(bool zustandDa, uint16_t zustand, bool socDa, uint16_t soc) { return zustandDa ? zustand == 1 : socDa && soc >= 1 && soc <= 100; }
+static bool foxWrWatt(const uint16_t *r, float &watt) {
+  const int32_t w = (int32_t)((uint32_t)r[0] << 16 | r[1]); if (w < -1000 || w > 100000) return false;
+  watt = w < 3 ? 0 : w; return true;
+}
 // Misst nichts als Solarstrom: DTU oder Wechselrichter selbst
-static bool istWr(const char *t) { return !strcmp(t, DTU_NAME) || !strcmp(t, AHOY_NAME) || !strcmp(t, FRO_NAME) || !strcmp(t, SMA_NAME) || !strcmp(t, HUA_NAME); }
+static bool istWr(const char *t) { return !strcmp(t, DTU_NAME) || !strcmp(t, AHOY_NAME) || !strcmp(t, FRO_NAME) || !strcmp(t, SMA_NAME) || !strcmp(t, HUA_NAME) || !strcmp(t, FXW_NAME); }
 static bool plugSn(const uint16_t *r) {
   char sn[PLUG_SN_ANZ * 2 + 1]; int n = 0;
   for (int i = 0; i < PLUG_SN_ANZ; i++) for (int h = 0; h < 2; h++) { char z = h ? r[i] & 255 : r[i] >> 8; if (z > 32 && z < 127) sn[n++] = z; }
@@ -679,6 +702,7 @@ static const char *shKurz(const char *name) {
   if (!strcmp(name, DTU_NAME) || !strcmp(name, AHOY_NAME)) return "DTU";
   if (!strcmp(name, SMA_NAME)) return "SMA";
   if (!strcmp(name, HUA_NAME)) return "Huawei";
+  if (!strcmp(name, FXW_NAME)) return "Fox";
   for (auto &m : SHELLY_M) if (!strcmp(name, m[1])) return "Shelly";
   if (!strncmp(name, "Shelly S", 8)) { const char *p = name + 8; while ((*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9')) p++; if (*p == '-') return "Shelly"; }
   return name;
