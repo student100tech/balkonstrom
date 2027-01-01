@@ -3436,7 +3436,7 @@
   };
   // ---------- Einrichtung über Home Assistant: suchen, anmelden, „Stimmt das gerade?“, notfalls auswählen ----------
   var haTakt = 0;
-  let haNr = 0, haFund = null, haAlle = null, haJetzt = null, haWh = 0;      // haNr: nur die jüngste Seite darf noch zeichnen
+  let haNr = 0, haFund = null, haAlle = null, haJetzt = null, haWh = 0, haVor = {};      // haNr: nur die jüngste Seite darf noch zeichnen
   function haBau({ h = HA_NAME, p = '', liste = '', hint = '', warn = false, ja = '', adr = false, tun = null, zurueck = null }){
     clearInterval(haTakt);
     $('haH').textContent = h; $('haP').textContent = p; $('haP').hidden = !p; $('haListe').innerHTML = liste; $('haForm').hidden = !adr;
@@ -3532,8 +3532,11 @@
     const st = haStand(), besser = alt && alt.akku.some(x => !haLebt(st[x.id])) && e.z.akku.length && e.z.akku.every(x => haLebt(st[x.id]) && alt.akku.some(y => y.id === x.id));
     if (besser) { if (!e.z.netz.length) e.z.netz = alt.netz; if (!e.z.soc.length) e.z.soc = alt.soc; }
     haWh = e.wh; haJetzt = alt && !besser && alt.akku.some(x => haAlle.werte.some(w => w.id === x.id)) ? JSON.parse(JSON.stringify(alt)) : e.z;
+    haVor = { akku: haJetzt.akku.map(x => x.id).sort().join(), g: Object.fromEntries(e.z.soc.concat(haJetzt.soc).filter(x => x.g).map(x => [x.id, x.g])) };
     haStimmt();
   }
+  // Kapazität passend zur Auswahl: Wer einen Hub abwählt, soll nicht mehr die Kilowattstunden beider sehen
+  const haKap = () => haJetzt.soc.length && haJetzt.soc.every(x => x.g) ? Math.round(haJetzt.soc.reduce((a, x) => a + x.g, 0) * 1000) : haJetzt.akku.map(x => x.id).sort().join() === haVor.akku ? haWh : 0;
   const haStand = () => Object.fromEntries(haAlle.werte.map(w => [w.id, w]));
   function haSatz(k, v){
     if (v === undefined) return t('ha_fehlt'); if (v === null) return t('ha_stumm');
@@ -3593,7 +3596,11 @@
     ++haNr; window.scrollTo(0, 0);
     const alle = haRang(k), gew = new Map(haJetzt[k].map(x => [x.id, x]));
     let filter = '';
-    haBau({ h: t('ha_q_' + k), p: t(k === 'soc' ? 'ha_mehrsoc' : 'ha_mehr'), ja: t('ha_fertig'), zurueck: haStimmt, tun: () => { haJetzt[k] = [...gew.values()]; haStimmt(); } });
+    haBau({ h: t('ha_q_' + k), p: t(k === 'soc' ? 'ha_mehrsoc' : 'ha_mehr'), ja: t('ha_fertig'), zurueck: haStimmt, tun: () => {
+      haJetzt[k] = [...gew.values()];
+      if (k === 'soc') { const g = haJetzt.soc.map(x => haVor.g[x.id]), alleG = g.every(Boolean); haJetzt.soc.forEach((x, i) => { if (alleG) x.g = g[i]; else delete x.g; }); }   // nur gewichten, wenn alle Größen bekannt sind
+      haStimmt();
+    } });
     $('haListe').innerHTML = (alle.length > 8 ? `<input id="haFilter" class="wzin" style="font-size:16px !important" placeholder="${t('ha_suchen')}" autocomplete="off">` : '') + '<div class="wzsps" style="gap:8px"></div>';
     const ort = $('haListe').lastElementChild;
     const zeig = () => {
@@ -3608,7 +3615,7 @@
     haNr++; clearInterval(haTakt);
     const ip = haFund.ip;
     if (haZ.ip && haZ.ip !== ip) delete spArt[haZ.ip];
-    haSetz({ ip, url: haFund.url, uuid: haFund.uuid || '', z: haJetzt, wh: haWh });
+    haSetz({ ip, url: haFund.url, uuid: haFund.uuid || '', z: haJetzt, wh: haKap() });
     haDispZeit = 0; demo = false; wizOhne = false; fails = 0; showMsg(''); setzeSpeicher([ip]); leereAnzeige();
     if (haHat('netz')) { cfg.meterIp = ''; store.set('meterIp', ''); lastMeter = null; }           // kommt aus Home Assistant
     if (haHat('solar')) { cfg.sh = []; shMerken(); wizSh = {}; }

@@ -175,13 +175,13 @@ public class DiscoveryPlugin extends Plugin {
      */
     private void foxNachfragen(Map<String, JSObject> found, java.util.Collection<String> ips) throws InterruptedException {
         List<String> offen = new ArrayList<>();
-        for (String ip : ips) if (!found.containsKey(ip) && offen.size() < 4) offen.add(ip);
+        for (String ip : ips) if (!found.containsKey(ip) && !foxKlar(ip) && offen.size() < 4) offen.add(ip);
         for (int v = 0; v < 3 && !offen.isEmpty(); v++) {
             Thread.sleep(FOX_RUHE);
             for (java.util.Iterator<String> i = offen.iterator(); i.hasNext(); ) {
                 String ip = i.next();
                 JSObject f = foxWrLesen(ip, true);
-                if (f == null) continue;
+                if (f == null) { if (foxKlar(ip)) i.remove(); continue; }
                 i.remove();
                 if (foxWrGeht(f)) melde(found, ip, foxWrFund(ip, f));
                 else PORT502.put(ip, "Fox mit Akku, als Solarquelle nicht geeignet " + f);
@@ -189,6 +189,11 @@ public class DiscoveryPlugin extends Plugin {
         }
     }
     private static final int FOX_RUHE = 8000;
+    /** Hat das Geraet schon eindeutig geantwortet (anderer Hersteller oder Fox mit Akku), kostet noch einmal fragen nur Zeit. */
+    private static boolean foxKlar(String ip) {
+        String g = PORT502.get(ip);
+        return g != null && (g.startsWith("Fox mit Akku") || g.startsWith("antwortet, Name") && !g.contains("stumm") && !g.contains("nicht lesbar"));
+    }
 
     // Jeden neuen Fund sofort an die App melden (Ereignis "fund"), damit die Liste
     // schon waehrend der Suche waechst (Eugen 7.12.).
