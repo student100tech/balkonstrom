@@ -203,8 +203,13 @@ static void acOhneSolar(Werte &w) {
 // sonst würde PV3 plötzlich zu PV1. capWh = eingetragene Gesamtkapazität, 0 = aus den Packs.
 static const int SP_MAX = 4;                              // JoJo hat vier 800 Plus (Forum 20.12.); gleich in www/index.html
 // Ein SolarFlow 800 läuft auch ganz ohne Akku (Michael, 1.1.2027): packNum 0, Ladestand 0, dazu meist eine Störung, weil der Akku fehlt.
-// Gleich akkuLos() in www/index.html
-static bool akkuLos(const Werte &w) { return w.hat(F_PACKNUM) && w.f[F_PACKNUM] == 0 && !w.packs && !(w.n(F_SOC) > 0); }
+// Nur dieses Modell: Bei allen mit eingebautem Akku wäre das ein Defekt, die Störung muss dann stehen bleiben (Forum 36150). Gleich akkuLos() in www/index.html
+static bool istSf800(const char *p) {                            // „solarFlow800“, Groß- und Kleinschreibung und Leerzeichen egal
+  const char *m = "solarflow800";
+  for (; *p; p++) { if (*p == ' ') continue; if ((*p >= 'A' && *p <= 'Z' ? *p + 32 : *p) != *m) return false; m++; }
+  return !*m;
+}
+static bool akkuLos(const Werte &w) { return istSf800(w.produkt) && w.hat(F_PACKNUM) && w.f[F_PACKNUM] == 0 && !w.packs && !(w.n(F_SOC) > 0); }
 static int fasseZusammen(const Werte *w, const bool *da, int n, float capWh, Werte &aus) {
   aus.leeren();
   int anz = 0; float summe = 0;

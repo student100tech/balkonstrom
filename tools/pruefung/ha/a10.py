@@ -12,4 +12,6 @@ def zeig(ips,n):
     pg.ev(f"setzeSpeicher({json.dumps(ips)})"); pg.ev("(()=>{demo=false;wizOffen=false;$('setup').style.display='none';cfg.meterIp='';cfg.cap=0;monEinst();start()})()"); pg.wait_for_timeout(5000)
     print(n,pg.ev('JSON.stringify([last.properties.electricLevel,last.properties.faultLevel,last.properties.packInputPower,last.properties.remainOutTime,last.wh])'))
     for s in [0,1]: pg.ev(f'MON.mon_gehe({s})'); pg.wait_for_timeout(1200); pg.locator('#monCanvas').screenshot(path=f'o_{n}_{s}.png')
-zeig(IPS,'vier'); zeig([IPS[1]],'allein'); print(pg.err)
+zeig(IPS,'vier'); zeig([IPS[1]],'allein'); 
+# SolarFlow 800 Pro, dessen eingebauter Akku nicht mehr erkannt wird: Stoerung und 0 % muessen bleiben
+pg.evaluate("()=>{const r=JSON.parse(JSON.stringify(REP['192.168.1.210']));r.product='solarFlow800Pro';REP['192.168.1.210']=r}"); print('Pro defekt ohne Akku?',pg.ev("akkuLos(REP['192.168.1.210'])")); zeig([IPS[1]],'defekt'); print(pg.err)

@@ -1418,7 +1418,7 @@
     spEinzel = ips.map((ip, i) => da[i] ? spStand[ip].d : null);   // für „Zustand“: jeder Speicher für sich
     return fasseZusammen(ips.map(ip => spStand[ip]?.d || null), da, capHand() ? cfg.cap : 0);
   }
-  const akkuLos = d => { const p = d?.properties; return !!p && p.packNum != null && Number(p.packNum) === 0 && !d.packData?.length && !(Number(p.electricLevel) > 0); };   // SolarFlow 800 ohne Akku, gleich daten.h
+  const akkuLos = d => { const p = d?.properties; return !!p && /^solarflow ?800$/i.test(d.product || '') && p.packNum != null && Number(p.packNum) === 0 && !d.packData?.length && !(Number(p.electricLevel) > 0); };   // nur der SolarFlow 800: Bei allen mit eingebautem Akku wäre das ein Defekt (Forum 36150); gleich daten.h
   // Aus mehreren Berichten einen machen – gleiche Rechnung wie fasseZusammen() in daten.h, dort steht auch, warum.
   function fasseZusammen(b, da, capWh){
     const zahl = v => v === true ? 1 : v === false ? 0 : v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
