@@ -1536,7 +1536,7 @@
   function foxWrZeilen(f){
     const z = (name, r, f2) => { const v = f['r' + r]; return `  ${name} (${r}): ` + (v == null ? 'keine Antwort' : f2(v)); }, w = v => (v | 0) + ' W', roh = v => v;
     return [` -- FoxESS erkannt: ${f.modell}, Geräteadresse 247 --`, z('AC-Leistung', 39134, w), ...[1, 2, 3, 4].map(i => z('Module ' + i, 39277 + 2 * i, w)),
-      z('Akku 1, Zustand', 37002, roh), z('Akku 2, Zustand', 37700, roh), z('Akku, Ladestand', 37612, roh), z('Akku, Leistung', 39237, w), ...(f.abbruch ? [`  abgebrochen bei Register ${f.abbruch}`] : [])];
+      z('Akku 1, Zustand', 37002, roh), z('Akku 2, Zustand', 37700, roh), z('Akku, Ladestand', 37612, roh), z('Akku, Leistung', 39237, w)];
   }
   function azZeilen(a){
     const z = (name, r, f) => `  ${name} (${r}): ` + (a['r' + r] == null ? 'keine Antwort' : f(a['r' + r])), w = v => v + ' W', kwh = v => ((v >>> 0) / 10).toFixed(1).replace('.', ',') + ' kWh';
@@ -2829,6 +2829,7 @@
     } catch {}
     $('mBoard').textContent = txt + ' · ' + (monFw ? t('m_fw', fwName(monFw.nr)) : t('m_nofw'));
     $('btnFlash').disabled = !monFw;
+    zeigeKonfig();                                      // was das Display kann, hängt an der Firmware
   }
 
   // ---- Einstellungen fürs Board ----
@@ -2838,7 +2839,7 @@
   function boardKonfig(){
     const k = [], z = [];
     const add = (key, v) => { if (v !== '' && v != null) k.push(key + '=' + encodeURIComponent(String(v))); };
-    if (istHaIp(cfg.ip)) { add('ha', 1); z.push(t('cfg_sp') + ': ' + HA_NAME); }
+    if (istHaIp(cfg.ip)) { if (!monFw || monFw.nr > 2027010101) { add('ha', 1); z.push(t('cfg_sp') + ': ' + HA_NAME); } }   // bis 2027-01-01 kann das Display Home Assistant nicht
     else if (cfg.ip) { add('ip', cfg.ip); if (cfg.mehr.length) add('m', cfg.mehr.join(',')); const pr = last?.product ? prodName(last.product, last) : ''; add('pr', pr); z.push(t('cfg_sp') + ': ' + (cfg.mehr.length ? '' : pr ? pr + ' · ' : '') + spIps().join(', ')); }
     if (ohneSp()) { add('os', 1); z.push(t('cfg_sp') + ': ' + t('ohne_sp')); }
     if (cfg.meterIp) { add('z', cfg.meterIp); z.push(t('cfg_zl') + ': ' + cfg.meterIp); }

@@ -2,7 +2,7 @@
 
 *English version: [PRIVACY.md](PRIVACY.md)*
 
-Stand: 1. Januar 2027
+Stand: 2. Januar 2027
 
 Diese Erklärung gilt für die Android-App **PV-Monitor** (Google Play, Paket
 `de.elektroautonews.pvmonitor`, sowie die Fassung aus den GitHub-Freigaben)
