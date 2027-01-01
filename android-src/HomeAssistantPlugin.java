@@ -244,9 +244,9 @@ public class HomeAssistantPlugin extends Plugin {
     /** Traegt die Zuordnung in die Textfelder des PV-Monitors in Home Assistant ein. Nur dort, nirgends sonst (siehe HaVerbindung). */
     @PluginMethod
     public void display(PluginCall call) {
-        final String wert = call.getString("wert", "");
+        final JSObject felder = call.getObject("felder", new JSObject());
         new Thread(() -> {
-            try { JSObject r = new JSObject(); r.put("anzahl", ha.display(wert)); call.resolve(r); } catch (Exception e) { fehler(call, e); }
+            try { JSObject r = new JSObject(); r.put("anzahl", ha.display(felder)); call.resolve(r); } catch (Exception e) { fehler(call, e); }
         }).start();
     }
 

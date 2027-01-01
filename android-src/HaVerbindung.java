@@ -33,7 +33,7 @@ import org.json.JSONObject;
 /**
  * Verbindung zu Home Assistant, ohne Android-Klassen. Quellen: developers.home-assistant.io (auth_api, api/websocket) und der Quellcode
  * von Home Assistant (components/auth, energy, websocket_api). Benutzte Befehle, alle nur lesend: energy/get_prefs, get_states,
- * subscribe_entities, ping. Einzige Ausnahme ist display(): text.set_value auf das Textfeld unseres eigenen Displays.
+ * subscribe_entities, ping. Einzige Ausnahme ist display(): text.set_value auf die Textfelder unseres eigenen Displays.
  */
 class HaVerbindung {
 
@@ -481,21 +481,46 @@ class HaVerbindung {
     void schliessen() { synchronized (sperre) { if (lauf != null) lauf.ende(); lauf = null; } }
 
     // ---------- Zuordnung ans eigene Display ----------
-    /** Unsere Displays melden sich in Home Assistant als Geraet mit dem Textfeld „pv_monitor_zuordnung“. Zahl der beschriebenen Displays. */
-    int display(String wert) throws IOException {
-        if (wert.length() > 255 || wert.isEmpty()) throw new Fehler("fremd", "Zuordnung zu lang");
+    private static final java.util.regex.Pattern FELD = java.util.regex.Pattern.compile("text\\..*pv_quelle_(solar|akku|ladestand|netz)(_\\d+)?");
+
+    /**
+     * Unsere Displays melden sich in Home Assistant mit vier Textfeldern „PV Quelle …“ (hass.h). Nur dort hinein schreibt die App, und nur,
+     * wenn etwas anderes drinsteht. Ergebnis: Zahl der gefundenen Felder, vier je Display.
+     */
+    int display(JSONObject soll) throws IOException {
+        for (Iterator<String> it = soll.keys(); it.hasNext(); ) if (soll.optString(it.next()).length() > 255) throw new Fehler("fremd", "Zuordnung zu lang");
         try (Ws w = verbinden(new String[1])) {
             w.frist(20000);
             Object alle = frage(w, 1, new JSONObject().put("type", "config/entity_registry/list_for_display"));
-            int n = 0, id = 2;
-            JSONArray l = alle instanceof JSONObject ? ((JSONObject) alle).optJSONArray("entities") : null;
+            JSONArray l = alle instanceof JSONObject ? ((JSONObject) alle).optJSONArray("entities") : null, ids = new JSONArray();
+            Map<String, String> ziel = new HashMap<>();
             for (int i = 0; l != null && i < l.length(); i++) {
                 JSONObject e = l.optJSONObject(i);
-                String eid = e == null ? "" : e.optString("ei");
-                if (!eid.matches("text\\..*pv_monitor_zuordnung(_\\d+)?") || !"esphome".equals(e.optString("pl"))) continue;
-                Object r = frage(w, id++, new JSONObject().put("type", "call_service").put("domain", "text").put("service", "set_value")
-                    .put("target", new JSONObject().put("entity_id", eid)).put("service_data", new JSONObject().put("value", wert)));
-                if (r != null) n++;
+                java.util.regex.Matcher m = FELD.matcher(e == null ? "" : e.optString("ei"));
+                if (!m.matches() || !"esphome".equals(e.optString("pl")) || !soll.has(m.group(1))) continue;
+                ziel.put(m.group(), soll.optString(m.group(1)));
+                ids.put(m.group());
+            }
+            if (ziel.isEmpty()) return 0;
+            w.senden(new JSONObject().put("id", 2).put("type", "subscribe_entities").put("entity_ids", ids));
+            JSONObject da = null;
+            for (int i = 0; i < 50 && da == null; i++) {
+                String s = w.empfangen().trim();
+                JSONArray a = s.startsWith("[") ? new JSONArray(s) : new JSONArray().put(new JSONObject(s));
+                for (int k = 0; k < a.length(); k++) {
+                    JSONObject j = a.getJSONObject(k), ev = j.optJSONObject("event");
+                    if (j.optInt("id") == 2 && ev != null) da = ev.optJSONObject("a") != null ? ev.optJSONObject("a") : new JSONObject();
+                }
+            }
+            int id = 3, n = 0;
+            for (Map.Entry<String, String> e : ziel.entrySet()) {
+                JSONObject st = da == null ? null : da.optJSONObject(e.getKey());
+                String ist = st == null ? "unavailable" : st.optString("s");
+                if (ist.equals("unavailable")) continue;      // das Display ist gerade aus
+                n++;
+                if (ist.equals(e.getValue()) || e.getValue().isEmpty() && ist.equals("unknown")) continue;
+                if (frage(w, id++, new JSONObject().put("type", "call_service").put("domain", "text").put("service", "set_value")
+                    .put("target", new JSONObject().put("entity_id", e.getKey())).put("service_data", new JSONObject().put("value", e.getValue()))) == null) throw new Fehler("fremd", "Display nicht beschrieben");
             }
             return n;
         } catch (JSONException e) { throw new Fehler("fremd", "unverstaendliche Antwort"); }

@@ -185,6 +185,7 @@ struct Lage {
   Werte w;
   Werte einzel[SP_MAX];                  // bei mehreren: jeder Speicher für sich (Zustand), .da = antwortet gerade
   Gesamt ges[SP_MAX];                    // Energiezähler je Speicher, nur wo es sie gibt (Zustand, „Gesamt seit Inbetriebnahme“)
+  uint8_t haStand = 0;                   // Home Assistant: 0 = noch nicht verbunden, 1 = verbunden, aber nichts ausgewählt, 2 = Auswahl da
   int spDa = 1;                          // so viele der gewählten Speicher antworten gerade
   int alterS = -1;                       // Sekunden seit dem letzten Bericht, -1 = noch keiner
   int altAb = 10;                        // ab so vielen Sekunden offline; am Display nachts mehr, weil es dann seltener fragt
@@ -719,7 +720,9 @@ struct Oberflaeche {
     FLUSS_DY = f.ohnePv && w.da ? -55 : ohneSp && w.da ? 30 : 0;
     drahtAnz = 0;
     if (!w.da) {
-      L.text(240, 250, T(g.alterS < 0 ? T_WARTE : T_KEINE_DATEN), R180, C_MUTED, 1);
+      const bool haHilfe = !strcmp(e->ip, "ha") && g.haStand < 2 && g.alterS < 0;      // sagt, was noch zu tun ist
+      if (haHilfe) { L.text(240, 170, "Home Assistant", S200, C_TEXT, 1); umbruch(L, 50, 212, 380, T(g.haStand ? T_HA_APP : T_HA_DAZU), R160, C_MUTED2); }
+      else L.text(240, 250, T(g.alterS < 0 ? T_WARTE : T_KEINE_DATEN), R180, C_MUTED, 1);
       reiter(L);
       return;
     }
@@ -1649,7 +1652,7 @@ struct Oberflaeche {
     bool alleDa = e->mehrAnz == 0 || g.spDa > e->mehrAnz;
     if (e->mehrAnz) { snprintf(name, sizeof name, T(alleDa ? T_N_SPEICHER : T_N_VON_M), alleDa ? 1 + e->mehrAnz : g.spDa, 1 + e->mehrAnz); snprintf(b, sizeof b, "%s", T(T_SPEICHER)); }
     else if (e->ohneSp()) snprintf(b, sizeof b, "%s", T(T_SPEICHER));
-    else snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), e->ip[0] ? e->ip : "–");
+    else snprintf(b, sizeof b, "%s · %s", T(T_SPEICHER), !strcmp(e->ip, "ha") ? T(T_HA_UEBER) : e->ip[0] ? e->ip : "–");
     L.text(24, y + 20, b, R140, C_MUTED);
     // Antippen sucht Speicher und Zähler zugleich
     pille(24, y + 27, name, T(e->ohneSp() ? T_OHNE_SP : T_KEIN_SPEICHER), e->ip[0], alleDa && g.alterS >= 0 && g.alterS <= g.altAb, K_SP_AENDERN, !e->ohneSp());
@@ -1979,7 +1982,7 @@ struct Oberflaeche {
       produktName(pr, c, sizeof c); if (nSp > 1) snprintf(b, sizeof b, "%d · %s", s + 1, c); else snprintf(b, sizeof b, "%s", c);
       float bis = 456 - (z || (s == 0 && (e->gesetzt & FREMD_PV)) ? solarPille(L, 456, y + (knapp ? 3 : 8), s) + 10 : 0);
       const float yn = y + (knapp ? 22 : 26); float x = 24 + L.text(24, yn, b, S150, C_TEXT) + 10;
-      const char *ip = s ? e->mehr[s - 1].ip : e->ip;
+      const char *ip = s ? e->mehr[s - 1].ip : e->ip; if (!strcmp(ip, "ha")) ip = "";
       if (x + Leinwand::breite(ip, R135) <= bis) L.text(x, yn, ip, R135, C_MUTED);
       if (!n) { L.text(24, y + (knapp ? 52 : 72), T(z ? T_SOLAR_WEG : T_KEIN_PV), R140, C_MUTED); continue; }
       const float fw = (432 - (n - 1) * 8.0f) / n;
@@ -2184,7 +2187,7 @@ struct Oberflaeche {
     if (e->ip[0]) { wahlDazu(e->ip); for (int i = 0; i < e->mehrAnz; i++) wahlDazu(e->mehr[i].ip); }
     else if (!e->ohneSp()) {
       bool dock = false; for (int i = 0; i < g.fundAnz; i++) dock |= istDock(g.funde[i].produkt);
-      for (int i = 0; i < g.fundAnz; i++) if (!dock || !istAnker(g.funde[i].produkt) || istDock(g.funde[i].produkt)) wahlDazu(g.funde[i].ip);   // das Dock enthält sie schon
+      for (int i = 0; i < g.fundAnz; i++) if ((!dock || !istAnker(g.funde[i].produkt) || istDock(g.funde[i].produkt)) && !istHa(g.funde[i].produkt)) wahlDazu(g.funde[i].ip);   // das Dock enthält sie schon
     }
   }
   // Zeilen der Liste: gefundene Speicher, danach eingetragene, die gerade nicht antworten
@@ -2202,7 +2205,7 @@ struct Oberflaeche {
     if (nr >= 0) { wahlWeg(nr); return; }
     // Antwortet keiner der bisher gewählten, hat der Speicher wohl eine neue Adresse: der neue ersetzt sie
     bool einer = false; for (int i = 0; i < wahlAnz; i++) einer |= gefunden(g, wahl[i]);
-    if (!einer) wahlAnz = 0;
+    if (!einer || !strcmp(ip, "ha") || wahlNr("ha") >= 0) wahlAnz = 0;     // entweder Home Assistant oder direkt gelesen, sonst zählt alles doppelt
     wahlDazu(ip);
   }
   // Auswahl übernehmen; true = es hat sich etwas geändert
@@ -2242,7 +2245,7 @@ struct Oberflaeche {
       char name[40]; produktName(z[i].produkt, name, sizeof name);
       const bool gew = fertig && wahlNr(z[i].ip) >= 0;
       if (fertig) knopf(20, 84 + i * 64, 440, 56, K_GERAET, i);
-      char klein[72]; snprintf(klein, sizeof klein, stumm[i] ? "%s \xC2\xB7 %s" : "%s", z[i].ip, T(T_SP_STUMM));
+      char klein[72]; snprintf(klein, sizeof klein, stumm[i] ? "%s \xC2\xB7 %s" : "%s", !strcmp(z[i].ip, "ha") ? T(T_HA_UEBER) : z[i].ip, T(T_SP_STUMM));
       karte(i, C_BAT, z[i].produkt[0] ? name : z[i].host[0] ? z[i].host : T(T_SPEICHER), C_TEXT, klein, gew || !fertig, gew ? C_WAHL : C_LINE2);
     }
     if (g.sucheLaeuft) {
@@ -2590,7 +2593,7 @@ struct Oberflaeche {
     if (feldNr < 4) snprintf(eingabe, sizeof eingabe, "%d", e->wp(zahlSp)[feldNr]);
     else if (feldNr == 4) snprintf(eingabe, sizeof eingabe, "%d", capWert(g));
     else if (feldNr == 6) snprintf(eingabe, sizeof eingabe, "%s", e->plz);
-    else snprintf(eingabe, sizeof eingabe, "%s", e->ip);
+    else snprintf(eingabe, sizeof eingabe, "%s", strcmp(e->ip, "ha") ? e->ip : "");
     gehe(S_ZAHL);
   }
   // Welcher Knopf liegt unter (x, y)? -1 = keiner. Gleiche Reihenfolge wie tippe().
@@ -2712,6 +2715,7 @@ struct Oberflaeche {
             // Kommt zur Auswahl dazu. Antwortet der eingetragene nicht (oder lief noch keine Suche), ersetzt die neue Adresse ihn
             if (!wahlDa && !e->ohneSp()) { wahlAnz = 0; for (int i = 0; i < e->mehrAnz; i++) wahlDazu(e->mehr[i].ip); }
             else for (int i = wahlAnz - 1; i >= 0; i--) if (!gefunden(g, wahl[i]) && !strcmp(wahl[i], e->ip)) wahlWeg(i);
+            if (wahlNr("ha") >= 0) wahlAnz = 0;
             if (wahlAnz >= SP_MAX) wahlWeg(wahlAnz - 1);
             wahlDazu(eingabe);
             if (wahlNehmen(g)) wuensche |= W_GERAET | W_SICHERN;

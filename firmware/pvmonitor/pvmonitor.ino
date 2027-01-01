@@ -35,6 +35,8 @@
 #include "zertifikate.h"
 #include "preis.h"
 #include "plz.h"
+#include "hass.h"
+#include "mdns.h"
 
 #ifndef FW_BUILD
 #define FW_BUILD 0
@@ -288,6 +290,7 @@ static bool konfigAnwenden(const char *z) {
       auto ipOk = [&]() { IPAddress a; return !v[0] || a.fromString(v); };
       if (!strcmp(k, "os")) { if (atoi(v)) { ein.ip[0] = ein.host[0] = ein.produkt[0] = 0; ein.mehrAnz = 0; etwas = true; } }   // PV-Anlage ohne Speicher
       else if (!strcmp(k, "ip")) { if (ipOk()) { setz(ein.ip, sizeof ein.ip); ein.mehrAnz = 0; } }
+      else if (!strcmp(k, "ha")) { if (atoi(v)) { snprintf(ein.ip, sizeof ein.ip, HA_IP); snprintf(ein.produkt, sizeof ein.produkt, HA_PRODUKT); ein.host[0] = 0; ein.mehrAnz = 0; etwas = true; } }   // Home Assistant
       else if (!strcmp(k, "m")) {                          // weitere Speicher: IPs mit Komma, steht hinter "ip"
         ein.mehrAnz = 0; for (int i = 0; i < SP_MAX - 1; i++) ein.mehrLeer(i);
         for (char *q = strtok(v, ","); q && ein.mehrAnz < SP_MAX - 1; q = strtok(nullptr, ",")) {
@@ -812,7 +815,51 @@ static int venusHorchen(char (*ips)[16], int max, uint32_t ms) {
 
 // Ein Bericht vom Speicher. Gibt true zurück, wenn es einer war. Zendure über HTTP; antwortet dort niemand,
 // vielleicht eine Anker Solarbank oder ein Solakon ONE über Modbus TCP. Bekannte solche Adressen gehen gleich zu Modbus.
+// ---------- Home Assistant (hass.h): läuft ganz im Netz-Task, darum ohne Sperre ----------
+static Hass hass; static WiFiServer hassSrv(6053); static WiFiClient hassCl;
+static void hassLaden() {
+  Preferences p; if (!p.begin("hass", true)) return;
+  for (int i = 0; i < Hass::FELDER; i++) { const char k[3] = {'f', (char)('0' + i), 0}; if (p.isKey(k)) p.getString(k, hass.feld[i], sizeof hass.feld[i]); }
+  p.end(); hass.lesen();
+}
+static void hassTakt(bool verbunden) {
+  static bool an = false; static uint32_t sichern = 0;
+  sperren(); const bool soll = verbunden && mdnsLaeuft && !strcmp(ein.ip, HA_IP); freigeben();
+  if (soll != an) {
+    an = soll;
+    if (an) {
+      uint8_t m[6]; WiFi.macAddress(m); char klein[13];
+      snprintf(hass.mac, sizeof hass.mac, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]); snprintf(klein, sizeof klein, "%02x%02x%02x%02x%02x%02x", m[0], m[1], m[2], m[3], m[4], m[5]);
+      snprintf(hass.name, sizeof hass.name, "pv-monitor-%s", klein + 6); snprintf(hass.fw, sizeof hass.fw, "%d", FW_BUILD);
+      hass.sende = [](const uint8_t *b, size_t n) { hassCl.write(b, n); };
+      hassLaden(); hassSrv.begin(); hassSrv.setNoDelay(true);
+      MDNS.addService("esphomelib", "tcp", 6053);
+      MDNS.addServiceTxt("esphomelib", "tcp", "mac", klein); MDNS.addServiceTxt("esphomelib", "tcp", "friendly_name", "PV-Monitor");
+      MDNS.addServiceTxt("esphomelib", "tcp", "version", "2026.12.0"); MDNS.addServiceTxt("esphomelib", "tcp", "platform", "ESP32"); MDNS.addServiceTxt("esphomelib", "tcp", "network", "wifi");
+      Serial.println("Home Assistant: wartet auf Verbindung");
+    } else { hassCl.stop(); hass.getrennt(); hassSrv.end(); mdns_service_remove("_esphomelib", "_tcp"); }
+  }
+  uint8_t stand = 0;
+  if (an) {
+    WiFiClient neu = hassSrv.available();
+    if (neu) { hassCl.stop(); hassCl = neu; hassCl.setNoDelay(true); hass.neu(millis()); Serial.println("Home Assistant: verbunden"); }
+    if (hass.verbunden) {
+      uint8_t b[256];
+      for (int i = 0; i < 40 && !hass.schluss; i++) { const int n = hassCl.available() > 0 ? hassCl.read(b, sizeof b) : 0; if (n <= 0) break; hass.empfangen(b, n, millis()); }
+      if (hass.schluss || !hassCl.connected() || millis() - hass.zuletzt > 150000) { hassCl.stop(); hass.getrennt(); Serial.println("Home Assistant: getrennt"); }   // er meldet sich sonst alle 20 s
+    }
+    if (hass.geaendert) { hass.geaendert = false; sichern = millis() | 1; }
+    if (sichern && millis() - sichern > 2000) {          // die App schreibt die vier Felder kurz nacheinander
+      sichern = 0; Preferences p; p.begin("hass", false);
+      for (int i = 0; i < Hass::FELDER; i++) { const char k[3] = {'f', (char)('0' + i), 0}; p.putString(k, hass.feld[i]); }
+      p.end();
+    }
+    stand = hass.gewaehlt(Hass::AKKU) ? 2 : hass.verbunden ? 1 : 0;
+  }
+  sperren(); const bool anders = lage.haStand != stand; lage.haStand = stand; freigeben(); if (anders) datenNeu = true;
+}
 static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
+  if (!strcmp(ip, HA_IP)) return hass.werte(w, millis());
   if (modbusArt(ip) >= 0) return holeModbusSp(ip, w, timeoutMs);
   String b; int code = holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b);
   if (code == 200 && leseBericht(b.c_str(), w)) { acOhneSolar(w); return true; }
@@ -1148,7 +1195,8 @@ static void sucheSpeicher() {
   };
   // Der Speicher, der gerade Daten liefert, gehört immer dazu
   char akt[SP_MAX][16] = {}; sperren(); snprintf(akt[0], 16, "%s", ein.ip); for (int i = 0; i < ein.mehrAnz; i++) snprintf(akt[i + 1], 16, "%s", ein.mehr[i].ip); freigeben();
-  for (auto &a : akt) if (a[0]) aufnehmen("", a);
+  const bool haAn = !strcmp(akt[0], HA_IP);
+  for (auto &a : akt) if (a[0] && strcmp(a, HA_IP)) aufnehmen("", a);
   // Der eingetragene Smart Meter auch: ihn direkt fragen, statt sich aufs Anklopfen zu verlassen (beim Vater verpasst, 20.12.)
   { char z[16]; sperren(); snprintf(z, sizeof z, "%s", ein.zaehler); freigeben(); if (z[0]) aufnehmen("", z); }
   for (int i = 0; i < SH_MAX; i++) { char z[16] = ""; sperren(); if (i < ein.shAnz) snprintf(z, sizeof z, "%s", ein.sh[i].ip); freigeben(); if (z[0]) aufnehmen("", z); }
@@ -1184,6 +1232,10 @@ static void sucheSpeicher() {
     Serial.printf("Suche: Anker mDNS %d, Port 502 offen bei %d\n", na, km);
     IPAddress ich = WiFi.localIP();
     for (int i = 0; i < km; i++) { char ip[16]; snprintf(ip, sizeof ip, "%d.%d.%d.%d", ich[0], ich[1], ich[2], mb[i]); aufnehmen("", ip); }
+  }
+  // Kein Speicher direkt lesbar, aber ein Home Assistant im Netz: dann ihn anbieten, sonst nicht (Eugen 1.1.2027)
+  if (anz < SP_MAX && (haAn || (!anz && mdnsLaeuft && MDNS.queryService("home-assistant", "tcp") > 0))) {
+    tmp[anz] = Fund(); snprintf(tmp[anz].ip, sizeof tmp[anz].ip, HA_IP); snprintf(tmp[anz].produkt, sizeof tmp[anz].produkt, HA_PRODUKT); anz++;
   }
   // Smart Meter übernehmen, bevor die Suche als fertig gilt; ohne eindeutigen Fund bleibt der
   // bisherige Eintrag stehen, bei mehreren tippt der Nutzer den richtigen an
@@ -1503,6 +1555,7 @@ static void netzTask(void *) {
       a |= A_ZEIT;
     }
     warVerbunden = verbunden;
+    hassTakt(verbunden);
     if ((a & A_ZEIT) && verbunden) {
       configTzTime(zeitzone(ein.zone, ein.plz), "pool.ntp.org", "time.cloudflare.com", "time.google.com");
       zeitAngestossen = true;
