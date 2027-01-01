@@ -139,6 +139,7 @@ public class DiscoveryPlugin extends Plugin {
                     auch.put(ipStr(w) + "/24");
                     scan(net[0], w + 1, w + 254, 1500, 64, found);
                 }
+                foxNachfragen(found, new ArrayList<>(PORT502.keySet()));
                 String via = perMdns > 0 ? (found.size() > perMdns ? "mdns+scan" : "mdns") : "scan";
                 JSArray arr = new JSArray();
                 for (JSObject o : found.values()) arr.put(o);
@@ -167,6 +168,27 @@ public class DiscoveryPlugin extends Plugin {
             }
         }).start();
     }
+
+    /**
+     * Zum Schluss, in Ruhe: Wer Port 502 offen hat und unerkannt blieb, ist vielleicht ein Fox, den die Fragen fuer andere Hersteller
+     * beschaeftigt haben (Michael, 1.1.2027). Erst jetzt, damit Huaweis Dongle und Marstek keine fremde Frage zusaetzlich bekommen.
+     */
+    private void foxNachfragen(Map<String, JSObject> found, java.util.Collection<String> ips) throws InterruptedException {
+        List<String> offen = new ArrayList<>();
+        for (String ip : ips) if (!found.containsKey(ip) && offen.size() < 4) offen.add(ip);
+        for (int v = 0; v < 3 && !offen.isEmpty(); v++) {
+            Thread.sleep(FOX_RUHE);
+            for (java.util.Iterator<String> i = offen.iterator(); i.hasNext(); ) {
+                String ip = i.next();
+                JSObject f = foxWrLesen(ip, true);
+                if (f == null) continue;
+                i.remove();
+                if (foxWrGeht(f)) melde(found, ip, foxWrFund(ip, f));
+                else PORT502.put(ip, "Fox mit Akku, als Solarquelle nicht geeignet " + f);
+            }
+        }
+    }
+    private static final int FOX_RUHE = 8000;
 
     // Jeden neuen Fund sofort an die App melden (Ereignis "fund"), damit die Liste
     // schon waehrend der Suche waechst (Eugen 7.12.).
@@ -626,6 +648,7 @@ public class DiscoveryPlugin extends Plugin {
     private JSObject ankerLesen(String ip, int connectMs, int readMs) {
         try (Socket so = new Socket()) {
             so.connect(new InetSocketAddress(ip, 502), connectMs);
+            PORT502.putIfAbsent(ip, "nicht erkannt");         // die erste Frage an Port 502; gilt nur, solange nichts anderes gefunden wird
             so.setSoTimeout(readMs);
             OutputStream out = so.getOutputStream();
             DataInputStream in = new DataInputStream(so.getInputStream());
@@ -819,7 +842,11 @@ public class DiscoveryPlugin extends Plugin {
         final String ip = call.getString("ip", "");
         new Thread(() -> {
             JSObject ret = new JSObject();
-            try { venusHorchen(1300); JSObject o = ip.isEmpty() ? null : probe(ip, 2500); if (o != null) ret.put("geraet", o); } catch (Exception ignored) { }
+            try { venusHorchen(1300); 
+                PORT502.remove(ip);
+                JSObject o = ip.isEmpty() ? null : probe(ip, 2500);
+                if (o == null && PORT502.containsKey(ip)) { Map<String, JSObject> m = new LinkedHashMap<>(); foxNachfragen(m, java.util.Collections.singletonList(ip)); o = m.get(ip); }
+                if (o != null) ret.put("geraet", o); } catch (Exception ignored) { }
             call.resolve(ret);
         }).start();
     }
@@ -1136,7 +1163,7 @@ public class DiscoveryPlugin extends Plugin {
     }
     private static Socket foxWrAuf(String ip) throws java.io.IOException {
         Socket so = new Socket();
-        try { so.connect(new InetSocketAddress(ip, 502), 2000); so.setSoTimeout(2500); return so; }
+        try { so.connect(new InetSocketAddress(ip, 502), 2000); so.setSoTimeout(4000); return so; }
         catch (java.io.IOException e) { so.close(); throw e; }
     }
     /** Nur ohne Akku: Sonst mischte der Ausgang Solar- und Akkustrom. Wie foxWrAkku() in daten.h. */

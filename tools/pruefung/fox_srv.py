@@ -1,6 +1,7 @@
 # H3 Smart nachgestellt: antwortet nur unter 247, eine Verbindung zugleich. argv: Port Modell AkkuZustand(-1=Fehler) SoC Watt
 import socket,struct,sys,threading
-STUMM='stumm' in sys.argv; BELEGT='belegt' in sys.argv
+STUMM='stumm' in sys.argv; BELEGT='belegt' in sys.argv; TRAEGE='traege' in sys.argv   # traege: jede fremde Frage beschaeftigt ihn 1,5 s, auch nach dem Auflegen
+import time
 P,M,Z,S,W=int(sys.argv[1]),sys.argv[2],int(sys.argv[3]),int(sys.argv[4]),int(sys.argv[5])
 R={}; t=M.encode().ljust(30,b'\0')
 for i in range(15): R[30000+i]=t[2*i]<<8|t[2*i+1]
@@ -18,6 +19,7 @@ while 1:
             q=c.recv(12)
             if len(q)<12: break
             tid,_,_,u,f,a,n=struct.unpack('>HHHBBHH',q)
+            if TRAEGE and (u!=247 or f!=3 or any(a+i not in R for i in range(n))): time.sleep(1.5); continue
             if u!=247: continue
             if STUMM and (f!=3 or any(a+i not in R for i in range(n))): continue
             if f!=3 or any(a+i not in R for i in range(n)): c.sendall(struct.pack('>HHHBBB',tid,0,3,u,f|128,2)); continue

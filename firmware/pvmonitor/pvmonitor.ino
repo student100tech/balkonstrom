@@ -1265,6 +1265,16 @@ static void sucheSpeicher() {
     Serial.printf("Suche: Anker mDNS %d, Port 502 offen bei %d\n", na, km);
     IPAddress ich = WiFi.localIP();
     for (int i = 0; i < km; i++) { char ip[16]; snprintf(ip, sizeof ip, "%d.%d.%d.%d", ich[0], ich[1], ich[2], mb[i]); aufnehmen("", ip); }
+    // Wer dabei unerkannt blieb, ist vielleicht ein Fox, den die Fragen für andere Hersteller beschäftigt haben: in Ruhe noch einmal (Michael, 1.1.2027)
+    bool gewartet = false;
+    for (int i = 0; i < km && sanz < 12; i++) {
+      char ip[16]; snprintf(ip, sizeof ip, "%d.%d.%d.%d", ich[0], ich[1], ich[2], mb[i]);
+      bool da = false; for (int k = 0; k < anz; k++) da |= !strcmp(tmp[k].ip, ip); for (int k = 0; k < zanz; k++) da |= !strcmp(zf[k].ip, ip);
+      for (int k = 0; k < sanz; k++) da |= !strcmp(sf[k].ip, ip); for (int k = 0; k < zuAnz; k++) da |= !strcmp(zu[k].ip, ip);
+      if (da) continue;
+      if (!gewartet) { delay(8000); gewartet = true; }
+      ShFund f; uint8_t adr = 0; if (holeFoxWr(ip, f.w, adr, 4000)) { snprintf(f.ip, sizeof f.ip, "%s", ip); snprintf(f.modell, sizeof f.modell, "%s", FXW_NAME); sf[sanz++] = f; Serial.println("Suche: Fox gefunden"); }
+    }
   }
   // Kein Speicher direkt lesbar, aber ein Home Assistant im Netz: dann ihn anbieten, sonst nicht (Eugen 1.1.2027)
   if (anz < SP_MAX && (haAn || (!anz && mdnsLaeuft && MDNS.queryService("home-assistant", "tcp") > 0))) {
