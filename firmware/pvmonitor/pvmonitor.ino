@@ -834,7 +834,7 @@ static void hassTakt(bool verbunden) {
       hass.sende = [](const uint8_t *b, size_t n) { hassCl.write(b, n); };
       hassLaden(); hassSrv.begin(); hassSrv.setNoDelay(true);
       MDNS.addService("esphomelib", "tcp", 6053);
-      MDNS.addServiceTxt("esphomelib", "tcp", "mac", klein); MDNS.addServiceTxt("esphomelib", "tcp", "friendly_name", "PV-Monitor");
+      MDNS.addServiceTxt("esphomelib", "tcp", "mac", (const char *)klein); MDNS.addServiceTxt("esphomelib", "tcp", "friendly_name", "PV-Monitor");
       MDNS.addServiceTxt("esphomelib", "tcp", "version", "2026.12.0"); MDNS.addServiceTxt("esphomelib", "tcp", "platform", "ESP32"); MDNS.addServiceTxt("esphomelib", "tcp", "network", "wifi");
       Serial.println("Home Assistant: wartet auf Verbindung");
     } else { hassCl.stop(); hass.getrennt(); hassSrv.end(); mdns_service_remove("_esphomelib", "_tcp"); }
