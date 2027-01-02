@@ -115,7 +115,8 @@ The app itself does not transmit any data when these links are opened.
 The desk display stores its Wi-Fi credentials, settings and the history of
 the last 31 days only in its own memory. It connects to your storage on
 your Wi-Fi, to a time server to set the clock and to GitHub to find and
-download firmware updates. “Reset everything” deletes all stored data.
+download firmware updates. If you choose, the display receives the
+selected values from your Home Assistant. “Reset everything” deletes all stored data.
 
 ## 10. Your rights
 

@@ -118,7 +118,8 @@ Die App selbst übermittelt beim Öffnen dieser Links keine Daten.
 Das Tischgerät speichert WLAN-Zugang, Einstellungen und den Verlauf der
 letzten 31 Tage nur in seinem eigenen Speicher. Es verbindet sich mit
 Ihrem Speicher im WLAN, mit einem Zeitserver zum Stellen der Uhr und mit
-GitHub, um Firmware-Updates zu finden und zu laden. Mit „Alles
+GitHub, um Firmware-Updates zu finden und zu laden. Auf Wunsch erhält
+das Display die ausgewählten Werte von Ihrem Home Assistant. Mit „Alles
 zurücksetzen“ werden alle gespeicherten Daten gelöscht.
 
 ## 10. Ihre Rechte
