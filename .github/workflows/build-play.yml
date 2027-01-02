@@ -113,7 +113,7 @@ jobs:
           }
           GRADLE
           D=android/app/src/main/java/de/elektroautonews/balkonstrom/
-          cp android-src/MainActivity.java android-src/DiscoveryPlugin.java android-src/Marstek.java android-src/EspFlashPlugin.java android-src/HomeAssistantPlugin.java android-src/HaVerbindung.java $D
+          cp android-src/MainActivity.java android-src/DiscoveryPlugin.java android-src/Fremd.java android-src/Marstek.java android-src/EspFlashPlugin.java android-src/HomeAssistantPlugin.java android-src/HaVerbindung.java $D
           cp android-src/play/UpdaterPlugin.java $D
           if grep -q downloadAndInstall $D/UpdaterPlugin.java; then echo "::error::Selbst-Update in der Play-Fassung"; exit 1; fi
           cp android-src/file_paths.xml android/app/src/main/res/xml/file_paths.xml

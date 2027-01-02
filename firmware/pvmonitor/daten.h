@@ -360,7 +360,12 @@ static const char *foxName(const uint16_t *r) {
 static bool istFox(const char *produkt) { return produkt && (!strncmp(produkt, "Solakon", 7) || !strncmp(produkt, "FoxESS", 6)); }
 static bool istMarstek(const char *produkt) { return produkt && !strncmp(produkt, "Marstek", 7); }
 static bool istHa(const char *produkt) { return produkt && !strcmp(produkt, "Home Assistant"); }         // Werte kommen aus Home Assistant (Eugen 1.1.2027)
-static bool istModbusSp(const char *produkt) { return istAnker(produkt) || istFox(produkt) || istMarstek(produkt) || istHa(produkt); }   // Speicher ohne Zendures Webserver
+static bool istEco(const char *produkt) { return produkt && !strncmp(produkt, "EcoFlow", 7); }
+static bool istAecc(const char *produkt) { return produkt && !strcmp(produkt, "Speicher (AECC)"); }
+static bool istInd(const char *produkt) { return produkt && !strncmp(produkt, "Indevolt", 8); }
+static bool istSun(const char *produkt) { return produkt && !strncmp(produkt, "SunEnergyXT", 11); }
+static bool istFremdSp(const char *produkt) { return istEco(produkt) || istAecc(produkt) || istInd(produkt) || istSun(produkt); }   // siehe fremd.h (Eugen 2.1.2027)
+static bool istModbusSp(const char *produkt) { return istAnker(produkt) || istFox(produkt) || istMarstek(produkt) || istHa(produkt) || istFremdSp(produkt); }   // Speicher ohne Zendures Webserver
 
 // ---------- Marstek Venus A, D und E 3.0 (Modbus TCP am LAN-Anschluss, Eugen 31.12.) ----------
 // Port 502, Geräteadresse 1, Halteregister (Funktion 3), nur gelesen. Quellen: sphings79/marstek-modbus-suite (Registerliste gegen die Marstek-

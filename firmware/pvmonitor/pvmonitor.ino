@@ -36,6 +36,7 @@
 #include "preis.h"
 #include "plz.h"
 #include "hass.h"
+#include "fremd.h"
 #include "mdns.h"
 
 #ifndef FW_BUILD
@@ -773,7 +774,72 @@ static bool holeVenus(const char *ip, Werte &w, int timeoutMs) {
   c.stop();
   return venusWerte(p->x, p->name, w);
 }
-// Speicher ohne Webserver: 0 Anker, 1 Solakon/FoxESS, 2 Marstek. Wer schon bekannt ist (eingetragen, gemerkt oder am Rundruf erkannt), bekommt
+// ---------- EcoFlow, AECC, Indevolt, SunEnergyXT (fremd.h) ----------
+static bool holeEco(const char *ip, Werte &w, int timeoutMs) {
+  struct Platz { char ip[16]; const char *name; EcoRoh x; uint32_t ab; }; static Platz pl[SP_MAX]; static int frei = 0;
+  Platz *p = nullptr; for (auto &q : pl) if (q.name && !strcmp(q.ip, ip)) p = &q;
+  WiFiClient c; IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return false;
+  modbusOffen = true;
+  if (!p) {                                                         // die Seriennummer nur für das Modell, gemerkt wird sie nicht
+    uint16_t m[EF_TEXT_ANZ]; char nr[2 * EF_TEXT_ANZ + 1] = "", marke[2 * EF_TEXT_ANZ + 1] = "";
+    const int e = modbusFrage(c, 1, 3, EF_NR, EF_TEXT_ANZ, m, timeoutMs); if (e == 1) regText(m, EF_TEXT_ANZ, nr);
+    if (e >= 0 && modbusFrage(c, 1, 3, EF_MARKE, EF_TEXT_ANZ, m, timeoutMs) == 1) regText(m, EF_TEXT_ANZ, marke);
+    const char *n = ecoName(nr, marke); if (!n) { c.stop(); return false; }
+    p = &pl[frei]; frei = (frei + 1) % SP_MAX; snprintf(p->ip, sizeof p->ip, "%s", ip); p->name = n; p->ab = 0; p->x.lda = 0;
+    Serial.printf("Modbus: %s antwortet\n", n);
+  }
+  int e = 0; p->x.da = 0;
+  for (int i = 0; i < EF_BLOECKE && e >= 0; i++) if ((e = modbusFrage(c, 1, 3, EF_BLOCK[i][0], EF_BLOCK[i][1], p->x.r[i], timeoutMs)) == 1) p->x.da |= 1 << i;
+  if (e >= 0 && (!p->ab || (int32_t)(millis() - p->ab) >= 0)) {     // ändert sich selten
+    for (int i = 0; i < EL_BLOECKE && e >= 0; i++) if ((e = modbusFrage(c, 1, 3, EF_LANGSAM[i][0], EF_LANGSAM[i][1], p->x.l[i], timeoutMs)) == 1) p->x.lda |= 1 << i;
+    p->ab = (millis() + 60000UL) | 1;
+  }
+  c.stop();
+  return ecoWerte(p->x, p->name, w);
+}
+// AECC nimmt nur eine Verbindung an, darum bleibt sie offen. Nach einem Fehler erst warten, bei jedem weiteren länger
+static WiFiClient aeccCl;
+static bool holeAecc(const char *ip, Werte &w, int timeoutMs) {
+  WiFiClient &c = aeccCl; static char fuer[16] = ""; static int nr = 0, leer = 0, fehler = 0; static uint32_t warte = 0;
+  if (strcmp(fuer, ip)) { c.stop(); snprintf(fuer, sizeof fuer, "%s", ip); leer = fehler = 0; warte = 0; }
+  auto weg = [&]() { c.stop(); leer = 0; if (fehler < 5) fehler++; warte = (millis() + (1000UL << fehler)) | 1; return false; };
+  if (!c.connected()) {
+    if (warte && (int32_t)(millis() - warte) < 0) return false;
+    c.stop(); IPAddress a; if (!a.fromString(ip) || !c.connect(a, AECC_PORT, timeoutMs)) return weg();
+  }
+  while (c.available()) c.read();                                   // verspätete Antwort auf die letzte Frage
+  char f[96]; const int n = snprintf(f, sizeof f, AECC_FRAGE, ++nr); if (c.write((const uint8_t *)f, n) != (size_t)n) return weg();
+  String b; b.reserve(2048); int tief = 0; bool text = false, flucht = false;
+  for (const uint32_t t0 = millis(); millis() - t0 < (uint32_t)timeoutMs + 1500;) {
+    if (c.available() <= 0) { if (!c.connected()) break; delay(5); continue; }
+    const char z = c.read(); if (b.length() >= 8192 || (!b.length() && z != '{')) { if (!b.length() && (z == '\n' || z == '\r' || z == ' ')) continue; return weg(); }   // kein JSON: ein anderer Dienst
+    b += z;
+    if (text) { if (flucht) flucht = false; else if (z == '\\') flucht = true; else if (z == '"') text = false; continue; }
+    if (z == '"') text = true; else if (z == '{') tief++; else if (z == '}' && !--tief) {
+      if (fremdZahl(b.c_str(), "SerialNumber") == nr && aeccWerte(b.c_str(), w)) { leer = fehler = 0; warte = 0; return true; }
+      b = "";                                                       // gehört zu einer älteren Frage oder ist unvollständig
+    }
+  }
+  return !c.connected() || ++leer >= 3 ? weg() : false;             // einmal keine Antwort ist noch kein Grund, neu zu verbinden
+}
+static int holeHttp(const char *ip, const char *pfad, int timeoutMs, String &b, bool post) {
+  HTTPClient http; char url[240]; snprintf(url, sizeof url, "http://%s%s", ip, pfad);
+  http.setConnectTimeout(timeoutMs); http.setTimeout(timeoutMs); if (!http.begin(url)) return 0;
+  int code = post ? http.POST((uint8_t *)"", 0) : http.GET(); if (code == 200 && !holeText(http, b)) code = 0;
+  http.end(); return code;
+}
+static bool holeInd(const char *ip, Werte &w, int timeoutMs) {
+  static char fuer[SP_MAX][16], name[SP_MAX][32]; static int frei = 0; int p = -1; for (int i = 0; i < SP_MAX; i++) if (!strcmp(fuer[i], ip)) p = i;
+  String b;
+  if (p < 0) {
+    char n[32]; if (holeHttp(ip, IND_WER, timeoutMs, b, false) != 200 || !indName(b.c_str(), n, sizeof n)) return false;
+    p = frei; frei = (frei + 1) % SP_MAX; snprintf(fuer[p], 16, "%s", ip); snprintf(name[p], 32, "%s", n); b = ""; delay(1000);   // höchstens eine Frage je Sekunde
+  }
+  return holeHttp(ip, IND_PFAD, timeoutMs, b, true) == 200 && indWerte(b.c_str(), name[p], w);
+}
+static bool holeSun(const char *ip, Werte &w, int timeoutMs) { String b; return holeHttp(ip, SUN_PFAD, timeoutMs, b, false) == 200 && sunWerte(b.c_str(), w); }
+
+// Speicher ohne Zendures Webserver: 0 Anker, 1 Solakon/FoxESS, 2 Marstek, 3 EcoFlow, 4 AECC, 5 Indevolt, 6 SunEnergyXT. Wer schon bekannt ist (eingetragen, gemerkt oder am Rundruf erkannt), bekommt
 // nur noch die passende Frage; -1 = unbekannt
 static char mbIp[SP_MAX + 4][16]; static int8_t mbArt[SP_MAX + 4]; static int mbFrei = 0;
 static int modbusArt(const char *ip) {
@@ -782,7 +848,7 @@ static int modbusArt(const char *ip) {
   int art = -1; sperren();
   for (int i = 0; ein.ip[0] && i <= ein.mehrAnz && i < SP_MAX; i++) {
     const char *x = i ? ein.mehr[i - 1].ip : ein.ip, *pr = i ? ein.mehr[i - 1].produkt : ein.produkt;
-    if (!strcmp(x, ip)) art = istMarstek(pr) ? 2 : istFox(pr) ? 1 : istAnker(pr) ? 0 : -1;
+    if (!strcmp(x, ip)) art = istMarstek(pr) ? 2 : istFox(pr) ? 1 : istAnker(pr) ? 0 : istEco(pr) ? 3 : istAecc(pr) ? 4 : istInd(pr) ? 5 : istSun(pr) ? 6 : -1;
   }
   freigeben(); return art;
 }
@@ -791,13 +857,19 @@ static void modbusMerken(const char *ip, int art) {
   snprintf(mbIp[mbFrei], 16, "%s", ip); mbArt[mbFrei] = art; mbFrei = (mbFrei + 1) % (SP_MAX + 4);
 }
 static bool holeModbusSp(const char *ip, Werte &w, int timeoutMs) {
-  typedef bool (*Leser)(const char *, Werte &, int); static const Leser L[3] = { holeAnker, holeFox, holeVenus }; static const uint8_t FOLGE[3] = { 0, 2, 1 };
+  typedef bool (*Leser)(const char *, Werte &, int); static const Leser L[] = { holeAnker, holeFox, holeVenus, holeEco, holeAecc, holeInd, holeSun }; static const uint8_t FOLGE[] = { 0, 2, 1, 3 };
   const int art = modbusArt(ip); if (art >= 0) return L[art](ip, w, timeoutMs);
   modbusOffen = false;
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < 4; i++) {
     if (i) { if (!modbusOffen) return false; delay(500); }          // die alte Verbindung erst loslassen
     if (L[FOLGE[i]](ip, w, timeoutMs)) { modbusMerken(ip, FOLGE[i]); return true; }
   }
+  return false;
+}
+static bool holePort8080(const char *ip, Werte &w, int timeoutMs) {  // AECC zuerst: Er hat nur eine Verbindung und soll keine fremde Frage bekommen
+  if (holeAecc(ip, w, timeoutMs)) { modbusMerken(ip, 4); return true; }
+  aeccCl.stop();
+  if (holeInd(ip, w, timeoutMs)) { modbusMerken(ip, 5); return true; }
   return false;
 }
 // Marstek ruft sich jede Sekunde aus: zuhören statt fragen. Liefert die Adressen, die sich gemeldet haben
@@ -863,7 +935,6 @@ static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
   if (modbusArt(ip) >= 0) return holeModbusSp(ip, w, timeoutMs);
   String b; int code = holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b);
   if (code == 200 && leseBericht(b.c_str(), w)) { acOhneSolar(w); return true; }
-  if (code > 0) return false;                                       // ein Webserver, aber kein Zendure
   // Als Zendure eingetragen und nur gerade stumm: nicht auch noch auf Modbus warten
   bool zendure = false;
   sperren();
@@ -873,9 +944,10 @@ static bool holeBericht(const char *ip, Werte &w, int timeoutMs) {
   }
   freigeben();
   if (zendure) return false;
+  if (code > 0) { if (holeSun(ip, w, timeoutMs)) { modbusMerken(ip, 6); return true; } return false; }   // ein Webserver, aber kein Zendure
   static uint32_t gehorcht = 0;                                     // Art noch unbekannt (gerade geflasht): erst hören, ob es ein Marstek ist, fremde Fragen verträgt er schlecht
   if (!gehorcht || millis() - gehorcht > 60000) { char x[4][16]; venusHorchen(x, 4, 1500); gehorcht = millis() | 1; }
-  return holeModbusSp(ip, w, timeoutMs);
+  return holeModbusSp(ip, w, timeoutMs) || holePort8080(ip, w, timeoutMs);
 }
 static const char *holeAnkerZaehler(const char *ip, float &tp, int timeoutMs, bool pruefen) {   // liefert den Namen; pruefen: erst das Modell nachsehen. nullptr = nichts
   WiFiClient c; IPAddress a; if (!a.fromString(ip) || !c.connect(a, ANKER_PORT, timeoutMs)) return nullptr;
@@ -954,7 +1026,7 @@ static void zaehlerNeueAdresse() {
 // code: Antwort auf den Zendure-Pfad; 404 heißt sicher „kein Zendure-Gerät“.
 static int frage(const char *ip, Werte &w, int timeoutMs, int &art, int &code) {
   String b; float tp;
-  art = Z_KEINE; if (modbusArt(ip) == 2 && holeVenus(ip, w, 2500)) { code = 200; return 1; }   // Marstek: nichts anderes fragen. Schweigt er, hat die Adresse vielleicht ein anderes Gerät
+  art = Z_KEINE; if (modbusArt(ip) >= 2 && holeModbusSp(ip, w, 2500)) { code = 200; return 1; }   // Marstek und andere schon erkannte: nichts anderes fragen. Schweigt er, hat die Adresse vielleicht ein anderes Gerät
   code = holeAntwort(ip, ZENDURE_PFAD, timeoutMs, b);
   if (code == 200 && leseBericht(b.c_str(), w)) return 1;
   if (code <= 0 && holeModbusSp(ip, w, 2500)) { code = 200; return 1; }   // Port 80 zu, aber Modbus: Anker Solarbank oder Solakon ONE
@@ -1147,7 +1219,7 @@ static int klopfeNetz(uint8_t *offen, int max, uint16_t port = 80, uint8_t *lebt
 // melden sich per mDNS nicht oder nicht rechtzeitig - beim ersten echten Test
 // am 24.11. fand mDNS allein den Speicher nicht.
 static void sucheSpeicher() {
-  for (auto &x : mbArt) if (x == 2) x = -1;                        // Adressen können gewechselt haben; wer noch da ist, ruft sich gleich wieder
+  for (auto &x : mbArt) if (x >= 2) x = -1;                        // Adressen können gewechselt haben; wer noch da ist, ruft sich gleich wieder
   mdnsStart();
   Fund tmp[6]; int anz = 0, antworten = 0;
   static Werte probe;
@@ -1168,6 +1240,7 @@ static void sucheSpeicher() {
     for (int v = 0; v < 3 && !was && code != 404; v++) { if (v) delay(600); was = frage(ip, probe, 3500, art, code); }
     // Kein Zendure-Gerät, aber ein Webserver: vielleicht Shelly oder EcoTracker
     if (!was && code > 0) { float tp; art = zaehlerArt(ip, Z_ZENDURE + 1, tp, 2000); if (art != Z_KEINE) was = 2; }
+    if (!was && code > 0 && holeSun(ip, probe, 2000)) { was = 1; modbusMerken(ip, 6); }
     const char *azName = nullptr;
     if (!was && code <= 0) { float tp; if ((azName = holeAnkerZaehler(ip, tp, 2000, true))) { art = Z_ANKER; was = 2; } }   // kein Webserver: vielleicht Ankers Smart Meter
     if (was == 2) {
@@ -1277,6 +1350,16 @@ static void sucheSpeicher() {
       if (da) continue;
       if (!gewartet) { delay(8000); gewartet = true; }
       ShFund f; uint8_t adr = 0; if (holeFoxWr(ip, f.w, adr, 4000)) { snprintf(f.ip, sizeof f.ip, "%s", ip); snprintf(f.modell, sizeof f.modell, "%s", FXW_NAME); sf[sanz++] = f; Serial.println("Suche: Fox gefunden"); }
+    }
+  }
+  // Sunpura, Lunergy und andere mit AECC-Technik, Indevolt: Port 8080, nur an Adressen, an denen eben ein Gerät war (Eugen 2.1.2027)
+  {
+    uint8_t p8[16]; const int n8 = klopfeNetz(p8, 16, AECC_PORT, nullptr, lebt); IPAddress ich = WiFi.localIP();
+    if (n8) delay(1000);                                            // nach dem Anklopfen die einzige Verbindung wieder freigeben lassen
+    for (int i = 0; i < n8; i++) {
+      char ip[16]; snprintf(ip, sizeof ip, "%d.%d.%d.%d", ich[0], ich[1], ich[2], p8[i]);
+      bool da = modbusArt(ip) >= 0; for (int k = 0; k < anz; k++) da |= !strcmp(tmp[k].ip, ip); for (int k = 0; k < zanz; k++) da |= !strcmp(zf[k].ip, ip); for (int k = 0; k < sanz; k++) da |= !strcmp(sf[k].ip, ip);
+      if (!da && anz < 6 && holePort8080(ip, probe, 2500)) aufnehmen("", ip);
     }
   }
   // Kein Speicher direkt lesbar, aber ein Home Assistant im Netz: dann ihn anbieten, sonst nicht (Eugen 1.1.2027)

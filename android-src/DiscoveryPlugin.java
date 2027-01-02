@@ -271,7 +271,7 @@ public class DiscoveryPlugin extends Plugin {
 
     // ---------- Netz absuchen ----------
     private static boolean speicherDa(Map<String, JSObject> found) {
-        for (JSObject o : found.values()) if (o.optString("product", "").toLowerCase(java.util.Locale.ROOT).matches("(solarflow|anker|solakon|foxess|marstek).*")) return true;
+        for (JSObject o : found.values()) if (o.optString("product", "").toLowerCase(java.util.Locale.ROOT).matches("(solarflow|anker|solakon|foxess|marstek|ecoflow|indevolt|sunenergyxt|speicher \\(aecc).*")) return true;
         return false;
     }
     /** von..bis: Adressen einschliesslich; bei grossen Netzen nacheinander in mehreren Teilen aufgerufen. */
@@ -317,6 +317,7 @@ public class DiscoveryPlugin extends Plugin {
         } catch (Exception e) {
             // Kein Zendure-Geraet. Zuerst die anderen Smart Meter - ein Shelly kann
             // zusaetzlich Modbus sprechen und darf nicht als Fremdgeraet enden.
+            boolean niemand = !web && e instanceof java.net.SocketTimeoutException && String.valueOf(e.getMessage()).contains("connect");   // dort ist gar kein Geraet
             String art = web ? zaehlerArt(ip) : null;
             if (art != null) {
                 JSObject o = new JSObject();
@@ -348,6 +349,11 @@ public class DiscoveryPlugin extends Plugin {
             if (ahoy != null) return ahoy;
             JSObject fro = web ? froniusMessung(ip) : null;  // Fronius ohne Smart Meter und ohne Akku
             if (fro != null) return fro;
+            // Speicher mit eigener Schnittstelle (Fremd.java, Eugen 2.1.2027)
+            Fremd.Fund fs = web ? Fremd.sun(ip, 1500, 2500) : null;
+            if (fs == null && !niemand) fs = Fremd.aecc(ip, Math.min(verbindenMs, 1500), 2500);
+            if (fs == null && !niemand) fs = Fremd.indevolt(ip, Math.min(verbindenMs, 1500), 2500, true);
+            if (fs != null) return speicher(ip, fs.name);
             // Vielleicht spricht dort aber Modbus TCP – so meldet
             // sich z. B. ein GoodWe-Speicher am LAN-Dongle. Port 502 ist eindeutig
             // genug, im Heimnetz lauscht dort sonst praktisch nichts.
@@ -384,6 +390,8 @@ public class DiscoveryPlugin extends Plugin {
                 o.put("meter", false);
                 return o;
             }
+            fs = Fremd.eco(ip, Math.min(verbindenMs, 800), 1500, true);
+            if (fs != null) return speicher(ip, fs.name);
             JSObject hua = null;
             int unit = modbusUnit(ip);
             if (unit < 0) {                                  // Huaweis SDongle antwortet erst eine Weile nach dem Verbinden
@@ -436,6 +444,22 @@ public class DiscoveryPlugin extends Plugin {
         } finally {
             if (c != null) c.disconnect();
         }
+    }
+
+    private static JSObject speicher(String ip, String name) { JSObject o = new JSObject(); o.put("ip", ip); o.put("sn", ""); o.put("product", name); o.put("meter", false); return o; }
+
+    /** EcoFlow, AECC, Indevolt und SunEnergyXT fuer die laufende Anzeige; art: eco, aecc, ind, sun. Antwort: name und r (Register) oder t (Text). */
+    @PluginMethod
+    public void fremd(PluginCall call) {
+        final String ip = call.getString("ip", ""), art = call.getString("art", "");
+        new Thread(() -> {
+            Fremd.Fund f = ip.isEmpty() ? null : art.equals("eco") ? Fremd.eco(ip, 2500, 2500, false) : art.equals("aecc") ? Fremd.aecc(ip, 2500, 4000)
+                : art.equals("ind") ? Fremd.indevolt(ip, 2500, 4000, false) : art.equals("sun") ? Fremd.sun(ip, 2500, 4000) : null;
+            if (f == null) { call.reject("antwortet nicht oder anderes Geraet"); return; }
+            JSObject o = new JSObject(), r = new JSObject(); o.put("name", f.name); o.put("t", f.text);
+            for (Map.Entry<Integer, int[]> x : f.r.entrySet()) r.put("" + x.getKey(), liste(x.getValue()));
+            o.put("r", r); call.resolve(o);
+        }).start();
     }
 
     // ---------- Smart Meter anderer Hersteller ----------

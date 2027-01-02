@@ -1,6 +1,7 @@
 # Prüfungen am PC
 `bash tools/pruefung/einrichten.sh`, danach (alles aus dem Hauptordner des Klons):
 - **Zeichencode, 16.000 Zufallsseiten:** `g++ -std=gnu++11 -w -g -O1 -fsanitize=address,undefined -Ifirmware/pvmonitor /tmp/yo/zall.cpp -o /tmp/yo/zall && /tmp/yo/zall | tail -1`
+- **EcoFlow, AECC, Indevolt, SunEnergyXT:** `fremd_srv.py` stellt die vier Speicher nach (`stoer` = mit Störungen), `fremd_disp.py` liest sie mit dem Code des Displays, `FremdProbe.java` mit dem der App. `ha/a13.py` prüft Einrichtung, Bericht und Hinweisfenster, `ha/vgl2.py` die Rechnung App gegen Display.
 - **Gerätecode, nur Syntax:** `g++ -std=gnu++11 -fpermissive -w -I/tmp/stub2 -Ifirmware/pvmonitor -c /tmp/kon/ino.cpp -o /tmp/ino.o`. Wirklich übersetzt wird erst beim Bau, ebenso Java.
 - **App-Skript:** größtes `<script>` aus `www/index.html` nach `/tmp/lint/app.js`, dort eslint laufen lassen: 0 Fehler.
 - **Vorher** `bash wasm/bauen.sh`, sonst fehlt `www/monitor.wasm` (nicht eingecheckt).

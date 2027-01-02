@@ -2194,7 +2194,8 @@ struct Oberflaeche {
     if (e->ip[0]) { wahlDazu(e->ip); for (int i = 0; i < e->mehrAnz; i++) wahlDazu(e->mehr[i].ip); }
     else if (!e->ohneSp()) {
       bool dock = false; for (int i = 0; i < g.fundAnz; i++) dock |= istDock(g.funde[i].produkt);
-      for (int i = 0; i < g.fundAnz; i++) if ((!dock || !istAnker(g.funde[i].produkt) || istDock(g.funde[i].produkt)) && !istHa(g.funde[i].produkt)) wahlDazu(g.funde[i].ip);   // das Dock enthält sie schon
+      bool eco = false;                                                // EcoFlow nennt immer die ganze Anlage: nur das erste Gerät
+      for (int i = 0; i < g.fundAnz; i++) if ((!dock || !istAnker(g.funde[i].produkt) || istDock(g.funde[i].produkt)) && !istHa(g.funde[i].produkt) && !(istEco(g.funde[i].produkt) && eco)) { wahlDazu(g.funde[i].ip); eco |= istEco(g.funde[i].produkt); }   // das Dock enthält sie schon
     }
   }
   // Zeilen der Liste: gefundene Speicher, danach eingetragene, die gerade nicht antworten
